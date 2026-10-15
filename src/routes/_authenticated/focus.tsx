@@ -611,7 +611,7 @@ function FocusPage() {
         <h1 className="font-display text-2xl">Time to focus.</h1>
         <Button asChild variant="ghost" size="sm"><Link to="/you" search={{ settings: true }}><Settings2 /> Customize</Link></Button>
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className={`grid items-start gap-4 ${sideSections.length ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)]"}`}>
         <div className="min-w-0 space-y-2">
         <div className="relative overflow-hidden rounded-[28px] bg-ink p-5 text-cream md:p-6">
           <div className="pointer-events-none absolute -right-8 -top-8 size-32 rounded-full bg-brand/30 md:size-48" />
@@ -824,11 +824,16 @@ function FocusPage() {
               )}
             </div>
           )}
-
+          {sideSections.map((section) => (
+            <div key={section} className="order-6 hidden min-w-0 lg:block" data-focus-section={section}>
+              {renderSection(section)}
+            </div>
+          ))}
         </div>
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {layout.order.filter((section) => !layout.hidden.includes(section)).map((section) => (
+          sideSections.includes(section) ? <div key={section} className="min-w-0 lg:hidden" data-focus-section={section}>{renderSection(section)}</div> : (
           <div key={section} className="min-w-0" data-focus-section={section}>
             {section === "plan" && user && (
               <TodayPlan
