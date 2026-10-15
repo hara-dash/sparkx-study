@@ -110,19 +110,28 @@ export function useLeaderboard(period: Period, userIds?: string[]) {
 
 /** Current user's streak (consecutive study days). */
 export function useMyStreak(userId: string | undefined) {
+  const q = useMyStats(userId);
+  return { ...q, data: q.data?.current };
+}
+
+/** Server-computed stats (timezone-aware streak incl. streak saver + freeze days). */
+export function useMyStats(userId: string | undefined) {
   return useQuery({
-    queryKey: ["my-streak", userId],
+    queryKey: ["my-stats", userId],
     enabled: !!userId,
+    staleTime: 30_000,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("study_sessions")
-        .select("ended_at")
-        .eq("is_active", false)
-        .eq("user_id", userId!)
-        .order("ended_at", { ascending: false })
-        .limit(500);
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const { data, error } = await supabase.rpc("my_stats", { _tz: tz });
       if (error) throw error;
-      return streakFromDates(data.map((d) => d.ended_at));
+      const r = data?.[0];
+      return {
+        current: r?.current_streak ?? 0,
+        best: r?.best_streak ?? 0,
+        saverReady: !!r?.saver_ready,
+        savedDays: r?.saved_days ?? 0,
+        studyDays: r?.study_days ?? 0,
+      };
     },
   });
 }
