@@ -23,11 +23,12 @@ export function periodStart(period: Period): string | null {
 export const levels = [
   { name: "Seed", min: 0 },
   { name: "Sprout", min: 100 },
-  { name: "Sapling", min: 200 },
-  { name: "Young Tree", min: 300 },
-  { name: "Blossom", min: 400 },
-  { name: "Mighty Oak", min: 500 },
-  { name: "Ancient Forest", min: 600 },
+  { name: "Sapling", min: 300 },
+  { name: "Young Tree", min: 700 },
+  { name: "Blossom", min: 1500 },
+  { name: "Mighty Oak", min: 3000 },
+  { name: "Ancient Forest", min: 6000 },
+  { name: "Celestial", min: 10000 },
 ];
 
 /** One emoji per level, used by the spark garden card. */
@@ -39,14 +40,22 @@ export const levelEmoji: Record<string, string> = {
   Blossom: "🌸",
   "Mighty Oak": "🌳",
   "Ancient Forest": "🌲",
+  Celestial: "🌌",
 };
 
+/** The single level system: based on LIFETIME sparks (10 sparks = 1 hour). */
 export function levelFor(sparks: number) {
-  const index = Math.min(6, Math.floor(sparks / 100));
+  let index = 0;
+  levels.forEach((l, i) => {
+    if (sparks >= l.min) index = i;
+  });
+  const current = levels[index]!;
+  const next = levels[index + 1];
   return {
-    current: levels[index] ?? { name: "Seed", min: 0 },
-    next: levels[index + 1],
-    progress: index === 6 ? 1 : (sparks % 100) / 100,
+    current,
+    next,
+    index,
+    progress: next ? (sparks - current.min) / (next.min - current.min) : 1,
   };
 }
 

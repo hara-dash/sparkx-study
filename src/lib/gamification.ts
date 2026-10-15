@@ -2,16 +2,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
-export const LEVEL_PROGRESSION = [
-  { name: 'First Light', min: 0, icon: '🌅' },
-  { name: 'Ignition', min: 100, icon: '🔥' },
-  { name: 'Momentum', min: 200, icon: '⚡' },
-  { name: 'Trailblazer', min: 350, icon: '🛤️' },
-  { name: 'Unstoppable', min: 500, icon: '💪' },
-  { name: 'Radiant', min: 700, icon: '✨' },
-  { name: 'Supernova', min: 1000, icon: '⭐' },
-  { name: 'Celestial', min: 1500, icon: '🌌' },
-];
+import { levels, levelEmoji } from '@/lib/stats';
+
+/** Same levels as the rest of the app (lifetime sparks). */
+export const LEVEL_PROGRESSION = levels.map((l) => ({ ...l, icon: levelEmoji[l.name] ?? '🌰' }));
 
 export const PRESTIGE_THRESHOLDS = {
   tier1: 2000,
@@ -60,7 +54,7 @@ export const BADGES = [
     name: '100 Hours',
     description: 'Complete 100 hours of study',
     icon: '💯',
-    condition: (sparks: number) => sparks >= 100,
+    condition: (sparks: number) => sparks >= 1000,
   },
   {
     id: 'perfect-week',

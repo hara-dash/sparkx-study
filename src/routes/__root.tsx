@@ -80,13 +80,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "Study Spark — study timer, circles and community" },
+      { title: "Study Champ — study timer, circles and community" },
       {
         name: "description",
         content:
-          "Study Spark is a pomodoro study timer with study circles, group chat and a community community.",
+          "Study Champ is a pomodoro study timer with study circles, group chat and a community community.",
       },
-      { property: "og:title", content: "Study Spark — study timer, circles and community" },
+      { property: "og:title", content: "Study Champ — study timer, circles and community" },
       {
         property: "og:description",
         content: "Track focus sessions, join study circles, chat with members and post your wins.",
@@ -96,7 +96,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#0b1e46" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "Study Spark" },
+      { name: "apple-mobile-web-app-title", content: "Study Champ" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
