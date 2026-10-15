@@ -16,8 +16,8 @@
 ## Later (from the big request; not done yet to save credits)
 - Auto-start next phase setting; subjects in database; post-session note/rating sheet; today total + goal ring in fullscreen Focus mode
 - Circles: weekly goal, cheers, chat replies/reactions/delete/unread, member roles, presence-based Focus Room
-- Community: comments, reactions, report/block, infinite scroll, server-side Top/Hot
+- [x] Community: comments, reactions, report/block, infinite scroll, server-side Top/Hot
 - Spark AI 2.0 (streaming, saved chats, rate limit, photo, quick actions, feedback)
 - Personal notifications + web push, single bell/streak chip, PWA shortcuts/install button
 - Avatars to storage, rename to Study Champ, replace confirm() dialogs, real Materials resources, Telegram URL in settings
-- One 8-level lifetime-spark system (Seed→Celestial)
+- [x] One 8-level lifetime-spark system (Seed→Celestial); rename to Study Champ; PWA shortcuts
