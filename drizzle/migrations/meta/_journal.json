@@ -43,6 +43,13 @@
       "when": 1792044978349,
       "tag": "0005_debug_drop_guard_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792045085841,
+      "tag": "0006_circle_publish_guard_in_policies",
+      "breakpoints": true
     }
   ]
 }
