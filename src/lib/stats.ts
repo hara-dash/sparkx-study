@@ -117,7 +117,7 @@ export function useMyStreak(userId: string | undefined) {
 /** Server-computed stats (timezone-aware streak incl. streak saver + freeze days). */
 export function useMyStats(userId: string | undefined) {
   return useQuery({
-    queryKey: ["my-stats", userId],
+    queryKey: ["my-server-stats", userId],
     enabled: !!userId,
     staleTime: 30_000,
     queryFn: async () => {
