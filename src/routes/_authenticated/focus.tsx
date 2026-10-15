@@ -877,7 +877,7 @@ function FocusPage() {
             </>}
             {section === "social" && <Link to="/circles" className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3"><span><span className="block font-display text-base">Circles & Community</span><span className="text-xs text-muted-foreground">Chat, share thoughts and wins</span></span><span aria-hidden="true">↗</span></Link>}
           </div>
-        ))}
+        )))}
       </div>
     </AppShell>
   );
