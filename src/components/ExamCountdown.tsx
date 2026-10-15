@@ -97,9 +97,9 @@ export function ExamCountdown() {
       ...(old ?? {}),
       ...patch,
     }));
-    const { error } = await supabase
-      .from("profiles")
-      .upsert({ id: user.id, ...patch }, { onConflict: "id" });
+    // Profiles are created by ensure_profile; students may only update their own row.
+    await supabase.rpc("ensure_profile");
+    const { error } = await supabase.from("profiles").update(patch).eq("id", user.id);
     if (error) {
       qc.setQueryData(key, prev);
       toast.error(error.message);

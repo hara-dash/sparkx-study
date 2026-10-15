@@ -57,6 +57,13 @@
       "when": 1792045147111,
       "tag": "0007_groups_read_inline_owner",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1792046884873,
+      "tag": "0008_community_upgrade_ai_usage",
+      "breakpoints": true
     }
   ]
 }
