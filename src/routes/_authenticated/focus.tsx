@@ -10,6 +10,7 @@ import { Motivation } from "@/components/Motivation";
 import { Button } from "@/components/ui/button";
 import { BookOpen, Settings2, Heart } from "lucide-react";
 import { useFocusLayout } from "@/lib/focus-layout";
+import { usePhaseAlerts } from "@/hooks/use-phase-alerts";
 import { BOT_URL } from "@/lib/stats";
 import { ExamCountdown } from "@/components/ExamCountdown";
 import { FocusRoom } from "@/components/FocusRoom";
@@ -336,9 +337,11 @@ function FocusPage() {
     if (!timer.sessionId && (timerType === "normal" || mode === "focus")) startSession();
   }
 
+  const alerts = usePhaseAlerts(running);
   // Pomodoro phase completion (works even after a long hidden tab)
   useEffect(() => {
     if (!isPomo || !running || secondsLeft > 0) return;
+    alerts.chime(mode === "focus" ? `Focus done. Take ${settings.brk}` : "Break over. Back to focus");
     if (mode === "focus") {
       saveSession.mutate({ id: timer.sessionId, seconds: focusLen, subject, mode: timerType });
       if (round >= settings.rounds) {
@@ -632,6 +635,14 @@ function FocusPage() {
                   {round} of {settings.rounds}
                 </span>
               )}
+              <button
+                onClick={alerts.toggle}
+                aria-label={alerts.enabled ? "Turn phase alerts off" : "Turn phase alerts on"}
+                title="Chime when a phase ends"
+                className="rounded-full bg-cream/10 px-2.5 py-1.5 text-[11px] font-extrabold transition active:scale-95"
+              >
+                {alerts.enabled ? "🔔" : "🔕"}
+              </button>
               <button
                 onClick={enterFocus}
                 aria-label="Open focus mode"
