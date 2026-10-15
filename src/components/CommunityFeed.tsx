@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-
-const PAGE = 15;
 import { toast } from "sonner";
-import { Crown, Heart, ImagePlus, Search, Send, SlidersHorizontal, Sparkles, Trash2, X } from "lucide-react";
+import { Ban, Crown, Flag, Heart, ImagePlus, MessageCircle, MoreHorizontal, Search, Send, SlidersHorizontal, Sparkles, Trash2, X } from "lucide-react";
 import { IMAGE_ACCEPT, uploadImage, useMediaUrl } from "@/lib/media";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser, useIsAdmin, initials, timeAgo } from "@/lib/auth";
@@ -11,6 +9,119 @@ import { Bubble } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { AchievementImage } from "@/components/Achievement";
 import { withProfiles } from "@/lib/public-profiles";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+
+const PAGE = 15;
+const REACTIONS = ["🔥", "👏", "💡", "🤝", "😂"] as const;
+
+function PostComments({
+  postId,
+  blocked,
+  onReport,
+  onChange,
+}: {
+  postId: string;
+  blocked?: Set<string> | undefined;
+  onReport: (commentId: string) => void;
+  onChange: () => void;
+}) {
+  const { user } = useUser();
+  const isAdmin = useIsAdmin();
+  const qc = useQueryClient();
+  const [text, setText] = useState("");
+  const key = ["post-comments", postId];
+  const comments = useQuery({
+    queryKey: key,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("post_comments")
+        .select("id, body, created_at, user_id")
+        .eq("post_id", postId)
+        .order("created_at", { ascending: true })
+        .limit(100);
+      if (error) throw error;
+      return withProfiles(data);
+    },
+  });
+  const done = () => {
+    qc.invalidateQueries({ queryKey: key });
+    onChange();
+  };
+  const add = useMutation({
+    mutationFn: async () => {
+      if (!user || !text.trim()) return;
+      const { error } = await supabase
+        .from("post_comments")
+        .insert({ post_id: postId, user_id: user.id, body: text.trim().slice(0, 500) });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setText("");
+      done();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const del = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("post_comments").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: done,
+    onError: (e) => toast.error(e.message),
+  });
+  return (
+    <div className="mt-4 space-y-3 border-t border-border pt-4">
+      {comments.isLoading && <p className="text-xs text-muted-foreground">Loading comments…</p>}
+      {comments.data
+        ?.filter((c) => !blocked?.has(c.user_id))
+        .map((c) => (
+          <div key={c.id} className="flex items-start gap-2">
+            <Bubble
+              label={initials(c.profiles?.display_name)}
+              color={c.profiles?.color ?? "brand"}
+              src={c.profiles?.avatar_url}
+            />
+            <div className="min-w-0 flex-1 rounded-xl bg-muted/50 px-3 py-2">
+              <p className="text-xs font-extrabold">
+                {c.profiles?.display_name ?? "Student"}{" "}
+                <span className="font-normal text-muted-foreground">· {timeAgo(c.created_at)}</span>
+              </p>
+              <p className="break-words whitespace-pre-wrap text-sm">{c.body}</p>
+            </div>
+            {c.user_id === user?.id || isAdmin ? (
+              <Button size="icon" variant="ghost" className="size-7" aria-label="Delete comment" onClick={() => del.mutate(c.id)}>
+                <Trash2 className="size-3.5" />
+              </Button>
+            ) : (
+              <Button size="icon" variant="ghost" className="size-7" aria-label="Report comment" onClick={() => onReport(c.id)}>
+                <Flag className="size-3.5" />
+              </Button>
+            )}
+          </div>
+        ))}
+      {comments.data?.length === 0 && <p className="text-xs text-muted-foreground">No comments yet. Be the first!</p>}
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          add.mutate();
+        }}
+      >
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={500}
+          placeholder="Write a comment…"
+          aria-label="Write a comment"
+          className="min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-2 text-sm outline-none focus:border-primary"
+        />
+        <Button type="submit" size="sm" className="rounded-xl" disabled={!text.trim() || add.isPending}>
+          <Send />
+        </Button>
+      </form>
+    </div>
+  );
+}
 
 export function CommunityFeed() {
   const { user } = useUser();
@@ -146,6 +257,30 @@ export function CommunityFeed() {
       if (error) throw error;
     },
     onSuccess: refresh,
+    onError: (e) => toast.error(e.message),
+  });
+  const [openComments, setOpenComments] = useState<string | null>(null);
+  const report = useMutation({
+    mutationFn: async (target: { post_id?: string; comment_id?: string }) => {
+      if (!user) return;
+      const { error } = await supabase
+        .from("content_reports")
+        .insert({ reporter_id: user.id, reason: "inappropriate", ...target });
+      if (error) throw error;
+    },
+    onSuccess: () => toast.success("Thanks — the owner will review this."),
+    onError: (e) => toast.error(e.message),
+  });
+  const block = useMutation({
+    mutationFn: async (blocked_id: string) => {
+      if (!user) return;
+      const { error } = await supabase.from("user_blocks").insert({ blocker_id: user.id, blocked_id });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["my-blocks"] });
+      toast.success("User blocked. You won't see their posts.");
+    },
     onError: (e) => toast.error(e.message),
   });
   const visiblePosts = useMemo(() => {
@@ -399,16 +534,70 @@ export function CommunityFeed() {
                     }
                   />
                 )}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className={`mt-4 rounded-xl border border-border font-extrabold ${liked ? "bg-brand/10 text-primary" : "text-muted-foreground"}`}
-                  aria-label={liked ? "Remove boost" : "Boost post"}
-                  disabled={boost.isPending}
-                  onClick={() => boost.mutate({ id: item.id, liked })}
-                >
-                  <Heart fill={liked ? "currentColor" : "none"} /> {item.post_likes.length} boosts
-                </Button>
+                <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className={`rounded-xl border border-border font-extrabold ${liked ? "bg-brand/10 text-primary" : "text-muted-foreground"}`}
+                    aria-label={liked ? "Remove boost" : "Boost post"}
+                    disabled={boost.isPending}
+                    onClick={() => boost.mutate({ id: item.id, liked })}
+                  >
+                    <Heart fill={liked ? "currentColor" : "none"} /> {item.post_likes.length}
+                  </Button>
+                  {REACTIONS.map((emoji) => {
+                    const count = item.post_reactions.filter((r) => r.emoji === emoji).length;
+                    const on = item.post_reactions.some((r) => r.emoji === emoji && r.user_id === user?.id);
+                    return (
+                      <Button
+                        key={emoji}
+                        variant="ghost"
+                        size="sm"
+                        aria-pressed={on}
+                        aria-label={`React ${emoji}`}
+                        disabled={react.isPending}
+                        onClick={() => react.mutate({ id: item.id, emoji, on })}
+                        className={`h-8 rounded-xl border px-2 text-xs font-extrabold ${on ? "border-primary bg-brand/10" : "border-border text-muted-foreground"}`}
+                      >
+                        {emoji}
+                        {count > 0 && <span>{count}</span>}
+                      </Button>
+                    );
+                  })}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="rounded-xl border border-border font-extrabold text-muted-foreground"
+                    onClick={() => setOpenComments((o) => (o === item.id ? null : item.id))}
+                  >
+                    <MessageCircle /> {item.post_comments?.[0]?.count ?? 0}
+                  </Button>
+                  {item.user_id !== user?.id && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="ml-auto size-8" aria-label="More options">
+                          <MoreHorizontal />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => report.mutate({ post_id: item.id })}>
+                          <Flag /> Report post
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => block.mutate(item.user_id)}>
+                          <Ban /> Block {item.profiles?.display_name ?? "user"}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                </div>
+                {openComments === item.id && (
+                  <PostComments
+                    postId={item.id}
+                    blocked={blocks.data}
+                    onReport={(comment_id) => report.mutate({ comment_id })}
+                    onChange={refresh}
+                  />
+                )}
               </article>
             );
           })}
@@ -416,6 +605,10 @@ export function CommunityFeed() {
             <p className="py-8 text-center text-sm text-muted-foreground">
               No posts match these filters yet.
             </p>
+          )}
+          <div ref={sentinel} aria-hidden className="h-1" />
+          {posts.isFetchingNextPage && (
+            <p className="text-center text-sm text-muted-foreground">Loading more…</p>
           )}
         </div>
         <div className="sticky top-8 hidden lg:block">{controls}</div>
