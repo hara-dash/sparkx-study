@@ -539,6 +539,11 @@ function FocusPage() {
     </div>
   );
 
+  // Today's plan and Focus room sit beside the timer on wide screens.
+  const sideSections = layout.order.filter((s) => (s === "plan" || s === "room") && !layout.hidden.includes(s));
+  const renderSection = (section: string) =>
+    section === "plan" ? (user ? <TodayPlan userId={user.id} focusTaskId={focusTaskId} onFocusTask={pickTask} locked={!idle && !atStart} /> : null)
+      : section === "room" ? <FocusRoom /> : null;
   return (
     <AppShell>
       {showFocus &&
