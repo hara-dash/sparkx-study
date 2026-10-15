@@ -1,0 +1,62 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1792044432025,
+      "tag": "0000_base_tables_and_helpers",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792044512349,
+      "tag": "0001_rls_timer_leaderboards",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792044535044,
+      "tag": "0002_owner_dashboard",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1792044560073,
+      "tag": "0003_focus_preferences_private_circles",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792044616348,
+      "tag": "0004_streaks_stats_timezone",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1792044978349,
+      "tag": "0005_debug_drop_guard_trigger",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1792045085841,
+      "tag": "0006_circle_publish_guard_in_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1792045147111,
+      "tag": "0007_groups_read_inline_owner",
+      "breakpoints": true
+    }
+  ]
+}

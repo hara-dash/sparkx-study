@@ -1,0 +1,1102 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.18"
+  }
+  public: {
+    Tables: {
+      app_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: string
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: string
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: string
+        }
+        Relationships: []
+      }
+      badges: {
+        Row: {
+          created_at: string | null
+          description: string
+          icon: string
+          id: string
+          name: string
+        }
+        Insert: {
+          created_at?: string | null
+          description: string
+          icon: string
+          id: string
+          name: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string
+          icon?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      circle_invites: {
+        Row: {
+          created_at: string
+          group_id: string
+          token: string
+        }
+        Insert: {
+          created_at?: string
+          group_id: string
+          token?: string
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "circle_invites_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: true
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_quests: {
+        Row: {
+          completed_at: string | null
+          created_at: string | null
+          current: number
+          id: string
+          is_completed: boolean | null
+          quest_date: string
+          quest_type: string
+          reward_sparks: number
+          target: number
+          template_id: string | null
+          title: string | null
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string | null
+          current?: number
+          id?: string
+          is_completed?: boolean | null
+          quest_date?: string
+          quest_type?: string
+          reward_sparks?: number
+          target?: number
+          template_id?: string | null
+          title?: string | null
+          user_id?: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string | null
+          current?: number
+          id?: string
+          is_completed?: boolean | null
+          quest_date?: string
+          quest_type?: string
+          reward_sparks?: number
+          target?: number
+          template_id?: string | null
+          title?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_quests_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "quest_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feedback: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          kind?: string
+          user_id?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      group_members: {
+        Row: {
+          group_id: string
+          joined_at: string
+          user_id: string
+        }
+        Insert: {
+          group_id: string
+          joined_at?: string
+          user_id: string
+        }
+        Update: {
+          group_id?: string
+          joined_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "group_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      groups: {
+        Row: {
+          avatar_path: string | null
+          created_at: string
+          description: string
+          emoji: string
+          id: string
+          is_listed: boolean
+          is_official: boolean
+          listing_requested: boolean
+          name: string
+          owner_id: string | null
+        }
+        Insert: {
+          avatar_path?: string | null
+          created_at?: string
+          description?: string
+          emoji?: string
+          id?: string
+          is_listed?: boolean
+          is_official?: boolean
+          listing_requested?: boolean
+          name: string
+          owner_id?: string | null
+        }
+        Update: {
+          avatar_path?: string | null
+          created_at?: string
+          description?: string
+          emoji?: string
+          id?: string
+          is_listed?: boolean
+          is_official?: boolean
+          listing_requested?: boolean
+          name?: string
+          owner_id?: string | null
+        }
+        Relationships: []
+      }
+      messages: {
+        Row: {
+          body: string
+          created_at: string
+          group_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          group_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          group_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          id: string
+          image_path: string | null
+          kind: string
+          link_url: string | null
+          title: string
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          image_path?: string | null
+          kind?: string
+          link_url?: string | null
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          image_path?: string | null
+          kind?: string
+          link_url?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
+      post_likes: {
+        Row: {
+          created_at: string
+          post_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_likes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      posts: {
+        Row: {
+          achievement_key: string | null
+          achievement_kind: string | null
+          achievement_value: number | null
+          body: string
+          created_at: string
+          flair: string | null
+          group_id: string | null
+          id: string
+          image_path: string | null
+          user_id: string
+        }
+        Insert: {
+          achievement_key?: string | null
+          achievement_kind?: string | null
+          achievement_value?: number | null
+          body: string
+          created_at?: string
+          flair?: string | null
+          group_id?: string | null
+          id?: string
+          image_path?: string | null
+          user_id: string
+        }
+        Update: {
+          achievement_key?: string | null
+          achievement_kind?: string | null
+          achievement_value?: number | null
+          body?: string
+          created_at?: string
+          flair?: string | null
+          group_id?: string | null
+          id?: string
+          image_path?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "posts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "posts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          color: string
+          created_at: string
+          custom_exam_date: string | null
+          custom_exam_name: string | null
+          daily_target_hours: number
+          display_name: string
+          exam_choice: string
+          focus_layout: Json
+          id: string
+          notifications_seen_at: string | null
+          timezone: string | null
+          weekly_target_hours: number
+        }
+        Insert: {
+          avatar_url?: string | null
+          color?: string
+          created_at?: string
+          custom_exam_date?: string | null
+          custom_exam_name?: string | null
+          daily_target_hours?: number
+          display_name?: string
+          exam_choice?: string
+          focus_layout?: Json
+          id: string
+          notifications_seen_at?: string | null
+          timezone?: string | null
+          weekly_target_hours?: number
+        }
+        Update: {
+          avatar_url?: string | null
+          color?: string
+          created_at?: string
+          custom_exam_date?: string | null
+          custom_exam_name?: string | null
+          daily_target_hours?: number
+          display_name?: string
+          exam_choice?: string
+          focus_layout?: Json
+          id?: string
+          notifications_seen_at?: string | null
+          timezone?: string | null
+          weekly_target_hours?: number
+        }
+        Relationships: []
+      }
+      quest_templates: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          reward_sparks: number
+          target: number
+          title: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          reward_sparks?: number
+          target?: number
+          title: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          reward_sparks?: number
+          target?: number
+          title?: string
+        }
+        Relationships: []
+      }
+      streak_freezes: {
+        Row: {
+          covers_date: string | null
+          id: string
+          month: string
+          used_at: string | null
+          user_id: string
+        }
+        Insert: {
+          covers_date?: string | null
+          id?: string
+          month: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          covers_date?: string | null
+          id?: string
+          month?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      study_sessions: {
+        Row: {
+          ended_at: string
+          id: string
+          is_active: boolean
+          last_seen_at: string | null
+          mode: string
+          seconds: number
+          started_at: string | null
+          subject: string
+          task_id: string | null
+          user_id: string
+        }
+        Insert: {
+          ended_at?: string
+          id?: string
+          is_active?: boolean
+          last_seen_at?: string | null
+          mode?: string
+          seconds?: number
+          started_at?: string | null
+          subject?: string
+          task_id?: string | null
+          user_id: string
+        }
+        Update: {
+          ended_at?: string
+          id?: string
+          is_active?: boolean
+          last_seen_at?: string | null
+          mode?: string
+          seconds?: number
+          started_at?: string | null
+          subject?: string
+          task_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_sessions_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "study_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "study_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "public_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      syllabus_custom: {
+        Row: {
+          class_level: number
+          created_at: string
+          exam_key: string
+          id: string
+          sort_order: number
+          subject_key: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          class_level?: number
+          created_at?: string
+          exam_key: string
+          id?: string
+          sort_order?: number
+          subject_key: string
+          title: string
+          user_id?: string
+        }
+        Update: {
+          class_level?: number
+          created_at?: string
+          exam_key?: string
+          id?: string
+          sort_order?: number
+          subject_key?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      syllabus_hidden: {
+        Row: {
+          chapter_key: string
+          created_at: string
+          exam_key: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          chapter_key: string
+          created_at?: string
+          exam_key: string
+          id?: string
+          user_id?: string
+        }
+        Update: {
+          chapter_key?: string
+          created_at?: string
+          exam_key?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      syllabus_progress: {
+        Row: {
+          chapter_key: string
+          exam_key: string
+          id: string
+          stars: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          chapter_key: string
+          exam_key: string
+          id?: string
+          stars?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          chapter_key?: string
+          exam_key?: string
+          id?: string
+          stars?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      tasks: {
+        Row: {
+          created_at: string
+          done: boolean
+          done_at: string | null
+          id: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          done?: boolean
+          done_at?: string | null
+          id?: string
+          title: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          done?: boolean
+          done_at?: string | null
+          id?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_badges: {
+        Row: {
+          badge_id: string
+          id: string
+          unlocked_at: string | null
+          user_id: string
+        }
+        Insert: {
+          badge_id: string
+          id?: string
+          unlocked_at?: string | null
+          user_id: string
+        }
+        Update: {
+          badge_id?: string
+          id?: string
+          unlocked_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_badges_badge_id_fkey"
+            columns: ["badge_id"]
+            isOneToOne: false
+            referencedRelation: "badges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_levels: {
+        Row: {
+          created_at: string | null
+          id: string
+          level: number
+          prestige: number
+          sparks: number
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          level?: number
+          prestige?: number
+          sparks?: number
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          level?: number
+          prestige?: number
+          sparks?: number
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      public_profiles: {
+        Row: {
+          avatar_url: string | null
+          color: string | null
+          display_name: string | null
+          id: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          color?: string | null
+          display_name?: string | null
+          id?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          color?: string | null
+          display_name?: string | null
+          id?: string | null
+        }
+        Relationships: []
+      }
+    }
+    Functions: {
+      active_study_session: {
+        Args: never
+        Returns: {
+          id: string
+          started_at: string
+        }[]
+      }
+      admin_user_progress: {
+        Args: never
+        Returns: {
+          display_name: string
+          exam_choice: string
+          joined_at: string
+          last_studied: string
+          sparks: number
+          today_seconds: number
+          total_seconds: number
+          user_id: string
+          week_seconds: number
+        }[]
+      }
+      award_badges: { Args: never; Returns: string[] }
+      award_study_rewards: {
+        Args: { _seconds: number; _user: string }
+        Returns: undefined
+      }
+      can_manage_circle: { Args: { _group: string }; Returns: boolean }
+      circle_visible: { Args: { _group: string }; Returns: boolean }
+      close_stale_study_sessions: {
+        Args: { _user: string }
+        Returns: undefined
+      }
+      delete_circle_as_admin: {
+        Args: { _circle_id: string }
+        Returns: undefined
+      }
+      delete_or_shorten_study_session: {
+        Args: { _id: string; _new_seconds: number }
+        Returns: number
+      }
+      discard_study_session: { Args: { _timer_id: string }; Returns: undefined }
+      ensure_profile: { Args: never; Returns: undefined }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      heartbeat_study_session: {
+        Args: { _timer_id: string }
+        Returns: undefined
+      }
+      is_member: { Args: { _group: string; _user: string }; Returns: boolean }
+      join_circle_invite: { Args: { _token: string }; Returns: string }
+      leaderboard: {
+        Args: { _period: string; _user_ids?: string[] }
+        Returns: {
+          flame: number
+          seconds: number
+          spark_days: number
+          sparks: number
+          user_id: string
+        }[]
+      }
+      leaderboard_with_movement: {
+        Args: { _period: string; _user_ids?: string[] }
+        Returns: {
+          flame: number
+          previous_rank: number
+          seconds: number
+          spark_days: number
+          sparks: number
+          user_id: string
+        }[]
+      }
+      link_session_task: {
+        Args: { _task_id: string; _timer_id: string }
+        Returns: undefined
+      }
+      live_focus_sessions: {
+        Args: never
+        Returns: {
+          started_at: string
+          subject: string
+          user_id: string
+        }[]
+      }
+      log_offline_study_session: {
+        Args: {
+          _day: string
+          _seconds: number
+          _started_time?: string
+          _subject: string
+        }
+        Returns: string
+      }
+      log_study_session: {
+        Args: {
+          _mode: string
+          _seconds: number
+          _subject: string
+          _timer_id: string
+        }
+        Returns: number
+      }
+      my_daily_totals: {
+        Args: { _days?: number; _tz?: string }
+        Returns: {
+          day: string
+          seconds: number
+        }[]
+      }
+      my_stats: {
+        Args: { _tz?: string }
+        Returns: {
+          best_streak: number
+          current_streak: number
+          month_seconds: number
+          saved_days: number
+          saver_ready: boolean
+          study_days: number
+          today_seconds: number
+          total_seconds: number
+          week_seconds: number
+        }[]
+      }
+      owner_ids: { Args: never; Returns: string[] }
+      period_start: { Args: { _period: string }; Returns: string }
+      preview_circle_invite: {
+        Args: { _token: string }
+        Returns: {
+          description: string
+          id: string
+          name: string
+        }[]
+      }
+      progress_daily_quest: {
+        Args: { _amount?: number; _quest_id: string }
+        Returns: {
+          awarded: number
+          current: number
+          is_completed: boolean
+          target: number
+        }[]
+      }
+      start_study_timer: { Args: never; Returns: string }
+      study_calendar: {
+        Args: { _month: string }
+        Returns: {
+          day: string
+          seconds: number
+          session_count: number
+        }[]
+      }
+      study_day_detail: {
+        Args: { _day: string }
+        Returns: {
+          seconds: number
+          session_count: number
+          subject: string
+        }[]
+      }
+      study_timeline: {
+        Args: { _day: string; _tz?: string }
+        Returns: {
+          ended_at: string
+          id: string
+          seconds: number
+          started_at: string
+          subject: string
+        }[]
+      }
+      subject_breakdown: {
+        Args: { _period: string; _user_id: string }
+        Returns: {
+          seconds: number
+          subject: string
+        }[]
+      }
+      sync_daily_quests: { Args: never; Returns: undefined }
+      use_streak_freeze: { Args: { _day?: string }; Returns: string }
+      user_tz: { Args: { _user: string }; Returns: string }
+    }
+    Enums: {
+      app_role: "admin" | "moderator" | "user"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      app_role: ["admin", "moderator", "user"],
+    },
+  },
+} as const

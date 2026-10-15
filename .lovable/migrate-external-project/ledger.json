@@ -1,0 +1,11 @@
+{
+  "source": "code-archive (study-sparksx-main, Lovable TanStack Start export)",
+  "capabilities": [
+    { "capability": "app code (TanStack Start, React 19, Tailwind v4, PWA)", "source": "archive src/", "outcome": "copy into project", "status": "in_progress", "next_action": "copy sources, install deps, build" },
+    { "capability": "database schema (drizzle migrations 0000-0002)", "source": "drizzle/migrations", "outcome": "apply to Lovable Cloud", "status": "pending", "next_action": "apply SQL via migration tool" },
+    { "capability": "auth (email + Google via Lovable Cloud auth)", "source": "src/routes/auth.tsx, src/integrations/lovable", "outcome": "enable email auth + Google provider on new backend", "status": "pending", "next_action": "enable_email_auth + configure_social_auth" },
+    { "capability": "existing user accounts and records", "source": "none attached", "outcome": "pending user export", "status": "blocked", "next_action": "request CSV/JSON exports after preview" },
+    { "capability": "AI features (Spark AI, summaries via AI gateway)", "source": "src/lib/spark-ai.functions.ts, ai-summary.functions.ts", "outcome": "Lovable AI Gateway (no key needed)", "status": "pending", "next_action": "verify after copy" },
+    { "capability": "PWA / service worker", "source": "vite.config.ts VitePWA, src/lib/pwa.ts", "outcome": "preserve", "status": "pending", "next_action": "copy vite config" }
+  ]
+}

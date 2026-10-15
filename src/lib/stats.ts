@@ -1,0 +1,128 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { fetchPublicProfiles } from "@/lib/public-profiles";
+
+export const BOT_URL = "https://t.me/JeE227_bot";
+
+/** 10 sparks per hour studied. */
+export function sparksFromSeconds(seconds: number) {
+  return Math.floor((seconds / 3600) * 10);
+}
+
+export type Period = "today" | "week" | "month" | "all";
+
+export function periodStart(period: Period): string | null {
+  if (period === "all") return null;
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  if (period === "week") d.setDate(d.getDate() - 6);
+  if (period === "month") d.setDate(d.getDate() - 29);
+  return d.toISOString();
+}
+
+export const levels = [
+  { name: "Seed", min: 0 },
+  { name: "Sprout", min: 100 },
+  { name: "Sapling", min: 200 },
+  { name: "Young Tree", min: 300 },
+  { name: "Blossom", min: 400 },
+  { name: "Mighty Oak", min: 500 },
+  { name: "Ancient Forest", min: 600 },
+];
+
+/** One emoji per level, used by the spark garden card. */
+export const levelEmoji: Record<string, string> = {
+  Seed: "🌰",
+  Sprout: "🌱",
+  Sapling: "🌿",
+  "Young Tree": "🪴",
+  Blossom: "🌸",
+  "Mighty Oak": "🌳",
+  "Ancient Forest": "🌲",
+};
+
+export function levelFor(sparks: number) {
+  const index = Math.min(6, Math.floor(sparks / 100));
+  return {
+    current: levels[index] ?? { name: "Seed", min: 0 },
+    next: levels[index + 1],
+    progress: index === 6 ? 1 : (sparks % 100) / 100,
+  };
+}
+
+export const streakMilestones = [3, 5, 7, 14, 21, 30, 50, 75, 100, 150, 365];
+export function streakFromDates(dates: string[]) {
+  const days = new Set(dates.map((d) => new Date(d).toLocaleDateString("en-CA")));
+  const cursor = new Date();
+  if (!days.has(cursor.toLocaleDateString("en-CA"))) cursor.setDate(cursor.getDate() - 1);
+  let streak = 0;
+  while (days.has(cursor.toLocaleDateString("en-CA"))) {
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
+export type LeaderRow = {
+  userId: string;
+  name: string;
+  color: string;
+  avatar: string | null;
+  seconds: number;
+  sparks: number;
+  flame: number;
+  studyDays: number;
+  previousRank: number | null;
+};
+
+/** Leaderboard across all users, or limited to userIds (aggregated server-side). */
+export function useLeaderboard(period: Period, userIds?: string[]) {
+  return useQuery({
+    queryKey: ["leaderboard", period, userIds?.join(",") ?? "all"],
+    queryFn: async (): Promise<LeaderRow[]> => {
+      if (userIds && userIds.length === 0) return [];
+      const { data, error } = await supabase.rpc(
+        "leaderboard_with_movement",
+        userIds ? { _period: period, _user_ids: userIds } : { _period: period },
+      );
+      if (error) throw error;
+      const rows = data ?? [];
+      const profiles = await fetchPublicProfiles(rows.map((r) => r.user_id));
+      return rows
+        .map((r) => {
+          const p = profiles.get(r.user_id);
+          return {
+            userId: r.user_id,
+            name: p?.display_name ?? "Student",
+            color: p?.color ?? "brand",
+            avatar: p?.avatar_url ?? null,
+            seconds: Number(r.seconds),
+            sparks: Number(r.sparks),
+            flame: r.flame,
+            studyDays: r.spark_days,
+            previousRank: r.previous_rank,
+          };
+        })
+        .sort((a, b) => b.seconds - a.seconds);
+    },
+  });
+}
+
+/** Current user's streak (consecutive study days). */
+export function useMyStreak(userId: string | undefined) {
+  return useQuery({
+    queryKey: ["my-streak", userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("study_sessions")
+        .select("ended_at")
+        .eq("is_active", false)
+        .eq("user_id", userId!)
+        .order("ended_at", { ascending: false })
+        .limit(500);
+      if (error) throw error;
+      return streakFromDates(data.map((d) => d.ended_at));
+    },
+  });
+}
