@@ -79,10 +79,7 @@ function CirclesPage() {
         .select("id")
         .single();
       if (error) throw error;
-      const { error: joinError } = await supabase
-        .from("group_members")
-        .insert({ group_id: data.id, user_id: user.id });
-      if (joinError) throw joinError;
+      // The add_circle_owner_member trigger already adds the owner as a member.
     },
     onSuccess: () => {
       setName("");
