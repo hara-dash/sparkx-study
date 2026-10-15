@@ -43,20 +43,53 @@ export function CommunityFeed() {
       return data.flatMap((row) => (row.groups ? [row.groups] : []));
     },
   });
-  const posts = useQuery({
-    queryKey: ["posts"],
-    queryFn: async () => {
+  const posts = useInfiniteQuery({
+    queryKey: ["posts", sort],
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      const { data: ranked, error: rankErr } = await supabase.rpc("community_feed", {
+        _sort: sort,
+        _limit: PAGE,
+        _offset: pageParam,
+      });
+      if (rankErr) throw rankErr;
+      const ids = (ranked ?? []).map((r) => r.id);
+      if (ids.length === 0) return { rows: [], next: null as number | null };
       const { data, error } = await supabase
         .from("posts")
         .select(
-          "id, body, created_at, user_id, flair, group_id, achievement_kind, achievement_value, image_path, groups(name), post_likes(user_id)",
+          "id, body, created_at, user_id, flair, group_id, achievement_kind, achievement_value, image_path, groups(name), post_likes(user_id), post_reactions(user_id, emoji), post_comments(count)",
         )
-        .order("created_at", { ascending: false })
-        .limit(50);
+        .in("id", ids);
       if (error) throw error;
-      return withProfiles(data);
+      const order = new Map(ids.map((id, i) => [id, i]));
+      const rows = (await withProfiles(data)).sort(
+        (a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0),
+      );
+      return { rows, next: ids.length < PAGE ? null : pageParam + PAGE };
+    },
+    getNextPageParam: (last) => last.next,
+  });
+  const blocks = useQuery({
+    queryKey: ["my-blocks", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("user_blocks").select("blocked_id");
+      if (error) throw error;
+      return new Set(data.map((b) => b.blocked_id));
     },
   });
+  const sentinel = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el) return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting && posts.hasNextPage && !posts.isFetchingNextPage)
+        void posts.fetchNextPage();
+    }, { rootMargin: "400px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [posts.hasNextPage, posts.isFetchingNextPage, posts.fetchNextPage]);
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["posts"] });
     qc.invalidateQueries({ queryKey: ["board-preview"] });
@@ -94,6 +127,17 @@ export function CommunityFeed() {
     onSuccess: refresh,
     onError: (e) => toast.error(e.message),
   });
+  const react = useMutation({
+    mutationFn: async ({ id, emoji, on }: { id: string; emoji: string; on: boolean }) => {
+      if (!user) return;
+      const { error } = on
+        ? await supabase.from("post_reactions").delete().eq("post_id", id).eq("user_id", user.id).eq("emoji", emoji)
+        : await supabase.from("post_reactions").insert({ post_id: id, user_id: user.id, emoji });
+      if (error) throw error;
+    },
+    onSuccess: refresh,
+    onError: (e) => toast.error(e.message),
+  });
   const remove = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("posts").delete().eq("id", id);
@@ -105,7 +149,9 @@ export function CommunityFeed() {
   const visiblePosts = useMemo(() => {
     const circleIds = new Set(circles.data?.map((circle) => circle.id) ?? []);
     const needle = search.trim().toLocaleLowerCase();
-    const filtered = (posts.data ?? []).filter((item) => {
+    const all = posts.data?.pages.flatMap((p) => p.rows) ?? [];
+    return all.filter((item) => {
+      if (blocks.data?.has(item.user_id)) return false;
       if (flairFilter !== "all" && item.flair !== flairFilter) return false;
       if (circlesOnly && (!item.group_id || !circleIds.has(item.group_id))) return false;
       if (
@@ -116,19 +162,7 @@ export function CommunityFeed() {
         return false;
       return true;
     });
-    return filtered.sort((a, b) => {
-      if (sort === "new") return Date.parse(b.created_at) - Date.parse(a.created_at);
-      if (sort === "top")
-        return (
-          b.post_likes.length - a.post_likes.length ||
-          Date.parse(b.created_at) - Date.parse(a.created_at)
-        );
-      const score = (item: typeof a) =>
-        item.post_likes.length * 8 +
-        Math.max(0, 72 - (Date.now() - Date.parse(item.created_at)) / 3_600_000);
-      return score(b) - score(a);
-    });
-  }, [posts.data, flairFilter, circlesOnly, circles.data, search, sort]);
+  }, [posts.data, flairFilter, circlesOnly, circles.data, search, blocks.data]);
 
   const controls = (
     <aside className="space-y-4" aria-label="Community filters">
