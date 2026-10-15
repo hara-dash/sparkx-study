@@ -1,5 +1,7 @@
-import { useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+const PAGE = 15;
 import { toast } from "sonner";
 import { Crown, Heart, ImagePlus, Search, Send, SlidersHorizontal, Sparkles, Trash2, X } from "lucide-react";
 import { IMAGE_ACCEPT, uploadImage, useMediaUrl } from "@/lib/media";
