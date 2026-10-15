@@ -11,6 +11,7 @@ import {
   levels,
   sparksFromSeconds,
   streakFromDates,
+  useMyStats,
   streakMilestones,
   useLeaderboard,
 } from "@/lib/stats";
@@ -154,7 +155,12 @@ function YouPage() {
   const targetHours = period === "daily" ? dailyHours : weeklyHours;
   const target = Math.max(1, Math.round(targetHours * 10));
   const lvl = levelFor(periodSparks);
-  const streak = stats.data?.streak ?? 0;
+  const myStats = useMyStats(user?.id);
+  const streak = myStats.data?.current ?? stats.data?.streak ?? 0;
+  const bestStreak = Math.max(myStats.data?.best ?? 0, streak);
+  const saverReady = !!myStats.data?.saverReady;
+  const savedDays = myStats.data?.savedDays ?? 0;
+  const [streakInfo, setStreakInfo] = useState(false);
   const reached = streakMilestones.filter((n) => streak >= n).at(-1);
   const nextStreak = streakMilestones.find((n) => n > streak);
   const sparkMilestone = [100, 250, 500, 1000, 2500, 5000, 10000].filter((m) => sparks >= m).at(-1);
@@ -382,30 +388,49 @@ function YouPage() {
         </section>
       )}
       {panel === "streak" && (
-        <section className="rounded-3xl bg-card p-4 shadow-sm ring-1 ring-border/60">
-          <div className="flex items-center gap-3">
-            <div className="grid size-14 place-items-center rounded-full bg-accent text-2xl">
-              🔥
+        <section className="overflow-hidden rounded-3xl bg-card shadow-sm ring-1 ring-border/60">
+          <div className="relative bg-gradient-to-br from-accent/40 via-accent/15 to-transparent p-5">
+            <button type="button" aria-label="How streaks work" onClick={() => setStreakInfo((v) => !v)} className="absolute right-4 top-4 grid size-8 place-items-center rounded-full bg-card/80 text-sm font-bold ring-1 ring-border">i</button>
+            <div className="flex items-center gap-4">
+              <div className="grid size-20 place-items-center rounded-full bg-card text-4xl shadow-sm ring-4 ring-accent/50">🔥</div>
+              <div>
+                <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Current streak</p>
+                <h2 className="font-display text-4xl leading-none">{streak}<span className="ml-1 text-base text-muted-foreground">days</span></h2>
+                <p className="mt-1 text-xs text-muted-foreground">Best: {bestStreak} days</p>
+              </div>
             </div>
-            <div>
-              <h2 className="font-display text-xl">{streak} day streak</h2>
-              <p className="text-xs text-muted-foreground">Keep your flame alive today</p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className={`rounded-2xl p-3 ring-1 ${saverReady ? "bg-primary/10 ring-primary/40" : "bg-card/70 ring-border"}`}>
+                <p className="text-lg">🛡️</p>
+                <p className="text-xs font-bold">{saverReady ? "Streak saver ready" : "Streak saver"}</p>
+                <p className="text-[11px] text-muted-foreground">{saverReady ? "1 missed day is covered" : `Unlocks at a 5-day run`}</p>
+              </div>
+              <div className="rounded-2xl bg-card/70 p-3 ring-1 ring-border">
+                <p className="text-lg">💤</p>
+                <p className="text-xs font-bold">{savedDays} day break{savedDays === 1 ? "" : "s"}</p>
+                <p className="text-[11px] text-muted-foreground">Days saved by the saver</p>
+              </div>
             </div>
           </div>
-          <p className="mt-3 text-sm text-muted-foreground">
-            A little work each day builds a lasting habit.{" "}
-            {nextStreak
-              ? `${nextStreak - streak} days until your ${nextStreak}-day milestone.`
-              : "A lasting habit is its own reward."}
+          {streakInfo && (
+            <div className="border-t border-border bg-muted/40 p-4 text-sm">
+              <p className="font-bold">🛡️ How the streak saver works</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+                <li>Study at least one session a day to grow your streak.</li>
+                <li>Once you reach a 5-day streak, the streak saver turns on automatically.</li>
+                <li>If you miss a single day, your streak won't break — that day is marked as a day break instead.</li>
+                <li>After it's used, study 5 more days in a row to earn it again.</li>
+                <li>Missing 2 days in a row still resets the streak.</li>
+              </ul>
+            </div>
+          )}
+          <div className="p-4">
+          <p className="text-sm text-muted-foreground">
+            {nextStreak ? `${nextStreak - streak} days until your ${nextStreak}-day milestone.` : "A lasting habit is its own reward."}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {streakMilestones.map((n) => (
-              <span
-                key={n}
-                className={`rounded-full border px-2.5 py-1 text-xs font-bold ${streak >= n ? "border-primary bg-accent/30" : "border-border text-muted-foreground"}`}
-              >
-                🔥 {n}
-              </span>
+              <span key={n} className={`rounded-full border px-2.5 py-1 text-xs font-bold ${streak >= n ? "border-primary bg-accent/30" : "border-border text-muted-foreground"}`}>🔥 {n}</span>
             ))}
           </div>
           {reached && (
@@ -419,6 +444,7 @@ function YouPage() {
               />
             </div>
           )}
+          </div>
         </section>
       )}
 
