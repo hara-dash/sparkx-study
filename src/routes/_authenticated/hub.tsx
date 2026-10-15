@@ -5,9 +5,9 @@ import { ExamHub } from "@/components/ExamHub";
 export const Route = createFileRoute("/_authenticated/hub")({
   head: () => ({
     meta: [
-      { title: "Exam Hub & Progress — Study Spark" },
+      { title: "Exam Hub & Progress — Study Champ" },
       { name: "description", content: "Rate JEE/NEET chapters, find weak spots, and shape your syllabus." },
-      { property: "og:title", content: "Exam Hub & Progress — Study Spark" },
+      { property: "og:title", content: "Exam Hub & Progress — Study Champ" },
       { property: "og:description", content: "A flexible syllabus tracker for chapters and weak topics." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

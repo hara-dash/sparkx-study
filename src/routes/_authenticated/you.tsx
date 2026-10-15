@@ -29,12 +29,12 @@ export const Route = createFileRoute("/_authenticated/you")({
   validateSearch: (search: Record<string, unknown>): { settings?: boolean } => (search["settings"] === true || search["settings"] === "true" ? { settings: true } : {}),
   head: () => ({
     meta: [
-      { title: "Your profile, sparks & streak — Study Spark" },
+      { title: "Your profile, sparks & streak — Study Champ" },
       {
         name: "description",
         content: "Your sparks, study streak, level, weekly hours and profile settings.",
       },
-      { property: "og:title", content: "Your profile, sparks & streak — Study Spark" },
+      { property: "og:title", content: "Your profile, sparks & streak — Study Champ" },
       { property: "og:description", content: "Your sparks, study streak, level and weekly hours." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -154,7 +154,7 @@ function YouPage() {
   const weeklyHours = Number(profile.data?.weekly_target_hours ?? 60);
   const targetHours = period === "daily" ? dailyHours : weeklyHours;
   const target = Math.max(1, Math.round(targetHours * 10));
-  const lvl = levelFor(periodSparks);
+  const lvl = levelFor(sparks);
   const myStats = useMyStats(user?.id);
   const streak = myStats.data?.current ?? stats.data?.streak ?? 0;
   const bestStreak = Math.max(myStats.data?.best ?? 0, streak);
@@ -305,10 +305,10 @@ function YouPage() {
           <div className="relative mt-5 flex flex-col items-center gap-5 sm:flex-row">
             <SparkRing value={periodSparks} target={target} emoji={levelEmoji[lvl.current.name] ?? "🌰"} />
             <div className="flex-1 text-center sm:text-left">
-              <p className="text-xs font-bold uppercase tracking-widest text-cream/50">Rank {Math.min(7, levels.indexOf(lvl.current) + 1)} of 7</p>
+              <p className="text-xs font-bold uppercase tracking-widest text-cream/50">Rank {lvl.index + 1} of {levels.length}</p>
               <p className="font-display text-2xl font-bold">{lvl.current.name}</p>
               <p className="mt-1 text-sm text-cream/70">
-                {lvl.next ? `${lvl.next.min - periodSparks} sparks to ${lvl.next.name}` : "Ancient Forest reached 🌲"}
+                {lvl.next ? `${lvl.next.min - sparks} sparks to ${lvl.next.name}` : "Celestial reached 🌌"}
               </p>
               <p className="mt-2 text-xs text-cream/60">
                 {formatDuration(periodSeconds)} studied · {Math.max(0, target - periodSparks)} to target ({targetHours}h){" "}
@@ -345,10 +345,10 @@ function YouPage() {
           {periodSparks >= 100 && (
             <div className="mt-4">
               <Achievement
-                achievementKey={`level:${period}:${lvl.current.name}`}
+                achievementKey={`level:${lvl.current.name}`}
                 kind="level"
                 value={Math.min(6, Math.floor(periodSparks / 100))}
-                label={`${lvl.current.name} · ${periodSparks} sparks`}
+                label={`${lvl.current.name} · ${sparks} sparks`}
                 name={displayName}
               />
             </div>

@@ -24,7 +24,7 @@ export const writeUpdateSummary = createServerFn({ method: "POST" })
           {
             role: "system",
             content:
-              "You write extremely brief 'What's new' notices for Study Spark, a study app for JEE/NEET students in India. Reply ONLY with JSON: {\"title\": string (max 45 chars), \"body\": string (max 180 chars, plain text, exactly one short sentence, no markdown)}. Mention only the new feature and what the student can now do. Do not explain how it works; students will discover that themselves.",
+              "You write extremely brief 'What's new' notices for Study Champ, a study app for JEE/NEET students in India. Reply ONLY with JSON: {\"title\": string (max 45 chars), \"body\": string (max 180 chars, plain text, exactly one short sentence, no markdown)}. Mention only the new feature and what the student can now do. Do not explain how it works; students will discover that themselves.",
           },
           { role: "user", content: `Changes in this update:\n${data.notes}` },
         ],

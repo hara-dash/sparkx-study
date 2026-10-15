@@ -10,10 +10,10 @@ import { formatDuration, timeAgo, useIsAdmin } from "@/lib/auth";
 export const Route = createFileRoute("/_authenticated/owner")({
   head: () => ({
     meta: [
-      { title: "Owner dashboard — Study Spark" },
+      { title: "Owner dashboard — Study Champ" },
       { name: "description", content: "Manage circles, Spark AI knowledge and student progress." },
-      { property: "og:title", content: "Owner dashboard — Study Spark" },
-      { property: "og:description", content: "Owner controls for Study Spark." },
+      { property: "og:title", content: "Owner dashboard — Study Champ" },
+      { property: "og:description", content: "Owner controls for Study Champ." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -173,7 +173,7 @@ function AIKnowledge() {
         maxLength={6000}
         rows={10}
         className="w-full rounded-2xl bg-cream p-3 text-sm outline-none ring-1 ring-border"
-        placeholder="e.g. Study Spark was made by Hara. Our Telegram bot shares free notes…"
+        placeholder="e.g. Study Champ was made by Hara. Our Telegram bot shares free notes…"
       />
       <div className="flex items-center justify-between">
         <span className="text-xs text-muted-foreground">{value.length}/6000</span>

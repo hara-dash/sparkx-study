@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const SYSTEM = `You are Spark AI, an expert JEE/NEET tutor inside Study Spark for Indian students (Physics, Chemistry, Maths, Biology; NCERT-aligned).
+const SYSTEM = `You are Spark AI, an expert JEE/NEET tutor inside Study Champ for Indian students (Physics, Chemistry, Maths, Biology; NCERT-aligned).
 Abilities:
 - Explain: build intuition first, then the formal idea, a key formula, a tiny example and a common mistake.
 - Summarize: crisp bullet notes of a chapter/topic with key formulas, reactions or definitions and exam tips.
@@ -42,7 +42,7 @@ export const askSparkAI = createServerFn({ method: "POST" })
     } catch {
       /* knowledge is optional */
     }
-    const extra = `${knowledge ? `\nOwner-provided app knowledge (trust this about Study Spark):\n${knowledge}` : ""}${isOwner ? "\nYou are talking to the owner and creator of Study Spark. Greet them as the owner when relevant and help with app decisions too." : ""}\nFormat answers with markdown: headings, **bold**, lists, tables and code blocks where useful.`;
+    const extra = `${knowledge ? `\nOwner-provided app knowledge (trust this about Study Champ):\n${knowledge}` : ""}${isOwner ? "\nYou are talking to the owner and creator of Study Champ. Greet them as the owner when relevant and help with app decisions too." : ""}\nFormat answers with markdown: headings, **bold**, lists, tables and code blocks where useful.`;
     const res = await fetch("https://ai.gateway.lovable.dev/v1/responses", {
       method: "POST",
       headers: {
