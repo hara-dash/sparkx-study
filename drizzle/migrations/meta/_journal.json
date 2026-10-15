@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1792044432025,
+      "tag": "0000_base_tables_and_helpers",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792044512349,
+      "tag": "0001_rls_timer_leaderboards",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792044535044,
+      "tag": "0002_owner_dashboard",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1792044560073,
+      "tag": "0003_focus_preferences_private_circles",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792044616348,
+      "tag": "0004_streaks_stats_timezone",
+      "breakpoints": true
+    }
+  ]
+}
