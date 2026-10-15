@@ -21,7 +21,7 @@ function PostComments({
   onChange,
 }: {
   postId: string;
-  blocked?: Set<string>;
+  blocked?: Set<string> | undefined;
   onReport: (commentId: string) => void;
   onChange: () => void;
 }) {
