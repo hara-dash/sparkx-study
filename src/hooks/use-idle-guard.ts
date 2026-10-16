@@ -5,6 +5,7 @@ export function useIdleGuard(
   running: boolean,
   onWarn: () => void,
   onAutoEnd: (warnedAt: number) => void,
+  resetKey = 0,
 ) {
   const warnRef = useRef(onWarn);
   const endRef = useRef(onAutoEnd);
@@ -33,5 +34,5 @@ export function useIdleGuard(
       clearTimeout(endT);
       evs.forEach((e) => window.removeEventListener(e, reset));
     };
-  }, [running]);
+  }, [running, resetKey]);
 }

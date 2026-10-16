@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { BookOpen, Settings2, Heart } from "lucide-react";
 import { useFocusLayout } from "@/lib/focus-layout";
 import { usePhaseAlerts } from "@/hooks/use-phase-alerts";
+import { useIdleGuard } from "@/hooks/use-idle-guard";
+import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { BOT_URL } from "@/lib/stats";
 import { ExamCountdown } from "@/components/ExamCountdown";
 import { FocusRoom } from "@/components/FocusRoom";
@@ -294,8 +296,8 @@ function FocusPage() {
       if (error) {
         // Session vanished server-side (e.g. replaced on another device): still save the time.
         const startedAt = new Date(Date.now() - v.seconds * 1000);
-        const day = startedAt.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-        const time = startedAt.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour12: false });
+        const day = startedAt.toLocaleDateString("en-CA", );
+        const time = startedAt.toLocaleTimeString("en-GB", { hour12: false });
         const fb = await supabase.rpc("log_offline_study_session", {
           _day: day,
           _subject: v.subject.trim() || "Study",
@@ -405,7 +407,7 @@ function FocusPage() {
   doneRef.current = done;
   const [idleKey, setIdleKey] = useState(0);
   useIdleGuard(
-    running && idleKey >= 0,
+    running,
     () => {
       doneAtWarn.current = doneRef.current;
       setIdleAsk(true);
@@ -415,6 +417,7 @@ function FocusPage() {
       endAndSave(doneAtWarn.current);
       toast("Session ended — no activity for a while. Time was saved up to the reminder.");
     },
+    idleKey,
   );
 
   const atStart = isPomo ? phase === 0 && mode === "focus" && round === 1 : elapsed === 0;
