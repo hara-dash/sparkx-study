@@ -158,7 +158,7 @@ export function StudyInsights({ userId, subjects }: { userId: string; subjects: 
   });
   const maxDay = Math.max(1, ...cells.flatMap((cell) => (cell ? [cell.seconds] : [])));
   const maxOfflineDay = new Date();
-  maxOfflineDay.setDate(maxOfflineDay.getDate() - 1);
+  
 
   return (
     <section className="space-y-4" aria-labelledby="insights-title">
@@ -411,7 +411,7 @@ export function StudyInsights({ userId, subjects }: { userId: string; subjects: 
                   required
                   type="number"
                   min="1"
-                  max="240"
+                  max="180"
                   value={offlineMinutes}
                   onChange={(event) => setOfflineMinutes(event.target.value)}
                   className="mt-1 w-full rounded-xl bg-cream px-3 py-2.5 text-sm"
