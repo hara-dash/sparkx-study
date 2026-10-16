@@ -110,7 +110,7 @@ export function StudyInsights({ userId, subjects }: { userId: string; subjects: 
       const seconds = Math.round(Number(offlineMinutes) * 60);
       if (!offlineDay || !offlineSubject.trim() || !Number.isFinite(seconds))
         throw new Error("Complete every field");
-      const { error } = await supabase.rpc("log_offline_study_session", {
+      const { error } = await supabase.rpc("log_manual_study_session", {
         _day: offlineDay,
         _subject: offlineSubject.trim(),
         _seconds: seconds,
@@ -121,7 +121,7 @@ export function StudyInsights({ userId, subjects }: { userId: string; subjects: 
     onSuccess: () => {
       setOfflineOpen(false);
       setSelectedDay(offlineDay);
-      toast.success("Offline study added");
+      toast.success("Manual study time added");
       for (const key of [
         "study-calendar",
         "study-day-detail",

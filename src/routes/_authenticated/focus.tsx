@@ -296,7 +296,7 @@ function FocusPage() {
       if (error) {
         // Session vanished server-side (e.g. replaced on another device): still save the time.
         const startedAt = new Date(Date.now() - v.seconds * 1000);
-        const day = startedAt.toLocaleDateString("en-CA", );
+        const day = startedAt.toLocaleDateString("en-CA");
         const time = startedAt.toLocaleTimeString("en-GB", { hour12: false });
         const fb = await supabase.rpc("log_offline_study_session", {
           _day: day,
@@ -572,6 +572,21 @@ function FocusPage() {
       : section === "room" ? <FocusRoom /> : null;
   return (
     <AppShell>
+      <AlertDialog open={idleAsk}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Still studying?</AlertDialogTitle>
+            <AlertDialogDescription>
+              No activity for 90 minutes. If you don't confirm within 5 minutes, the session ends and only time up to now is saved.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => { setIdleAsk(false); setIdleKey((k) => k + 1); }}>
+              Yes, still studying
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {showFocus &&
         createPortal(
           <div
