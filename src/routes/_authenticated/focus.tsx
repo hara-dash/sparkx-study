@@ -642,7 +642,7 @@ function FocusPage() {
                 {runLabel}
               </button>
               <button
-                onClick={endAndSave}
+                onClick={() => endAndSave()}
                 disabled={saveSession.isPending}
                 className="rounded-2xl bg-cream/10 px-6 py-4 text-lg font-bold transition active:scale-95 disabled:opacity-50"
               >
@@ -809,7 +809,7 @@ function FocusPage() {
               {runLabel}
             </button>
             <button
-              onClick={endAndSave}
+              onClick={() => endAndSave()}
               disabled={saveSession.isPending}
               className="rounded-2xl bg-cream/10 px-5 py-3.5 text-base font-bold text-cream transition active:scale-95 disabled:opacity-50 md:py-4"
             >
