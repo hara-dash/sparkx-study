@@ -108,25 +108,31 @@ export type Database = {
           comment_id: string | null
           created_at: string
           id: string
+          message_id: string | null
           post_id: string | null
           reason: string
           reporter_id: string
+          status: string
         }
         Insert: {
           comment_id?: string | null
           created_at?: string
           id?: string
+          message_id?: string | null
           post_id?: string | null
           reason?: string
           reporter_id?: string
+          status?: string
         }
         Update: {
           comment_id?: string | null
           created_at?: string
           id?: string
+          message_id?: string | null
           post_id?: string | null
           reason?: string
           reporter_id?: string
+          status?: string
         }
         Relationships: [
           {
@@ -134,6 +140,13 @@ export type Database = {
             columns: ["comment_id"]
             isOneToOne: false
             referencedRelation: "post_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_reports_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
             referencedColumns: ["id"]
           },
           {
@@ -531,6 +544,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          banned: boolean
           color: string
           created_at: string
           custom_exam_date: string | null
@@ -540,12 +554,14 @@ export type Database = {
           exam_choice: string
           focus_layout: Json
           id: string
+          muted_until: string | null
           notifications_seen_at: string | null
           timezone: string | null
           weekly_target_hours: number
         }
         Insert: {
           avatar_url?: string | null
+          banned?: boolean
           color?: string
           created_at?: string
           custom_exam_date?: string | null
@@ -555,12 +571,14 @@ export type Database = {
           exam_choice?: string
           focus_layout?: Json
           id: string
+          muted_until?: string | null
           notifications_seen_at?: string | null
           timezone?: string | null
           weekly_target_hours?: number
         }
         Update: {
           avatar_url?: string | null
+          banned?: boolean
           color?: string
           created_at?: string
           custom_exam_date?: string | null
@@ -570,6 +588,7 @@ export type Database = {
           exam_choice?: string
           focus_layout?: Json
           id?: string
+          muted_until?: string | null
           notifications_seen_at?: string | null
           timezone?: string | null
           weekly_target_hours?: number
@@ -630,11 +649,13 @@ export type Database = {
       study_sessions: {
         Row: {
           ended_at: string
+          flagged: boolean
           id: string
           is_active: boolean
           last_seen_at: string | null
           mode: string
           seconds: number
+          source: string
           started_at: string | null
           subject: string
           task_id: string | null
@@ -642,11 +663,13 @@ export type Database = {
         }
         Insert: {
           ended_at?: string
+          flagged?: boolean
           id?: string
           is_active?: boolean
           last_seen_at?: string | null
           mode?: string
           seconds?: number
+          source?: string
           started_at?: string | null
           subject?: string
           task_id?: string | null
@@ -654,11 +677,13 @@ export type Database = {
         }
         Update: {
           ended_at?: string
+          flagged?: boolean
           id?: string
           is_active?: boolean
           last_seen_at?: string | null
           mode?: string
           seconds?: number
+          source?: string
           started_at?: string | null
           subject?: string
           task_id?: string | null
@@ -929,6 +954,20 @@ export type Database = {
           started_at: string
         }[]
       }
+      admin_reports: {
+        Args: never
+        Returns: {
+          comment_id: string
+          created_at: string
+          id: string
+          message_id: string
+          post_id: string
+          reason: string
+          status: string
+          target_body: string
+          target_user: string
+        }[]
+      }
       admin_user_progress: {
         Args: never
         Returns: {
@@ -983,6 +1022,7 @@ export type Database = {
         Returns: undefined
       }
       is_member: { Args: { _group: string; _user: string }; Returns: boolean }
+      is_silenced: { Args: { _user: string }; Returns: boolean }
       join_circle_invite: { Args: { _token: string }; Returns: string }
       leaderboard: {
         Args: { _period: string; _user_ids?: string[] }
@@ -1017,6 +1057,15 @@ export type Database = {
           user_id: string
         }[]
       }
+      log_manual_study_session: {
+        Args: {
+          _day: string
+          _seconds: number
+          _started_time?: string
+          _subject: string
+        }
+        Returns: string
+      }
       log_offline_study_session: {
         Args: {
           _day: string
@@ -1034,6 +1083,10 @@ export type Database = {
           _timer_id: string
         }
         Returns: number
+      }
+      moderate_user: {
+        Args: { _action: string; _user: string }
+        Returns: undefined
       }
       my_daily_totals: {
         Args: { _days?: number; _tz?: string }
