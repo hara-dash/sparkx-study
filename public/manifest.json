@@ -1,6 +1,6 @@
 {
-  "name": "Study Champ",
-  "short_name": "Study Champ",
+  "name": "Study Spark",
+  "short_name": "Study Spark",
   "description": "Pomodoro study timer with study circles, group chat and a community feed.",
   "start_url": "/",
   "scope": "/",

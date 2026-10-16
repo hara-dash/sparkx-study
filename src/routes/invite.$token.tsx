@@ -8,9 +8,9 @@ import { CircleMembership } from "@/components/CircleMembership";
 
 export const Route = createFileRoute("/invite/$token")({
   head: () => ({ meta: [
-    { title: "Circle invitation — Study Champ" },
-    { name: "description", content: "Join your friends in a private Study Champ circle." },
-    { property: "og:title", content: "Circle invitation — Study Champ" },
+    { title: "Circle invitation — Study Spark" },
+    { name: "description", content: "Join your friends in a private Study Spark circle." },
+    { property: "og:title", content: "Circle invitation — Study Spark" },
     { property: "og:description", content: "Study together with a private circle invitation." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

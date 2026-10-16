@@ -29,12 +29,12 @@ export const Route = createFileRoute("/_authenticated/you")({
   validateSearch: (search: Record<string, unknown>): { settings?: boolean } => (search["settings"] === true || search["settings"] === "true" ? { settings: true } : {}),
   head: () => ({
     meta: [
-      { title: "Your profile, sparks & streak — Study Champ" },
+      { title: "Your profile, sparks & streak — Study Spark" },
       {
         name: "description",
         content: "Your sparks, study streak, level, weekly hours and profile settings.",
       },
-      { property: "og:title", content: "Your profile, sparks & streak — Study Champ" },
+      { property: "og:title", content: "Your profile, sparks & streak — Study Spark" },
       { property: "og:description", content: "Your sparks, study streak, level and weekly hours." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -173,9 +173,8 @@ function YouPage() {
       weekly_target_hours?: number;
     }) => {
       if (!user) return;
-      const { error } = await supabase
-        .from("profiles")
-        .upsert({ id: user.id, ...patch }, { onConflict: "id" });
+      await supabase.rpc("ensure_profile");
+      const { error } = await supabase.from("profiles").update(patch).eq("id", user.id);
       if (error) throw error;
     },
     onSuccess: () => {

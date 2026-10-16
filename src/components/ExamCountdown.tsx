@@ -84,10 +84,11 @@ export function ExamCountdown() {
   }, []);
   async function save(patch: {
     exam_choice?: Exam;
-    custom_exam_name?: string;
-    custom_exam_date?: string;
+    custom_exam_name?: string | null;
+    custom_exam_date?: string | null;
   }) {
     if (!user) return;
+    if (patch.exam_choice === "unselected") { setCustomName(""); setCustomDate(""); setMore(false); }
     const key = ["exam-profile", user.id];
     const prev = qc.getQueryData(key);
     qc.setQueryData(key, (old: Record<string, unknown> | null | undefined) => ({
@@ -128,7 +129,12 @@ export function ExamCountdown() {
             key={exam}
             role="tab"
             aria-selected={selected === exam}
-            onClick={() => selected !== exam && save({ exam_choice: exam })}
+            onClick={() =>
+              selected === exam
+                ? save({ exam_choice: "unselected", custom_exam_name: null, custom_exam_date: null })
+                : save({ exam_choice: exam })
+            }
+            title={selected === exam ? "Tap again to clear" : undefined}
             className={`rounded-full py-2 text-sm font-extrabold transition active:scale-95 ${selected === exam ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}
           >
             {exam === "other" ? "Custom" : exam.toUpperCase()}

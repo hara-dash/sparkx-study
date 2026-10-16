@@ -64,6 +64,13 @@
       "when": 1792046884873,
       "tag": "0008_community_upgrade_ai_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792119853324,
+      "tag": "0009_fairness_moderation",
+      "breakpoints": true
     }
   ]
 }

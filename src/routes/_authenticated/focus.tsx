@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { BookOpen, Settings2, Heart } from "lucide-react";
 import { useFocusLayout } from "@/lib/focus-layout";
 import { usePhaseAlerts } from "@/hooks/use-phase-alerts";
+import { useIdleGuard } from "@/hooks/use-idle-guard";
+import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { BOT_URL } from "@/lib/stats";
 import { ExamCountdown } from "@/components/ExamCountdown";
 import { FocusRoom } from "@/components/FocusRoom";
@@ -59,12 +61,12 @@ const IDLE: TimerState = {
 export const Route = createFileRoute("/_authenticated/focus")({
   head: () => ({
     meta: [
-      { title: "Focus timer — Study Champ" },
+      { title: "Focus timer — Study Spark" },
       {
         name: "description",
         content: "Run a pomodoro or normal study timer and log your study hours.",
       },
-      { property: "og:title", content: "Focus timer — Study Champ" },
+      { property: "og:title", content: "Focus timer — Study Spark" },
       {
         property: "og:description",
         content: "Run a pomodoro or normal study timer and log your study hours.",
@@ -294,8 +296,8 @@ function FocusPage() {
       if (error) {
         // Session vanished server-side (e.g. replaced on another device): still save the time.
         const startedAt = new Date(Date.now() - v.seconds * 1000);
-        const day = startedAt.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-        const time = startedAt.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour12: false });
+        const day = startedAt.toLocaleDateString("en-CA");
+        const time = startedAt.toLocaleTimeString("en-GB", { hour12: false });
         const fb = await supabase.rpc("log_offline_study_session", {
           _day: day,
           _subject: v.subject.trim() || "Study",
@@ -385,17 +387,38 @@ function FocusPage() {
 
   const done = !isPomo ? elapsed : mode === "focus" ? Math.min(phase, focusLen) : 0;
 
-  function endAndSave() {
+  function endAndSave(override?: number) {
     const id = timer.sessionId;
+    const secs = override ?? done;
     if (id || pendingSession.current) {
-      saveSession.mutate({ id, seconds: done, subject, mode: timerType });
+      saveSession.mutate({ id, seconds: secs, subject, mode: timerType });
     }
-    if (done >= MIN_LOG_SECONDS && !id && !pendingSession.current) {
-      queueOfflineSession(subject, done);
+    if (secs >= MIN_LOG_SECONDS && !id && !pendingSession.current) {
+      queueOfflineSession(subject, secs);
       toast("Session saved offline — will sync when you reconnect");
-    } else if (done > 0 && done < MIN_LOG_SECONDS) toast(`Under ${MIN_LOG_SECONDS} seconds — not logged.`);
+    } else if (secs > 0 && secs < MIN_LOG_SECONDS) toast(`Under ${MIN_LOG_SECONDS} seconds — not logged.`);
     clearTimer();
   }
+
+  // Idle guard: ask "Still studying?" after 90 idle minutes; auto-end 5 min later, logging only up to the warning.
+  const [idleAsk, setIdleAsk] = useState(false);
+  const doneAtWarn = useRef(0);
+  const doneRef = useRef(done);
+  doneRef.current = done;
+  const [idleKey, setIdleKey] = useState(0);
+  useIdleGuard(
+    running,
+    () => {
+      doneAtWarn.current = doneRef.current;
+      setIdleAsk(true);
+    },
+    () => {
+      setIdleAsk(false);
+      endAndSave(doneAtWarn.current);
+      toast("Session ended — no activity for a while. Time was saved up to the reminder.");
+    },
+    idleKey,
+  );
 
   const atStart = isPomo ? phase === 0 && mode === "focus" && round === 1 : elapsed === 0;
   const idle = !running && timer.acc === 0 && !timer.sessionId;
@@ -549,6 +572,21 @@ function FocusPage() {
       : section === "room" ? <FocusRoom /> : null;
   return (
     <AppShell>
+      <AlertDialog open={idleAsk}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Still studying?</AlertDialogTitle>
+            <AlertDialogDescription>
+              No activity for 90 minutes. If you don't confirm within 5 minutes, the session ends and only time up to now is saved.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => { setIdleAsk(false); setIdleKey((k) => k + 1); }}>
+              Yes, still studying
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {showFocus &&
         createPortal(
           <div
@@ -889,7 +927,7 @@ function FocusPage() {
             {section === "countdown" && <ExamCountdown />}
             {section === "support" && <>
               <details className="rounded-2xl border border-border px-4 py-3"><summary className="cursor-pointer font-display text-sm">A little motivation</summary><div className="mt-3"><Motivation /></div></details>
-              <a href={BOT_URL} target="_blank" rel="noreferrer" className="mt-2 flex items-center justify-between gap-3 rounded-2xl bg-accent px-4 py-3 text-accent-foreground"><span className="flex items-center gap-2 text-sm font-bold"><Heart className="size-4" /> Support Study Champ</span><span aria-hidden="true">↗</span></a>
+              <a href={BOT_URL} target="_blank" rel="noreferrer" className="mt-2 flex items-center justify-between gap-3 rounded-2xl bg-accent px-4 py-3 text-accent-foreground"><span className="flex items-center gap-2 text-sm font-bold"><Heart className="size-4" /> Support Study Spark</span><span aria-hidden="true">↗</span></a>
             </>}
             {section === "social" && <Link to="/circles" className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3"><span><span className="block font-display text-base">Circles & Community</span><span className="text-xs text-muted-foreground">Chat, share thoughts and wins</span></span><span aria-hidden="true">↗</span></Link>}
           </div>

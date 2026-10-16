@@ -16,9 +16,9 @@ import { IMAGE_ACCEPT, uploadImage } from "@/lib/media";
 export const Route = createFileRoute("/_authenticated/circle-settings/$circleId")({
   head: () => ({
     meta: [
-      { title: "Circle settings — Study Champ" },
+      { title: "Circle settings — Study Spark" },
       { name: "description", content: "Change your study circle's name, photo and members." },
-      { property: "og:title", content: "Circle settings — Study Champ" },
+      { property: "og:title", content: "Circle settings — Study Spark" },
       { property: "og:description", content: "Change your study circle's name, photo and members." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

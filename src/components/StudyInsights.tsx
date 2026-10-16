@@ -110,7 +110,8 @@ export function StudyInsights({ userId, subjects }: { userId: string; subjects: 
       const seconds = Math.round(Number(offlineMinutes) * 60);
       if (!offlineDay || !offlineSubject.trim() || !Number.isFinite(seconds))
         throw new Error("Complete every field");
-      const { error } = await supabase.rpc("log_offline_study_session", {
+      if (seconds > 10800) throw new Error("Manual entries can be at most 3 hours");
+      const { error } = await supabase.rpc("log_manual_study_session", {
         _day: offlineDay,
         _subject: offlineSubject.trim(),
         _seconds: seconds,
@@ -121,7 +122,7 @@ export function StudyInsights({ userId, subjects }: { userId: string; subjects: 
     onSuccess: () => {
       setOfflineOpen(false);
       setSelectedDay(offlineDay);
-      toast.success("Offline study added");
+      toast.success("Manual study time added");
       for (const key of [
         "study-calendar",
         "study-day-detail",
@@ -157,7 +158,7 @@ export function StudyInsights({ userId, subjects }: { userId: string; subjects: 
   });
   const maxDay = Math.max(1, ...cells.flatMap((cell) => (cell ? [cell.seconds] : [])));
   const maxOfflineDay = new Date();
-  maxOfflineDay.setDate(maxOfflineDay.getDate() - 1);
+  
 
   return (
     <section className="space-y-4" aria-labelledby="insights-title">
@@ -171,7 +172,7 @@ export function StudyInsights({ userId, subjects }: { userId: string; subjects: 
           </p>
         </div>
         <Button size="sm" variant="secondary" onClick={() => setOfflineOpen(true)}>
-          <Plus /> Log offline
+          <Plus /> Add study time manually
         </Button>
       </div>
 
@@ -343,7 +344,7 @@ export function StudyInsights({ userId, subjects }: { userId: string; subjects: 
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Log offline study"
+          aria-label="Add study time manually"
           className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4"
           onClick={() => setOfflineOpen(false)}
         >
@@ -356,7 +357,7 @@ export function StudyInsights({ userId, subjects }: { userId: string; subjects: 
             }}
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg">Log offline study</h3>
+              <h3 className="font-display text-lg">Add study time manually</h3>
               <Button
                 type="button"
                 size="icon"
@@ -410,7 +411,7 @@ export function StudyInsights({ userId, subjects }: { userId: string; subjects: 
                   required
                   type="number"
                   min="1"
-                  max="240"
+                  max="180"
                   value={offlineMinutes}
                   onChange={(event) => setOfflineMinutes(event.target.value)}
                   className="mt-1 w-full rounded-xl bg-cream px-3 py-2.5 text-sm"
