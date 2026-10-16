@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Radio } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Bubble } from "@/components/AppShell";
@@ -15,11 +15,12 @@ function liveClock(startedAt: string, now: number) {
 }
 
 export function FocusRoom() {
-  const queryClient = useQueryClient();
   const [now, setNow] = useState(() => Date.now());
   const active = useQuery({
     queryKey: ["live-focus-room"],
-    refetchInterval: 20_000,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
+    staleTime: 0,
     refetchOnWindowFocus: true,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("live_focus_sessions");
@@ -35,17 +36,6 @@ export function FocusRoom() {
     return () => window.clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    const channel = supabase
-      .channel(`focus-room-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "study_sessions" }, () =>
-        queryClient.invalidateQueries({ queryKey: ["live-focus-room"] }),
-      )
-      .subscribe();
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [queryClient]);
 
   return (
     <section className="rounded-3xl bg-card p-4 md:p-5" aria-labelledby="focus-room-title">

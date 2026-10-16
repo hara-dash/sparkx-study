@@ -50,6 +50,7 @@ function CirclesPage() {
   });
   const [category, setCategory] = useState<"official" | "custom">("official");
   const [view, setView] = useState<"circles" | "community">("circles");
+  const [kind, setKind] = useState<"official" | "custom">("official");
 
   const circles = useQuery({
     queryKey: ["circles"],
@@ -73,8 +74,8 @@ function CirclesPage() {
           description: description.trim(),
           emoji: colors[Math.floor(Math.random() * colors.length)] ?? "brand",
           owner_id: user.id,
-          is_official: isAdmin,
-          is_listed: isAdmin,
+          is_official: isAdmin && kind === "official",
+          is_listed: isAdmin && kind === "official",
         })
         .select("id")
         .single();
@@ -124,7 +125,16 @@ function CirclesPage() {
       )}
       {open && (
         <div className="social-card p-5 sm:p-6">
-          <h2 className="font-display text-xl">{isAdmin ? "Start an official circle" : "Start a private circle"}</h2>
+          <h2 className="font-display text-xl">{isAdmin ? (kind === "official" ? "Start an official circle" : "Start a custom circle") : "Start a private circle"}</h2>
+          {isAdmin && (
+            <div className="mt-3 flex gap-2" role="radiogroup" aria-label="Circle type">
+              {(["official", "custom"] as const).map((k) => (
+                <Button key={k} type="button" size="sm" role="radio" aria-checked={kind === k} variant={kind === k ? "default" : "outline"} onClick={() => setKind(k)}>
+                  {k === "official" ? "Official" : "Custom"}
+                </Button>
+              ))}
+            </div>
+          )}
           {!isAdmin && <p className="mt-2 text-sm text-muted-foreground">Invite friends with a link or QR code. The app owner can approve public discovery.</p>}
           <input
             value={name}

@@ -173,9 +173,8 @@ function YouPage() {
       weekly_target_hours?: number;
     }) => {
       if (!user) return;
-      const { error } = await supabase
-        .from("profiles")
-        .upsert({ id: user.id, ...patch }, { onConflict: "id" });
+      await supabase.rpc("ensure_profile");
+      const { error } = await supabase.from("profiles").update(patch).eq("id", user.id);
       if (error) throw error;
     },
     onSuccess: () => {
