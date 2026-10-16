@@ -385,17 +385,37 @@ function FocusPage() {
 
   const done = !isPomo ? elapsed : mode === "focus" ? Math.min(phase, focusLen) : 0;
 
-  function endAndSave() {
+  function endAndSave(override?: number) {
     const id = timer.sessionId;
+    const secs = override ?? done;
     if (id || pendingSession.current) {
-      saveSession.mutate({ id, seconds: done, subject, mode: timerType });
+      saveSession.mutate({ id, seconds: secs, subject, mode: timerType });
     }
-    if (done >= MIN_LOG_SECONDS && !id && !pendingSession.current) {
-      queueOfflineSession(subject, done);
+    if (secs >= MIN_LOG_SECONDS && !id && !pendingSession.current) {
+      queueOfflineSession(subject, secs);
       toast("Session saved offline — will sync when you reconnect");
-    } else if (done > 0 && done < MIN_LOG_SECONDS) toast(`Under ${MIN_LOG_SECONDS} seconds — not logged.`);
+    } else if (secs > 0 && secs < MIN_LOG_SECONDS) toast(`Under ${MIN_LOG_SECONDS} seconds — not logged.`);
     clearTimer();
   }
+
+  // Idle guard: ask "Still studying?" after 90 idle minutes; auto-end 5 min later, logging only up to the warning.
+  const [idleAsk, setIdleAsk] = useState(false);
+  const doneAtWarn = useRef(0);
+  const doneRef = useRef(done);
+  doneRef.current = done;
+  const [idleKey, setIdleKey] = useState(0);
+  useIdleGuard(
+    running && idleKey >= 0,
+    () => {
+      doneAtWarn.current = doneRef.current;
+      setIdleAsk(true);
+    },
+    () => {
+      setIdleAsk(false);
+      endAndSave(doneAtWarn.current);
+      toast("Session ended — no activity for a while. Time was saved up to the reminder.");
+    },
+  );
 
   const atStart = isPomo ? phase === 0 && mode === "focus" && round === 1 : elapsed === 0;
   const idle = !running && timer.acc === 0 && !timer.sessionId;
