@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { formatDuration } from "@/lib/auth";
 
-type Row = { id: string; subject: string; seconds: number; ended_at: string };
+type Row = { id: string; subject: string; seconds: number; ended_at: string; source: string; flagged: boolean };
 
 /** Recent finished sessions; tap one to shorten or remove time logged by mistake. */
 export function RecentSessions({ userId }: { userId: string }) {
@@ -26,7 +26,7 @@ export function RecentSessions({ userId }: { userId: string }) {
     queryFn: async (): Promise<Row[]> => {
       const { data, error } = await supabase
         .from("study_sessions")
-        .select("id, subject, seconds, ended_at")
+        .select("id, subject, seconds, ended_at, source, flagged")
         .eq("user_id", userId)
         .eq("is_active", false)
         .order("ended_at", { ascending: false })
@@ -75,7 +75,11 @@ export function RecentSessions({ userId }: { userId: string }) {
               className="flex w-full items-center justify-between gap-3 rounded-2xl bg-cream px-3 py-2 text-left text-sm transition active:scale-[0.99]"
             >
               <span className="min-w-0">
-                <span className="block truncate font-bold">{s.subject}</span>
+                <span className="block truncate font-bold">
+                  {s.subject}
+                  {s.source === "manual" && <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground">manual</span>}
+                  {s.flagged && <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground">not ranked</span>}
+                </span>
                 <span className="block text-[11px] text-muted-foreground">
                   {new Date(s.ended_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
                 </span>

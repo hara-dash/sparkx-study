@@ -110,6 +110,7 @@ export function StudyInsights({ userId, subjects }: { userId: string; subjects: 
       const seconds = Math.round(Number(offlineMinutes) * 60);
       if (!offlineDay || !offlineSubject.trim() || !Number.isFinite(seconds))
         throw new Error("Complete every field");
+      if (seconds > 10800) throw new Error("Manual entries can be at most 3 hours");
       const { error } = await supabase.rpc("log_manual_study_session", {
         _day: offlineDay,
         _subject: offlineSubject.trim(),
@@ -171,7 +172,7 @@ export function StudyInsights({ userId, subjects }: { userId: string; subjects: 
           </p>
         </div>
         <Button size="sm" variant="secondary" onClick={() => setOfflineOpen(true)}>
-          <Plus /> Log offline
+          <Plus /> Add study time manually
         </Button>
       </div>
 
@@ -343,7 +344,7 @@ export function StudyInsights({ userId, subjects }: { userId: string; subjects: 
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Log offline study"
+          aria-label="Add study time manually"
           className="fixed inset-0 z-50 grid place-items-center bg-ink/40 p-4"
           onClick={() => setOfflineOpen(false)}
         >
