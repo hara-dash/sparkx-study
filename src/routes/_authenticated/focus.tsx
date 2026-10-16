@@ -59,12 +59,12 @@ const IDLE: TimerState = {
 export const Route = createFileRoute("/_authenticated/focus")({
   head: () => ({
     meta: [
-      { title: "Focus timer — Study Champ" },
+      { title: "Focus timer — Study Spark" },
       {
         name: "description",
         content: "Run a pomodoro or normal study timer and log your study hours.",
       },
-      { property: "og:title", content: "Focus timer — Study Champ" },
+      { property: "og:title", content: "Focus timer — Study Spark" },
       {
         property: "og:description",
         content: "Run a pomodoro or normal study timer and log your study hours.",
@@ -889,7 +889,7 @@ function FocusPage() {
             {section === "countdown" && <ExamCountdown />}
             {section === "support" && <>
               <details className="rounded-2xl border border-border px-4 py-3"><summary className="cursor-pointer font-display text-sm">A little motivation</summary><div className="mt-3"><Motivation /></div></details>
-              <a href={BOT_URL} target="_blank" rel="noreferrer" className="mt-2 flex items-center justify-between gap-3 rounded-2xl bg-accent px-4 py-3 text-accent-foreground"><span className="flex items-center gap-2 text-sm font-bold"><Heart className="size-4" /> Support Study Champ</span><span aria-hidden="true">↗</span></a>
+              <a href={BOT_URL} target="_blank" rel="noreferrer" className="mt-2 flex items-center justify-between gap-3 rounded-2xl bg-accent px-4 py-3 text-accent-foreground"><span className="flex items-center gap-2 text-sm font-bold"><Heart className="size-4" /> Support Study Spark</span><span aria-hidden="true">↗</span></a>
             </>}
             {section === "social" && <Link to="/circles" className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3"><span><span className="block font-display text-base">Circles & Community</span><span className="text-xs text-muted-foreground">Chat, share thoughts and wins</span></span><span aria-hidden="true">↗</span></Link>}
           </div>

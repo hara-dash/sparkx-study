@@ -10,13 +10,13 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — Study Champ study timer" },
+      { title: "Sign in — Study Spark study timer" },
       {
         name: "description",
         content:
-          "Sign in to Study Champ to track pomodoro study sessions, join study circles and post to the community.",
+          "Sign in to Study Spark to track pomodoro study sessions, join study circles and post to the community.",
       },
-      { property: "og:title", content: "Sign in — Study Champ study timer" },
+      { property: "og:title", content: "Sign in — Study Spark study timer" },
       {
         property: "og:description",
         content: "Track your study hours, join circles and share progress with friends.",
