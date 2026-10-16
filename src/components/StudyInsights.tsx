@@ -357,7 +357,7 @@ export function StudyInsights({ userId, subjects }: { userId: string; subjects: 
             }}
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg">Log offline study</h3>
+              <h3 className="font-display text-lg">Add study time manually</h3>
               <Button
                 type="button"
                 size="icon"
