@@ -1,11 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import styles from './StreakSaver.module.css';
-
-declare global {
-  interface Window {
-    Monetag?: any;
-  }
-}
+import { showRewardedAd } from '@/lib/monetag';
+import { supabase } from '@/integrations/supabase/client';
 
 const MONETAG_PROVIDER_URL = 'https://uplcm.com/4/12051930';
 
@@ -40,38 +36,36 @@ export default function StreakSaver() {
   async function onClickGet() {
     setLoading(true);
     try {
-      if (!window.Monetag || typeof window.Monetag.showRewardedAd !== 'function') {
+      // Use the repository helper which knows the different Monetag host shapes
+      const done = await showRewardedAd();
+      if (!done) {
         alert('Ads are not available right now.');
         setLoading(false);
         return;
       }
 
-      // Show ad via Monetag. The API shape may differ; adjust accordingly.
-      const result = await window.Monetag.showRewardedAd({ providerUrl: MONETAG_PROVIDER_URL });
-      if (!result || !result.success) {
-        alert('Ad was not completed.');
+      // Award the saver using the server-side RPC that enforces rules (same as other parts of the app)
+      const { error } = await supabase.rpc('claim_ad_saver', {} as Record<string, unknown>);
+      if (error) {
+        alert(error.message || 'Could not award streak saver');
         setLoading(false);
         return;
       }
 
-      const receipt = result.receipt;
-      const verify = await fetch('/api/streak-saver/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ receipt }),
-      });
-
-      if (!verify.ok) {
-        const j = await verify.json().catch(() => ({}));
-        alert(j?.error || 'Verification failed');
-        setLoading(false);
-        return;
+      // refresh count from the server router if available
+      try {
+        const r = await fetch('/api/streak-saver/count');
+        if (r.ok) {
+          const j = await r.json();
+          setCredits(j.credits || 0);
+        } else {
+          // fallback: increment local credits by 1 (optimistic)
+          setCredits((c) => Math.min(max, c + 1));
+        }
+      } catch {
+        setCredits((c) => Math.min(max, c + 1));
       }
 
-      // refresh count
-      const r = await fetch('/api/streak-saver/count');
-      const j = await r.json();
-      setCredits(j.credits || 0);
       alert('Streak saver awarded!');
     } catch (err) {
       console.error(err);

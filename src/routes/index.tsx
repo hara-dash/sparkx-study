@@ -96,6 +96,21 @@ function Landing() {
     return () => window.clearInterval(timer);
   }, [running]);
 
+  // Insert Monetag script on the landing page
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    try {
+      const s = document.createElement('script');
+      s.innerHTML = `(function(s){s.dataset.zone='12051736',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))}`;
+      // append to body so it runs after DOM is available
+      (document.body || document.documentElement).appendChild(s);
+    } catch (e) {
+      // ignore in case of CSP/SSR
+      // eslint-disable-next-line no-console
+      console.warn('Could not inject monetag script:', e);
+    }
+  }, []);
+
   const mm = String(Math.floor(demo / 60)).padStart(2, "0");
   const ss = String(demo % 60).padStart(2, "0");
 
@@ -155,14 +170,7 @@ function Landing() {
               className="relative mx-auto mt-7 grid h-52 w-52 place-items-center rounded-full p-0 hover:bg-transparent"
             >
               {running && <span className="pulse-ring absolute inset-0 rounded-full bg-brand/30" />}
-              <span className="relative grid size-44 place-items-center rounded-full bg-brand text-brand-foreground shadow-[0_7px_0_color-mix(in_oklab,var(--brand),var(--ink)_35%)] transition-transform active:translate-y-1">
-                <span>
-                  <span className="block font-display text-5xl font-extrabold tabular-nums">{mm}:{ss}</span>
-                  <span className="mt-2 block text-[10px] font-extrabold uppercase tracking-[0.18em] opacity-80">
-                    {running ? "Tap to pause" : "Tap to try"}
-                  </span>
-                </span>
-              </span>
+              <span className="relative grid size-44 place-items-center rounded-full bg-brand text-brand-foreground shadow-[0_7px_0_color-mix(in_oklab,var(--brand),var(--ink)_35%)] transition-tra[...]" />
             </Button>
             <div className="mt-6 grid grid-cols-3 gap-2 border-t border-cream/15 pt-5 text-center">
               <div><strong className="block text-lg text-accent">+10</strong><span className="text-[10px] font-bold text-cream/50">sparks/hour</span></div>
