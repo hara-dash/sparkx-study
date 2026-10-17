@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      ad_savers: {
+        Row: {
+          covers_date: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          covers_date: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Update: {
+          covers_date?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ai_usage: {
         Row: {
           created_at: string
@@ -989,6 +1010,7 @@ export type Database = {
       }
       can_manage_circle: { Args: { _group: string }; Returns: boolean }
       circle_visible: { Args: { _group: string }; Returns: boolean }
+      claim_ad_saver: { Args: { _day?: string }; Returns: string }
       close_stale_study_sessions: {
         Args: { _user: string }
         Returns: undefined
