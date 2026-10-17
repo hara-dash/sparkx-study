@@ -161,22 +161,6 @@ function YouPage() {
   const saverReady = !!myStats.data?.saverReady;
   const savedDays = myStats.data?.savedDays ?? 0;
   const [streakInfo, setStreakInfo] = useState(false);
-  const [watchingAd, setWatchingAd] = useState(false);
-  const qcAd = useQueryClient();
-  async function watchAdForSaver() {
-    setWatchingAd(true);
-    const { showRewardedAd } = await import("@/lib/monetag");
-    const done = await showRewardedAd();
-    if (!done) {
-      setWatchingAd(false);
-      return void toast.error("No ad available right now. Try again later.");
-    }
-    const { error } = await supabase.rpc("claim_ad_saver", {});
-    setWatchingAd(false);
-    if (error) return void toast.error(error.message);
-    toast.success("Streak saver applied to yesterday 🛡️");
-    void qcAd.invalidateQueries({ queryKey: ["my-server-stats"] });
-  }
   const reached = streakMilestones.filter((n) => streak >= n).at(-1);
   const nextStreak = streakMilestones.find((n) => n > streak);
   const sparkMilestone = [100, 250, 500, 1000, 2500, 5000, 10000].filter((m) => sparks >= m).at(-1);
@@ -426,23 +410,15 @@ function YouPage() {
                 <p className="text-[11px] text-muted-foreground">Days saved by the saver</p>
               </div>
             </div>
-            <Button
-              variant="secondary"
-              className="mt-3 w-full"
-              disabled={watchingAd}
-              onClick={watchAdForSaver}
-            >
-              🎬 {watchingAd ? "Loading ad…" : "Watch ad for streak saver"}
-            </Button>
           </div>
           {streakInfo && (
             <div className="border-t border-border bg-muted/40 p-4 text-sm">
               <p className="font-bold">🛡️ How the streak saver works</p>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
                 <li>Study at least one session a day to grow your streak.</li>
-                <li>Once you reach a 5-day streak, a free streak saver turns on — one per month.</li>
+                <li>Once you reach a 5-day streak, the streak saver turns on automatically.</li>
                 <li>If you miss a single day, your streak won't break — that day is marked as a day break instead.</li>
-                <li>Used this month's free saver? Watch a short ad to cover yesterday (up to 4 a month).</li>
+                <li>After it's used, study 5 more days in a row to earn it again.</li>
                 <li>Missing 2 days in a row still resets the streak.</li>
               </ul>
             </div>

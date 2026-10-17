@@ -25,7 +25,7 @@ const card = "rounded-3xl bg-card p-4 shadow-sm ring-1 ring-border/60";
 
 function Owner() {
   const isAdmin = useIsAdmin();
-  const [tab, setTab] = useState<"users" | "circles" | "reports" | "ai">("users");
+  const [tab, setTab] = useState<"users" | "circles" | "ai">("users");
   if (!isAdmin)
     return (
       <AppShell>
@@ -40,16 +40,15 @@ function Owner() {
     <AppShell>
       <div className="space-y-4 p-4">
         <h1 className="font-display text-2xl">Owner dashboard 👑</h1>
-        <div className="flex flex-wrap gap-2">
-          {(["users", "circles", "reports", "ai"] as const).map((t) => (
+        <div className="flex gap-2">
+          {(["users", "circles", "ai"] as const).map((t) => (
             <Button key={t} size="sm" variant={tab === t ? "default" : "secondary"} onClick={() => setTab(t)}>
-              {t === "users" ? "Students" : t === "circles" ? "Circles" : t === "reports" ? "Reports" : "Spark AI"}
+              {t === "users" ? "Students" : t === "circles" ? "Circles" : "Spark AI"}
             </Button>
           ))}
         </div>
         {tab === "users" && <Users />}
         {tab === "circles" && <Circles />}
-        {tab === "reports" && <Reports />}
         {tab === "ai" && <AIKnowledge />}
       </div>
     </AppShell>
@@ -137,66 +136,6 @@ function Circles() {
             </Button>
             <Button size="sm" variant="destructive" onClick={() => remove(g.id, g.name)}>Delete</Button>
           </div>
-        </div>
-      ))}
-    </section>
-  );
-}
-
-function Reports() {
-  const qc = useQueryClient();
-  const q = useQuery({
-    queryKey: ["owner-reports"],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("admin_reports");
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-  const refresh = () => void qc.invalidateQueries({ queryKey: ["owner-reports"] });
-  async function close(id: string, status: string) {
-    const { error } = await supabase.from("content_reports").update({ status }).eq("id", id);
-    if (error) return void toast.error(error.message);
-    refresh();
-  }
-  async function removeContent(r: { id: string; post_id: string | null; comment_id: string | null; message_id: string | null }) {
-    if (!confirm("Delete this content for everyone?")) return;
-    const res = r.post_id
-      ? await supabase.from("posts").delete().eq("id", r.post_id)
-      : r.comment_id
-        ? await supabase.from("post_comments").delete().eq("id", r.comment_id)
-        : await supabase.from("messages").delete().eq("id", r.message_id!);
-    if (res.error) return void toast.error(res.error.message);
-    await close(r.id, "resolved");
-    toast.success("Content deleted");
-  }
-  async function moderate(user: string | null, action: "mute" | "ban" | "clear") {
-    if (!user) return;
-    const { error } = await supabase.rpc("moderate_user", { _user: user, _action: action });
-    if (error) return void toast.error(error.message);
-    toast.success(action === "mute" ? "Muted for 24 hours" : action === "ban" ? "User banned" : "Restrictions cleared");
-  }
-  const rows = q.data ?? [];
-  return (
-    <section className={`${card} space-y-2`}>
-      {q.isLoading && <p className="text-sm">Loading…</p>}
-      {!q.isLoading && rows.length === 0 && <p className="text-sm text-muted-foreground">No reports. 🎉</p>}
-      {rows.map((r) => (
-        <div key={r.id} className={`space-y-2 rounded-2xl bg-cream p-3 ${r.status !== "open" ? "opacity-60" : ""}`}>
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>{r.post_id ? "Post" : r.comment_id ? "Comment" : "Chat message"} · {timeAgo(r.created_at)} ago</span>
-            <span className="font-bold uppercase">{r.status}</span>
-          </div>
-          <p className="break-words text-sm">{r.target_body ?? <em>Content already removed</em>}</p>
-          <p className="text-xs"><b>Reason:</b> {r.reason}</p>
-          {r.status === "open" && (
-            <div className="flex flex-wrap gap-1.5">
-              {r.target_body && <Button size="sm" variant="destructive" onClick={() => removeContent(r)}>Delete content</Button>}
-              <Button size="sm" variant="outline" onClick={() => moderate(r.target_user, "mute")}>Mute 24h</Button>
-              <Button size="sm" variant="outline" onClick={() => moderate(r.target_user, "ban")}>Ban</Button>
-              <Button size="sm" variant="secondary" onClick={() => close(r.id, "dismissed")}>Dismiss</Button>
-            </div>
-          )}
         </div>
       ))}
     </section>

@@ -82,15 +82,6 @@ function CircleDetail() {
   const leaderboard = useLeaderboard(period, scopedIds);
   const totalSeconds = (leaderboard.data ?? []).reduce((n, r) => n + r.seconds, 0);
 
-  const blocks = useQuery({
-    queryKey: ["my-blocks", user?.id],
-    enabled: !!user,
-    queryFn: async () => {
-      const { data } = await supabase.from("user_blocks").select("blocked_id");
-      return new Set((data ?? []).map((b) => b.blocked_id));
-    },
-  });
-
   const messages = useQuery({
     queryKey: ["messages", circleId],
     queryFn: async () => {
@@ -103,25 +94,7 @@ function CircleDetail() {
       if (error) throw error;
       return withProfiles(data);
     },
-    select: (rows) => rows.filter((m) => !blocks.data?.has(m.user_id)),
   });
-
-  async function reportMsg(id: string) {
-    if (!user) return;
-    const reason = prompt("Why are you reporting this message?")?.trim();
-    if (!reason) return;
-    const { error } = await supabase.from("content_reports").insert({ message_id: id, reporter_id: user.id, reason: reason.slice(0, 300) });
-    if (error) toast.error(error.message);
-    else toast.success("Thanks — the owner will review it.");
-  }
-
-  async function blockUser(blocked_id: string) {
-    if (!user || !confirm("Block this person? Their messages and posts will be hidden for you.")) return;
-    const { error } = await supabase.from("user_blocks").insert({ blocker_id: user.id, blocked_id });
-    if (error && !error.message.includes("duplicate")) return void toast.error(error.message);
-    toast.success("User blocked");
-    void queryClient.invalidateQueries({ queryKey: ["my-blocks"] });
-  }
 
   useEffect(() => {
     const channel = supabase
@@ -291,12 +264,6 @@ function CircleDetail() {
                         </span>
                       </div>
                       <p className="mt-1 break-words text-sm leading-relaxed">{m.body}</p>
-                      {user && m.user_id !== user.id && (
-                        <div className="mt-1 flex gap-3 text-[10px] font-bold text-muted-foreground">
-                          <button type="button" onClick={() => reportMsg(m.id)}>Report</button>
-                          <button type="button" onClick={() => blockUser(m.user_id)}>Block</button>
-                        </div>
-                      )}
                     </div>
                   </div>
                 ))}
