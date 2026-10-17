@@ -9,7 +9,7 @@ export async function showRewardedAd(): Promise<boolean> {
   const w = window as unknown as Record<string, unknown> & { Monetag?: Record<string, AnyFn> };
   const api = w.Monetag;
   const fn: AnyFn | undefined =
-    api?.showRewarded ?? api?.showRewardedInterstitial ??
+    api?.["showRewarded"] ?? api?.["showRewardedInterstitial"] ??
     (Object.keys(w).filter((k) => /^show_\d+$/.test(k)).map((k) => w[k] as AnyFn)[0]);
   if (typeof fn !== "function") return false;
   try {
