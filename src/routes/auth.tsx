@@ -47,7 +47,7 @@ function AuthPage() {
   const navigate = useNavigate();
   const { user } = useUser();
   const firstName = (
-    (user?.user_metadata?.display_name as string | undefined) ||
+    (user?.user_metadata?.["display_name"] as string | undefined) ||
     user?.email?.split("@")[0] ||
     ""
   ).trim().split(/\s+/)[0];
