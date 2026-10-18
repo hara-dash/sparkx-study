@@ -7,8 +7,20 @@ function isRefusedContext(): boolean {
   } catch {
     return true;
   }
+
   const h = window.location.hostname;
-  if (h.startsWith("id-preview--") || h.startsWith("preview--")) return true;
+  const previewHostPatterns = [
+    /^id-preview--/i,
+    /^preview--/i,
+    /(^|\.)preview\./i,
+    /(^|\.)preview--/i,
+    /(^|\.)id-preview--/i,
+    /\.(lovableproject|lovableproject-dev)\.com$/i,
+    /\.beta\.lovable\.dev$/i,
+  ];
+
+  if (previewHostPatterns.some((pattern) => pattern.test(h))) return true;
+
   const blocked = ["lovableproject.com", "lovableproject-dev.com", "beta.lovable.dev"];
   if (blocked.some((d) => h === d || h.endsWith(`.${d}`))) return true;
   if (new URLSearchParams(window.location.search).get("sw") === "off") return true;
