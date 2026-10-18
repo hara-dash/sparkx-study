@@ -6,6 +6,10 @@ import { lovable } from "@/integrations/lovable/index";
 import { Brand } from "@/components/Brand";
 import { Motivation } from "@/components/Motivation";
 import { Button } from "@/components/ui/button";
+import { MagneticButton } from "@/components/ui/magnetic-button";
+import { CardBody, CardContainer, CardItem } from "@/components/ui/3d-card";
+import { EncryptedText } from "@/components/ui/encrypted-text";
+import { useUser } from "@/lib/auth";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -41,6 +45,12 @@ function friendlyGoogleError(err: unknown): string {
 
 function AuthPage() {
   const navigate = useNavigate();
+  const { user } = useUser();
+  const firstName = (
+    (user?.user_metadata?.display_name as string | undefined) ||
+    user?.email?.split("@")[0] ||
+    ""
+  ).trim().split(/\s+/)[0];
   function enterApp() {
     const token = sessionStorage.getItem("spark-invite-return");
     if (token && /^[0-9a-f-]{36}$/i.test(token)) {
@@ -134,7 +144,12 @@ function AuthPage() {
       <header className="mb-8">
         <Brand />
         <p className="mt-7 text-xs font-extrabold uppercase tracking-wider text-primary">
-          The next chapter starts now
+          <EncryptedText
+            text={firstName ? `Welcome, ${firstName}!` : "The next chapter starts now"}
+            revealDelayMs={40}
+            encryptedClassName="text-primary/40"
+            revealedClassName="text-primary"
+          />
         </p>
         <h1 className="mt-2 font-display text-3xl leading-tight">
           Show up today.
@@ -153,7 +168,9 @@ function AuthPage() {
           </p>
         </div>
       ) : (
-        <div className="rounded-3xl bg-card p-5">
+        <CardContainer containerClassName="py-0" className="w-full">
+        <CardBody className="h-auto w-full rounded-3xl bg-card p-5">
+          <CardItem translateZ={30} className="w-full">
           <h2 className="font-display text-xl">
             {mode === "signup" ? "Start your first session" : "Welcome back"}
           </h2>
@@ -189,24 +206,28 @@ function AuthPage() {
               placeholder="Password"
               className="w-full rounded-2xl bg-cream px-4 py-3 text-sm font-semibold outline-none placeholder:text-ink/35 focus:ring-2 focus:ring-brand"
             />
-            <Button
-              type="submit"
-              disabled={busy}
-              className="w-full rounded-2xl bg-brand py-3.5 text-base font-extrabold text-brand-foreground transition active:scale-95 disabled:opacity-60"
-            >
-              {busy ? "One sec…" : mode === "signup" ? "Create account" : "Sign in"}
-            </Button>
+            <MagneticButton strength={0.3} maxDistance={30}>
+              <Button
+                type="submit"
+                disabled={busy}
+                className="w-full rounded-2xl bg-brand py-3.5 text-base font-extrabold text-brand-foreground transition active:scale-95 disabled:opacity-60"
+              >
+                {busy ? "One sec…" : mode === "signup" ? "Create account" : "Sign in"}
+              </Button>
+            </MagneticButton>
           </form>
 
-          <Button
-            variant="secondary"
-            type="button"
-            onClick={handleGoogle}
-            disabled={googleBusy}
-            className="mt-3 w-full rounded-2xl bg-cream py-3.5 text-base font-extrabold text-ink transition active:scale-95 disabled:opacity-60"
-          >
-            {googleBusy ? "Opening Google…" : "Continue with Google"}
-          </Button>
+          <MagneticButton strength={0.3} maxDistance={30}>
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={handleGoogle}
+              disabled={googleBusy}
+              className="mt-3 w-full rounded-2xl bg-cream py-3.5 text-base font-extrabold text-ink transition active:scale-95 disabled:opacity-60"
+            >
+              {googleBusy ? "Opening Google…" : "Continue with Google"}
+            </Button>
+          </MagneticButton>
 
           <Button
             variant="ghost"
@@ -215,7 +236,9 @@ function AuthPage() {
           >
             {mode === "signup" ? "Already have an account? Sign in" : "New here? Create an account"}
           </Button>
-        </div>
+          </CardItem>
+        </CardBody>
+        </CardContainer>
       )}
 
       <Link to="/" className="mt-6 text-center text-[12px] font-bold text-ink/40">

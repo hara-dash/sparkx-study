@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Bubble } from "@/components/AppShell";
 import { Motivation } from "@/components/Motivation";
 import { Button } from "@/components/ui/button";
+import { MagneticButton } from "@/components/ui/magnetic-button";
 import { BookOpen, Settings2, Heart } from "lucide-react";
 import { useFocusLayout } from "@/lib/focus-layout";
 import { usePhaseAlerts } from "@/hooks/use-phase-alerts";
@@ -802,12 +803,14 @@ function FocusPage() {
           {isPomo && <div className="mb-4">{roundDots}</div>}
 
           <div className="relative flex gap-3">
-            <button
-              onClick={toggleRun}
-              className="flex-1 rounded-2xl bg-accent py-3.5 text-base font-extrabold text-ink transition active:scale-95 md:py-4 md:text-lg"
-            >
-              {runLabel}
-            </button>
+            <MagneticButton strength={0.35} maxDistance={40}>
+              <button
+                onClick={toggleRun}
+                className="w-full rounded-2xl bg-accent px-10 py-3.5 text-base font-extrabold text-ink transition active:scale-95 md:py-4 md:text-lg"
+              >
+                {runLabel}
+              </button>
+            </MagneticButton>
             <button
               onClick={() => endAndSave()}
               disabled={saveSession.isPending}

@@ -17,6 +17,9 @@ import { useUser } from "@/lib/auth";
 import { ThemeToggle } from "@/components/AppShell";
 import { Brand } from "@/components/Brand";
 import { Button } from "@/components/ui/button";
+import { MagneticButton } from "@/components/ui/magnetic-button";
+import { CardBody, CardContainer, CardItem } from "@/components/ui/3d-card";
+import { EncryptedText } from "@/components/ui/encrypted-text";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -116,7 +119,13 @@ function Landing() {
       <section className="relative mx-auto grid w-full max-w-6xl items-center gap-10 px-5 py-10 sm:px-8 sm:py-16 lg:grid-cols-[1fr_0.9fr] lg:gap-16 lg:py-20">
         <div className="relative z-10 text-center lg:text-left">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/10 px-3 py-1.5 text-xs font-extrabold text-brand">
-            <Sparkles className="size-3.5" /> Built for your next study streak
+            <Sparkles className="size-3.5" />
+            <EncryptedText
+              text="Built for your next study streak"
+              revealDelayMs={30}
+              encryptedClassName="text-brand/40"
+              revealedClassName="text-brand"
+            />
           </div>
           <h1 className="font-display text-4xl font-extrabold leading-[1.04] sm:text-6xl lg:text-7xl">
             Make focus feel <span className="text-brand">rewarding.</span>
@@ -126,9 +135,11 @@ function Landing() {
             session into momentum you can see.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
-            <Button asChild size="lg" className="landing-cta h-14 rounded-2xl px-7 text-base font-extrabold">
-              <Link to="/auth">Start your spark <ArrowRight className="size-5" /></Link>
-            </Button>
+            <MagneticButton strength={0.4} maxDistance={50}>
+              <Button asChild size="lg" className="landing-cta h-14 rounded-2xl px-7 text-base font-extrabold">
+                <Link to="/auth">Start your spark <ArrowRight className="size-5" /></Link>
+              </Button>
+            </MagneticButton>
             <Button asChild size="lg" variant="outline" className="h-14 rounded-2xl bg-card px-7 text-base font-extrabold">
               <Link to="/auth">Sign in for support</Link>
             </Button>
@@ -195,13 +206,15 @@ function Landing() {
                 ink: "bg-ink text-cream",
               };
               return (
-                <article key={feature.title} className="landing-feature group rounded-[28px] border border-border bg-cream p-6 sm:p-7">
-                  <div className={`grid size-14 place-items-center rounded-2xl ${tones[feature.tone]}`}>
-                    <Icon className="size-7" />
-                  </div>
-                  <h3 className="mt-5 text-xl font-extrabold sm:text-2xl">{feature.title}</h3>
-                  <p className="mt-2 max-w-md text-sm font-semibold leading-relaxed text-ink/60">{feature.copy}</p>
-                </article>
+                <CardContainer key={feature.title} containerClassName="py-0" className="w-full">
+                  <CardBody className="landing-feature group h-auto w-full rounded-[28px] border border-border bg-cream p-6 sm:p-7">
+                    <CardItem translateZ={30} className={`grid size-14 place-items-center rounded-2xl ${tones[feature.tone]}`}>
+                      <Icon className="size-7" />
+                    </CardItem>
+                    <CardItem translateZ={40} className="mt-5 text-xl font-extrabold sm:text-2xl">{feature.title}</CardItem>
+                    <CardItem as="p" translateZ={25} className="mt-2 max-w-md text-sm font-semibold leading-relaxed text-ink/60">{feature.copy}</CardItem>
+                  </CardBody>
+                </CardContainer>
               );
             })}
           </div>

@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import { EncryptedText } from "@/components/ui/encrypted-text";
 
 let profileEnsuredFor: string | null = null;
 
@@ -16,4 +17,15 @@ export const Route = createFileRoute("/_authenticated")({
     return { user: data.user };
   },
   component: () => <Outlet />,
+  pendingComponent: () => (
+    <div className="grid min-h-dvh place-items-center bg-cream text-ink">
+      <EncryptedText
+        text="Loading your spark…"
+        className="font-display text-xl font-extrabold"
+        revealDelayMs={45}
+        encryptedClassName="text-ink/30"
+        revealedClassName="text-ink"
+      />
+    </div>
+  ),
 });
