@@ -140,7 +140,7 @@ function Landing() {
                 <Link to="/auth">Start your spark <ArrowRight className="size-5" /></Link>
               </Button>
             </MagneticButton>
-            <Button asChild size="lg" variant="outline" className="h-14 rounded-2xl bg-card px-7 text-base font-extrabold">
+            <Button asChild size="lg" variant="outline" className="glass-button h-14 rounded-2xl px-7 text-base font-extrabold">
               <Link to="/auth">Sign in for support</Link>
             </Button>
           </div>
@@ -151,10 +151,10 @@ function Landing() {
         </div>
 
         <div className="relative mx-auto w-full max-w-md">
-          <div className="absolute -right-8 -top-8 size-28 rounded-full bg-accent/35" />
-          <div className="absolute -bottom-6 -left-6 size-20 rotate-12 rounded-2xl bg-mint/70" />
-          <div className="relative overflow-hidden rounded-[32px] border-2 border-ink bg-ink p-5 text-cream shadow-[8px_8px_0_var(--accent)] sm:p-7">
-            <div className="flex items-center justify-between text-xs font-extrabold uppercase text-cream/55">
+          <div className="absolute -right-8 -top-8 size-28 rounded-full bg-accent/35 blur-2xl" />
+          <div className="absolute -bottom-6 -left-6 size-20 rotate-12 rounded-2xl bg-mint/70 blur-xl" />
+          <div className="glass-panel relative overflow-hidden p-5 text-cream sm:p-7">
+            <div className="flex items-center justify-between text-xs font-extrabold uppercase text-cream/70">
               <span>Focus sprint</span>
               <span className="inline-flex items-center gap-1"><Flame className="size-4 text-accent" /> Keep it going</span>
             </div>
@@ -166,7 +166,7 @@ function Landing() {
               className="relative mx-auto mt-7 grid h-52 w-52 place-items-center rounded-full p-0 hover:bg-transparent"
             >
               {running && <span className="pulse-ring absolute inset-0 rounded-full bg-brand/30" />}
-              <span className="relative grid size-44 place-items-center rounded-full bg-brand text-brand-foreground shadow-[0_7px_0_color-mix(in_oklab,var(--brand),var(--ink)_35%)] transition-transform active:translate-y-1">
+              <span className="relative grid size-44 place-items-center rounded-full bg-brand text-brand-foreground shadow-[0_7px_0_color-mix(in_oklab,var(--brand),var(--ink)_35%)] transition-transform duration-200 hover:scale-[1.02]">
                 <span>
                   <span className="block font-display text-5xl font-extrabold tabular-nums">{mm}:{ss}</span>
                   <span className="mt-2 block text-[10px] font-extrabold uppercase tracking-[0.18em] opacity-80">
@@ -191,7 +191,7 @@ function Landing() {
               <p className="text-xs font-extrabold uppercase text-brand">Everything in one rhythm</p>
               <h2 className="mt-2 font-display text-3xl font-extrabold sm:text-5xl">Study tools that work together.</h2>
             </div>
-            <div className="grid size-12 rotate-6 place-items-center rounded-2xl bg-accent text-accent-foreground">
+            <div className="grid size-12 rotate-6 place-items-center rounded-2xl bg-accent text-accent-foreground shadow-[0_12px_30px_rgba(234,120,75,0.35)]">
               <Star className="size-6 fill-current" />
             </div>
           </div>
@@ -207,7 +207,7 @@ function Landing() {
               };
               return (
                 <CardContainer key={feature.title} containerClassName="py-0" className="w-full">
-                  <CardBody className="landing-feature group h-auto w-full rounded-[28px] border border-border bg-cream p-6 sm:p-7">
+                  <CardBody className="landing-feature group h-auto w-full rounded-[28px] border border-ink/10 bg-white/60 p-6 shadow-[0_18px_40px_rgba(15,23,42,0.08)] backdrop-blur-xl sm:p-7">
                     <CardItem translateZ={30} className={`grid size-14 place-items-center rounded-2xl ${tones[feature.tone]}`}>
                       <Icon className="size-7" />
                     </CardItem>
@@ -231,7 +231,7 @@ function Landing() {
             {steps.map((step, index) => {
               const Icon = step.icon;
               return (
-                <div key={step.title} className="relative border-t border-cream/20 pt-5">
+                <div key={step.title} className="relative rounded-3xl border border-white/10 bg-white/5 p-5 pt-6 backdrop-blur-md">
                   <div className="flex items-center justify-between">
                     <Icon className="size-7 text-accent" />
                     <span className="font-display text-3xl font-extrabold text-cream/15">0{index + 1}</span>

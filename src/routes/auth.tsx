@@ -161,7 +161,7 @@ function AuthPage() {
       <div className="h-6" />
 
       {sent ? (
-        <div className="rounded-3xl bg-card p-5">
+        <div className="glass-card rounded-3xl p-5">
           <h2 className="font-display text-xl">Check your email</h2>
           <p className="mt-2 text-[13px] font-semibold text-ink/60">
             Check {email} for a confirmation link, then sign in.
@@ -169,75 +169,75 @@ function AuthPage() {
         </div>
       ) : (
         <CardContainer containerClassName="py-0" className="w-full">
-        <CardBody className="h-auto w-full rounded-3xl bg-card p-5">
-          <CardItem translateZ={30} className="w-full">
-          <h2 className="font-display text-xl">
-            {mode === "signup" ? "Start your first session" : "Welcome back"}
-          </h2>
-          <p className="mt-1 text-[13px] font-semibold text-ink/50">
-            {mode === "signup"
-              ? "Track hours, join circles, share wins."
-              : "Your streak is waiting."}
-          </p>
+          <CardBody className="glass-card h-auto w-full p-5">
+            <CardItem translateZ={30} className="w-full">
+              <h2 className="font-display text-xl">
+                {mode === "signup" ? "Start your first session" : "Welcome back"}
+              </h2>
+              <p className="mt-1 text-[13px] font-semibold text-ink/50">
+                {mode === "signup"
+                  ? "Track hours, join circles, share wins."
+                  : "Your streak is waiting."}
+              </p>
 
-          <form onSubmit={handleSubmit} className="mt-4 space-y-3">
-            {mode === "signup" && (
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Your name"
-                className="w-full rounded-2xl bg-cream px-4 py-3 text-sm font-semibold outline-none placeholder:text-ink/35 focus:ring-2 focus:ring-brand"
-              />
-            )}
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email"
-              className="w-full rounded-2xl bg-cream px-4 py-3 text-sm font-semibold outline-none placeholder:text-ink/35 focus:ring-2 focus:ring-brand"
-            />
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password"
-              className="w-full rounded-2xl bg-cream px-4 py-3 text-sm font-semibold outline-none placeholder:text-ink/35 focus:ring-2 focus:ring-brand"
-            />
-            <MagneticButton strength={0.3} maxDistance={30}>
+              <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+                {mode === "signup" && (
+                  <input
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Your name"
+                    className="w-full rounded-2xl bg-cream px-4 py-3 text-sm font-semibold outline-none placeholder:text-ink/35 focus:ring-2 focus:ring-brand"
+                  />
+                )}
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Email"
+                  className="w-full rounded-2xl bg-cream px-4 py-3 text-sm font-semibold outline-none placeholder:text-ink/35 focus:ring-2 focus:ring-brand"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Password"
+                  className="w-full rounded-2xl bg-cream px-4 py-3 text-sm font-semibold outline-none placeholder:text-ink/35 focus:ring-2 focus:ring-brand"
+                />
+                <MagneticButton strength={0.3} maxDistance={30}>
+                  <Button
+                    type="submit"
+                    disabled={busy}
+                    className="w-full rounded-2xl bg-brand py-3.5 text-base font-extrabold text-brand-foreground transition active:scale-95 disabled:opacity-60"
+                  >
+                    {busy ? "One sec…" : mode === "signup" ? "Create account" : "Sign in"}
+                  </Button>
+                </MagneticButton>
+              </form>
+
+              <MagneticButton strength={0.3} maxDistance={30}>
+                <Button
+                  variant="secondary"
+                  type="button"
+                  onClick={handleGoogle}
+                  disabled={googleBusy}
+                  className="mt-3 w-full rounded-2xl bg-cream py-3.5 text-base font-extrabold text-ink transition active:scale-95 disabled:opacity-60"
+                >
+                  {googleBusy ? "Opening Google…" : "Continue with Google"}
+                </Button>
+              </MagneticButton>
+
               <Button
-                type="submit"
-                disabled={busy}
-                className="w-full rounded-2xl bg-brand py-3.5 text-base font-extrabold text-brand-foreground transition active:scale-95 disabled:opacity-60"
+                variant="ghost"
+                onClick={() => setMode(mode === "signup" ? "signin" : "signup")}
+                className="mt-4 w-full text-center text-[12px] font-bold text-ink/50"
               >
-                {busy ? "One sec…" : mode === "signup" ? "Create account" : "Sign in"}
+                {mode === "signup" ? "Already have an account? Sign in" : "New here? Create an account"}
               </Button>
-            </MagneticButton>
-          </form>
-
-          <MagneticButton strength={0.3} maxDistance={30}>
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={handleGoogle}
-              disabled={googleBusy}
-              className="mt-3 w-full rounded-2xl bg-cream py-3.5 text-base font-extrabold text-ink transition active:scale-95 disabled:opacity-60"
-            >
-              {googleBusy ? "Opening Google…" : "Continue with Google"}
-            </Button>
-          </MagneticButton>
-
-          <Button
-            variant="ghost"
-            onClick={() => setMode(mode === "signup" ? "signin" : "signup")}
-            className="mt-4 w-full text-center text-[12px] font-bold text-ink/50"
-          >
-            {mode === "signup" ? "Already have an account? Sign in" : "New here? Create an account"}
-          </Button>
-          </CardItem>
-        </CardBody>
+            </CardItem>
+          </CardBody>
         </CardContainer>
       )}
 
