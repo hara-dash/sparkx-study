@@ -140,7 +140,7 @@ function Landing() {
                 <Link to="/auth">Start your spark <ArrowRight className="size-5" /></Link>
               </Button>
             </MagneticButton>
-            <Button asChild size="lg" variant="outline" className="glass-button h-14 rounded-2xl px-7 text-base font-extrabold">
+            <Button asChild size="lg" variant="outline" className="h-14 rounded-2xl bg-card px-7 text-base font-extrabold">
               <Link to="/auth">Sign in for support</Link>
             </Button>
           </div>
@@ -153,7 +153,7 @@ function Landing() {
         <div className="relative mx-auto w-full max-w-md">
           <div className="absolute -right-8 -top-8 size-28 rounded-full bg-accent/35 blur-2xl" />
           <div className="absolute -bottom-6 -left-6 size-20 rotate-12 rounded-2xl bg-mint/70 blur-xl" />
-          <div className="glass-panel relative overflow-hidden p-5 text-cream sm:p-7">
+          <div className="relative overflow-hidden rounded-[32px] border-2 border-ink bg-ink p-5 text-cream shadow-[8px_8px_0_var(--accent)] sm:p-7">
             <div className="flex items-center justify-between text-xs font-extrabold uppercase text-cream/70">
               <span>Focus sprint</span>
               <span className="inline-flex items-center gap-1"><Flame className="size-4 text-accent" /> Keep it going</span>
