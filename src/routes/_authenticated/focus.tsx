@@ -658,8 +658,21 @@ function FocusPage() {
         <h1 className="font-display text-2xl">Time to focus.</h1>
         <Button asChild variant="ghost" size="sm"><Link to="/you" search={{ settings: true }}><Settings2 /> Customize</Link></Button>
       </div>
-      <div className={`grid items-start gap-4 ${sideSections.length ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)]"}`}>
+      <div className={`grid items-start gap-4 ${sideSections.length ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "lg:grid-cols-1"}`}>
         <div className="min-w-0 space-y-2">
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-card p-1">
+            {(["pomodoro", "normal"] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => switchType(t)}
+                className={`rounded-xl py-2.5 text-sm font-extrabold transition active:scale-95 ${
+                  timerType === t ? "bg-ink text-cream" : "text-ink/50"
+                }`}
+              >
+                {t === "pomodoro" ? "Pomodoro" : "Normal timer"}
+              </button>
+            ))}
+          </div>
         <div className="relative overflow-hidden rounded-[28px] bg-ink p-5 text-cream md:p-6">
           <div className="pointer-events-none absolute -right-8 -top-8 size-32 rounded-full bg-brand/30 md:size-48" />
           <div className="pointer-events-none absolute -left-6 bottom-4 size-20 rounded-full bg-accent/20 md:size-28" />
@@ -833,19 +846,6 @@ function FocusPage() {
 
         </div>
         <div className="flex min-w-0 flex-col gap-3">
-          <div className="order-1 grid grid-cols-2 gap-1 rounded-2xl bg-card p-1">
-            {(["pomodoro", "normal"] as const).map((t) => (
-              <button
-                key={t}
-                onClick={() => switchType(t)}
-                className={`rounded-xl py-2.5 text-sm font-extrabold transition active:scale-95 ${
-                  timerType === t ? "bg-ink text-cream" : "text-ink/50"
-                }`}
-              >
-                {t === "pomodoro" ? "Pomodoro" : "Normal timer"}
-              </button>
-            ))}
-          </div>
 
 
           {isPomo && (
