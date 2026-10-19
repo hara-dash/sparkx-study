@@ -1,58 +1,43 @@
-"use client";
-
-import React from "react";
-import { motion, useMotionValue, useTransform } from "motion/react";
+import React, { useRef } from "react";
+import { motion, useMotionValue, useSpring } from "motion/react";
 import { cn } from "@/lib/utils";
 
 type Props = {
   children: React.ReactNode;
-  variant?: "sketch" | "invert";
+  strength?: number;
+  maxDistance?: number;
   className?: string;
-  onClick?: (e: React.MouseEvent) => void;
 };
 
-export default function MagneticButton({
-  children,
-  variant = "sketch",
-  className,
-  onClick,
-}: Props) {
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
-  const tx = useTransform(x, (v) => `${v * 0.08}px`);
-  const ty = useTransform(y, (v) => `${v * 0.04}px`);
+/** Transparent wrapper that gently pulls its child toward the cursor. */
+export function MagneticButton({ children, strength = 0.4, maxDistance = 40, className }: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+  const x = useSpring(useMotionValue(0), { stiffness: 200, damping: 15 });
+  const y = useSpring(useMotionValue(0), { stiffness: 200, damping: 15 });
 
-  function handleMove(e: React.PointerEvent) {
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    const cx = e.clientX - (rect.left + rect.width / 2);
-    const cy = e.clientY - (rect.top + rect.height / 2);
-    x.set(cx);
-    y.set(cy);
+  function onMove(e: React.PointerEvent) {
+    if (e.pointerType !== "mouse" || !ref.current) return;
+    const r = ref.current.getBoundingClientRect();
+    const clamp = (v: number) => Math.max(-maxDistance, Math.min(maxDistance, v));
+    x.set(clamp((e.clientX - (r.left + r.width / 2)) * strength));
+    y.set(clamp((e.clientY - (r.top + r.height / 2)) * strength));
   }
-
-  function handleLeave() {
+  function onLeave() {
     x.set(0);
     y.set(0);
   }
 
-  const base =
-    "relative overflow-hidden rounded-md transition-transform duration-200 ease-out select-none";
-  const sketch =
-    "px-4 py-2 text-sm border border-black bg-white text-black shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]";
-  const invert =
-    "px-8 py-2 text-sm font-bold bg-teal-500 text-white border-2 border-transparent hover:bg-white hover:text-black hover:border-teal-500";
-
   return (
-    <motion.button
-      onPointerMove={handleMove}
-      onPointerLeave={handleLeave}
-      onClick={onClick}
-      style={{ translateX: tx, translateY: ty }}
-      whileHover={{ scale: 1.02 }}
-      whileTap={{ scale: 0.98 }}
-      className={cn(base, variant === "sketch" ? sketch : invert, className)}
+    <motion.div
+      ref={ref}
+      onPointerMove={onMove}
+      onPointerLeave={onLeave}
+      style={{ x, y }}
+      className={cn("block w-full", className)}
     >
-      <span className="relative z-10">{children}</span>
-    </motion.button>
+      {children}
+    </motion.div>
   );
 }
+
+export default MagneticButton;

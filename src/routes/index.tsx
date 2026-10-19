@@ -135,7 +135,7 @@ function Landing() {
             session into momentum you can see.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
-            <MagneticButton strength={0.4} maxDistance={50}>
+            <MagneticButton strength={0.4} maxDistance={50} className="inline-block w-auto">
               <Button asChild size="lg" className="landing-cta h-14 rounded-2xl px-7 text-base font-extrabold">
                 <Link to="/auth">Start your spark <ArrowRight className="size-5" /></Link>
               </Button>
