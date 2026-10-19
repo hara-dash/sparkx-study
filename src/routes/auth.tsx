@@ -161,7 +161,7 @@ function AuthPage() {
       <div className="h-6" />
 
       {sent ? (
-        <div className="glass-card rounded-3xl p-5">
+        <div className="rounded-3xl bg-card p-5">
           <h2 className="font-display text-xl">Check your email</h2>
           <p className="mt-2 text-[13px] font-semibold text-ink/60">
             Check {email} for a confirmation link, then sign in.
@@ -169,7 +169,7 @@ function AuthPage() {
         </div>
       ) : (
         <CardContainer containerClassName="py-0" className="w-full">
-          <CardBody className="glass-card h-auto w-full p-5">
+          <CardBody className="h-auto w-full rounded-3xl bg-card p-5">
             <CardItem translateZ={30} className="w-full">
               <h2 className="font-display text-xl">
                 {mode === "signup" ? "Start your first session" : "Welcome back"}

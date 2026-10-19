@@ -280,3 +280,13 @@
     @apply rounded-2xl border border-white/20 bg-white/8 px-4 py-2.5 text-sm font-extrabold text-ink backdrop-blur-md transition hover:bg-white/12;
   }
 }
+
+/* Brand bubble / pop effect */
+@keyframes brand-bubble { 0% { transform: scale(.4); opacity: 0 } 60% { transform: scale(1.15); opacity: 1 } 100% { transform: scale(1) } }
+@keyframes brand-float { 0%,100% { transform: translateY(0) scale(1) } 50% { transform: translateY(-2px) scale(1.06) } }
+@keyframes letter-pop { 0% { transform: translateY(6px) scale(.6); opacity: 0 } 70% { transform: translateY(-2px) scale(1.12); opacity: 1 } 100% { transform: none } }
+.brand-mark { animation: brand-bubble .6s cubic-bezier(.34,1.56,.64,1) both, brand-float 3.2s ease-in-out .6s infinite; transition: transform .2s; }
+.brand-pop:hover .brand-mark { transform: scale(1.15) rotate(-8deg); animation-play-state: paused; }
+.brand-name > span { display: inline-block; animation: letter-pop .5s cubic-bezier(.34,1.56,.64,1) both; }
+.brand-pop:hover .brand-name > span { animation: letter-pop .45s cubic-bezier(.34,1.56,.64,1) both; }
+@media (prefers-reduced-motion: reduce) { .brand-mark, .brand-name > span { animation: none !important; } }
