@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -185,25 +185,20 @@ function AIKnowledge() {
 }
 
 function BanButton({ userId, name }: { userId: string; name: string }) {
-  const qc = useQueryClient();
-  const status = useQuery({
-    queryKey: ["owner-ban", userId],
-    queryFn: async () => (await supabase.from("profiles").select("banned").eq("id", userId).maybeSingle()).data?.banned ?? false,
-  });
   const act = useMutation({
     mutationFn: async (action: "ban" | "clear") => {
       const { error } = await supabase.rpc("moderate_user", { _user: userId, _action: action });
       if (error) throw error;
       return action;
     },
-    onSuccess: (a) => { qc.invalidateQueries({ queryKey: ["owner-ban", userId] }); toast.success(a === "ban" ? `${name} is banned` : `${name} is unbanned`); },
+    onSuccess: (a) => toast.success(a === "ban" ? `${name} is banned` : `${name} is unbanned`),
     onError: (e) => toast.error(e.message),
   });
-  const banned = status.data;
   return (
-    <Button size="sm" variant={banned ? "secondary" : "destructive"} className="w-full sm:w-auto" disabled={act.isPending}
-      onClick={() => { if (banned || window.confirm(`Ban ${name} from Study Spark?`)) act.mutate(banned ? "clear" : "ban"); }}>
-      {banned ? "Unban" : "Ban"}
-    </Button>
+    <div className="flex w-full gap-2 sm:w-auto">
+      <Button size="sm" variant="destructive" className="flex-1" disabled={act.isPending}
+        onClick={() => { if (window.confirm(`Ban ${name} from Study Spark?`)) act.mutate("ban"); }}>Ban</Button>
+      <Button size="sm" variant="secondary" className="flex-1" disabled={act.isPending} onClick={() => act.mutate("clear")}>Unban</Button>
+    </div>
   );
 }
