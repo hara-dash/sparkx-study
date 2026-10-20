@@ -1,31 +1,47 @@
+import { useEffect, useState } from "react";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { EncryptedText } from "@/components/ui/encrypted-text";
+import { SplashMessage, firstNameOf } from "@/components/SplashMessage";
 
 let profileEnsuredFor: string | null = null;
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
-    const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) throw redirect({ to: "/auth" });
-    // Make sure every signed-in user (email or Google) has a profile row.
-    if (profileEnsuredFor !== data.user.id) {
+    const { data } = await supabase.auth.getSession();
+    const user = data.session?.user;
+    if (!user) throw redirect({ to: "/auth" });
+    if (profileEnsuredFor !== user.id && navigator.onLine) {
       const { error: pErr } = await supabase.rpc("ensure_profile");
-      if (!pErr) profileEnsuredFor = data.user.id;
+      if (!pErr) profileEnsuredFor = user.id;
+      const { data: prof } = await supabase.from("profiles").select("banned").eq("id", user.id).maybeSingle();
+      if (prof?.banned) {
+        await supabase.auth.signOut();
+        sessionStorage.setItem("spark-banned", "1");
+        throw redirect({ to: "/auth" });
+      }
     }
-    return { user: data.user };
+    return { user };
   },
-  component: () => <Outlet />,
-  pendingComponent: () => (
-    <div className="grid min-h-dvh place-items-center bg-cream text-ink">
-      <EncryptedText
-        text="Loading your spark…"
-        className="font-display text-xl font-extrabold"
-        revealDelayMs={45}
-        encryptedClassName="text-ink/30"
-        revealedClassName="text-ink"
-      />
-    </div>
-  ),
+  component: AuthedLayout,
+  pendingComponent: () => <SplashMessage text="Loading your spark…" />,
 });
+
+function AuthedLayout() {
+  const { user } = Route.useRouteContext();
+  const [welcome, setWelcome] = useState(false);
+  useEffect(() => {
+    if (sessionStorage.getItem("spark-welcome") !== "1") return;
+    sessionStorage.removeItem("spark-welcome");
+    setWelcome(true);
+    const t = setTimeout(() => setWelcome(false), 2200);
+    return () => clearTimeout(t);
+  }, []);
+  const name = firstNameOf(user);
+  return (
+    <>
+      <Outlet />
+      {welcome && <SplashMessage text={`Welcome to Study Spark${name ? `, ${name}` : ""}`} />}
+    </>
+  );
+}
