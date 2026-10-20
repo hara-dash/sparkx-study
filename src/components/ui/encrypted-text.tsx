@@ -62,7 +62,7 @@ export const EncryptedText: React.FC<EncryptedTextProps> = ({
   const startTimeRef = useRef<number>(0);
   const lastFlipTimeRef = useRef<number>(0);
   const scrambleCharsRef = useRef<string[]>(
-    text ? generateGibberishPreservingSpaces(text, charset).split("") : [],
+    text.split("").map((c, i) => (c === " " ? " " : charset[i % charset.length] ?? "*")),
   );
 
   useEffect(() => {
