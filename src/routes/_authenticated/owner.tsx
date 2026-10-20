@@ -83,6 +83,7 @@ function Users() {
               <p>Week {formatDuration(Number(r.week_seconds))}</p>
               <p className="text-muted-foreground">All {formatDuration(Number(r.total_seconds))} · {r.sparks}✨</p>
             </div>
+            <BanButton userId={r.user_id} name={r.display_name} />
           </div>
         ))}
       </div>
@@ -180,5 +181,29 @@ function AIKnowledge() {
         <Button onClick={save} disabled={saving}>{saving ? "Saving…" : "Save knowledge"}</Button>
       </div>
     </section>
+  );
+}
+
+function BanButton({ userId, name }: { userId: string; name: string }) {
+  const qc = useQueryClient();
+  const status = useQuery({
+    queryKey: ["owner-ban", userId],
+    queryFn: async () => (await supabase.from("profiles").select("banned").eq("id", userId).maybeSingle()).data?.banned ?? false,
+  });
+  const act = useMutation({
+    mutationFn: async (action: "ban" | "clear") => {
+      const { error } = await supabase.rpc("moderate_user", { _user: userId, _action: action });
+      if (error) throw error;
+      return action;
+    },
+    onSuccess: (a) => { qc.invalidateQueries({ queryKey: ["owner-ban", userId] }); toast.success(a === "ban" ? `${name} is banned` : `${name} is unbanned`); },
+    onError: (e) => toast.error(e.message),
+  });
+  const banned = status.data;
+  return (
+    <Button size="sm" variant={banned ? "secondary" : "destructive"} className="w-full sm:w-auto" disabled={act.isPending}
+      onClick={() => { if (banned || window.confirm(`Ban ${name} from Study Spark?`)) act.mutate(banned ? "clear" : "ban"); }}>
+      {banned ? "Unban" : "Ban"}
+    </Button>
   );
 }
