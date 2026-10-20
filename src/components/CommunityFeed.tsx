@@ -1,3 +1,4 @@
+import { MentionSuggestions, PrivateInbox, type Mention } from "@/components/Mentions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -136,6 +137,8 @@ export function CommunityFeed() {
     },
   });
   const [body, setBody] = useState("");
+  const [mention, setMention] = useState<Mention | null>(null);
+  const [privateMsg, setPrivateMsg] = useState(false);
   const [image, setImage] = useState<File | null>(null);
   const preview = useMemo(() => (image ? URL.createObjectURL(image) : null), [image]);
   const [circleId, setCircleId] = useState("");
@@ -209,7 +212,13 @@ export function CommunityFeed() {
   };
   const post = useMutation({
     mutationFn: async () => {
-      if (!user || (!body.trim() && !image)) return;
+      if (!user || (!body.trim() && !image)) return "none";
+      if (privateMsg && mention && body.includes(`@${mention.name}`)) {
+        if (!body.trim()) throw new Error("Write a message first");
+        const { error } = await supabase.from("private_messages").insert({ sender_id: user.id, recipient_id: mention.id, body: body.trim().slice(0, 2000) });
+        if (error) throw error;
+        return "private";
+      }
       const image_path = image ? await uploadImage(image, user.id, "posts") : null;
       const { error } = await supabase.from("posts").insert({
         user_id: user.id,
@@ -219,10 +228,18 @@ export function CommunityFeed() {
         flair,
       });
       if (error) throw error;
+      return "public";
     },
-    onSuccess: () => {
+    onSuccess: (kind) => {
       setBody("");
       setImage(null);
+      setMention(null);
+      setPrivateMsg(false);
+      if (kind === "private") {
+        qc.invalidateQueries({ queryKey: ["private-messages"] });
+        toast.success("Private message sent");
+        return;
+      }
       refresh();
       toast.success("Posted to Community");
     },
@@ -402,6 +419,7 @@ export function CommunityFeed() {
           placeholder="What moved forward today?"
           className="mt-4 w-full resize-none rounded-2xl border-2 border-cream/15 bg-card p-4 text-sm text-ink outline-none placeholder:text-muted-foreground focus:border-primary"
         />
+        <MentionSuggestions text={body} onPick={(m, next) => { setMention(m); setBody(next); }} />
         {preview && (
           <div className="relative mt-2 inline-block">
             <img src={preview} alt="Selected attachment" className="max-h-48 rounded-xl" />
@@ -459,11 +477,18 @@ export function CommunityFeed() {
               </option>
             ))}
           </select>
+          {mention && (
+            <div className="col-span-2 grid grid-cols-2 gap-1 rounded-xl bg-cream/10 p-1 text-xs font-extrabold">
+              <button type="button" onClick={() => setPrivateMsg(false)} className={`min-h-9 rounded-lg ${!privateMsg ? "bg-card text-ink" : ""}`}>Public post</button>
+              <button type="button" onClick={() => setPrivateMsg(true)} className={`min-h-9 rounded-lg ${privateMsg ? "bg-card text-ink" : ""}`}>🔒 Private to {mention.name}</button>
+            </div>
+          )}
           <Button type="submit" className="h-10 rounded-xl px-5 font-extrabold" disabled={(!body.trim() && !image) || post.isPending}>
-            <Send /> Post
+            <Send /> {privateMsg && mention ? "Send" : "Post"}
           </Button>
         </div>
       </form>
+      {user && <PrivateInbox userId={user.id} />}
       <div className="lg:hidden">{controls}</div>
       {posts.isLoading && <p className="text-sm text-muted-foreground">Loading community…</p>}
       {posts.isError && (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -83,6 +83,7 @@ function Users() {
               <p>Week {formatDuration(Number(r.week_seconds))}</p>
               <p className="text-muted-foreground">All {formatDuration(Number(r.total_seconds))} · {r.sparks}✨</p>
             </div>
+            <BanButton userId={r.user_id} name={r.display_name} />
           </div>
         ))}
       </div>
@@ -180,5 +181,24 @@ function AIKnowledge() {
         <Button onClick={save} disabled={saving}>{saving ? "Saving…" : "Save knowledge"}</Button>
       </div>
     </section>
+  );
+}
+
+function BanButton({ userId, name }: { userId: string; name: string }) {
+  const act = useMutation({
+    mutationFn: async (action: "ban" | "clear") => {
+      const { error } = await supabase.rpc("moderate_user", { _user: userId, _action: action });
+      if (error) throw error;
+      return action;
+    },
+    onSuccess: (a) => toast.success(a === "ban" ? `${name} is banned` : `${name} is unbanned`),
+    onError: (e) => toast.error(e.message),
+  });
+  return (
+    <div className="flex w-full gap-2 sm:w-auto">
+      <Button size="sm" variant="destructive" className="flex-1" disabled={act.isPending}
+        onClick={() => { if (window.confirm(`Ban ${name} from Study Spark?`)) act.mutate("ban"); }}>Ban</Button>
+      <Button size="sm" variant="secondary" className="flex-1" disabled={act.isPending} onClick={() => act.mutate("clear")}>Unban</Button>
+    </div>
   );
 }

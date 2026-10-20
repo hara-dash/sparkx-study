@@ -1,3 +1,4 @@
+import { SplashMessage } from "@/components/SplashMessage";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -215,7 +216,10 @@ function YouPage() {
     }
   }
 
+  const [bye, setBye] = useState(false);
   async function signOut() {
+    setBye(true);
+    await new Promise((r) => setTimeout(r, 1800));
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();
@@ -227,6 +231,7 @@ function YouPage() {
 
   return (
     <AppShell>
+      {bye && <SplashMessage text={`See you soon${displayName ? `, ${displayName.split(" ")[0]}` : ""}`} />}
       {/* Hero */}
       <div className="relative overflow-hidden rounded-[28px] bg-ink p-5 text-cream">
         <div className="absolute -right-10 -top-10 size-36 rounded-full bg-brand/30" />

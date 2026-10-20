@@ -72,8 +72,15 @@ function AuthPage() {
     supabase.auth.getSession().then(({ data }) => {
       if (active && data.session) enterApp();
     });
+    if (sessionStorage.getItem("spark-banned")) {
+      sessionStorage.removeItem("spark-banned");
+      toast.error("This account has been banned from Study Spark.");
+    }
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" && session) enterApp();
+      if (event === "SIGNED_IN" && session) {
+        sessionStorage.setItem("spark-welcome", "1");
+        enterApp();
+      }
     });
     return () => {
       active = false;
