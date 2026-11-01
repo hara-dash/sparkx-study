@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { suggestedChapters, useChapterStudy, type StudyChapter } from "@/lib/exam-data";
 import type { ExamKey } from "@/lib/syllabus";
 
-export function RevisionCards({ userId, exam, onSelect, suggestions = true }: { userId?: string; exam: ExamKey; onSelect?: (chapter: StudyChapter) => void; suggestions?: boolean }) {
+export function RevisionCards({ userId, exam, onSelect, suggestions = true }: { userId?: string | undefined; exam: ExamKey; onSelect?: (chapter: StudyChapter) => void; suggestions?: boolean }) {
   const chapters = useChapterStudy(userId, exam);
   const qc = useQueryClient();
   const [pending, setPending] = useState<string | null>(null);
