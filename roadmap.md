@@ -1,5 +1,12 @@
 # Migration roadmap
 
+## Current request
+- [ ] Exam Hub chapter status counters, chapter study tracking, revision scheduling, suggestions, shared exam selection
+- [ ] Avatar storage and background migration; Study Champ branding and settings-key migration
+- [ ] Replace native confirmations; owner-managed Materials and configurable Telegram link
+- [ ] Verify and complete server-side fairness protections, including the supplied session-validation SQL
+- [ ] Test changed rules and verify authenticated desktop/mobile flows
+
 ## Done
 - [x] App code, config, assets migrated from archive; deps installed
 - [x] Lovable Cloud: auth (email + Google), private media bucket (5MB)
