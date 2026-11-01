@@ -18,6 +18,8 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { themeInitScript } from "@/lib/theme";
+import { ConfirmProvider } from "@/lib/confirm-action";
+import { migrateSettings } from "@/lib/settings-migration";
 
 function NotFoundComponent() {
   return (
@@ -146,6 +148,7 @@ function RootComponent() {
   }, [router, queryClient]);
 
   useEffect(() => {
+    migrateSettings(localStorage);
     void setupServiceWorker();
     const sync = () =>
       void flushQueue().then((n) => {
@@ -162,7 +165,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <ConfirmProvider><Outlet /></ConfirmProvider>
       <Toaster position="top-center" />
     </QueryClientProvider>
   );

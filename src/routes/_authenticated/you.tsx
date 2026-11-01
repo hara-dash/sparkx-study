@@ -25,6 +25,7 @@ import { GamificationPanel } from "@/components/GamificationPanel";
 import { SparkAIRestore } from "@/components/SparkAI";
 import { FocusLayoutSettings } from "@/components/FocusLayoutSettings";
 import { StudyInsights } from "@/components/StudyInsights";
+import { uploadAvatar } from "@/lib/media";
 
 export const Route = createFileRoute("/_authenticated/you")({
   validateSearch: (search: Record<string, unknown>): { settings?: boolean } => (search["settings"] === true || search["settings"] === "true" ? { settings: true } : {}),
@@ -207,10 +208,10 @@ function YouPage() {
   });
 
   async function onPick(file: File | undefined) {
-    if (!file) return;
+    if (!file || !user) return;
     try {
-      const dataUrl = await resizeImage(file);
-      saveProfile.mutate({ avatar_url: dataUrl });
+      const path = await uploadAvatar(file,user.id);
+      saveProfile.mutate({ avatar_url: path });
     } catch {
       toast.error("Could not read that image");
     }

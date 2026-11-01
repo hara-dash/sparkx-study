@@ -1,4 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useUser } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -21,12 +23,45 @@ export async function uploadImage(file: File, userId: string, folder: string) {
 export function useMediaUrl(path: string | null | undefined) {
   return useQuery({
     queryKey: ["media-url", path],
-    enabled: !!path,
+    enabled: !!path && !/^(https?:|data:)/.test(path),
     staleTime: 50 * 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase.storage.from("media").createSignedUrl(path!, 3600);
+      if (!path) return null;
+      const { data, error } = await supabase.storage.from("media").createSignedUrl(path, 3600);
       if (error) throw error;
       return data.signedUrl;
     },
   });
+}
+
+export async function uploadAvatar(file: File, userId: string) {
+  if (!file.type.startsWith("image/") || file.size > MAX_BYTES) throw new Error("Choose an image under 5 MB");
+  const url=URL.createObjectURL(file);
+  try {
+    const image=new Image();
+    await new Promise<void>((resolve,reject)=>{image.onload=()=>resolve();image.onerror=reject;image.src=url;});
+    const canvas=document.createElement("canvas");canvas.width=256;canvas.height=256;
+    const ctx=canvas.getContext("2d");if(!ctx) throw new Error("Image editor unavailable");
+    const size=Math.min(image.width,image.height);
+    ctx.drawImage(image,(image.width-size)/2,(image.height-size)/2,size,size,0,0,256,256);
+    const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Could not resize photo")),"image/jpeg",0.82));
+    return await uploadImage(new File([blob],"avatar.jpg",{type:"image/jpeg"}),userId,"avatars");
+  } finally {URL.revokeObjectURL(url);}
+}
+export function AvatarMigration() {
+  const {user}=useUser();const qc=useQueryClient();
+  useEffect(()=>{
+    if(!user) return;
+    const id=user.id;
+    void (async()=>{
+      const {data}=await supabase.from("profiles").select("avatar_url").eq("id",id).maybeSingle();
+      if(!data?.avatar_url?.startsWith("data:image/")) return;
+      const blob=await (await fetch(data.avatar_url)).blob();
+      const path=await uploadAvatar(new File([blob],"avatar.jpg",{type:blob.type}),id);
+      const {error}=await supabase.from("profiles").update({avatar_url:path}).eq("id",id).eq("avatar_url",data.avatar_url);
+      if(error) throw error;
+      void qc.invalidateQueries({queryKey:["profile"]});void qc.invalidateQueries({queryKey:["public-profiles"]});
+    })().catch(()=>{/* Original photo stays intact if migration cannot finish. */});
+  },[user?.id,qc]);
+  return null;
 }
