@@ -13,6 +13,8 @@ import { BookOpen, Settings2, Heart } from "lucide-react";
 import { useFocusLayout } from "@/lib/focus-layout";
 import { usePhaseAlerts } from "@/hooks/use-phase-alerts";
 import { useIdleGuard } from "@/hooks/use-idle-guard";
+import { useChapterStudy, useExamProfile } from "@/lib/exam-data";
+import { RevisionCards } from "@/components/RevisionCards";
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { BOT_URL } from "@/lib/stats";
 import { ExamCountdown } from "@/components/ExamCountdown";
@@ -113,6 +115,10 @@ function useMedia(query: string) {
 
 function FocusPage() {
   const { user } = useUser();
+  const examProfile = useExamProfile(user?.id);
+  const exam = examProfile.data?.exam_choice === "neet" ? "neet" : "jee";
+  const chapters = useChapterStudy(user?.id,exam);
+  const [chapterKey,setChapterKey] = useState("");
   const queryClient = useQueryClient();
   const { layout } = useFocusLayout(user?.id);
 
@@ -128,6 +134,17 @@ function FocusPage() {
   const pendingSession = useRef<Promise<string | null> | null>(null);
 
   const { timerType, mode, round, running } = timer;
+  useEffect(() => { setChapterKey(""); },[exam]);
+  useEffect(() => {
+    if(!running || !timer.sessionId) return;
+    const id = timer.sessionId;
+    let lastSent = 0;
+    const activity = () => { if(Date.now()-lastSent<15000) return; lastSent=Date.now(); void supabase.rpc("record_study_activity",{_timer_id:id}); };
+    activity();
+    const events = ["pointerdown","keydown","touchstart"] as const;
+    events.forEach(e => window.addEventListener(e,activity,{passive:true}));
+    return () => events.forEach(e => window.removeEventListener(e,activity));
+  },[running,timer.sessionId]);
   const focusLen = settings.focus * 60;
   const breakLen = settings.brk * 60;
   const isPomo = timerType === "pomodoro";
@@ -225,6 +242,7 @@ function FocusPage() {
 
   function pickSubject(s: string) {
     setSubject(s);
+    setChapterKey("");
     localStorage.setItem("spark-subject", s);
   }
 
@@ -293,20 +311,12 @@ function FocusPage() {
         _subject: v.subject.trim() || "Study",
         _mode: v.mode,
         _seconds: v.seconds,
+        _chapter_key: chapterKey || null,
+        _exam_key: chapterKey ? exam : null,
       });
       if (error) {
         // Session vanished server-side (e.g. replaced on another device): still save the time.
-        const startedAt = new Date(Date.now() - v.seconds * 1000);
-        const day = startedAt.toLocaleDateString("en-CA");
-        const time = startedAt.toLocaleTimeString("en-GB", { hour12: false });
-        const fb = await supabase.rpc("log_offline_study_session", {
-          _day: day,
-          _subject: v.subject.trim() || "Study",
-          _seconds: v.seconds,
-          _started_time: time,
-        });
-        if (fb.error) throw error;
-        return v.seconds;
+        throw error;
       }
       return data ?? 0;
     },
@@ -320,6 +330,7 @@ function FocusPage() {
       queryClient.invalidateQueries({ queryKey: ["subject-breakdown"] });
       queryClient.invalidateQueries({ queryKey: ["study-calendar"] });
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
+      queryClient.invalidateQueries({ queryKey: ["chapter-study"] });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Could not save session"),
   });
@@ -658,6 +669,13 @@ function FocusPage() {
         <h1 className="font-display text-2xl">Time to focus.</h1>
         <Button asChild variant="ghost" size="sm"><Link to="/you" search={{ settings: true }}><Settings2 /> Customize</Link></Button>
       </div>
+      <RevisionCards userId={user?.id} exam={exam} suggestions={false} onSelect={ch => {if(running) {toast.error("Pause or end the timer first");return;} pickSubject(ch.subject);setChapterKey(ch.key);}} />
+      <label className="flex flex-wrap items-center gap-2 text-sm font-bold">Chapter
+        <select aria-label="Study chapter" disabled={running} value={chapterKey} onChange={e => setChapterKey(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-border bg-card p-2">
+          <option value="">No chapter selected</option>
+          {(chapters.data ?? []).filter(ch => ch.subject.toLowerCase() === subject.toLowerCase() || (subject === "Maths" && ch.subject === "Mathematics")).map(ch => <option key={ch.key} value={ch.key}>{ch.title}</option>)}
+        </select>
+      </label>
       <div className={`grid items-start gap-4 ${sideSections.length ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "lg:grid-cols-1"}`}>
         <div className="min-w-0 space-y-2">
           <div className="grid grid-cols-2 gap-1 rounded-2xl bg-card p-1">

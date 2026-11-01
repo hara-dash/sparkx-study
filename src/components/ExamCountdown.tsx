@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useUser } from "@/lib/auth";
+import { useExamProfile } from "@/lib/exam-data";
 import { CalendarDays, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 
 type Exam = "unselected" | "jee" | "neet" | "other";
@@ -64,19 +65,7 @@ export function ExamCountdown() {
   const [more, setMore] = useState(false);
   const [customName, setCustomName] = useState("");
   const [customDate, setCustomDate] = useState("");
-  const profile = useQuery({
-    queryKey: ["exam-profile", user?.id],
-    enabled: !!user,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("exam_choice, custom_exam_name, custom_exam_date")
-        .eq("id", user?.id ?? "")
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
+  const profile = useExamProfile(user?.id);
   const selected = (profile.data?.exam_choice ?? "unselected") as Exam;
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 60000);
