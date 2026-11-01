@@ -670,6 +670,36 @@ export type Database = {
         }
         Relationships: []
       }
+      resources: {
+        Row: {
+          added_by: string | null
+          category: string
+          created_at: string
+          id: string
+          link: string
+          subject: string
+          title: string
+        }
+        Insert: {
+          added_by?: string | null
+          category?: string
+          created_at?: string
+          id?: string
+          link: string
+          subject?: string
+          title: string
+        }
+        Update: {
+          added_by?: string | null
+          category?: string
+          created_at?: string
+          id?: string
+          link?: string
+          subject?: string
+          title?: string
+        }
+        Relationships: []
+      }
       streak_freezes: {
         Row: {
           covers_date: string | null
@@ -696,10 +726,13 @@ export type Database = {
       }
       study_sessions: {
         Row: {
+          chapter_key: string | null
           ended_at: string
+          exam_key: string | null
           flagged: boolean
           id: string
           is_active: boolean
+          last_activity_at: string
           last_seen_at: string | null
           mode: string
           seconds: number
@@ -710,10 +743,13 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          chapter_key?: string | null
           ended_at?: string
+          exam_key?: string | null
           flagged?: boolean
           id?: string
           is_active?: boolean
+          last_activity_at?: string
           last_seen_at?: string | null
           mode?: string
           seconds?: number
@@ -724,10 +760,13 @@ export type Database = {
           user_id: string
         }
         Update: {
+          chapter_key?: string | null
           ended_at?: string
+          exam_key?: string | null
           flagged?: boolean
           id?: string
           is_active?: boolean
+          last_activity_at?: string
           last_seen_at?: string | null
           mode?: string
           seconds?: number
@@ -823,6 +862,9 @@ export type Database = {
           chapter_key: string
           exam_key: string
           id: string
+          last_revision_at: string | null
+          next_revision_at: string | null
+          revision_stage: number
           stars: number
           updated_at: string
           user_id: string
@@ -831,6 +873,9 @@ export type Database = {
           chapter_key: string
           exam_key: string
           id?: string
+          last_revision_at?: string | null
+          next_revision_at?: string | null
+          revision_stage?: number
           stars?: number
           updated_at?: string
           user_id?: string
@@ -839,6 +884,9 @@ export type Database = {
           chapter_key?: string
           exam_key?: string
           id?: string
+          last_revision_at?: string | null
+          next_revision_at?: string | null
+          revision_stage?: number
           stars?: number
           updated_at?: string
           user_id?: string
@@ -1124,18 +1172,37 @@ export type Database = {
         }
         Returns: string
       }
-      log_study_session: {
-        Args: {
-          _mode: string
-          _seconds: number
-          _subject: string
-          _timer_id: string
-        }
-        Returns: number
-      }
+      log_study_session:
+        | {
+            Args: {
+              _mode: string
+              _seconds: number
+              _subject: string
+              _timer_id: string
+            }
+            Returns: number
+          }
+        | {
+            Args: {
+              _chapter_key: string
+              _exam_key: string
+              _mode: string
+              _seconds: number
+              _subject: string
+              _timer_id: string
+            }
+            Returns: number
+          }
       moderate_user: {
         Args: { _action: string; _user: string }
         Returns: undefined
+      }
+      my_chapter_totals: {
+        Args: { _exam: string }
+        Returns: {
+          chapter_key: string
+          seconds: number
+        }[]
       }
       my_daily_totals: {
         Args: { _days?: number; _tz?: string }
@@ -1177,6 +1244,7 @@ export type Database = {
           target: number
         }[]
       }
+      record_study_activity: { Args: { _timer_id: string }; Returns: undefined }
       start_study_timer: { Args: never; Returns: string }
       study_calendar: {
         Args: { _month: string }
@@ -1212,6 +1280,7 @@ export type Database = {
         }[]
       }
       sync_daily_quests: { Args: never; Returns: undefined }
+      telegram_url: { Args: never; Returns: string }
       use_streak_freeze: { Args: { _day?: string }; Returns: string }
       user_tz: { Args: { _user: string }; Returns: string }
     }

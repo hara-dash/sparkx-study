@@ -9,6 +9,7 @@ import { NavIcon } from "@/components/NavIcon";
 import { NotificationBell } from "@/components/Notifications";
 import { Button } from "@/components/ui/button";
 import { SparkAIFloating } from "@/components/SparkAI";
+import { AvatarMigration, useMediaUrl } from "@/lib/media";
 
 const tabs = [
   { to: "/focus", label: "Focus", icon: "focus" },
@@ -105,6 +106,7 @@ function Sidebar({ action }: { action?: ReactNode }) {
 export function AppShell({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="min-h-dvh bg-cream text-ink md:flex">
+      <AvatarMigration />
       <Sidebar action={action} />
       <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col md:max-w-6xl md:px-6 lg:px-10">
         <header className="pt-safe flex items-center justify-between gap-2 px-4 pb-3 md:hidden">
@@ -164,10 +166,12 @@ export function Bubble({
   size?: "sm" | "md" | "lg" | undefined;
   src?: string | null | undefined;
 }) {
+  const photo = useMediaUrl(src);
   const dims =
     size === "sm" ? "size-7 text-[11px]" : size === "lg" ? "size-20 text-2xl" : "size-9 text-sm";
-  if (src) {
-    return <img src={src} alt={label} className={`${dims} shrink-0 rounded-full object-cover`} />;
+  const resolved = src && /^(https?:|data:)/.test(src) ? src : photo.data;
+  if (resolved) {
+    return <img src={resolved} alt={label} className={`${dims} shrink-0 rounded-full object-cover`} />;
   }
   return (
     <div

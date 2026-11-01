@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-export const themeInitScript = `try{if(localStorage.getItem('sprout-theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}`;
+export const themeInitScript = `try{if((localStorage.getItem('studychamp-theme')??localStorage.getItem('sprout-theme'))==='dark')document.documentElement.classList.add('dark')}catch(e){}`;
 
 export function useTheme() {
   const [dark, setDark] = useState(false);
@@ -12,7 +12,7 @@ export function useTheme() {
     setDark(next);
     document.documentElement.classList.toggle("dark", next);
     try {
-      localStorage.setItem("sprout-theme", next ? "dark" : "light");
+      localStorage.setItem("studychamp-theme", next ? "dark" : "light");
     } catch {
       /* ignore */
     }

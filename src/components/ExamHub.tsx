@@ -4,6 +4,9 @@ import { Eye, EyeOff, Plus, Star, Trash2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
+import { chapterStatus, examProfileKey, useChapterStudy, useExamProfile } from "@/lib/exam-data";
+import { RevisionCards } from "@/components/RevisionCards";
+import { useConfirmAction } from "@/lib/confirm-action";
 import { Button } from "@/components/ui/button";
 import { SYLLABUS, NTA_URL, pct, type ExamKey, type ClassLevel, type Chapter } from "@/lib/syllabus";
 
@@ -30,16 +33,19 @@ function useSyllabusData(userId: string | undefined, exam: ExamKey) {
 }
 
 export function ExamHub() {
+  const confirmAction = useConfirmAction();
   const { user } = useUser();
   const qc = useQueryClient();
-  const profile = useQuery({
-    queryKey: ["profile-exam", user?.id],
-    enabled: !!user,
-    queryFn: async () =>
-      (await supabase.from("profiles").select("exam_choice").eq("id", user!.id).maybeSingle()).data,
-  });
-  const [examPick, setExamPick] = useState<ExamKey | null>(null);
-  const exam: ExamKey = examPick ?? (profile.data?.exam_choice === "neet" ? "neet" : "jee");
+  const profile = useExamProfile(user?.id);
+  const exam: ExamKey = profile.data?.exam_choice === "neet" ? "neet" : "jee";
+  const study = useChapterStudy(user?.id, exam);
+  async function pickExam(next: ExamKey) {
+    if (!user) return;
+    const {error} = await supabase.from("profiles").update({exam_choice:next}).eq("id",user.id);
+    if (error) { toast.error("Could not save exam"); return; }
+    await qc.invalidateQueries({queryKey:examProfileKey(user.id)});
+    setSubjectKey(null);
+  }
   const [subjectKey, setSubjectKey] = useState<string | null>(null);
   const [showHidden, setShowHidden] = useState(false);
   const [adding, setAdding] = useState<ClassLevel | null>(null);
@@ -62,8 +68,10 @@ export function ExamHub() {
   const summary = useMemo(() => {
     const all = subjects.flatMap((s) => [...chaptersFor(s.key, 11), ...chaptersFor(s.key, 12)]).filter(visible);
     const stars = all.reduce((n, ch) => n + (data.data?.stars.get(ch.key) ?? 0), 0);
-    const weak = all.filter((ch) => (data.data?.stars.get(ch.key) ?? 0) <= 1);
-    return { total: all.length, pct: pct(stars, all.length), weak };
+    const weak = all.filter((ch) => data.data?.stars.get(ch.key) === 1);
+    const notStarted = all.filter(ch => !(data.data?.stars.get(ch.key) ?? 0)).length;
+    const strong = all.filter(ch => data.data?.stars.get(ch.key) === 3).length;
+    return { total: all.length, pct: pct(stars, all.length), weak, notStarted, strong };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.data, exam]);
 
@@ -78,6 +86,7 @@ export function ExamHub() {
       qc.setQueryData(key, (old: typeof data.data) => old && { ...old, stars: new Map(old.stars).set(chapter, stars) });
     },
     onError: () => { toast.error("Could not save rating"); qc.invalidateQueries({ queryKey: key }); },
+    onSuccess: () => { void qc.invalidateQueries({queryKey:["chapter-study",user?.id,exam]}); },
   });
 
   const toggleHide = useMutation({
@@ -121,13 +130,16 @@ export function ExamHub() {
         </div>
         <div className="flex rounded-full bg-card p-1">
           {(["jee", "neet"] as const).map((e) => (
-            <button key={e} onClick={() => { setExamPick(e); setSubjectKey(null); }} aria-pressed={exam === e}
+            <Button variant="ghost" key={e} onClick={() => void pickExam(e)} aria-pressed={exam === e}
               className={`rounded-full px-4 py-1.5 text-sm font-extrabold transition ${exam === e ? "bg-brand text-brand-foreground" : "text-ink/60"}`}>
               {SYLLABUS[e].name}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
+
+      <div className="flex flex-wrap gap-3 text-xs font-bold"><span className="text-muted-foreground">Not started · {summary.notStarted}</span><span className="text-destructive">Weak · {summary.weak.length}</span><span className="text-brand">Strong · {summary.strong}</span></div>
+      <RevisionCards userId={user?.id} exam={exam} />
 
       <div className="grid gap-3 sm:grid-cols-[1fr_1.4fr]">
         <div className="rounded-2xl bg-card p-4">
@@ -200,6 +212,7 @@ export function ExamHub() {
                         <div className="min-w-0 flex-1">
                           <p className={`truncate text-sm font-bold ${hidden ? "line-through" : ""}`}>{ch.title}{ch.custom && <span className="ml-1 rounded bg-mint px-1 text-[10px]">yours</span>}</p>
                           {ch.note && <p className="truncate text-[10px] text-ink/45">{ch.note}</p>}
+                          <p className={`text-[10px] ${stars === 1 ? "text-destructive" : "text-muted-foreground"}`}>{chapterStatus(stars)} · {((study.data?.find(c => c.key === ch.key)?.seconds ?? 0)/3600).toFixed(1)}h spent</p>
                         </div>
                         {!hidden && (
                           <div className="flex" role="radiogroup" aria-label={`Rate ${ch.title}`}>
@@ -211,7 +224,7 @@ export function ExamHub() {
                           </div>
                         )}
                         {ch.custom ? (
-                          <button aria-label="Delete chapter" onClick={() => confirm(`Delete "${ch.title}"?`) && deleteCustom.mutate(ch)} className="p-1.5 text-ink/40 hover:text-destructive"><Trash2 className="size-4" /></button>
+                          <Button variant="ghost" size="icon" aria-label="Delete chapter" onClick={async () => { if(await confirmAction(`Delete "${ch.title}"?`)) deleteCustom.mutate(ch); }} className="p-1.5 text-ink/40 hover:text-destructive"><Trash2 className="size-4" /></Button>
                         ) : (
                           <button aria-label={hidden ? "Restore chapter" : "Remove chapter"} onClick={() => toggleHide.mutate({ chapter: ch.key, hide: !hidden })} className="p-1.5 text-ink/40 hover:text-ink">
                             {hidden ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
