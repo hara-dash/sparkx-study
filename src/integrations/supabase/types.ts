@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_subjects: {
+        Row: {
+          color: string
+          id: string
+          name: string
+          sort_order: number
+          user_id: string
+        }
+        Insert: {
+          color?: string
+          id?: string
+          name: string
+          sort_order?: number
+          user_id: string
+        }
+        Update: {
+          color?: string
+          id?: string
+          name?: string
+          sort_order?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       ad_savers: {
         Row: {
           covers_date: string
@@ -232,6 +256,77 @@ export type Database = {
           },
         ]
       }
+      exam_chapters: {
+        Row: {
+          chapter_key: string
+          class_level: number
+          exam_id: string
+          note: string | null
+          sort_order: number
+          subject_key: string
+          subject_name: string
+          title: string
+        }
+        Insert: {
+          chapter_key: string
+          class_level?: number
+          exam_id: string
+          note?: string | null
+          sort_order?: number
+          subject_key: string
+          subject_name: string
+          title: string
+        }
+        Update: {
+          chapter_key?: string
+          class_level?: number
+          exam_id?: string
+          note?: string | null
+          sort_order?: number
+          subject_key?: string
+          subject_name?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_chapters_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: false
+            referencedRelation: "exams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exams: {
+        Row: {
+          category: string
+          default_date: string | null
+          id: string
+          name: string
+          official_url: string | null
+          sort_order: number
+          subjects: string[]
+        }
+        Insert: {
+          category?: string
+          default_date?: string | null
+          id: string
+          name: string
+          official_url?: string | null
+          sort_order?: number
+          subjects?: string[]
+        }
+        Update: {
+          category?: string
+          default_date?: string | null
+          id?: string
+          name?: string
+          official_url?: string | null
+          sort_order?: number
+          subjects?: string[]
+        }
+        Relationships: []
+      }
       feedback: {
         Row: {
           body: string
@@ -285,13 +380,6 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "group_members_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "public_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -372,13 +460,6 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "messages_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "public_profiles"
-            referencedColumns: ["id"]
-          },
         ]
       }
       notifications: {
@@ -416,6 +497,7 @@ export type Database = {
       }
       post_comments: {
         Row: {
+          author_deleted: boolean
           body: string
           created_at: string
           id: string
@@ -423,6 +505,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          author_deleted?: boolean
           body: string
           created_at?: string
           id?: string
@@ -430,6 +513,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          author_deleted?: boolean
           body?: string
           created_at?: string
           id?: string
@@ -506,6 +590,7 @@ export type Database = {
           achievement_key: string | null
           achievement_kind: string | null
           achievement_value: number | null
+          author_deleted: boolean
           body: string
           created_at: string
           flair: string | null
@@ -518,6 +603,7 @@ export type Database = {
           achievement_key?: string | null
           achievement_kind?: string | null
           achievement_value?: number | null
+          author_deleted?: boolean
           body: string
           created_at?: string
           flair?: string | null
@@ -530,6 +616,7 @@ export type Database = {
           achievement_key?: string | null
           achievement_kind?: string | null
           achievement_value?: number | null
+          author_deleted?: boolean
           body?: string
           created_at?: string
           flair?: string | null
@@ -544,20 +631,6 @@ export type Database = {
             columns: ["group_id"]
             isOneToOne: false
             referencedRelation: "groups"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "posts_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "posts_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "public_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -601,9 +674,12 @@ export type Database = {
           display_name: string
           exam_choice: string
           focus_layout: Json
+          hide_from_focus_room: boolean
           id: string
+          is_private: boolean
           muted_until: string | null
           notifications_seen_at: string | null
+          onboarded_at: string | null
           timezone: string | null
           weekly_target_hours: number
         }
@@ -618,9 +694,12 @@ export type Database = {
           display_name?: string
           exam_choice?: string
           focus_layout?: Json
+          hide_from_focus_room?: boolean
           id: string
+          is_private?: boolean
           muted_until?: string | null
           notifications_seen_at?: string | null
+          onboarded_at?: string | null
           timezone?: string | null
           weekly_target_hours?: number
         }
@@ -635,9 +714,12 @@ export type Database = {
           display_name?: string
           exam_choice?: string
           focus_layout?: Json
+          hide_from_focus_room?: boolean
           id?: string
+          is_private?: boolean
           muted_until?: string | null
           notifications_seen_at?: string | null
+          onboarded_at?: string | null
           timezone?: string | null
           weekly_target_hours?: number
         }
@@ -789,13 +871,6 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "study_sessions_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "public_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1026,18 +1101,7 @@ export type Database = {
           color: string | null
           display_name: string | null
           id: string | null
-        }
-        Insert: {
-          avatar_url?: string | null
-          color?: string | null
-          display_name?: string | null
-          id?: string | null
-        }
-        Update: {
-          avatar_url?: string | null
-          color?: string | null
-          display_name?: string | null
-          id?: string | null
+          is_private: boolean | null
         }
         Relationships: []
       }
@@ -1084,6 +1148,7 @@ export type Database = {
         Returns: undefined
       }
       can_manage_circle: { Args: { _group: string }; Returns: boolean }
+      can_view_learner: { Args: { _user: string }; Returns: boolean }
       circle_visible: { Args: { _group: string }; Returns: boolean }
       claim_ad_saver: { Args: { _day?: string }; Returns: string }
       close_stale_study_sessions: {
@@ -1097,6 +1162,16 @@ export type Database = {
           score: number
         }[]
       }
+      complete_onboarding: {
+        Args: {
+          _date: string
+          _exam: string
+          _goal: number
+          _skip?: boolean
+          _subjects: string[]
+        }
+        Returns: undefined
+      }
       delete_circle_as_admin: {
         Args: { _circle_id: string }
         Returns: undefined
@@ -1107,6 +1182,7 @@ export type Database = {
       }
       discard_study_session: { Args: { _timer_id: string }; Returns: undefined }
       ensure_profile: { Args: never; Returns: undefined }
+      export_my_data: { Args: never; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1227,6 +1303,7 @@ export type Database = {
       }
       owner_ids: { Args: never; Returns: string[] }
       period_start: { Args: { _period: string }; Returns: string }
+      prepare_account_deletion: { Args: { _user: string }; Returns: undefined }
       preview_circle_invite: {
         Args: { _token: string }
         Returns: {
