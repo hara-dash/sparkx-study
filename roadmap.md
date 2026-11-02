@@ -1,6 +1,11 @@
 # Migration roadmap
 
 ## Current request
+- [ ] Privacy controls, complete data export, anonymizing account deletion
+- [ ] Skippable onboarding for new accounts only
+- [ ] Database exam and chapter catalog with owner editing
+- [ ] English/Hindi controls and Spark AI language
+- [ ] Remove Focus revision cards; verify new flows
 - [ ] Exam Hub chapter status counters, chapter study tracking, revision scheduling, suggestions, shared exam selection
 - [ ] Avatar storage and background migration; Study Champ branding and settings-key migration
 - [ ] Replace native confirmations; owner-managed Materials and configurable Telegram link
