@@ -6,7 +6,7 @@ export function Brand({ compact = false }: { compact?: boolean }) {
       <img src={mark} alt="" width={40} height={40} className="brand-mark size-10 rounded-xl" />
       <span>
         <strong className="brand-name block font-display text-[17px] leading-none">
-          {"Study Spark".split("").map((c, i) => (
+          {"Study Champ".split("").map((c, i) => (
             <span key={i} style={{ animationDelay: `${i * 45}ms` }}>{c === " " ? "\u00a0" : c}</span>
           ))}
         </strong>

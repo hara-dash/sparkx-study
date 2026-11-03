@@ -107,7 +107,7 @@ export async function makeAchievementImage(opts: {
   ctx.textAlign = "center";
   ctx.fillStyle = "#ffc43d";
   ctx.font = `800 40px ${body}`;
-  ctx.fillText("✦ STUDY SPARK ✦", W / 2, 130);
+  ctx.fillText("✦ STUDY CHAMP ✦", W / 2, 130);
 
   ctx.font = `260px ${body}`;
   ctx.fillText(opts.emoji ?? kindEmoji[opts.kind], W / 2, 470);
@@ -141,7 +141,7 @@ export async function makeAchievementImage(opts: {
   ctx.fill();
   ctx.fillStyle = "#ffffff";
   ctx.font = `800 40px ${body}`;
-  ctx.fillText("Study with me on Study Spark 🚀", W / 2, H - 160);
+  ctx.fillText("Study with me on Study Champ 🚀", W / 2, H - 160);
   ctx.fillStyle = "#ffc43d";
   ctx.font = `700 34px ${body}`;
   ctx.fillText(APP_URL.replace("https://", ""), W / 2, H - 110);
@@ -172,7 +172,7 @@ export function Achievement({
   const shared = useSharedAchievements();
   const [busy, setBusy] = useState(false);
   const isShared = shared.data?.has(achievementKey) ?? false;
-  const shareText = `I just unlocked "${label}" on Study Spark! 🔥 Join me and study smarter: ${APP_URL}`;
+  const shareText = `I just unlocked "${label}" on Study Champ! 🔥 Join me and study smarter: ${APP_URL}`;
 
   async function shareCommunity() {
     if (!user || isShared) return;
@@ -205,7 +205,7 @@ export function Achievement({
       const blob = await makeAchievementImage({ kind, value, label, name, emoji });
       const file = new File([blob], "study-spark-achievement.png", { type: "image/png" });
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: "Study Spark", text: shareText });
+        await navigator.share({ files: [file], title: "Study Champ", text: shareText });
       } else {
         download(blob);
         toast.success("Picture saved — post it on WhatsApp, Instagram or Facebook");
@@ -306,7 +306,7 @@ export function AchievementImage({
           {kind === "streak" && (
             <p className="mt-1 text-sm font-extrabold">🔥 {value} {value === 1 ? "day" : "days"} in a row</p>
           )}
-          {name && <p className="mt-1 truncate text-xs font-bold text-cream/75">{name} · Study Spark</p>}
+          {name && <p className="mt-1 truncate text-xs font-bold text-cream/75">{name} · Study Champ</p>}
         </div>
       </div>
     </div>

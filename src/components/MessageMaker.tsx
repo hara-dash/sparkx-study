@@ -84,7 +84,7 @@ export function MessageMaker() {
             onChange={(e) => setBody(e.target.value)}
             rows={3}
             maxLength={2000}
-            placeholder="Tell us what would make Study Spark better…"
+            placeholder="Tell us what would make Study Champ better…"
             className="w-full resize-none rounded-2xl bg-cream p-3 text-sm font-semibold text-ink outline-none placeholder:text-ink/40"
           />
           <button

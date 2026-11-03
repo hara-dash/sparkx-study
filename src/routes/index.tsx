@@ -24,13 +24,13 @@ import { EncryptedText } from "@/components/ui/encrypted-text";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Study Spark — focus, plan and grow together" },
+      { title: "Study Champ — focus, plan and grow together" },
       {
         name: "description",
         content:
           "Focus with a smart study timer, track weak chapters and grow with study circles.",
       },
-      { property: "og:title", content: "Study Spark — focus, plan and grow together" },
+      { property: "og:title", content: "Study Champ — focus, plan and grow together" },
       {
         property: "og:description",
         content: "A motivating study space with focus sessions, Exam Hub and study circles.",
@@ -131,7 +131,7 @@ function Landing() {
             Make focus feel <span className="text-brand">rewarding.</span>
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-base font-semibold leading-relaxed text-ink/65 sm:text-lg lg:mx-0">
-            Plan the chapter. Start the timer. Build your streak. Study Spark turns every focused
+            Plan the chapter. Start the timer. Build your streak. Study Champ turns every focused
             session into momentum you can see.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
@@ -260,7 +260,7 @@ function Landing() {
             </p>
           </div>
           <Button asChild size="lg" className="h-14 rounded-2xl bg-ink px-7 text-base font-extrabold text-cream hover:bg-ink/90">
-            <Link to="/auth">Enter Study Spark <ArrowRight className="size-5" /></Link>
+            <Link to="/auth">Enter Study Champ <ArrowRight className="size-5" /></Link>
           </Button>
         </div>
       </section>
