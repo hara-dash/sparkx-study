@@ -5,7 +5,9 @@ import { SparkLogo } from "@/components/SparkLogo";
 import { MessageResponse } from "@/components/ai-elements/message";
 import { askSparkAI } from "@/lib/spark-ai.functions";
 import { Button } from "@/components/ui/button";
+import { useUser } from "@/lib/auth";
 
+const CHAT_KEY = "studychamp-ai-chat";
 const HIDDEN_KEY = "spark-ai-hidden";
 const POS_KEY = "spark-ai-pos";
 const EVT = "spark-ai-change";
@@ -38,7 +40,24 @@ const MODES = ["Explain", "Summarize", "Solve", "Study plan"] as const;
 
 function SparkChat({ onClose }: { onClose: () => void }) {
   const ask = useServerFn(askSparkAI);
+  const { user } = useUser();
   const [messages, setMessages] = useState<Msg[]>([]);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const chatKey = user ? `${CHAT_KEY}:${user.id}` : null;
+  useEffect(() => {
+    let restored: Msg[] = [];
+    try {
+      const saved: unknown = chatKey ? JSON.parse(localStorage.getItem(chatKey) ?? "[]") : [];
+      if (Array.isArray(saved)) restored = saved.filter((m): m is Msg =>
+        !!m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").slice(-20);
+    } catch { /* unavailable storage */ }
+    setMessages(restored);
+    setLoadedKey(chatKey);
+  }, [chatKey]);
+  useEffect(() => {
+    if (!chatKey || loadedKey !== chatKey) return;
+    try { localStorage.setItem(chatKey, JSON.stringify(messages.slice(-20))); } catch { /* storage full */ }
+  }, [chatKey, loadedKey, messages]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -77,9 +96,12 @@ function SparkChat({ onClose }: { onClose: () => void }) {
         <p className="flex items-center gap-2 font-display font-bold">
           <SparkLogo className="size-5" /> Spark AI
         </p>
+        <div className="flex items-center gap-2">
+        <Button variant="ghost" disabled={busy} onClick={() => { setMessages([]); setError(""); }} className="rounded-full bg-brand-foreground/15 px-2.5 py-1 text-[11px] font-extrabold">New chat</Button>
         <button aria-label="Close Spark AI" onClick={onClose} className="rounded-full p-1">
           <X className="size-4" />
         </button>
+        </div>
       </div>
       <div className="space-y-1.5 border-b border-border p-2">
         <div className="flex gap-1 overflow-x-auto">

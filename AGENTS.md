@@ -31,3 +31,5 @@
 - Persist Focus section order and visibility in profiles.focus_layout through the shared layout hook; keep timer and goal together outside optional sections so customization cannot hide session controls.
 - Circle discovery is gated by groups.is_listed with owner-only publication triggers; private circle access uses membership and revocable circle_invites RPCs so guessing a circle ID cannot grant access.
 - Generate invitation QR codes locally and return sign-in users to the public invitation page for explicit confirmation; never auto-join from opening a link.
+- Restore Spark AI chat storage after hydration and scope it per user, because shared-device conversations must not leak between accounts.
+- Timer background audio is managed by a dedicated hook with teardown, because navigating away must stop audio and release audio nodes.

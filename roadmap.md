@@ -1,11 +1,12 @@
 # Migration roadmap
 
 ## Current request
+- [x] Latest scoped update: removed Focus revision cards; added phase alerts, auto-start/skip, ambient audio, fullscreen today total, Spark AI usage/weak context/user-scoped saved chat, visible branding; 14 tests passed and signed-in desktop/mobile timer and AI flows verified
 - [ ] Privacy controls, complete data export, anonymizing account deletion
 - [ ] Skippable onboarding for new accounts only
 - [ ] Database exam and chapter catalog with owner editing
 - [ ] English/Hindi controls and Spark AI language
-- [ ] Remove Focus revision cards; verify new flows
+- [x] Remove Focus revision cards; verified Focus and Spark AI flows (older privacy/onboarding flows remain pending)
 - [ ] Exam Hub chapter status counters, chapter study tracking, revision scheduling, suggestions, shared exam selection
 - [ ] Avatar storage and background migration; Study Champ branding and settings-key migration
 - [ ] Replace native confirmations; owner-managed Materials and configurable Telegram link
@@ -26,10 +27,10 @@
 - [ ] End-to-end check of invite link / QR join flow with a second account
 
 ## Later (from the big request; not done yet to save credits)
-- Auto-start next phase setting; subjects in database; post-session note/rating sheet; today total + goal ring in fullscreen Focus mode
+- Subjects in database; post-session note/rating sheet; goal ring in fullscreen Focus mode (auto-start and fullscreen today total complete)
 - Circles: weekly goal, cheers, chat replies/reactions/delete/unread, member roles, presence-based Focus Room
 - [x] Community: comments, reactions, report/block, infinite scroll, server-side Top/Hot
-- Spark AI 2.0 (streaming, saved chats, rate limit, photo, quick actions, feedback)
+- Spark AI remaining: token-by-token UI streaming, photo, expanded quick actions, feedback (local user-scoped saved chat, new chat, daily usage checks, weak-chapter context complete)
 - Personal notifications + web push, single bell/streak chip, PWA shortcuts/install button
 - Avatars to storage, rename to Study Champ, replace confirm() dialogs, real Materials resources, Telegram URL in settings
 - [x] One 8-level lifetime-spark system (Seed→Celestial); rename to Study Champ; PWA shortcuts

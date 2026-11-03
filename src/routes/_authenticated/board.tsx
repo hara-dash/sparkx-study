@@ -4,13 +4,13 @@ import { CommunityFeed } from "@/components/CommunityFeed";
 export const Route = createFileRoute("/_authenticated/board")({
   head: () => ({
     meta: [
-      { title: "Community — Study Spark study wins" },
+      { title: "Community — Study Champ study wins" },
       {
         name: "description",
         content:
-          "Celebrate study progress, spark milestones and streaks with your Study Spark community.",
+          "Celebrate study progress, spark milestones and streaks with your Study Champ community.",
       },
-      { property: "og:title", content: "Community — Study Spark study wins" },
+      { property: "og:title", content: "Community — Study Champ study wins" },
       {
         property: "og:description",
         content: "Share focus wins, study streaks and achievements with fellow students.",
