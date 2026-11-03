@@ -1,6 +1,7 @@
 # Migration roadmap
 
 ## Current request
+- [ ] Latest scoped update: remove Focus revision cards, phase alerts, auto-start/skip, ambient audio, fullscreen today total, Spark AI usage/weak context/saved chat, visible branding only
 - [ ] Privacy controls, complete data export, anonymizing account deletion
 - [ ] Skippable onboarding for new accounts only
 - [ ] Database exam and chapter catalog with owner editing
