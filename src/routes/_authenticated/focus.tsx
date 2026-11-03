@@ -12,9 +12,9 @@ import { MagneticButton } from "@/components/ui/magnetic-button";
 import { BookOpen, Settings2, Heart } from "lucide-react";
 import { useFocusLayout } from "@/lib/focus-layout";
 import { usePhaseAlerts } from "@/hooks/use-phase-alerts";
+import { useAmbient } from "@/hooks/use-ambient";
 import { useIdleGuard } from "@/hooks/use-idle-guard";
 import { useChapterStudy, useExamProfile } from "@/lib/exam-data";
-import { RevisionCards } from "@/components/RevisionCards";
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { BOT_URL } from "@/lib/stats";
 import { ExamCountdown } from "@/components/ExamCountdown";
@@ -29,7 +29,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { streakFromDates } from "@/lib/stats";
 import { withProfiles } from "@/lib/public-profiles";
 import { clock, formatDuration, initials, useUser } from "@/lib/auth";
 
@@ -127,6 +126,12 @@ function FocusPage() {
   const [subject, setSubject] = useState(DEFAULT_SUBJECTS[0] ?? "Physics");
   const [editing, setEditing] = useState(false);
   const [newSubject, setNewSubject] = useState("");
+  const ambient = useAmbient();
+  const [autoStart, setAutoStart] = useState(false);
+  useEffect(() => { setAutoStart(localStorage.getItem("studychamp-autostart") === "1"); }, []);
+  function skipBreak() {
+    setTimer((c) => ({ ...c, running: false, runStart: null, acc: 0, mode: "focus", round: c.round + 1 }));
+  }
 
   const [timer, setTimer] = useState<TimerState>(IDLE);
   const [now, setNow] = useState(() => Date.now());
@@ -345,6 +350,7 @@ function FocusPage() {
       }));
       return;
     }
+    alerts.ask();
     const t = Date.now();
     setNow(t);
     setTimer((cur) => ({ ...cur, running: true, runStart: t }));
@@ -355,6 +361,8 @@ function FocusPage() {
   // Pomodoro phase completion (works even after a long hidden tab)
   useEffect(() => {
     if (!isPomo || !running || secondsLeft > 0) return;
+    const auto = autoStart;
+    const t = Date.now();
     alerts.chime(mode === "focus" ? `Focus done. Take ${settings.brk}` : "Break over. Back to focus");
     if (mode === "focus") {
       saveSession.mutate({ id: timer.sessionId, seconds: focusLen, subject, mode: timerType });
@@ -371,24 +379,27 @@ function FocusPage() {
         }));
       } else {
         toast.success(`Round ${round} done — take ${settings.brk}.`);
+        setNow(t);
         setTimer((c) => ({
           ...c,
-          running: false,
-          runStart: null,
+          running: auto,
+          runStart: auto ? t : null,
           acc: 0,
           mode: "break",
           sessionId: null,
         }));
       }
     } else {
+      setNow(t);
       setTimer((c) => ({
         ...c,
-        running: false,
-        runStart: null,
+        running: auto,
+        runStart: auto ? t : null,
         acc: 0,
         mode: "focus",
         round: c.round + 1,
       }));
+      if (auto) startSession();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [secondsLeft, running, isPomo]);
@@ -526,21 +537,7 @@ function FocusPage() {
     },
   });
 
-  const streak = useQuery({
-    queryKey: ["streak-badge", user?.id],
-    enabled: !!user,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("study_sessions")
-        .select("ended_at")
-        .eq("user_id", user?.id ?? "")
-        .eq("is_active", false);
-      if (error) throw error;
-      return streakFromDates(data.map((d) => d.ended_at));
-    },
-  });
   void today;
-  void streak;
 
   const tasksQ = useTodayTasks(user?.id);
   const focusTask = tasksQ.data?.tasks.find((t) => t.id === focusTaskId && !t.done) ?? null;
@@ -636,6 +633,9 @@ function FocusPage() {
               <p className="text-sm font-bold uppercase tracking-[0.2em] text-cream/75">
                 {subject || "Study"}
               </p>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-cream/60">
+                Today · {formatDuration((today.data ?? 0) + done)}
+              </p>
               {focusTask && (
                 <p className="max-w-[80vw] truncate text-sm font-semibold text-cream/85">
                   ◎ {focusTask.title}
@@ -669,7 +669,6 @@ function FocusPage() {
         <h1 className="font-display text-2xl">Time to focus.</h1>
         <Button asChild variant="ghost" size="sm"><Link to="/you" search={{ settings: true }}><Settings2 /> Customize</Link></Button>
       </div>
-      <RevisionCards userId={user?.id} exam={exam} suggestions={false} onSelect={ch => {if(running) {toast.error("Pause or end the timer first");return;} pickSubject(ch.subject);setChapterKey(ch.key);}} />
       <label className="flex flex-wrap items-center gap-2 text-sm font-bold">Chapter
         <select aria-label="Study chapter" disabled={running} value={chapterKey} onChange={e => setChapterKey(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-border bg-card p-2">
           <option value="">No chapter selected</option>
@@ -842,6 +841,11 @@ function FocusPage() {
                 {runLabel}
               </button>
             </MagneticButton>
+            {isPomo && mode === "break" && (
+              <Button variant="ghost" onClick={skipBreak} className="rounded-2xl bg-cream/10 px-5 py-3.5 text-base font-bold text-cream transition active:scale-95 md:py-4">
+                Skip
+              </Button>
+            )}
             <button
               onClick={() => endAndSave()}
               disabled={saveSession.isPending}
@@ -892,6 +896,10 @@ function FocusPage() {
                   </label>
                 ))}
               </div>
+              <label className="mt-2 flex items-center gap-2 text-xs font-bold">
+                <input type="checkbox" checked={autoStart} onChange={(e) => { setAutoStart(e.target.checked); localStorage.setItem("studychamp-autostart", e.target.checked ? "1" : "0"); }} />
+                Auto-start next phase
+              </label>
               {!canEditSettings && (
                 <p className="mt-2 text-[11px] font-semibold text-ink/45">
                   End the session to change settings.
@@ -899,6 +907,17 @@ function FocusPage() {
               )}
             </div>
           )}
+          <div className="order-5 rounded-3xl bg-card p-4 md:p-5">
+            <h2 className="mb-2.5 font-display text-base">Background sound</h2>
+            <div className="flex flex-wrap gap-2">
+              {(["off", "white", "brown", "rain"] as const).map((k) => (
+                <Button variant="ghost" key={k} onClick={() => ambient.play(k)} aria-pressed={ambient.kind === k}
+                  className={`rounded-full px-3.5 py-1.5 text-sm font-extrabold transition ${ambient.kind === k ? "bg-brand text-brand-foreground" : "bg-cream text-ink/60"}`}>
+                  {k === "off" ? "Off" : k === "white" ? "White noise" : k === "brown" ? "Deep focus" : "Rain"}
+                </Button>
+              ))}
+            </div>
+          </div>
           {sideSections.map((section) => (
             <div key={section} className="order-6 hidden min-w-0 lg:block" data-focus-section={section}>
               {renderSection(section)}
