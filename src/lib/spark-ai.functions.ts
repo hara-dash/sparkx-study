@@ -1,6 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { SYLLABUS } from "@/lib/syllabus";
+
+export function sparkQuestionLimit(isOwner: boolean) { return isOwner ? 500 : 30; }
 
 const SYSTEM = `You are Spark AI, an expert JEE/NEET tutor inside Study Spark for Indian students (Physics, Chemistry, Maths, Biology; NCERT-aligned).
 Abilities:
@@ -34,10 +37,25 @@ export const askSparkAI = createServerFn({ method: "POST" })
     const key = process.env["LOVABLE_API_KEY"];
     if (!key) throw new Error("Spark AI is not configured yet");
     const { data: isOwner } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
+    const LIMIT = sparkQuestionLimit(!!isOwner);
+    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+    const { count, error: usageError } = await admin.from("ai_usage")
+      .select("id", { count: "exact", head: true }).eq("user_id", context.userId).gte("created_at", since);
+    if (usageError) throw new Error("Spark AI could not check your daily limit. Try again shortly.");
+    if ((count ?? 0) >= LIMIT) throw new Error(`Spark AI daily limit reached (${LIMIT} questions). Try again tomorrow.`);
+    const { error: recordError } = await admin.from("ai_usage").insert({ user_id: context.userId });
+    if (recordError) throw new Error("Spark AI could not record this question. Try again shortly.");
+    const titleOf = new Map(Object.values(SYLLABUS).flatMap(e =>
+      e.subjects.flatMap(s => [...s.classes[11], ...s.classes[12]])).map(c => [c.key, c.title] as const));
+    const { data: weak } = await context.supabase.from("syllabus_progress")
+      .select("chapter_key").eq("user_id", context.userId).eq("stars", 1).limit(8);
+    const weakTitles = (weak ?? []).map(w => titleOf.get(w.chapter_key)).filter(Boolean);
+    const weakNote = weakTitles.length
+      ? `\nThe student rated these chapters as weak: ${weakTitles.join(", ")}. Prefer simpler explanations and examples for them when relevant.` : "";
     let knowledge = "";
     try {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { data: row } = await supabaseAdmin.from("app_settings").select("value").eq("key", "spark_ai_knowledge").maybeSingle();
+      const { data: row } = await admin.from("app_settings").select("value").eq("key", "spark_ai_knowledge").maybeSingle();
       knowledge = (row?.value ?? "").slice(0, 6000);
     } catch {
       /* knowledge is optional */
@@ -53,7 +71,7 @@ export const askSparkAI = createServerFn({ method: "POST" })
       },
       body: JSON.stringify({
         model: "openai/gpt-6-astra",
-        instructions: `${SYSTEM}${extra}\nCurrent subject: ${data.subject === "Any" ? "any (infer from the question)" : data.subject}. Requested mode: ${data.mode}.`,
+        instructions: `${SYSTEM}${extra}${weakNote}\nCurrent subject: ${data.subject === "Any" ? "any (infer from the question)" : data.subject}. Requested mode: ${data.mode}.`,
         input: data.messages.map((m) => ({ role: m.role, content: m.content })),
         reasoning: { effort: "medium" },
         store: false,
