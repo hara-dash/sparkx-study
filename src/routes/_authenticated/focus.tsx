@@ -5,7 +5,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { AppShell, Bubble } from "@/components/AppShell";
+import { AppShell } from "@/components/AppShell";
 import { Motivation } from "@/components/Motivation";
 import { Button } from "@/components/ui/button";
 import { MagneticButton } from "@/components/ui/magnetic-button";
@@ -29,8 +29,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { withProfiles } from "@/lib/public-profiles";
-import { clock, formatDuration, initials, useUser } from "@/lib/auth";
+import { clock, formatDuration, useUser } from "@/lib/auth";
 
 const DEFAULT_SUBJECTS = ["Physics", "Chemistry", "Maths"];
 type Settings = { focus: number; brk: number; rounds: number };
