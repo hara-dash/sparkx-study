@@ -59,6 +59,30 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_audit: {
+        Row: {
+          action: string
+          actor: string | null
+          created_at: string
+          detail: Json | null
+          id: string
+        }
+        Insert: {
+          action: string
+          actor?: string | null
+          created_at?: string
+          detail?: Json | null
+          id?: string
+        }
+        Update: {
+          action?: string
+          actor?: string | null
+          created_at?: string
+          detail?: Json | null
+          id?: string
+        }
+        Relationships: []
+      }
       ai_usage: {
         Row: {
           created_at: string
@@ -74,6 +98,27 @@ export type Database = {
           created_at?: string
           id?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      app_config: {
+        Row: {
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: Json
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
         }
         Relationships: []
       }
@@ -1156,6 +1201,31 @@ export type Database = {
           status: string
           target_body: string
           target_user: string
+        }[]
+      }
+      admin_resolve_report: {
+        Args: { _remove: boolean; _report: string }
+        Returns: undefined
+      }
+      admin_set_role: {
+        Args: {
+          _on: boolean
+          _role: Database["public"]["Enums"]["app_role"]
+          _user: string
+        }
+        Returns: undefined
+      }
+      admin_stats: {
+        Args: never
+        Returns: {
+          active_30d: number
+          active_7d: number
+          active_today: number
+          hours_7d: number
+          hours_total: number
+          new_30d: number
+          new_7d: number
+          users_total: number
         }[]
       }
       admin_user_progress: {
