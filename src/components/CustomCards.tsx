@@ -1,0 +1,3 @@
+import { useConfig } from '@/lib/app-config';
+import { Button } from '@/components/ui/button';
+export function CustomCards({place}:{place:'focus'|'hub'}){const {cards}=useConfig();const list=cards.filter(c=>c.on&&c.place===place);if(!list.length)return null;return <div className="space-y-2">{list.map(c=><div key={c.id} className="rounded-2xl bg-card p-4"><p className="font-display text-base">{c.title}</p>{c.body&&<p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted-foreground">{c.body}</p>}{c.url&&c.buttonLabel&&<Button asChild size="sm" className="mt-3"><a href={c.url} target="_blank" rel="noreferrer">{c.buttonLabel}</a></Button>}</div>)}</div>;}

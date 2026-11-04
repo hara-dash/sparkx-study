@@ -1,0 +1,30 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+export const FLAGS = { sparkAi: "Spark AI chat", circles: "Circles", community: "Community feed", materials: "Materials", mockTests: "Mock tests", ambientSound: "Background sound", forest: "Focus forest", quiz: "AI quiz", sessionSummary: "Post-session summary" } as const;
+export type FlagKey = keyof typeof FLAGS;
+export const TEXT_KEYS = [
+ {key:"focus.title",label:"Focus page heading",fallback:"Time to focus."}, {key:"focus.customize",label:"Focus 'Customize' button",fallback:"Customize"},
+ {key:"hub.title",label:"Exam Hub heading",fallback:"Exam Hub"}, {key:"hub.sub",label:"Exam Hub subtitle",fallback:"Rate every chapter, spot weak ones, shape your own syllabus."},
+] as const;
+export type NavItem = {to:string;label:string;icon:string;hidden?:boolean};
+export const DEFAULT_NAV: NavItem[] = [{to:"/focus",label:"Focus",icon:"focus"},{to:"/circles",label:"Circles",icon:"circles"},{to:"/hub",label:"Exam Hub",icon:"hub"},{to:"/materials",label:"Materials",icon:"materials"},{to:"/you",label:"You",icon:"you"}];
+const LOCKED = new Set(["/focus","/you"]);
+export type CustomCard = {id:string;title:string;body:string;place:"focus"|"hub";buttonLabel:string;url:string;on:boolean};
+const obj=(v:unknown):Record<string,unknown>=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
+export const configNumber=(v:unknown,d:number,min:number,max:number)=>typeof v==="number"&&Number.isFinite(v)?Math.min(max,Math.max(min,Math.round(v))):d;
+export function mergeNav(saved:unknown):NavItem[]{
+ const byTo=new Map(DEFAULT_NAV.map(n=>[n.to,n])); const out:NavItem[]=[];
+ for(const value of Array.isArray(saved)?saved:[]){const s=obj(value);const base=typeof s['to']==='string'?byTo.get(s['to']):undefined;if(!base)continue;byTo.delete(base.to);out.push({...base,label:String(s['label']??base.label).slice(0,14)||base.label,hidden:!!s['hidden']&&!LOCKED.has(base.to)});}
+ return [...out,...byTo.values()];
+}
+export function useConfig(){
+ const q=useQuery({queryKey:["app-config"],staleTime:60_000,refetchInterval:60_000,queryFn:async()=>{const {data,error}=await supabase.from('app_config').select('key,value');if(error)throw error;return Object.fromEntries((data??[]).map(r=>[r.key,r.value])) as Record<string,unknown>;}});
+ const raw=q.data??{};const f=obj(raw['flags']),t=obj(raw['timer']),b=obj(raw['banner']),m=obj(raw['maintenance']);
+ const flags=Object.fromEntries(Object.keys(FLAGS).map(k=>[k,typeof f[k]==='boolean'?f[k]:true])) as Record<FlagKey,boolean>;
+ const text=Object.fromEntries(Object.entries(obj(raw['text'])).filter(([,v])=>typeof v==='string')) as Record<string,string>;
+ const cards:CustomCard[]=(Array.isArray(raw['cards'])?raw['cards']:[]).flatMap(v=>{const c=obj(v);if(typeof c['id']!=='string'||typeof c['title']!=='string')return [];return [{id:c['id'],title:c['title'],body:typeof c['body']==='string'?c['body']:'',place:c['place']==='hub'?'hub' as const:'focus' as const,buttonLabel:typeof c['buttonLabel']==='string'?c['buttonLabel']:'',url:typeof c['url']==='string'&&/^https:\/\//.test(c['url'])?c['url']:'',on:c['on']!==false}];}).slice(0,10);
+ return {ready:q.isSuccess||q.isError,flags,text,cards,nav:mergeNav(raw['nav']),timer:{focus:configNumber(t['focus'],25,1,180),brk:configNumber(t['brk'],5,1,60),rounds:configNumber(t['rounds'],4,1,12)},aiDailyLimit:configNumber(raw['ai_limit'],30,1,500),banner:{on:b['on']===true,text:String(b['text']??'').slice(0,200),tone:b['tone']==='warn'?'warn' as const:'info' as const},maintenance:{on:m['on']===true,message:String(m['message']??"We'll be back shortly.").slice(0,200)}};
+}
+export const useFlag=(k:FlagKey)=>useConfig().flags[k];
+export function useText(key:string,fallback:string){return useConfig().text[key]?.trim()||fallback;}
+export function useNav(){const {nav,flags}=useConfig();return nav.filter(t=>!t.hidden&&!(t.to==='/circles'&&!flags.circles)&&!(t.to==='/materials'&&!flags.materials));}

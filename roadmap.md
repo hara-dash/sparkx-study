@@ -1,6 +1,10 @@
 # Migration roadmap
 
 ## Current request
+- [ ] Remove Focus chapter picker and move background sound to collapsed profile settings
+- [ ] Session notes migration, summary after qualifying sessions, weekly share card
+- [ ] Remote configuration migration, owner Control tab, shared flags/navigation/text/defaults/banner/maintenance
+- [ ] Verify session notes export/deletion and changed rules; Stats/Moderation UI awaits next supplied prompt
 - [x] Latest scoped update: removed Focus revision cards; added phase alerts, auto-start/skip, ambient audio, fullscreen today total, Spark AI usage/weak context/user-scoped saved chat, visible branding; 14 tests passed and signed-in desktop/mobile timer and AI flows verified
 - [ ] Privacy controls, complete data export, anonymizing account deletion
 - [ ] Skippable onboarding for new accounts only
