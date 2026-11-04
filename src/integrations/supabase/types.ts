@@ -782,6 +782,36 @@ export type Database = {
         }
         Relationships: []
       }
+      session_notes: {
+        Row: {
+          created_at: string
+          distractions: number
+          id: string
+          note: string | null
+          rating: number | null
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          distractions?: number
+          id?: string
+          note?: string | null
+          rating?: number | null
+          session_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          distractions?: number
+          id?: string
+          note?: string | null
+          rating?: number | null
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       streak_freezes: {
         Row: {
           covers_date: string | null
