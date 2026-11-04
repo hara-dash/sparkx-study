@@ -1,3 +1,5 @@
+import { AmbientSettings } from "@/components/AmbientSettings";
+import { shareCard } from "@/lib/share-card";
 import { SplashMessage } from "@/components/SplashMessage";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -430,6 +432,7 @@ function YouPage() {
             </div>
           )}
           <div className="p-4">
+          <Button size="sm" variant="secondary" className="mb-3" onClick={() => void shareCard({ title: "My week on Study Champ", big: formatDuration(stats.data?.week ?? 0), lines: [`${(stats.data?.days ?? []).filter(d => d.seconds > 0).length} study days`, `${streak} day streak`] }).catch(() => toast.error("Could not share your week"))}>Share</Button>
           <p className="text-sm text-muted-foreground">
             {nextStreak ? `${nextStreak - streak} days until your ${nextStreak}-day milestone.` : "A lasting habit is its own reward."}
           </p>
@@ -571,6 +574,7 @@ function YouPage() {
             </>
           )}
           {user && <FocusLayoutSettings userId={user.id} />}
+          <AmbientSettings />
       <section className="flex items-center justify-between rounded-3xl bg-card p-4">
         <div>
           <h2 className="font-display text-base">Dark mode</h2>

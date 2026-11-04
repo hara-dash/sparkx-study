@@ -1,9 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useState, type ReactNode, type ComponentProps } from "react";
+import { Link, type LinkProps } from "@tanstack/react-router";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useTheme } from "@/lib/theme";
 import { Brand } from "@/components/Brand";
-import { useUser } from "@/lib/auth";
+import { useIsAdmin, useUser } from "@/lib/auth";
 import { useMyStreak } from "@/lib/stats";
 import { NavIcon } from "@/components/NavIcon";
 import { NotificationBell } from "@/components/Notifications";
@@ -11,13 +11,13 @@ import { Button } from "@/components/ui/button";
 import { SparkAIFloating } from "@/components/SparkAI";
 import { AvatarMigration, useMediaUrl } from "@/lib/media";
 
-const tabs = [
-  { to: "/focus", label: "Focus", icon: "focus" },
-  { to: "/circles", label: "Circles", icon: "circles" },
-  { to: "/hub", label: "Exam Hub", icon: "hub" },
-  { to: "/materials", label: "Materials", icon: "materials" },
-  { to: "/you", label: "You", icon: "you" },
-] as const;
+import { useConfig, useNav, useFlag } from "@/lib/app-config";
+function Banner() {
+ const {banner}=useConfig(); const [gone,setGone]=useState(true);
+ useEffect(()=>{setGone(localStorage.getItem('studychamp-banner')===banner.text);},[banner.text]);
+ if(!banner.on||!banner.text||gone)return null;
+ return <div role="status" className={`flex items-start justify-between gap-3 px-4 py-2 text-sm font-bold ${banner.tone==='warn'?'bg-accent text-accent-foreground':'bg-brand text-brand-foreground'}`}><span>{banner.text}</span><Button variant="ghost" size="icon" aria-label="Dismiss" onClick={()=>{localStorage.setItem('studychamp-banner',banner.text);setGone(true);}}>✕</Button></div>;
+}
 
 export function ThemeToggle() {
   const { dark, toggle } = useTheme();
@@ -47,6 +47,7 @@ function StreakChip() {
 }
 
 function Sidebar({ action }: { action?: ReactNode }) {
+  const tabs = useNav();
   const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
@@ -73,7 +74,7 @@ function Sidebar({ action }: { action?: ReactNode }) {
         {tabs.map((tab) => (
           <Link
             key={tab.to}
-            to={tab.to}
+            to={tab.to as LinkProps["to"]}
             aria-label={tab.label}
             title={collapsed ? tab.label : undefined}
             className={`group flex items-center rounded-2xl py-2.5 text-sm font-extrabold text-ink/55 transition hover:bg-card active:scale-[0.98] ${collapsed ? "justify-center px-2" : "gap-3 px-3"}`}
@@ -84,7 +85,7 @@ function Sidebar({ action }: { action?: ReactNode }) {
           >
             {({ isActive }) => (
               <>
-                <NavIcon name={tab.icon} active={isActive} />
+                <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} />
                 {!collapsed && tab.label}
               </>
             )}
@@ -104,8 +105,14 @@ function Sidebar({ action }: { action?: ReactNode }) {
 }
 
 export function AppShell({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  const tabs = useNav();
+  const { maintenance } = useConfig();
+  const isAdmin = useIsAdmin();
+  const sparkAi = useFlag("sparkAi");
+  if (maintenance.on && !isAdmin) return <div className="grid min-h-dvh place-items-center bg-cream p-6 text-center text-ink"><div><Brand /><p className="mt-4 font-display text-xl">{maintenance.message}</p></div></div>;
   return (
     <div className="min-h-dvh bg-cream text-ink md:flex">
+      <Banner />
       <AvatarMigration />
       <Sidebar action={action} />
       <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col md:max-w-6xl md:px-6 lg:px-10">
@@ -122,13 +129,13 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
         </header>
 
         <main className="flex-1 space-y-4 px-4 pb-4 md:space-y-6 md:px-0 md:py-8">{children}</main>
-        <SparkAIFloating />
+        {sparkAi && <SparkAIFloating />}
 
         <nav className="pb-safe sticky bottom-0 z-30 flex items-center justify-around border-t border-ink/5 bg-cream/95 px-2 pt-3 backdrop-blur md:hidden">
           {tabs.map((tab) => (
             <Link
               key={tab.to}
-              to={tab.to}
+              to={tab.to as LinkProps["to"]}
               className="group flex min-w-16 flex-col items-center gap-1 py-1 text-ink/40"
               activeProps={{
                 className: "group flex min-w-16 flex-col items-center gap-1 py-1 text-brand",
@@ -136,7 +143,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
             >
               {({ isActive }) => (
                 <>
-                  <NavIcon name={tab.icon} active={isActive} size="sm" />
+                  <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} size="sm" />
                   <span className="text-[10px] font-extrabold">{tab.label}</span>
                 </>
               )}

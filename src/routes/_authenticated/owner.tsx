@@ -1,3 +1,4 @@
+import { ControlCenter } from "@/components/owner/ControlCenter";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -25,7 +26,7 @@ const card = "rounded-3xl bg-card p-4 shadow-sm ring-1 ring-border/60";
 
 function Owner() {
   const isAdmin = useIsAdmin();
-  const [tab, setTab] = useState<"users" | "circles" | "ai">("users");
+  const [tab, setTab] = useState<"users" | "circles" | "ai" | "control" | "stats" | "moderation">("users");
   if (!isAdmin)
     return (
       <AppShell>
@@ -40,16 +41,18 @@ function Owner() {
     <AppShell>
       <div className="space-y-4 p-4">
         <h1 className="font-display text-2xl">Owner dashboard 👑</h1>
-        <div className="flex gap-2">
-          {(["users", "circles", "ai"] as const).map((t) => (
-            <Button key={t} size="sm" variant={tab === t ? "default" : "secondary"} onClick={() => setTab(t)}>
-              {t === "users" ? "Students" : t === "circles" ? "Circles" : "Spark AI"}
+        <div className="flex gap-2 overflow-x-auto">
+          {(["users", "circles", "ai", "control", "stats", "moderation"] as const).map((t) => (
+            <Button key={t} className="shrink-0" size="sm" variant={tab === t ? "default" : "secondary"} onClick={() => setTab(t)}>
+              {{users:"Students",circles:"Circles",ai:"Spark AI",control:"Control",stats:"Stats",moderation:"Moderation"}[t]}
             </Button>
           ))}
         </div>
         {tab === "users" && <Users />}
         {tab === "circles" && <Circles />}
         {tab === "ai" && <AIKnowledge />}
+        {tab === "control" && <ControlCenter />}
+        {(tab === "stats" || tab === "moderation") && <p className="text-sm text-muted-foreground">Coming soon</p>}
       </div>
     </AppShell>
   );

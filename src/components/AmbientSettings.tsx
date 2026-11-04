@@ -1,0 +1,4 @@
+import { useAmbient, type Ambient } from '@/hooks/use-ambient';
+import { useFlag } from '@/lib/app-config';
+import { Button } from '@/components/ui/button';
+export function AmbientSettings(){const ambient=useAmbient();const enabled=useFlag('ambientSound');if(!enabled)return null;return <details className="mt-4 border-t border-border pt-4" onToggle={e=>{if(!e.currentTarget.open)ambient.play('off');}}><summary className="cursor-pointer text-sm font-bold text-muted-foreground">Labs</summary><div className="mt-3 space-y-2"><h3 className="font-display text-base">Background sound · Preview</h3><div className="flex flex-wrap gap-2">{([['off','Off'],['white','White noise'],['brown','Deep focus'],['rain','Rain']] as [Ambient,string][]).map(([k,label])=><Button key={k} size="sm" variant={ambient.kind===k?'default':'secondary'} aria-pressed={ambient.kind===k} onClick={()=>ambient.play(k)}>{label}</Button>)}</div></div></details>;}
