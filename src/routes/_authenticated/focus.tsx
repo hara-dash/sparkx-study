@@ -12,9 +12,11 @@ import { MagneticButton } from "@/components/ui/magnetic-button";
 import { BookOpen, Settings2, Heart } from "lucide-react";
 import { useFocusLayout } from "@/lib/focus-layout";
 import { usePhaseAlerts } from "@/hooks/use-phase-alerts";
-import { useAmbient } from "@/hooks/use-ambient";
+import { useConfig, useFlag, useText } from "@/lib/app-config";
+import { CustomCards } from "@/components/CustomCards";
+import { SessionSummary, type SummaryData } from "@/components/SessionSummary";
+import { shouldShowSummary } from "@/lib/session-summary";
 import { useIdleGuard } from "@/hooks/use-idle-guard";
-import { useChapterStudy, useExamProfile } from "@/lib/exam-data";
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { BOT_URL } from "@/lib/stats";
 import { ExamCountdown } from "@/components/ExamCountdown";
@@ -113,10 +115,13 @@ function useMedia(query: string) {
 
 function FocusPage() {
   const { user } = useUser();
-  const examProfile = useExamProfile(user?.id);
-  const exam = examProfile.data?.exam_choice === "neet" ? "neet" : "jee";
-  const chapters = useChapterStudy(user?.id,exam);
-  const [chapterKey,setChapterKey] = useState("");
+  const cfg = useConfig();
+  const title = useText("focus.title", "Time to focus.");
+  const customize = useText("focus.customize", "Customize");
+  const summaryEnabled = useFlag("sessionSummary");
+  const [summary, setSummary] = useState<SummaryData | null>(null);
+  const distractRef = useRef(0);
+  const savedSessionRef = useRef<string | null>(null);
   const queryClient = useQueryClient();
   const { layout } = useFocusLayout(user?.id);
 
@@ -125,7 +130,6 @@ function FocusPage() {
   const [subject, setSubject] = useState(DEFAULT_SUBJECTS[0] ?? "Physics");
   const [editing, setEditing] = useState(false);
   const [newSubject, setNewSubject] = useState("");
-  const ambient = useAmbient();
   const [autoStart, setAutoStart] = useState(false);
   useEffect(() => { setAutoStart(localStorage.getItem("studychamp-autostart") === "1"); }, []);
   function skipBreak() {
@@ -138,7 +142,12 @@ function FocusPage() {
   const pendingSession = useRef<Promise<string | null> | null>(null);
 
   const { timerType, mode, round, running } = timer;
-  useEffect(() => { setChapterKey(""); },[exam]);
+  useEffect(() => {
+    if (!running || mode !== "focus") return;
+    const on = () => { if (document.visibilityState === "hidden") distractRef.current += 1; };
+    document.addEventListener("visibilitychange", on);
+    return () => document.removeEventListener("visibilitychange", on);
+  }, [running, mode]);
   useEffect(() => {
     if(!running || !timer.sessionId) return;
     const id = timer.sessionId;
@@ -162,7 +171,7 @@ function FocusPage() {
     let local: TimerState = IDLE;
     try {
       const s = JSON.parse(localStorage.getItem("sprout-settings") ?? "null");
-      if (s) setSettings(s);
+      setSettings(s || cfg.timer);
       const subj = JSON.parse(localStorage.getItem("sprout-subjects") ?? "null");
       if (Array.isArray(subj) && subj.length) setSubjects(subj);
       const savedSubject = localStorage.getItem("spark-subject");
@@ -203,7 +212,7 @@ function FocusPage() {
         return cur.sessionId ? { ...cur, sessionId: null } : cur;
       });
     });
-  }, []);
+  }, [cfg.ready]);
 
   // Persist timer state so a reload restores it
   useEffect(() => {
@@ -246,7 +255,6 @@ function FocusPage() {
 
   function pickSubject(s: string) {
     setSubject(s);
-    setChapterKey("");
     localStorage.setItem("spark-subject", s);
   }
 
@@ -295,6 +303,7 @@ function FocusPage() {
       mode: string;
     }) => {
       const id = await takeSessionId(v.id);
+      savedSessionRef.current = id;
       if (!id || isOffline()) {
         if (v.seconds >= MIN_LOG_SECONDS) {
           queueOfflineSession(v.subject, v.seconds);
@@ -315,8 +324,6 @@ function FocusPage() {
         _subject: v.subject.trim() || "Study",
         _mode: v.mode,
         _seconds: v.seconds,
-        _chapter_key: chapterKey || null,
-        _exam_key: chapterKey ? exam : null,
       });
       if (error) {
         // Session vanished server-side (e.g. replaced on another device): still save the time.
@@ -325,9 +332,12 @@ function FocusPage() {
       return data ?? 0;
     },
     onSuccess: (secs, v) => {
-      if (!secs) return;
+      if (!secs) { distractRef.current = 0; return; }
+      const id = savedSessionRef.current;
+      if (summaryEnabled && id && shouldShowSummary(id, secs, autoStart, v.mode)) setSummary({ id, seconds: secs, subject: v.subject, distractions: distractRef.current });
+      distractRef.current = 0;
       toast.success(`Logged ${formatDuration(secs)} of ${v.subject || "study"}.`);
-      for (const key of ["today", "week", "my-stats", "leaderboard", "streak-badge", "my-streak"]) {
+      for (const key of ["today", "week", "my-stats", "leaderboard", "streak-badge", "my-streak", "my-server-stats"]) {
         queryClient.invalidateQueries({ queryKey: [key] });
       }
       queryClient.invalidateQueries({ queryKey: ["live-focus-room"] });
@@ -595,6 +605,7 @@ function FocusPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {summaryEnabled && <SessionSummary data={summary} onClose={() => setSummary(null)} />}
       {showFocus &&
         createPortal(
           <div
@@ -665,15 +676,10 @@ function FocusPage() {
         )}
 
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-2xl">Time to focus.</h1>
-        <Button asChild variant="ghost" size="sm"><Link to="/you" search={{ settings: true }}><Settings2 /> Customize</Link></Button>
+        <h1 className="font-display text-2xl">{title}</h1>
+        <Button asChild variant="ghost" size="sm"><Link to="/you" search={{ settings: true }}><Settings2 /> {customize}</Link></Button>
       </div>
-      <label className="flex flex-wrap items-center gap-2 text-sm font-bold">Chapter
-        <select aria-label="Study chapter" disabled={running} value={chapterKey} onChange={e => setChapterKey(e.target.value)} className="min-w-0 flex-1 rounded-xl border border-border bg-card p-2">
-          <option value="">No chapter selected</option>
-          {(chapters.data ?? []).filter(ch => ch.subject.toLowerCase() === subject.toLowerCase() || (subject === "Maths" && ch.subject === "Mathematics")).map(ch => <option key={ch.key} value={ch.key}>{ch.title}</option>)}
-        </select>
-      </label>
+      <CustomCards place="focus" />
       <div className={`grid items-start gap-4 ${sideSections.length ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "lg:grid-cols-1"}`}>
         <div className="min-w-0 space-y-2">
           <div className="grid grid-cols-2 gap-1 rounded-2xl bg-card p-1">
@@ -906,17 +912,6 @@ function FocusPage() {
               )}
             </div>
           )}
-          <div className="order-5 rounded-3xl bg-card p-4 md:p-5">
-            <h2 className="mb-2.5 font-display text-base">Background sound</h2>
-            <div className="flex flex-wrap gap-2">
-              {(["off", "white", "brown", "rain"] as const).map((k) => (
-                <Button variant="ghost" key={k} onClick={() => ambient.play(k)} aria-pressed={ambient.kind === k}
-                  className={`rounded-full px-3.5 py-1.5 text-sm font-extrabold transition ${ambient.kind === k ? "bg-brand text-brand-foreground" : "bg-cream text-ink/60"}`}>
-                  {k === "off" ? "Off" : k === "white" ? "White noise" : k === "brown" ? "Deep focus" : "Rain"}
-                </Button>
-              ))}
-            </div>
-          </div>
           {sideSections.map((section) => (
             <div key={section} className="order-6 hidden min-w-0 lg:block" data-focus-section={section}>
               {renderSection(section)}

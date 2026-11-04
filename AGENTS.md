@@ -27,9 +27,11 @@
 - Owner-only actions check has_role('admin') server-side; AI summaries go through a createServerFn using the AI gateway.
 - Achievement Community shares use posts.achievement_key with a partial unique index; the database, not UI state, enforces one share per user and achievement.
 - Social pages share global social-page, social-card, and social-composer styles with semantic theme tokens so Circles, chat, and Community stay visually consistent in both themes.
-- Owner-editable app config (e.g. Spark AI knowledge) lives in admin-only app_settings and is read server-side, because students must never edit or see it directly.
+- Private AI knowledge stays in admin-only app_settings; public feature flags, navigation, copy and defaults use app_config with admin-only writes, because UI configuration must never contain secrets.
 - Persist Focus section order and visibility in profiles.focus_layout through the shared layout hook; keep timer and goal together outside optional sections so customization cannot hide session controls.
 - Circle discovery is gated by groups.is_listed with owner-only publication triggers; private circle access uses membership and revocable circle_invites RPCs so guessing a circle ID cannot grant access.
 - Generate invitation QR codes locally and return sign-in users to the public invitation page for explicit confirmation; never auto-join from opening a link.
 - Restore Spark AI chat storage after hydration and scope it per user, because shared-device conversations must not leak between accounts.
 - Timer background audio is managed by a dedicated hook with teardown, because navigating away must stop audio and release audio nodes.
+
+- Session summaries reference the resolved saved timer session; session_notes ownership is verified server-side, and export/deletion discover user-owned tables automatically.

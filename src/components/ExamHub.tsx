@@ -1,3 +1,5 @@
+import { useText } from "@/lib/app-config";
+import { CustomCards } from "@/components/CustomCards";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff, Plus, Star, Trash2, AlertTriangle } from "lucide-react";
@@ -33,6 +35,8 @@ function useSyllabusData(userId: string | undefined, exam: ExamKey) {
 }
 
 export function ExamHub() {
+  const title = useText("hub.title", "Exam Hub");
+  const subtitle = useText("hub.sub", "Rate every chapter, spot weak ones, shape your own syllabus.");
   const confirmAction = useConfirmAction();
   const { user } = useUser();
   const qc = useQueryClient();
@@ -125,8 +129,8 @@ export function ExamHub() {
     <section className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-bold">Exam Hub</h2>
-          <p className="text-sm text-muted-foreground">Rate every chapter, spot weak ones, shape your own syllabus.</p>
+          <h2 className="font-display text-2xl font-bold">{title}</h2>
+          <p className="text-sm text-muted-foreground">{subtitle}</p>
         </div>
         <div className="flex rounded-full bg-card p-1">
           {(["jee", "neet"] as const).map((e) => (
@@ -138,6 +142,7 @@ export function ExamHub() {
         </div>
       </div>
 
+      <CustomCards place="hub" />
       <div className="flex flex-wrap gap-3 text-xs font-bold"><span className="text-muted-foreground">Not started · {summary.notStarted}</span><span className="text-destructive">Weak · {summary.weak.length}</span><span className="text-brand">Strong · {summary.strong}</span></div>
       <RevisionCards userId={user?.id} exam={exam} />
 

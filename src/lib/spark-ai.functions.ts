@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { SYLLABUS } from "@/lib/syllabus";
 
-export function sparkQuestionLimit(isOwner: boolean) { return isOwner ? 500 : 30; }
+export function sparkQuestionLimit(isOwner: boolean, configured: unknown = 30) { return isOwner ? 500 : typeof configured === "number" && Number.isFinite(configured) ? Math.max(1, Math.min(500, Math.round(configured))) : 30; }
 
 const SYSTEM = `You are Spark AI, an expert JEE/NEET tutor inside Study Champ for Indian students (Physics, Chemistry, Maths, Biology; NCERT-aligned).
 Abilities:
@@ -38,7 +38,9 @@ export const askSparkAI = createServerFn({ method: "POST" })
     if (!key) throw new Error("Spark AI is not configured yet");
     const { data: isOwner } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
-    const LIMIT = sparkQuestionLimit(!!isOwner);
+    const { data: limitRow, error: configError } = await context.supabase.from("app_config").select("value").eq("key", "ai_limit").maybeSingle();
+    if (configError) throw new Error("Spark AI could not check its settings. Try again shortly.");
+    const LIMIT = sparkQuestionLimit(!!isOwner, limitRow?.value);
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
     const { count, error: usageError } = await admin.from("ai_usage")
       .select("id", { count: "exact", head: true }).eq("user_id", context.userId).gte("created_at", since);
