@@ -4,15 +4,19 @@ import { useIsAdmin } from '@/lib/auth';
 import { useConfig, useConfigKey } from '@/lib/app-config';
 import { useSaveConfig } from '@/lib/save-config';
 import { Button } from '@/components/ui/button';
+import { useFloatingDrag, RemoveZone } from '@/components/FloatingDrag';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 export const BLOCKS:Record<string,{id:string;label:string}[]>={focus:[{id:'focus.plan',label:"Today's plan"},{id:'focus.room',label:'Focus room'},{id:'focus.social',label:'Circles & Community'},{id:'focus.insights',label:'Insights'},{id:'focus.countdown',label:'Exam countdown'},{id:'focus.support',label:'Support & motivation'}],hub:[{id:'hub.summary',label:'Summary'},{id:'hub.revision',label:'Revision'},{id:'hub.subjects',label:'Subjects & chapters'}],you:[{id:'you.profile',label:'Profile card'}],materials:[{id:'materials.list',label:'Materials'},{id:'materials.maker',label:'Message the maker'}]};
 type Span='full'|'twothirds'|'half'|'third';
 export type Layout={order:Record<string,string[]>;hidden:string[];span:Record<string,Span>};
 const SPAN:Record<Span,string>={full:'md:col-span-6',twothirds:'md:col-span-4',half:'md:col-span-3',third:'md:col-span-2'};
 const NEXT_SPAN:Record<Span,Span>={full:'twothirds',twothirds:'half',half:'third',third:'full'};
-const Ctx=createContext({editing:false});
+const Ctx=createContext<{editing:boolean;setEditing:(v:boolean)=>void}>({editing:false,setEditing:()=>{}});
 export const useEditing=()=>useContext(Ctx).editing;
-export function StudioProvider({children}:{children:ReactNode}){const admin=useIsAdmin();const [on,setOn]=useState(false);const editing=admin&&on;return <Ctx.Provider value={{editing}}>{children}{admin&&<Button onClick={()=>setOn(v=>!v)} aria-pressed={editing} className="fixed bottom-24 left-3 z-50 rounded-full shadow-lg md:bottom-5" size="sm">{editing?<><Check className="size-4"/>Done editing</>:<><Pencil className="size-4"/>Edit app</>}</Button>}</Ctx.Provider>;}
+export const useStudio=()=>useContext(Ctx);
+export const EDIT_FAB_ID='studio-edit';
+function EditAppFab({editing,toggle,stop}:{editing:boolean;toggle:()=>void;stop:()=>void}){const f=useFloatingDrag(EDIT_FAB_ID,toggle,stop);if(f.hidden&&!editing)return null;return <><Button {...f.handlers} style={f.style} aria-pressed={editing} title="Tap to edit · drag to move · drop on ✕ to hide" className={`fixed z-50 touch-none rounded-full shadow-lg ${f.dragging?'scale-105':''} ${f.pos?'':'bottom-24 left-3 md:bottom-5'}`} size="sm">{editing?<><Check className="size-4"/>Done editing</>:<><Pencil className="size-4"/>Edit app</>}</Button><RemoveZone show={f.dragging} over={f.overZone}/></>;}
+export function StudioProvider({children}:{children:ReactNode}){const admin=useIsAdmin();const [on,setOn]=useState(false);const editing=admin&&on;return <Ctx.Provider value={{editing,setEditing:setOn}}>{children}{admin&&<EditAppFab editing={editing} toggle={()=>setOn(v=>!v)} stop={()=>setOn(false)}/>}</Ctx.Provider>;}
 export function useLayout():Layout{const raw=useConfigKey<Partial<Layout>>('layout',{});return {order:raw.order??{},hidden:Array.isArray(raw.hidden)?raw.hidden:[],span:raw.span??{}};}
 export function fullOrder(page:string,saved?:string[]){const all=(BLOCKS[page]??[]).map(b=>b.id);const kept=[...new Set((Array.isArray(saved)?saved:[]).filter(id=>all.includes(id)))];return [...kept,...all.filter(id=>!kept.includes(id))];}
 export function BlockGroup({children,className=''}:{children:ReactNode;className?:string}){return <div className={`grid grid-cols-1 gap-4 md:grid-cols-6 md:gap-6 ${className}`}>{children}</div>;}

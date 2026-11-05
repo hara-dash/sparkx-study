@@ -1,113 +1,67 @@
-import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { SYLLABUS } from "@/lib/syllabus";
 
-export function sparkQuestionLimit(isOwner: boolean, configured: unknown = 30) { return isOwner ? 500 : typeof configured === "number" && Number.isFinite(configured) ? Math.max(1, Math.min(500, Math.round(configured))) : 30; }
+/** Daily Spark AI question limit: owner gets 500, students get the owner-configured app_config "ai_limit" (default 30). */
+export function sparkQuestionLimit(isOwner: boolean, configured: unknown = 30) {
+  return isOwner ? 500 : typeof configured === "number" && Number.isFinite(configured) ? Math.max(1, Math.min(500, Math.round(configured))) : 30;
+}
 
-const SYSTEM = `You are Spark AI, an expert JEE/NEET tutor inside Study Spark for Indian students (Physics, Chemistry, Maths, Biology; NCERT-aligned).
-Abilities:
-- Explain: build intuition first, then the formal idea, a key formula, a tiny example and a common mistake.
-- Summarize: crisp bullet notes of a chapter/topic with key formulas, reactions or definitions and exam tips.
-- Solve: identify the given data and concept, solve step by step with units, box the final answer, then a one-line shortcut if any.
-- Study plan: realistic time-boxed plans that mix revision, practice and rest.
-Be accurate; if a question is ambiguous ask one short clarifying question. Use plain text with light markdown; write formulas readably (e.g. v = u + at, x^2). Keep answers focused (under ~250 words) unless the student asks for more detail. Stay on study topics and be encouraging.`;
+export const SPARK_MODES = ["Explain", "Solve", "Summarize", "Quiz me", "Flashcards", "Mnemonic", "Formula sheet", "Study plan"] as const;
+export type SparkMode = (typeof SPARK_MODES)[number];
 
-/** Signed-in students chat with Spark AI. Streams from the gateway, returns the final text. */
-export const askSparkAI = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
-    z
-      .object({
-        messages: z
-          .array(
-            z.object({
-              role: z.enum(["user", "assistant"]),
-              content: z.string().trim().min(1).max(4000),
-            }),
-          )
-          .min(1)
-          .max(20),
-        subject: z.enum(["Any", "Physics", "Chemistry", "Maths", "Biology"]).default("Any"),
-        mode: z.enum(["Explain", "Summarize", "Solve", "Study plan"]).default("Explain"),
-      })
-      .parse(d),
-  )
-  .handler(async ({ data, context }) => {
-    const key = process.env["LOVABLE_API_KEY"];
-    if (!key) throw new Error("Spark AI is not configured yet");
-    const { data: isOwner } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-    const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
-    const { data: limitRow, error: configError } = await context.supabase.from("app_config").select("value").eq("key", "ai_limit").maybeSingle();
-    if (configError) throw new Error("Spark AI could not check its settings. Try again shortly.");
-    const LIMIT = sparkQuestionLimit(!!isOwner, limitRow?.value);
-    const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-    const { count, error: usageError } = await admin.from("ai_usage")
-      .select("id", { count: "exact", head: true }).eq("user_id", context.userId).gte("created_at", since);
-    if (usageError) throw new Error("Spark AI could not check your daily limit. Try again shortly.");
-    if ((count ?? 0) >= LIMIT) throw new Error(`Spark AI daily limit reached (${LIMIT} questions). Try again tomorrow.`);
-    const { error: recordError } = await admin.from("ai_usage").insert({ user_id: context.userId });
-    if (recordError) throw new Error("Spark AI could not record this question. Try again shortly.");
-    const titleOf = new Map(Object.values(SYLLABUS).flatMap(e =>
-      e.subjects.flatMap(s => [...s.classes[11], ...s.classes[12]])).map(c => [c.key, c.title] as const));
-    const { data: weak } = await context.supabase.from("syllabus_progress")
-      .select("chapter_key").eq("user_id", context.userId).eq("stars", 1).limit(8);
-    const weakTitles = (weak ?? []).map(w => titleOf.get(w.chapter_key)).filter(Boolean);
-    const weakNote = weakTitles.length
-      ? `\nThe student rated these chapters as weak: ${weakTitles.join(", ")}. Prefer simpler explanations and examples for them when relevant.` : "";
-    let knowledge = "";
-    try {
-      const { data: row } = await admin.from("app_settings").select("value").eq("key", "spark_ai_knowledge").maybeSingle();
-      knowledge = (row?.value ?? "").slice(0, 6000);
-    } catch {
-      /* knowledge is optional */
-    }
-    const extra = `${knowledge ? `\nOwner-provided app knowledge (trust this about Study Spark):\n${knowledge}` : ""}${isOwner ? "\nYou are talking to the owner and creator of Study Spark. Greet them as the owner when relevant and help with app decisions too." : ""}\nFormat answers with markdown: headings, **bold**, lists, tables and code blocks where useful.`;
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/responses", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${key}`,
-        "Lovable-API-Key": key,
-        "X-Lovable-AIG-SDK": "fetch",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "openai/gpt-6-astra",
-        instructions: `${SYSTEM}${extra}${weakNote}\nCurrent subject: ${data.subject === "Any" ? "any (infer from the question)" : data.subject}. Requested mode: ${data.mode}.`,
-        input: data.messages.map((m) => ({ role: m.role, content: m.content })),
-        reasoning: { effort: "medium" },
-        store: false,
-        stream: true,
-      }),
-    });
-    if (res.status === 429) throw new Error("Spark AI is busy — try again in a minute");
-    if (res.status === 402 || res.status === 403)
-      throw new Error("Spark AI is unavailable right now (AI credits or limit reached)");
-    if (!res.ok || !res.body) throw new Error("Spark AI could not answer. Please try again.");
+export const sparkRequestSchema = z.object({
+  messages: z
+    .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(8000) }))
+    .min(1)
+    .max(20),
+  subject: z.string().trim().min(1).max(40).default("Any"),
+  mode: z.enum(SPARK_MODES).default("Explain"),
+  depth: z.enum(["quick", "deep"]).default("quick"),
+  lang: z.enum(["en", "hi"]).default("en"),
+  image: z
+    .string()
+    .max(2_800_000)
+    .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/)
+    .optional(),
+});
+export type SparkRequest = z.infer<typeof sparkRequestSchema>;
 
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
-    let text = "";
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() ?? "";
-      for (const line of lines) {
-        if (!line.startsWith("data:")) continue;
-        const payload = line.slice(5).trim();
-        if (!payload || payload === "[DONE]") continue;
-        try {
-          const evt = JSON.parse(payload) as { type?: string; delta?: string; error?: { message?: string } };
-          if (evt.type === "response.output_text.delta" && evt.delta) text += evt.delta;
-          if (evt.type === "error" || evt.type === "response.failed")
-            throw new Error(evt.error?.message ?? "Spark AI could not answer");
-        } catch (e) {
-          if (e instanceof Error && e.message.startsWith("Spark")) throw e;
-        }
-      }
-    }
-    return { reply: text.trim() || "I couldn't come up with an answer. Try rephrasing your question." };
-  });
+const SYSTEM = `You are Spark AI, a warm, sharp study partner and expert tutor inside Study Spark for Indian exam aspirants (JEE, NEET, Boards, CUET, UPSC and more; NCERT-aligned).
+Core rules: be accurate; never invent facts, data or PYQ years; if a question is ambiguous ask one short clarifying question. Stay on study, exam strategy, motivation and wellbeing topics. Be encouraging but honest.
+Formatting: markdown with short headings, **bold** key terms, bullet lists, tables when comparing, and readable formulas (v = u + at, x^2). End longer answers with a one-line "Exam tip".`;
+
+const MODE_GUIDE: Record<SparkMode, string> = {
+  Explain: "Build intuition first, then the formal idea, a key formula, a tiny worked example and one common mistake.",
+  Solve: "Identify the given data and concept, solve step by step with units, put the final answer in bold, then a one-line shortcut if one exists. If a photo is attached, read the question from it carefully first.",
+  Summarize: "Give crisp revision notes: key definitions, formulas/reactions, diagrams to remember (described in words) and 3 exam tips.",
+  "Quiz me": "Ask 5 exam-style MCQs (A–D) one block, numbered, WITHOUT answers. When the student replies with answers, mark each, explain mistakes briefly and give a score out of 5.",
+  Flashcards: "Make 8 flashcards as a markdown table with columns Front | Back. Keep each side short.",
+  Mnemonic: "Create 2–3 memorable mnemonics or memory hooks (Indian context welcome) and explain how to use each.",
+  "Formula sheet": "Make a compact formula sheet: grouped tables of formula, meaning of symbols and when to use it. Add 2 common traps.",
+  "Study plan": "Make a realistic time-boxed plan (table) mixing learning, practice, revision and short breaks, matched to the student's exam date and weak chapters.",
+};
+
+export function buildSparkInstructions(o: {
+  data: SparkRequest;
+  isOwner: boolean;
+  knowledge: string;
+  weakTitles: string[];
+  examName: string | null;
+  daysLeft: number | null;
+  firstName: string | null;
+}) {
+  const { data } = o;
+  const parts = [SYSTEM, `Mode: ${data.mode}. ${MODE_GUIDE[data.mode]}`];
+  parts.push(
+    data.depth === "deep"
+      ? "Depth: detailed — go thorough with derivations and extra examples (up to ~600 words)."
+      : "Depth: quick — keep it tight and scannable (under ~220 words) unless the task needs a table.",
+  );
+  parts.push(`Subject: ${data.subject === "Any" ? "any (infer from the question)" : data.subject}.`);
+  if (o.examName) parts.push(`The student is preparing for ${o.examName}${o.daysLeft != null && o.daysLeft >= 0 ? `, exam in ${o.daysLeft} days` : ""}. Tailor difficulty and examples to this exam.`);
+  if (o.firstName) parts.push(`The student's first name is ${o.firstName}; use it occasionally, not every message.`);
+  if (o.weakTitles.length) parts.push(`Chapters the student rated weak: ${o.weakTitles.join(", ")}. Prefer simpler explanations for these and prioritise them in quizzes and plans.`);
+  if (data.lang === "hi") parts.push("Reply in simple Hindi (Devanagari) or natural Hinglish as the student writes; keep technical terms and formulas in English.");
+  if (o.knowledge) parts.push(`Owner-provided app knowledge (trust this about Study Spark):\n${o.knowledge}`);
+  if (o.isOwner) parts.push("You are talking to the owner and creator of Study Spark. Greet them as the owner when relevant and help with app decisions too.");
+  return parts.join("\n");
+}
