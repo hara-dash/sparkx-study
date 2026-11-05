@@ -35,13 +35,14 @@ function CircleSettings() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [goal, setGoal] = useState("");
 
   const circle = useQuery({
     queryKey: ["circle-settings", circleId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("groups")
-        .select("id, name, description, emoji, owner_id, avatar_path, is_official, is_listed, group_members(user_id)")
+        .select("id, name, description, emoji, owner_id, avatar_path, is_official, is_listed, weekly_goal_hours, group_members(user_id)")
         .eq("id", circleId)
         .single();
       if (error) throw error;
@@ -53,6 +54,7 @@ function CircleSettings() {
     if (circle.data) {
       setName(circle.data.name);
       setDescription(circle.data.description);
+      setGoal(String(circle.data.weekly_goal_hours ?? ""));
     }
   }, [circle.data]);
 
@@ -63,7 +65,7 @@ function CircleSettings() {
   };
 
   const save = useMutation({
-    mutationFn: async (patch: { name?: string; description?: string; avatar_path?: string | null }) => {
+    mutationFn: async (patch: { name?: string; description?: string; avatar_path?: string | null; weekly_goal_hours?: number | null }) => {
       const { error } = await supabase.from("groups").update(patch).eq("id", circleId);
       if (error) throw error;
     },
@@ -178,10 +180,10 @@ function CircleSettings() {
         onSubmit={(e) => {
           e.preventDefault();
           if (!name.trim()) return void toast.error("Name can't be empty");
-          save.mutate({ name: name.trim().slice(0, 60), description: description.trim().slice(0, 280) });
+          save.mutate({ name: name.trim().slice(0, 60), description: description.trim().slice(0, 280), weekly_goal_hours: goal.trim() ? Math.min(5000, Math.max(1, Math.round(Number(goal)))) : null });
         }}
       >
-        <h2 className="font-display text-base">Name & description</h2>
+        <h2 className="font-display text-base">Name, description & goal</h2>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -197,6 +199,10 @@ function CircleSettings() {
           aria-label="Circle description"
           className="w-full rounded-xl border border-border bg-background p-2.5 text-sm"
         />
+        <label className="block text-xs font-bold">Weekly goal for the whole circle (hours)
+          <input type="number" min={1} max={5000} value={goal} onChange={(e) => setGoal(e.target.value)}
+            placeholder="e.g. 100" className="mt-1 w-full rounded-lg border border-border bg-background p-2 text-sm" />
+        </label>
         <Button type="submit" disabled={save.isPending}>
           {save.isPending ? "Saving…" : "Save changes"}
         </Button>
