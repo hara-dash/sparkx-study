@@ -1,15 +1,21 @@
 # Migration roadmap
 
 ## Current request
+- [x] Name back to Study Spark everywhere; three saved-setting keys renamed
+- [x] Circle weekly goal, tabbed circle page, Community feed button on Circles
+- [x] Feedback to the maker with owner inbox (Community + Owner tab)
+- [x] 12-exam catalog, exam picker, any-exam Exam Hub/countdown, owner Exams editor
+- [x] First-run onboarding dialog; owner Stats, Moderation and moderator buttons wired
+- [ ] Signed-in check of these flows — blocked: this copy of the app has no accounts yet
 - [ ] Connect Owner stats/moderation/roles, grouped tabs, branding, Studio layout/text editing, custom pages and profile fields; verify on desktop/mobile
-- [ ] Remove Focus chapter picker and move background sound to collapsed profile settings
+- [x] Remove Focus chapter picker and move background sound to collapsed profile settings
 - [ ] Session notes migration, summary after qualifying sessions, weekly share card
 - [ ] Remote configuration migration, owner Control tab, shared flags/navigation/text/defaults/banner/maintenance
 - [ ] Verify session notes export/deletion and changed rules; Stats/Moderation UI awaits next supplied prompt
 - [x] Latest scoped update: removed Focus revision cards; added phase alerts, auto-start/skip, ambient audio, fullscreen today total, Spark AI usage/weak context/user-scoped saved chat, visible branding; 14 tests passed and signed-in desktop/mobile timer and AI flows verified
 - [ ] Privacy controls, complete data export, anonymizing account deletion
-- [ ] Skippable onboarding for new accounts only
-- [ ] Database exam and chapter catalog with owner editing
+- [x] Skippable onboarding for new accounts only
+- [x] Database exam and chapter catalog with owner editing
 - [ ] English/Hindi controls and Spark AI language
 - [x] Remove Focus revision cards; verified Focus and Spark AI flows (older privacy/onboarding flows remain pending)
 - [ ] Exam Hub chapter status counters, chapter study tracking, revision scheduling, suggestions, shared exam selection
