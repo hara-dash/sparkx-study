@@ -6,7 +6,7 @@ import { Eye, EyeOff, Plus, Star, Trash2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
-import { chapterStatus, examProfileKey, useChapterStudy, useExamProfile } from "@/lib/exam-data";
+import { chapterStatus, useChapterStudy, useExamProfile } from "@/lib/exam-data";
 import { RevisionCards } from "@/components/RevisionCards";
 import { useConfirmAction } from "@/lib/confirm-action";
 import { Button } from "@/components/ui/button";
