@@ -14,9 +14,9 @@ import { Button } from "@/components/ui/button";
 export const Route = createFileRoute("/_authenticated/circles/")({
   head: () => ({
     meta: [
-      { title: "Study circles — Study Champ" },
+      { title: "Study circles — Study Spark" },
       { name: "description", content: "Join or create a study circle and chat with its members." },
-      { property: "og:title", content: "Study circles — Study Champ" },
+      { property: "og:title", content: "Study circles — Study Spark" },
       {
         property: "og:description",
         content: "Join or create a study circle and chat with its members.",

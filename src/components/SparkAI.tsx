@@ -7,7 +7,7 @@ import { askSparkAI } from "@/lib/spark-ai.functions";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/lib/auth";
 
-const CHAT_KEY = "studychamp-ai-chat";
+const CHAT_KEY = "study-spark-ai-chat";
 const HIDDEN_KEY = "spark-ai-hidden";
 const POS_KEY = "spark-ai-pos";
 const EVT = "spark-ai-change";

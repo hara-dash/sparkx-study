@@ -33,12 +33,12 @@ export const Route = createFileRoute("/_authenticated/you")({
   validateSearch: (search: Record<string, unknown>): { settings?: boolean } => (search["settings"] === true || search["settings"] === "true" ? { settings: true } : {}),
   head: () => ({
     meta: [
-      { title: "Your profile, sparks & streak — Study Champ" },
+      { title: "Your profile, sparks & streak — Study Spark" },
       {
         name: "description",
         content: "Your sparks, study streak, level, weekly hours and profile settings.",
       },
-      { property: "og:title", content: "Your profile, sparks & streak — Study Champ" },
+      { property: "og:title", content: "Your profile, sparks & streak — Study Spark" },
       { property: "og:description", content: "Your sparks, study streak, level and weekly hours." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -432,7 +432,7 @@ function YouPage() {
             </div>
           )}
           <div className="p-4">
-          <Button size="sm" variant="secondary" className="mb-3" onClick={() => void shareCard({ title: "My week on Study Champ", big: formatDuration(stats.data?.week ?? 0), lines: [`${(stats.data?.days ?? []).filter(d => d.seconds > 0).length} study days`, `${streak} day streak`] }).catch(() => toast.error("Could not share your week"))}>Share</Button>
+          <Button size="sm" variant="secondary" className="mb-3" onClick={() => void shareCard({ title: "My week on Study Spark", big: formatDuration(stats.data?.week ?? 0), lines: [`${(stats.data?.days ?? []).filter(d => d.seconds > 0).length} study days`, `${streak} day streak`] }).catch(() => toast.error("Could not share your week"))}>Share</Button>
           <p className="text-sm text-muted-foreground">
             {nextStreak ? `${nextStreak - streak} days until your ${nextStreak}-day milestone.` : "A lasting habit is its own reward."}
           </p>

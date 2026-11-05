@@ -11,10 +11,10 @@ import { formatDuration, timeAgo, useIsAdmin } from "@/lib/auth";
 export const Route = createFileRoute("/_authenticated/owner")({
   head: () => ({
     meta: [
-      { title: "Owner dashboard — Study Champ" },
+      { title: "Owner dashboard — Study Spark" },
       { name: "description", content: "Manage circles, Spark AI knowledge and student progress." },
-      { property: "og:title", content: "Owner dashboard — Study Champ" },
-      { property: "og:description", content: "Owner controls for Study Champ." },
+      { property: "og:title", content: "Owner dashboard — Study Spark" },
+      { property: "og:description", content: "Owner controls for Study Spark." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -177,7 +177,7 @@ function AIKnowledge() {
         maxLength={6000}
         rows={10}
         className="w-full rounded-2xl bg-cream p-3 text-sm outline-none ring-1 ring-border"
-        placeholder="e.g. Study Champ was made by Hara. Our Telegram bot shares free notes…"
+        placeholder="e.g. Study Spark was made by Hara. Our Telegram bot shares free notes…"
       />
       <div className="flex items-center justify-between">
         <span className="text-xs text-muted-foreground">{value.length}/6000</span>
@@ -200,7 +200,7 @@ function BanButton({ userId, name }: { userId: string; name: string }) {
   return (
     <div className="flex w-full gap-2 sm:w-auto">
       <Button size="sm" variant="destructive" className="flex-1" disabled={act.isPending}
-        onClick={() => { if (window.confirm(`Ban ${name} from Study Champ?`)) act.mutate("ban"); }}>Ban</Button>
+        onClick={() => { if (window.confirm(`Ban ${name} from Study Spark?`)) act.mutate("ban"); }}>Ban</Button>
       <Button size="sm" variant="secondary" className="flex-1" disabled={act.isPending} onClick={() => act.mutate("clear")}>Unban</Button>
     </div>
   );
