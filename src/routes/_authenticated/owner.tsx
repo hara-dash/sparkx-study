@@ -1,6 +1,9 @@
 import { ControlCenter } from "@/components/owner/ControlCenter";
 import { OwnerStats, Moderation, RoleButtons } from "@/components/owner/OwnerExtras";
 import { OwnerExams } from "@/components/owner/OwnerExams";
+import { StudioBranding } from "@/components/owner/StudioBranding";
+import { PageBuilder } from "@/components/owner/PageBuilder";
+import { FieldsAdmin } from "@/components/owner/FieldsAdmin";
 import { FeedbackInbox } from "@/components/FeedbackInbox";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -27,9 +30,20 @@ export const Route = createFileRoute("/_authenticated/owner")({
 
 const card = "rounded-3xl bg-card p-4 shadow-sm ring-1 ring-border/60";
 
+type TabKey = "users" | "circles" | "feedback" | "moderation" | "control" | "branding" | "pages" | "fields" | "exams" | "ai" | "stats";
+type GroupKey = "students" | "studio" | "content" | "system";
+const TAB_LABELS: Record<TabKey, string> = { users: "Students", circles: "Circles", feedback: "Feedback", moderation: "Moderation", control: "Control", branding: "Branding", pages: "Pages", fields: "Fields", exams: "Exams", ai: "Spark AI", stats: "Stats" };
+const GROUPS: { key: GroupKey; label: string; tabs: [TabKey, ...TabKey[]] }[] = [
+  { key: "students", label: "Students", tabs: ["users", "circles", "feedback", "moderation"] },
+  { key: "studio", label: "Studio", tabs: ["control", "branding", "pages", "fields"] },
+  { key: "content", label: "Content", tabs: ["exams", "ai"] },
+  { key: "system", label: "System", tabs: ["stats"] },
+];
+
 function Owner() {
   const isAdmin = useIsAdmin();
-  const [tab, setTab] = useState<"users" | "circles" | "exams" | "feedback" | "ai" | "control" | "stats" | "moderation">("users");
+  const [group, setGroup] = useState<GroupKey>("students");
+  const [tab, setTab] = useState<TabKey>("users");
   if (!isAdmin)
     return (
       <AppShell>
@@ -44,10 +58,17 @@ function Owner() {
     <AppShell>
       <div className="space-y-4 p-4">
         <h1 className="font-display text-2xl">Owner dashboard 👑</h1>
-        <div className="flex gap-2 overflow-x-auto">
-          {(["users", "circles", "exams", "feedback", "ai", "control", "stats", "moderation"] as const).map((t) => (
-            <Button key={t} className="shrink-0" size="sm" variant={tab === t ? "default" : "secondary"} onClick={() => setTab(t)}>
-              {{users:"Students",circles:"Circles",exams:"Exams",feedback:"Feedback",ai:"Spark AI",control:"Control",stats:"Stats",moderation:"Moderation"}[t]}
+        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Owner sections">
+          {GROUPS.map((g) => (
+            <Button key={g.key} className="shrink-0" size="sm" variant={group === g.key ? "default" : "secondary"} onClick={() => { setGroup(g.key); setTab(g.tabs[0]); }}>
+              {g.label}
+            </Button>
+          ))}
+        </div>
+        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Owner tabs">
+          {GROUPS.find((g) => g.key === group)!.tabs.map((t) => (
+            <Button key={t} className="shrink-0" size="sm" variant={tab === t ? "default" : "ghost"} onClick={() => setTab(t)}>
+              {TAB_LABELS[t]}
             </Button>
           ))}
         </div>
@@ -59,6 +80,9 @@ function Owner() {
         {tab === "feedback" && <FeedbackInbox />}
         {tab === "stats" && <OwnerStats />}
         {tab === "moderation" && <Moderation />}
+        {tab === "branding" && <StudioBranding />}
+        {tab === "pages" && <PageBuilder />}
+        {tab === "fields" && <FieldsAdmin />}
       </div>
     </AppShell>
   );

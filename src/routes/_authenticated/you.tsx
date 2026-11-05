@@ -28,6 +28,9 @@ import { SparkAIRestore } from "@/components/SparkAI";
 import { FocusLayoutSettings } from "@/components/FocusLayoutSettings";
 import { StudyInsights } from "@/components/StudyInsights";
 import { uploadAvatar } from "@/lib/media";
+import { Block, BlockGroup } from "@/lib/studio";
+import { CustomFields } from "@/components/CustomFields";
+import { PrivacySettings } from "@/components/PrivacySettings";
 
 export const Route = createFileRoute("/_authenticated/you")({
   validateSearch: (search: Record<string, unknown>): { settings?: boolean } => (search["settings"] === true || search["settings"] === "true" ? { settings: true } : {}),
@@ -236,6 +239,8 @@ function YouPage() {
     <AppShell>
       {bye && <SplashMessage text={`See you soon${displayName ? `, ${displayName.split(" ")[0]}` : ""}`} />}
       {/* Hero */}
+      <BlockGroup>
+      <Block id="you.profile" page="you">
       <div className="relative overflow-hidden rounded-[28px] bg-ink p-5 text-cream">
         <div className="absolute -right-10 -top-10 size-36 rounded-full bg-brand/30" />
         <div className="relative flex items-center gap-4">
@@ -257,6 +262,8 @@ function YouPage() {
           {rank > 0 ? `Global rank #${rank}` : "Complete a session to join the leaderboard"}
         </p>
       </div>
+      </Block>
+      </BlockGroup>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:gap-6" role="group" aria-label="Profile sections">
         <ProfileAction
@@ -574,6 +581,8 @@ function YouPage() {
             </>
           )}
           {user && <FocusLayoutSettings userId={user.id} />}
+          <CustomFields />
+          {user && <PrivacySettings userId={user.id} />}
           <AmbientSettings />
       <section className="flex items-center justify-between rounded-3xl bg-card p-4">
         <div>

@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { MessageMaker } from "@/components/MessageMaker";
 import { BOT_URL } from "@/lib/stats";
+import { Block, BlockGroup, T } from "@/lib/studio";
 
 export const Route = createFileRoute("/_authenticated/materials")({
   head: () => ({
@@ -58,7 +59,10 @@ function Materials() {
 
   return (
     <AppShell>
-      <h1 className="font-display text-xl">All materials</h1>
+      <h1 className="font-display text-xl"><T k="materials.title">All materials</T></h1>
+      <BlockGroup>
+      <Block id="materials.list" page="materials">
+      <div className="space-y-4 md:space-y-6">
       <a
         href={BOT_URL}
         target="_blank"
@@ -131,8 +135,12 @@ function Materials() {
           Nothing matches “{q}”. Ask the bot directly — it has more than this list.
         </p>
       )}
-
-      <MessageMaker />
+      </div>
+      </Block>
+      <Block id="materials.maker" page="materials">
+        <MessageMaker />
+      </Block>
+      </BlockGroup>
     </AppShell>
   );
 }
