@@ -111,7 +111,6 @@ export const Route = createFileRoute("/api/spark-ai")({
               instructions,
               input,
               reasoning: { effort: data.depth === "deep" ? "medium" : "low" },
-              store: false,
             },
             { signal: request.signal },
           );
