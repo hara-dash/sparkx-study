@@ -111,7 +111,7 @@ function CircleDetail() {
         {tab === "home" && <HomeTab memberIds={memberIds} description={circle.data?.description ?? ""} goalHours={circle.data?.weekly_goal_hours ?? null} canManage={canManage} go={go} />}
         {tab === "chat" && <ChatTab circleId={circleId} isMember={isMember} userId={user?.id} />}
         {tab === "ranking" && <RankingTab memberIds={memberIds} meId={user?.id} />}
-        {tab === "people" && <PeopleTab circleId={circleId} name={circle.data?.name ?? ""} members={members} ownerId={circle.data?.owner_id} userId={user?.id} isMember={isMember} canManage={canManage} />}
+        {tab === "people" && <PeopleTab circleId={circleId} name={circle.data?.name ?? ""} members={members} ownerId={circle.data?.owner_id ?? undefined} userId={user?.id} isMember={isMember} canManage={canManage} />}
       </div>
     </AppShell>
   );
