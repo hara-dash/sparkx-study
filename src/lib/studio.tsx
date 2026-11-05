@@ -5,7 +5,7 @@ import { useConfig, useConfigKey } from '@/lib/app-config';
 import { useSaveConfig } from '@/lib/save-config';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-export const BLOCKS:Record<string,{id:string;label:string}[]>={focus:[{id:'focus.plan',label:"Today's plan"},{id:'focus.room',label:'Focus room'},{id:'focus.insights',label:'Insights'},{id:'focus.countdown',label:'Exam countdown'},{id:'focus.social',label:'Community'},{id:'focus.support',label:'Support & motivation'}],hub:[{id:'hub.summary',label:'Summary'},{id:'hub.revision',label:'Revision'},{id:'hub.subjects',label:'Subjects & chapters'}],you:[{id:'you.profile',label:'Profile card'}],materials:[{id:'materials.list',label:'Materials'},{id:'materials.maker',label:'Message the maker'}]};
+export const BLOCKS:Record<string,{id:string;label:string}[]>={focus:[{id:'focus.plan',label:"Today's plan"},{id:'focus.room',label:'Focus room'},{id:'focus.social',label:'Circles & Community'},{id:'focus.insights',label:'Insights'},{id:'focus.countdown',label:'Exam countdown'},{id:'focus.support',label:'Support & motivation'}],hub:[{id:'hub.summary',label:'Summary'},{id:'hub.revision',label:'Revision'},{id:'hub.subjects',label:'Subjects & chapters'}],you:[{id:'you.profile',label:'Profile card'}],materials:[{id:'materials.list',label:'Materials'},{id:'materials.maker',label:'Message the maker'}]};
 type Span='full'|'twothirds'|'half'|'third';
 export type Layout={order:Record<string,string[]>;hidden:string[];span:Record<string,Span>};
 const SPAN:Record<Span,string>={full:'md:col-span-6',twothirds:'md:col-span-4',half:'md:col-span-3',third:'md:col-span-2'};

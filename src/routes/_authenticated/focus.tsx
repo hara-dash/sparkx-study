@@ -10,7 +10,8 @@ import { Motivation } from "@/components/Motivation";
 import { Button } from "@/components/ui/button";
 import { MagneticButton } from "@/components/ui/magnetic-button";
 import { BookOpen, Settings2, Heart } from "lucide-react";
-import { useFocusLayout } from "@/lib/focus-layout";
+import { focusSections, useFocusLayout, type FocusSection } from "@/lib/focus-layout";
+import { BlockBar, T, fullOrder, useEditing, useLayout } from "@/lib/studio";
 import { usePhaseAlerts } from "@/hooks/use-phase-alerts";
 import { useConfig, useFlag, useText } from "@/lib/app-config";
 import { CustomCards } from "@/components/CustomCards";
@@ -116,14 +117,23 @@ function useMedia(query: string) {
 function FocusPage() {
   const { user } = useUser();
   const cfg = useConfig();
-  const title = useText("focus.title", "Time to focus.");
-  const customize = useText("focus.customize", "Customize");
   const summaryEnabled = useFlag("sessionSummary");
   const [summary, setSummary] = useState<SummaryData | null>(null);
   const distractRef = useRef(0);
   const savedSessionRef = useRef<string | null>(null);
   const queryClient = useQueryClient();
-  const { layout } = useFocusLayout(user?.id);
+  const { layout: personalLayout } = useFocusLayout(user?.id);
+  const ownerLayout = useLayout();
+  const editing = useEditing();
+  // Owner order is the default until a student saves their own order; owner-hidden sections never render for students.
+  const layout = useMemo(() => {
+    const ownerOrder = fullOrder("focus", ownerLayout.order.focus).map((id) => id.slice(6)).filter((s): s is FocusSection => focusSections.some((f) => f === s));
+    const personalIsDefault = personalLayout.order.every((s, i) => s === focusSections[i]);
+    const order = editing || personalIsDefault ? [...new Set([...ownerOrder, ...personalLayout.order])] : personalLayout.order;
+    const ownerHidden = ownerLayout.hidden.filter((h) => h.startsWith("focus.")).map((h) => h.slice(6));
+    const hidden = editing ? [] : personalLayout.hidden.concat(personalLayout.order.filter((s) => ownerHidden.includes(s)));
+    return { order, hidden, ownerHidden };
+  }, [personalLayout, ownerLayout, editing]);
 
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [subjects, setSubjects] = useState<string[]>(DEFAULT_SUBJECTS);
@@ -676,8 +686,8 @@ function FocusPage() {
         )}
 
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-2xl">{title}</h1>
-        <Button asChild variant="ghost" size="sm"><Link to="/you" search={{ settings: true }}><Settings2 /> {customize}</Link></Button>
+        <h1 className="font-display text-2xl"><T k="focus.title">Time to focus.</T></h1>
+        <Button asChild variant="ghost" size="sm"><Link to="/you" search={{ settings: true }}><Settings2 /> <T k="focus.customize">Customize</T></Link></Button>
       </div>
       <CustomCards place="focus" />
       <div className={`grid items-start gap-4 ${sideSections.length ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "lg:grid-cols-1"}`}>
@@ -913,7 +923,8 @@ function FocusPage() {
             </div>
           )}
           {sideSections.map((section) => (
-            <div key={section} className="order-6 hidden min-w-0 lg:block" data-focus-section={section}>
+            <div key={section} className={`order-6 hidden min-w-0 lg:block ${editing ? "rounded-3xl outline-2 outline-dashed outline-brand/70" : ""} ${layout.ownerHidden.includes(section) ? "opacity-40" : ""}`} data-focus-section={section}>
+              <BlockBar id={`focus.${section}`} page="focus" resizable={false} />
               {renderSection(section)}
             </div>
           ))}
@@ -921,8 +932,9 @@ function FocusPage() {
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {layout.order.filter((section) => !layout.hidden.includes(section)).map((section) => (
-          sideSections.includes(section) ? <div key={section} className="min-w-0 lg:hidden" data-focus-section={section}>{renderSection(section)}</div> : (
-          <div key={section} className="min-w-0" data-focus-section={section}>
+          sideSections.includes(section) ? <div key={section} className={`min-w-0 lg:hidden ${editing ? "rounded-3xl outline-2 outline-dashed outline-brand/70" : ""} ${layout.ownerHidden.includes(section) ? "opacity-40" : ""}`} data-focus-section={section}><BlockBar id={`focus.${section}`} page="focus" resizable={false} />{renderSection(section)}</div> : (
+          <div key={section} className={`min-w-0 ${editing ? "rounded-3xl outline-2 outline-dashed outline-brand/70" : ""} ${layout.ownerHidden.includes(section) ? "opacity-40" : ""}`} data-focus-section={section}>
+            <BlockBar id={`focus.${section}`} page="focus" resizable={false} />
             {section === "plan" && user && (
               <TodayPlan
                 userId={user.id}
