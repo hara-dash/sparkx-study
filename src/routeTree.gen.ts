@@ -22,6 +22,7 @@ import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AuthenticatedCircleSettingsCircleIdRouteImport } from './routes/_authenticated/circle-settings.$circleId'
 import { Route as AuthenticatedCirclesIndexRouteImport } from './routes/_authenticated/circles.index'
 import { Route as AuthenticatedCirclesCircleIdRouteImport } from './routes/_authenticated/circles.$circleId'
+import { Route as AuthenticatedPSlugRouteImport } from './routes/_authenticated/p.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -90,6 +91,11 @@ const AuthenticatedCirclesCircleIdRoute =
     path: '/circles/$circleId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedPSlugRoute = AuthenticatedPSlugRouteImport.update({
+  id: '/p/$slug',
+  path: '/p/$slug',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/invite/$token': typeof InviteTokenRoute
   '/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
   '/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
+  '/p/$slug': typeof AuthenticatedPSlugRoute
   '/circles/': typeof AuthenticatedCirclesIndexRoute
 }
 export interface FileRoutesByTo {
@@ -117,6 +124,7 @@ export interface FileRoutesByTo {
   '/invite/$token': typeof InviteTokenRoute
   '/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
   '/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
+  '/p/$slug': typeof AuthenticatedPSlugRoute
   '/circles': typeof AuthenticatedCirclesIndexRoute
 }
 export interface FileRoutesById {
@@ -133,6 +141,7 @@ export interface FileRoutesById {
   '/invite/$token': typeof InviteTokenRoute
   '/_authenticated/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
   '/_authenticated/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
+  '/_authenticated/p/$slug': typeof AuthenticatedPSlugRoute
   '/_authenticated/circles/': typeof AuthenticatedCirclesIndexRoute
 }
 export interface FileRouteTypes {
@@ -149,6 +158,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/circle-settings/$circleId'
     | '/circles/$circleId'
+    | '/p/$slug'
     | '/circles/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -163,6 +173,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/circle-settings/$circleId'
     | '/circles/$circleId'
+    | '/p/$slug'
     | '/circles'
   id:
     | '__root__'
@@ -178,6 +189,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/_authenticated/circle-settings/$circleId'
     | '/_authenticated/circles/$circleId'
+    | '/_authenticated/p/$slug'
     | '/_authenticated/circles/'
   fileRoutesById: FileRoutesById
 }
@@ -281,6 +293,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCirclesCircleIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/p/$slug': {
+      id: '/_authenticated/p/$slug'
+      path: '/p/$slug'
+      fullPath: '/p/$slug'
+      preLoaderRoute: typeof AuthenticatedPSlugRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -293,6 +312,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedYouRoute: typeof AuthenticatedYouRoute
   AuthenticatedCircleSettingsCircleIdRoute: typeof AuthenticatedCircleSettingsCircleIdRoute
   AuthenticatedCirclesCircleIdRoute: typeof AuthenticatedCirclesCircleIdRoute
+  AuthenticatedPSlugRoute: typeof AuthenticatedPSlugRoute
   AuthenticatedCirclesIndexRoute: typeof AuthenticatedCirclesIndexRoute
 }
 
@@ -306,6 +326,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCircleSettingsCircleIdRoute:
     AuthenticatedCircleSettingsCircleIdRoute,
   AuthenticatedCirclesCircleIdRoute: AuthenticatedCirclesCircleIdRoute,
+  AuthenticatedPSlugRoute: AuthenticatedPSlugRoute,
   AuthenticatedCirclesIndexRoute: AuthenticatedCirclesIndexRoute,
 }
 

@@ -248,6 +248,39 @@ export type Database = {
           },
         ]
       }
+      custom_pages: {
+        Row: {
+          blocks: Json
+          id: string
+          in_nav: boolean
+          published: boolean
+          slug: string
+          sort_order: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          blocks?: Json
+          id?: string
+          in_nav?: boolean
+          published?: boolean
+          slug: string
+          sort_order?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          blocks?: Json
+          id?: string
+          in_nav?: boolean
+          published?: boolean
+          slug?: string
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       daily_quests: {
         Row: {
           completed_at: string | null
@@ -704,6 +737,69 @@ export type Database = {
           read_at?: string | null
           recipient_id?: string
           sender_id?: string
+        }
+        Relationships: []
+      }
+      profile_field_values: {
+        Row: {
+          field_key: string
+          updated_at: string
+          user_id: string
+          value: string
+        }
+        Insert: {
+          field_key: string
+          updated_at?: string
+          user_id?: string
+          value: string
+        }
+        Update: {
+          field_key?: string
+          updated_at?: string
+          user_id?: string
+          value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_field_values_field_key_fkey"
+            columns: ["field_key"]
+            isOneToOne: false
+            referencedRelation: "profile_fields"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "profile_field_values_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_fields: {
+        Row: {
+          key: string
+          kind: string
+          label: string
+          options: string[]
+          sort_order: number
+          visible: boolean
+        }
+        Insert: {
+          key: string
+          kind?: string
+          label: string
+          options?: string[]
+          sort_order?: number
+          visible?: boolean
+        }
+        Update: {
+          key?: string
+          kind?: string
+          label?: string
+          options?: string[]
+          sort_order?: number
+          visible?: boolean
         }
         Relationships: []
       }
@@ -1187,6 +1283,14 @@ export type Database = {
         Returns: {
           id: string
           started_at: string
+        }[]
+      }
+      admin_field_export: {
+        Args: never
+        Returns: {
+          display_name: string
+          field_label: string
+          value: string
         }[]
       }
       admin_reports: {

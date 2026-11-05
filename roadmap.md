@@ -1,6 +1,7 @@
 # Migration roadmap
 
 ## Current request
+- [ ] Connect Owner stats/moderation/roles, grouped tabs, branding, Studio layout/text editing, custom pages and profile fields; verify on desktop/mobile
 - [ ] Remove Focus chapter picker and move background sound to collapsed profile settings
 - [ ] Session notes migration, summary after qualifying sessions, weekly share card
 - [ ] Remote configuration migration, owner Control tab, shared flags/navigation/text/defaults/banner/maintenance

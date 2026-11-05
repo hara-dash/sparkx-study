@@ -1,0 +1,15 @@
+import { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useConfigKey } from '@/lib/app-config';
+export type BrandCfg = {name:string;tagline:string;logo:string|null;brand:string;accent:string;radius:number};
+export const BRAND_DEFAULTS:BrandCfg={name:'Study Spark',tagline:'Make every hour count.',logo:null,brand:'',accent:'',radius:0};
+const HEX=/^#[0-9a-fA-F]{6}$/;
+export function useBranding(){
+ const raw=useConfigKey<Partial<BrandCfg>>('brand',{});
+ const b:BrandCfg={name:typeof raw.name==='string'?raw.name.trim().slice(0,30)||BRAND_DEFAULTS.name:BRAND_DEFAULTS.name,tagline:typeof raw.tagline==='string'?raw.tagline.slice(0,60):BRAND_DEFAULTS.tagline,logo:typeof raw.logo==='string'&&/^[\w./-]{1,120}$/.test(raw.logo)?raw.logo:null,brand:typeof raw.brand==='string'&&HEX.test(raw.brand)?raw.brand:'',accent:typeof raw.accent==='string'&&HEX.test(raw.accent)?raw.accent:'',radius:typeof raw.radius==='number'&&Number.isFinite(raw.radius)&&raw.radius>0?Math.min(2,Math.max(.25,raw.radius)):0};
+ const image=useQuery({queryKey:['branding-logo',b.logo],enabled:!!b.logo,staleTime:45*60_000,queryFn:async()=>{if(!b.logo)return null;const {data,error}=await supabase.storage.from('branding').createSignedUrl(b.logo,3600);if(error)throw error;return data.signedUrl;}});
+ return {...b,logoUrl:image.data??null};
+}
+function readableOn(hex:string){const n=parseInt(hex.slice(1),16);const linear=(v:number)=>{const s=v/255;return s<=.03928?s/12.92:((s+.055)/1.055)**2.4;};return .2126*linear((n>>16)&255)+.7152*linear((n>>8)&255)+.0722*linear(n&255)>.4?'#1a1520':'#ffffff';}
+export function ThemeApplier(){const b=useBranding();useEffect(()=>{const root=document.documentElement.style;const keys=['--brand','--brand-foreground','--accent','--accent-foreground','--radius'];const old=keys.map(k=>root.getPropertyValue(k));const set=(k:string,v:string)=>v?root.setProperty(k,v):root.removeProperty(k);set('--brand',b.brand);set('--brand-foreground',b.brand?readableOn(b.brand):'');set('--accent',b.accent);set('--accent-foreground',b.accent?readableOn(b.accent):'');set('--radius',b.radius?`${b.radius}rem`:'');const icon=document.querySelector<HTMLLinkElement>("link[rel='icon']");const original=icon?.href;if(icon&&b.logoUrl)icon.href=b.logoUrl;return()=>{keys.forEach((k,i)=>set(k,old[i]??''));if(icon&&original)icon.href=original;};},[b.brand,b.accent,b.radius,b.logoUrl]);return null;}
