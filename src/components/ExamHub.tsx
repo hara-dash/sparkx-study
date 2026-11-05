@@ -1,3 +1,4 @@
+import { SparkPrepEngine } from "@/components/SparkPrepEngine";
 import { Block, BlockGroup, T } from "@/lib/studio";
 import { CustomCards } from "@/components/CustomCards";
 import { useMemo, useState } from "react";
@@ -40,6 +41,7 @@ function useSyllabusData(userId: string | undefined, exam: string | null) {
 }
 
 export function ExamHub() {
+  const [viewMode, setViewMode] = useState<"syllabus" | "practice">("syllabus");
   const confirmAction = useConfirmAction();
   const { user } = useUser();
   const qc = useQueryClient();
@@ -161,6 +163,8 @@ export function ExamHub() {
     </form>
   );
 
+  const isCompetitive = exam === "jee" || exam === "neet";
+
   return (
     <section className="space-y-4">
       {pickerDialog}
@@ -175,7 +179,40 @@ export function ExamHub() {
         </div>
       </div>
 
-      <CustomCards place="hub" />
+      {/* Only show Mocks & PYQ toggle if user selected JEE or NEET */}
+      {isCompetitive && (
+        <div className="flex rounded-2xl bg-card p-1 w-fit shadow-sm border border-ink/5">
+          <button
+            onClick={() => setViewMode("syllabus")}
+            className={`rounded-xl px-4 py-2 text-xs font-extrabold transition ${
+              viewMode === "syllabus"
+                ? "bg-brand text-brand-foreground shadow"
+                : "text-ink/60 hover:text-ink"
+            }`}
+          >
+            📖 Syllabus Checklist
+          </button>
+          <button
+            onClick={() => setViewMode("practice")}
+            className={`rounded-xl px-4 py-2 text-xs font-extrabold transition flex items-center gap-1.5 ${
+              viewMode === "practice"
+                ? "bg-brand text-brand-foreground shadow"
+                : "text-ink/60 hover:text-ink"
+            }`}
+          >
+            <span>⚡ Mocks, PYQs & Analytics</span>
+            <span className="rounded-full bg-accent px-1.5 py-0.2 text-[9px] font-black text-ink">
+              PRO
+            </span>
+          </button>
+        </div>
+      )}
+
+      {isCompetitive && viewMode === "practice" ? (
+        <SparkPrepEngine exam={exam as "jee" | "neet"} onSyllabusView={() => setViewMode("syllabus")} />
+      ) : (
+        <>
+          <CustomCards place="hub" />
       <BlockGroup>
       <Block id="hub.summary" page="hub">
       <div className="space-y-4">
@@ -199,6 +236,14 @@ export function ExamHub() {
                 <span key={ch.key} className="rounded-full bg-cream px-2 py-0.5 text-[11px] font-bold">{ch.title}</span>
               ))}
               {summary.weak.length > 30 && <span className="text-[11px] text-ink/50">+{summary.weak.length - 30} more</span>}
+              {isCompetitive && summary.weak.length > 0 && (
+                <button
+                  onClick={() => setViewMode("practice")}
+                  className="w-full text-left mt-1 text-[11px] font-extrabold text-brand hover:underline"
+                >
+                  🎯 Practice 5-Q Weakness Drill &rarr;
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -294,6 +339,8 @@ export function ExamHub() {
       </div>
       </Block>
       </BlockGroup>
+        </>
+      )}
     </section>
   );
 }
