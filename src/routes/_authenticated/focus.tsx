@@ -124,16 +124,16 @@ function FocusPage() {
   const queryClient = useQueryClient();
   const { layout: personalLayout } = useFocusLayout(user?.id);
   const ownerLayout = useLayout();
-  const editing = useEditing();
+  const studioEditing = useEditing();
   // Owner order is the default until a student saves their own order; owner-hidden sections never render for students.
   const layout = useMemo(() => {
-    const ownerOrder = fullOrder("focus", ownerLayout.order.focus).map((id) => id.slice(6)).filter((s): s is FocusSection => focusSections.some((f) => f === s));
+    const ownerOrder = fullOrder("focus", ownerLayout.order["focus"]).map((id) => id.slice(6)).filter((s): s is FocusSection => focusSections.some((f) => f === s));
     const personalIsDefault = personalLayout.order.every((s, i) => s === focusSections[i]);
-    const order = editing || personalIsDefault ? [...new Set([...ownerOrder, ...personalLayout.order])] : personalLayout.order;
+    const order = studioEditing || personalIsDefault ? [...new Set([...ownerOrder, ...personalLayout.order])] : personalLayout.order;
     const ownerHidden = ownerLayout.hidden.filter((h) => h.startsWith("focus.")).map((h) => h.slice(6));
-    const hidden = editing ? [] : personalLayout.hidden.concat(personalLayout.order.filter((s) => ownerHidden.includes(s)));
+    const hidden = studioEditing ? [] : personalLayout.hidden.concat(personalLayout.order.filter((s) => ownerHidden.includes(s)));
     return { order, hidden, ownerHidden };
-  }, [personalLayout, ownerLayout, editing]);
+  }, [personalLayout, ownerLayout, studioEditing]);
 
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [subjects, setSubjects] = useState<string[]>(DEFAULT_SUBJECTS);
@@ -923,7 +923,7 @@ function FocusPage() {
             </div>
           )}
           {sideSections.map((section) => (
-            <div key={section} className={`order-6 hidden min-w-0 lg:block ${editing ? "rounded-3xl outline-2 outline-dashed outline-brand/70" : ""} ${layout.ownerHidden.includes(section) ? "opacity-40" : ""}`} data-focus-section={section}>
+            <div key={section} className={`order-6 hidden min-w-0 lg:block ${studioEditing ? "rounded-3xl outline-2 outline-dashed outline-brand/70" : ""} ${layout.ownerHidden.includes(section) ? "opacity-40" : ""}`} data-focus-section={section}>
               <BlockBar id={`focus.${section}`} page="focus" resizable={false} />
               {renderSection(section)}
             </div>
@@ -932,8 +932,8 @@ function FocusPage() {
       </div>
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {layout.order.filter((section) => !layout.hidden.includes(section)).map((section) => (
-          sideSections.includes(section) ? <div key={section} className={`min-w-0 lg:hidden ${editing ? "rounded-3xl outline-2 outline-dashed outline-brand/70" : ""} ${layout.ownerHidden.includes(section) ? "opacity-40" : ""}`} data-focus-section={section}><BlockBar id={`focus.${section}`} page="focus" resizable={false} />{renderSection(section)}</div> : (
-          <div key={section} className={`min-w-0 ${editing ? "rounded-3xl outline-2 outline-dashed outline-brand/70" : ""} ${layout.ownerHidden.includes(section) ? "opacity-40" : ""}`} data-focus-section={section}>
+          sideSections.includes(section) ? <div key={section} className={`min-w-0 lg:hidden ${studioEditing ? "rounded-3xl outline-2 outline-dashed outline-brand/70" : ""} ${layout.ownerHidden.includes(section) ? "opacity-40" : ""}`} data-focus-section={section}><BlockBar id={`focus.${section}`} page="focus" resizable={false} />{renderSection(section)}</div> : (
+          <div key={section} className={`min-w-0 ${studioEditing ? "rounded-3xl outline-2 outline-dashed outline-brand/70" : ""} ${layout.ownerHidden.includes(section) ? "opacity-40" : ""}`} data-focus-section={section}>
             <BlockBar id={`focus.${section}`} page="focus" resizable={false} />
             {section === "plan" && user && (
               <TodayPlan
