@@ -106,6 +106,13 @@
       "when": 1793774299258,
       "tag": "0014_owner_remote_config",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1793882045028,
+      "tag": "0015_owner_studio_pages_fields",
+      "breakpoints": true
     }
   ]
 }
