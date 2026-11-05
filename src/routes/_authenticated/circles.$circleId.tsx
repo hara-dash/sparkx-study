@@ -1,30 +1,35 @@
 import { useEffect, useRef, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Home, MessageCircle, Send, Settings, Trophy, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Bubble } from "@/components/AppShell";
-import { initials, timeAgo, useIsAdmin, useUser } from "@/lib/auth";
+import { formatDuration, initials, timeAgo, useIsAdmin, useUser } from "@/lib/auth";
 import { useLeaderboard, type Period } from "@/lib/stats";
 import { LeaderList, PeriodTabs } from "@/components/Leaderboard";
-import { withProfiles } from "@/lib/public-profiles";
-import { MessageCircle, Send, Settings, Trophy } from "lucide-react";
+import { fetchPublicProfiles, withProfiles } from "@/lib/public-profiles";
 import { CircleAvatar } from "@/components/CircleAvatar";
+import { CircleInvite } from "@/components/CircleInvite";
+import { CircleMembership } from "@/components/CircleMembership";
 import { Button } from "@/components/ui/button";
 
+const TABS = [
+  { id: "home", label: "Home", Icon: Home },
+  { id: "chat", label: "Chat", Icon: MessageCircle },
+  { id: "ranking", label: "Ranking", Icon: Trophy },
+  { id: "people", label: "People", Icon: Users },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
+
 export const Route = createFileRoute("/_authenticated/circles/$circleId")({
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab | undefined } => ({ tab: TABS.find((t) => t.id === s["tab"])?.id }),
   head: () => ({
     meta: [
-      { title: "Circle chat — Study Champ" },
-      {
-        name: "description",
-        content: "Chat with your study circle and see today's hours leaderboard.",
-      },
-      { property: "og:title", content: "Circle chat — Study Champ" },
-      {
-        property: "og:description",
-        content: "Chat with your study circle and see today's hours leaderboard.",
-      },
+      { title: "Circle — Study Spark" },
+      { name: "description", content: "Chat, rankings and live study time for your study circle." },
+      { property: "og:title", content: "Circle — Study Spark" },
+      { property: "og:description", content: "Chat, rankings and live study time for your study circle." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -32,280 +37,251 @@ export const Route = createFileRoute("/_authenticated/circles/$circleId")({
   component: CircleDetail,
 });
 
+const card = "rounded-3xl bg-card p-4";
+
+type Member = { user_id: string; profiles?: { display_name?: string | null; color?: string | null; avatar_url?: string | null } | null };
+
+function useCircleLive(memberIds: string[]) {
+  return useQuery({
+    queryKey: ["circle-live", memberIds.join(",")],
+    enabled: memberIds.length > 0,
+    refetchInterval: 20_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("live_focus_sessions");
+      if (error) throw error;
+      const rows = (data ?? []).filter((r) => memberIds.includes(r.user_id));
+      const p = await fetchPublicProfiles(rows.map((r) => r.user_id));
+      return rows.map((r) => ({ ...r, name: p.get(r.user_id)?.display_name ?? "Student" }));
+    },
+  });
+}
 
 function CircleDetail() {
   const { circleId } = Route.useParams();
+  const { tab = "home" } = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
   const { user } = useUser();
   const isAdmin = useIsAdmin();
-  const queryClient = useQueryClient();
-  const [draft, setDraft] = useState("");
-  const bottom = useRef<HTMLDivElement | null>(null);
 
   const circle = useQuery({
     queryKey: ["circle", circleId],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("groups")
-        .select("id, name, description, emoji, owner_id, avatar_path, group_members(user_id)")
-        .eq("id", circleId)
-        .single();
+        .select("id, name, description, emoji, owner_id, avatar_path, weekly_goal_hours, group_members(user_id)")
+        .eq("id", circleId).single();
       if (error) throw error;
       return { ...data, group_members: await withProfiles(data.group_members) };
     },
   });
 
-  const [tab, setTab] = useState<"board" | "chat">("board");
-  const [period, setPeriod] = useState<Period>("today");
-  const [scope, setScope] = useState<"circle" | "community" | "everyone">("circle");
-  const memberIds = circle.data?.group_members.map((m) => m.user_id);
-  const communityMembers = useQuery({
-    queryKey: ["community-member-ids", user?.id],
-    enabled: !!user,
-    queryFn: async () => {
-      const { data: mine, error: mineError } = await supabase
-        .from("group_members")
-        .select("group_id")
-        .eq("user_id", user?.id ?? "");
-      if (mineError) throw mineError;
-      const groupIds = mine.map((row) => row.group_id);
-      if (groupIds.length === 0) return user ? [user.id] : [];
-      const { data, error } = await supabase
-        .from("group_members")
-        .select("user_id")
-        .in("group_id", groupIds);
-      if (error) throw error;
-      return [...new Set(data.map((row) => row.user_id))];
-    },
-  });
-  const scopedIds =
-    scope === "circle" ? memberIds : scope === "community" ? communityMembers.data : undefined;
-  const leaderboard = useLeaderboard(period, scopedIds);
-  const totalSeconds = (leaderboard.data ?? []).reduce((n, r) => n + r.seconds, 0);
+  const members = (circle.data?.group_members ?? []) as Member[];
+  const memberIds = members.map((m) => m.user_id);
+  const isMember = members.some((m) => m.user_id === user?.id);
+  const canManage = isMember || isAdmin || (!!user && circle.data?.owner_id === user.id);
+  const go = (t: Tab) => void navigate({ search: { tab: t }, replace: true });
 
+  return (
+    <AppShell action={<Link to="/circles" className="rounded-full bg-cream px-4 py-2 text-xs font-extrabold text-ink/60">All circles</Link>}>
+      <div className="social-page space-y-4">
+        <header className="flex items-center gap-3">
+          <CircleAvatar name={circle.data?.name ?? "··"} color={circle.data?.emoji} path={circle.data?.avatar_path} />
+          <div className="min-w-0 flex-1">
+            <h1 className="break-words font-display text-2xl font-extrabold leading-tight sm:text-3xl">{circle.data?.name ?? "Circle"}</h1>
+            <p className="text-xs font-bold text-muted-foreground">{members.length} member{members.length === 1 ? "" : "s"}</p>
+          </div>
+          {user && circle.data && !isMember && <CircleMembership circleId={circleId} name={circle.data.name} userId={user.id} joined={false} />}
+          {canManage && (
+            <Link to="/circle-settings/$circleId" params={{ circleId }} aria-label="Circle settings"
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-cream text-ink/70 transition active:scale-90">
+              <Settings className="size-4" />
+            </Link>
+          )}
+        </header>
+
+        <nav role="tablist" aria-label="Circle pages" className="sticky top-0 z-20 -mx-4 flex gap-1 bg-cream/95 px-4 py-2 backdrop-blur md:static md:mx-0 md:px-0">
+          {TABS.map(({ id, label, Icon }) => (
+            <Button key={id} role="tab" aria-selected={tab === id} variant="ghost" onClick={() => go(id)}
+              className={`h-11 flex-1 gap-1.5 rounded-2xl text-xs font-extrabold sm:text-sm ${tab === id ? "bg-ink text-cream hover:bg-ink/90 hover:text-cream" : "text-muted-foreground"}`}>
+              <Icon className="size-4" /> {label}
+            </Button>
+          ))}
+        </nav>
+
+        {tab === "home" && <HomeTab memberIds={memberIds} description={circle.data?.description ?? ""} goalHours={circle.data?.weekly_goal_hours ?? null} canManage={canManage} go={go} />}
+        {tab === "chat" && <ChatTab circleId={circleId} isMember={isMember} userId={user?.id} />}
+        {tab === "ranking" && <RankingTab memberIds={memberIds} meId={user?.id} />}
+        {tab === "people" && <PeopleTab circleId={circleId} name={circle.data?.name ?? ""} members={members} ownerId={circle.data?.owner_id ?? undefined} userId={user?.id} isMember={isMember} canManage={canManage} />}
+      </div>
+    </AppShell>
+  );
+}
+
+function HomeTab({ memberIds, description, goalHours, canManage, go }: { memberIds: string[]; description: string; goalHours: number | null; canManage: boolean; go: (t: Tab) => void }) {
+  const today = useLeaderboard("today", memberIds);
+  const week = useLeaderboard("week", memberIds);
+  const live = useCircleLive(memberIds);
+  const todaySecs = (today.data ?? []).reduce((n, r) => n + r.seconds, 0);
+  const weekSecs = (week.data ?? []).reduce((n, r) => n + r.seconds, 0);
+  const pct = goalHours ? Math.min(100, Math.round((weekSecs / (goalHours * 3600)) * 100)) : 0;
+  const top = (today.data ?? []).slice(0, 3);
+
+  return (
+    <div className="space-y-3">
+      {description && <p className="line-clamp-3 break-words text-sm text-muted-foreground">{description}</p>}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="social-composer p-5"><p className="text-[11px] font-bold text-cream/60">Today</p><p className="mt-1 font-display text-3xl font-extrabold tabular-nums">{formatDuration(todaySecs)}</p></div>
+        <div className="rounded-3xl bg-accent p-5 text-accent-foreground"><p className="text-[11px] font-bold opacity-70">This week</p><p className="mt-1 font-display text-3xl font-extrabold tabular-nums">{formatDuration(weekSecs)}</p></div>
+      </div>
+
+      <section className={card}>
+        <div className="flex items-center justify-between"><h2 className="font-display text-base">Weekly goal</h2>{goalHours ? <span className="text-xs font-extrabold tabular-nums">{pct}% of {goalHours}h</span> : null}</div>
+        {goalHours ? (
+          <div className="mt-2 h-3 overflow-hidden rounded-full bg-ink/10" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+            <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${pct}%` }} />
+          </div>
+        ) : (
+          <p className="mt-1 text-sm text-muted-foreground">{canManage ? "Set a weekly hours goal in circle settings so everyone studies toward it together." : "No weekly goal set yet."}</p>
+        )}
+      </section>
+
+      <section className={card}>
+        <h2 className="font-display text-base">Studying now</h2>
+        {(live.data?.length ?? 0) === 0 ? (
+          <p className="mt-1 text-sm text-muted-foreground">Nobody from this circle is studying right now. Start a session and go first.</p>
+        ) : (
+          <ul className="mt-2 space-y-1.5">
+            {live.data!.map((r) => (
+              <li key={r.user_id} className="flex items-center gap-2 text-sm">
+                <span className="size-2 rounded-full bg-brand" aria-hidden />
+                <b className="truncate">{r.name}</b>
+                <span className="truncate text-muted-foreground">· {r.subject || "Study"}</span>
+                <span className="ml-auto text-xs tabular-nums text-ink/50">{Math.max(0, Math.floor((Date.now() - Date.parse(r.started_at)) / 60000))}m</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className={card}>
+        <div className="flex items-center justify-between"><h2 className="font-display text-base">Top today</h2><button className="text-xs font-extrabold text-brand" onClick={() => go("ranking")}>Full ranking →</button></div>
+        {top.length === 0 ? <p className="mt-1 text-sm text-muted-foreground">No study time logged yet today.</p> : (
+          <ol className="mt-2 space-y-1.5">
+            {top.map((r, i) => (
+              <li key={r.userId} className="flex items-center gap-2 text-sm"><span className="w-5 font-display font-extrabold">{i + 1}</span><b className="truncate">{r.name}</b><span className="ml-auto tabular-nums text-ink/60">{formatDuration(r.seconds)}</span></li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Button variant="secondary" onClick={() => go("chat")}>Open chat</Button>
+        <Button variant="secondary" onClick={() => go("people")}>Invite people</Button>
+      </div>
+    </div>
+  );
+}
+
+function ChatTab({ circleId, isMember, userId }: { circleId: string; isMember: boolean; userId: string | undefined }) {
+  const qc = useQueryClient();
+  const [draft, setDraft] = useState("");
+  const bottom = useRef<HTMLDivElement | null>(null);
   const messages = useQuery({
     queryKey: ["messages", circleId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("messages")
-        .select("id, body, created_at, user_id")
-        .eq("group_id", circleId)
-        .order("created_at", { ascending: true })
-        .limit(200);
+      const { data, error } = await supabase.from("messages").select("id, body, created_at, user_id").eq("group_id", circleId).order("created_at", { ascending: true }).limit(200);
       if (error) throw error;
       return withProfiles(data);
     },
   });
-
   useEffect(() => {
-    const channel = supabase
-      .channel(`circle-${circleId}-${Math.random().toString(36).slice(2)}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "messages", filter: `group_id=eq.${circleId}` },
-        () => queryClient.invalidateQueries({ queryKey: ["messages", circleId] }),
-      )
+    const channel = supabase.channel(`circle-${circleId}-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `group_id=eq.${circleId}` }, () => void qc.invalidateQueries({ queryKey: ["messages", circleId] }))
       .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [circleId, queryClient]);
-
-  useEffect(() => {
-    if (tab === "chat") bottom.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.data?.length, tab]);
+    return () => { void supabase.removeChannel(channel); };
+  }, [circleId, qc]);
+  useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth" }); }, [messages.data?.length]);
 
   const send = useMutation({
     mutationFn: async () => {
-      if (!user || !draft.trim()) return;
-      const { error } = await supabase
-        .from("messages")
-        .insert({ group_id: circleId, user_id: user.id, body: draft.trim() });
+      if (!userId || !draft.trim()) return;
+      const { error } = await supabase.from("messages").insert({ group_id: circleId, user_id: userId, body: draft.trim() });
       if (error) throw error;
     },
-    onSuccess: () => {
-      setDraft("");
-      queryClient.invalidateQueries({ queryKey: ["messages", circleId] });
-    },
+    onSuccess: () => { setDraft(""); void qc.invalidateQueries({ queryKey: ["messages", circleId] }); },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Message not sent"),
   });
 
-  const isMember = circle.data?.group_members.some((m) => m.user_id === user?.id) ?? false;
-
+  if (!isMember) return <p className="py-8 text-center text-sm text-muted-foreground">Join this circle to read and send messages.</p>;
   return (
-    <AppShell
-      action={
-        <Link
-          to="/circles"
-          className="rounded-full bg-cream px-4 py-2 text-xs font-extrabold text-ink/60"
-        >
-          All circles
-        </Link>
-      }
-    >
-      <div className="social-page space-y-6">
-      <div className="border-b-2 border-ink/10 pb-5">
-        <div className="flex items-center gap-2.5">
-          <CircleAvatar
-            name={circle.data?.name ?? "··"}
-            color={circle.data?.emoji}
-            path={circle.data?.avatar_path}
-          />
-          <div className="min-w-0 flex-1">
-            <h1 className="break-words font-display text-3xl font-extrabold leading-tight sm:text-4xl">
-              {circle.data?.name ?? "Circle"}
-            </h1>
-            <p className="mt-1 text-xs font-bold text-muted-foreground">
-              {circle.data?.group_members.length ?? 0} members
-            </p>
-          </div>
-          {(isMember || isAdmin || (user && circle.data?.owner_id === user.id)) && (
-            <Link
-              to="/circle-settings/$circleId"
-              params={{ circleId }}
-              aria-label="Circle settings"
-              className="grid size-9 shrink-0 place-items-center rounded-full bg-cream text-ink/70 transition active:scale-90"
-            >
-              <Settings className="size-4" />
-            </Link>
-          )}
-        </div>
-        {circle.data?.description && (
-          <p className="mt-4 break-words text-sm text-muted-foreground">{circle.data.description}</p>
-        )}
+    <div>
+      <div className="space-y-2.5">
+        {(messages.data ?? []).map((m) => {
+          const mine = m.user_id === userId;
+          return (
+            <div key={m.id} className={`flex items-end gap-2 ${mine ? "flex-row-reverse" : ""}`}>
+              {!mine && <Bubble label={initials(m.profiles?.display_name)} color={m.profiles?.color ?? "brand"} src={m.profiles?.avatar_url} size="sm" />}
+              <div className={`max-w-[82%] rounded-2xl px-4 py-2.5 ${mine ? "bg-ink text-cream" : "social-card"}`}>
+                {!mine && <p className="text-[11px] font-extrabold">{m.profiles?.display_name ?? "Student"}</p>}
+                <p className="break-words text-sm leading-relaxed">{m.body}</p>
+                <p className={`mt-0.5 text-[10px] font-bold ${mine ? "text-cream/50" : "text-ink/35"}`}>{timeAgo(m.created_at)}</p>
+              </div>
+            </div>
+          );
+        })}
+        {messages.data?.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No messages yet. Say hi to your circle.</p>}
+        <div ref={bottom} />
       </div>
+      <form onSubmit={(e) => { e.preventDefault(); send.mutate(); }} className="mt-3 flex items-center gap-2">
+        <input value={draft} maxLength={1000} onChange={(e) => setDraft(e.target.value)} placeholder="Message the circle…"
+          className="min-w-0 flex-1 rounded-2xl border-2 border-ink/10 bg-card px-4 py-3 text-sm font-semibold outline-none placeholder:text-muted-foreground focus:border-primary" />
+        <Button type="submit" disabled={!draft.trim() || send.isPending} aria-label="Send message" className="h-12 rounded-2xl px-4 font-extrabold"><Send /></Button>
+      </form>
+    </div>
+  );
+}
 
-
-
-      <div className="grid grid-cols-2 gap-3">
-        <div className="social-composer p-5 sm:p-6">
-          <p className="text-[11px] font-bold text-cream/60">Circle total</p>
-          <p className="mt-2 font-display text-3xl font-extrabold tabular-nums">
-            {Math.round((totalSeconds / 3600) * 10) / 10}h
-          </p>
-        </div>
-        <div className="rounded-3xl border-2 border-ink/20 bg-accent p-5 text-accent-foreground sm:p-6">
-          <p className="text-[11px] font-bold opacity-70">Circle sparks</p>
-          <p className="mt-2 font-display text-3xl font-extrabold tabular-nums">
-            ✦ {(leaderboard.data ?? []).reduce((n, r) => n + r.sparks, 0)}
-          </p>
-        </div>
-      </div>
-
-      <div className="flex gap-2 border-b-2 border-ink/10 pb-4" role="tablist" aria-label="Circle views">
-        {(["board", "chat"] as const).map((v) => (
-          <Button
-            role="tab"
-            aria-selected={tab === v}
-            variant="ghost"
-            key={v}
-            onClick={() => setTab(v)}
-            className={`h-11 flex-1 rounded-2xl text-sm font-extrabold transition ${
-              tab === v ? "bg-ink text-cream hover:bg-ink/90 hover:text-cream" : "text-muted-foreground"
-            }`}
-          >
-            {v === "board" ? <Trophy /> : <MessageCircle />}
-            {v === "board"
-              ? "Leaderboard"
-              : `Chat${messages.data?.length ? ` · ${messages.data.length}` : ""}`}
-          </Button>
+function RankingTab({ memberIds, meId }: { memberIds: string[]; meId: string | undefined }) {
+  const [period, setPeriod] = useState<Period>("today");
+  const [scope, setScope] = useState<"circle" | "everyone">("circle");
+  const board = useLeaderboard(period, scope === "circle" ? memberIds : undefined);
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-1 rounded-2xl bg-card p-1" role="group" aria-label="Ranking scope">
+        {([["circle", "This circle"], ["everyone", "Everyone"]] as const).map(([v, l]) => (
+          <Button key={v} variant="ghost" aria-pressed={scope === v} onClick={() => setScope(v)}
+            className={`flex-1 rounded-xl py-2 text-xs font-extrabold ${scope === v ? "bg-ink text-cream" : "text-ink/50"}`}>{l}</Button>
         ))}
       </div>
+      <PeriodTabs value={period} onChange={setPeriod} />
+      <LeaderList rows={board.data ?? []} meId={meId} />
+    </div>
+  );
+}
 
-      {tab === "board" && (
-        <div className="space-y-3">
-          <div
-            className="flex gap-1 rounded-2xl bg-card p-1"
-            role="group"
-            aria-label="Leaderboard scope"
-          >
-            {(
-              [
-                ["circle", "Circle"],
-                ["community", "Community"],
-                ["everyone", "Everyone"],
-              ] as const
-            ).map(([value, label]) => (
-              <Button
-                variant="ghost"
-                key={value}
-                onClick={() => setScope(value)}
-                aria-pressed={scope === value}
-                className={`flex-1 rounded-xl py-2 text-xs font-extrabold transition ${scope === value ? "bg-ink text-cream" : "text-ink/50"}`}
-              >
-                {label}
-              </Button>
-            ))}
-          </div>
-          <PeriodTabs value={period} onChange={setPeriod} />
-          <LeaderList rows={leaderboard.data ?? []} meId={user?.id} />
-        </div>
-      )}
-
-      {tab === "chat" && (
-        <div>
-          {isMember ? (
-            <>
-              <div className="space-y-2.5">
-                {(messages.data ?? []).map((m) => (
-                  <div key={m.id} className="flex items-start gap-2.5">
-                    <Bubble
-                      label={initials(m.profiles?.display_name)}
-                      color={m.profiles?.color ?? "brand"}
-                      src={m.profiles?.avatar_url}
-                      size="sm"
-                    />
-                    <div className="social-card min-w-0 flex-1 px-4 py-3">
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-[12px] font-extrabold">
-                          {m.profiles?.display_name ?? "Student"}
-                        </span>
-                        <span className="text-[10px] font-bold text-ink/35">
-                          {timeAgo(m.created_at)}
-                        </span>
-                      </div>
-                      <p className="mt-1 break-words text-sm leading-relaxed">{m.body}</p>
-                    </div>
-                  </div>
-                ))}
-                {messages.data?.length === 0 && (
-                  <p className="py-6 text-center text-sm text-muted-foreground">
-                    No messages yet. Say hi to your circle.
-                  </p>
-                )}
-                <div ref={bottom} />
-              </div>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  send.mutate();
-                }}
-                className="mt-3 flex items-center gap-2"
-              >
-                <input
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  placeholder="Message the circle…"
-                  className="min-w-0 flex-1 rounded-2xl border-2 border-ink/10 bg-card px-4 py-3 text-sm font-semibold outline-none placeholder:text-muted-foreground focus:border-primary"
-                />
-                <Button
-                  type="submit"
-                  disabled={!draft.trim() || send.isPending}
-                  aria-label="Send message"
-                  className="h-12 rounded-2xl px-4 font-extrabold"
-                >
-                  <Send />
-                </Button>
-              </form>
-            </>
-          ) : (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              Join this circle to read and send messages.
+function PeopleTab({ circleId, name, members, ownerId, userId, isMember, canManage }: { circleId: string; name: string; members: Member[]; ownerId: string | undefined; userId: string | undefined; isMember: boolean; canManage: boolean }) {
+  const ids = members.map((m) => m.user_id);
+  const today = useLeaderboard("today", ids);
+  const live = useCircleLive(ids);
+  const secs = new Map((today.data ?? []).map((r) => [r.userId, r.seconds]));
+  const liveIds = new Set((live.data ?? []).map((r) => r.user_id));
+  const sorted = [...members].sort((a, b) => (secs.get(b.user_id) ?? 0) - (secs.get(a.user_id) ?? 0));
+  return (
+    <div className="space-y-3">
+      <ul className={`${card} divide-y divide-border`}>
+        {sorted.map((m) => (
+          <li key={m.user_id} className="flex items-center gap-3 py-2.5">
+            <Bubble label={initials(m.profiles?.display_name)} color={m.profiles?.color ?? "brand"} src={m.profiles?.avatar_url} size="sm" />
+            <p className="min-w-0 flex-1 truncate text-sm font-extrabold">
+              {m.profiles?.display_name ?? "Student"}{m.user_id === ownerId ? " 👑" : ""}{m.user_id === userId ? " (you)" : ""}
             </p>
-          )}
-        </div>
-      )}
-      </div>
-    </AppShell>
+            {liveIds.has(m.user_id) && <span className="flex items-center gap-1 text-[11px] font-extrabold text-brand"><span className="size-2 rounded-full bg-brand" /> live</span>}
+            <span className="text-xs font-bold tabular-nums text-ink/55">{formatDuration(secs.get(m.user_id) ?? 0)}</span>
+          </li>
+        ))}
+      </ul>
+      {canManage && <div className={card}><CircleInvite circleId={circleId} /></div>}
+      {userId && isMember && <CircleMembership circleId={circleId} name={name} userId={userId} joined />}
+    </div>
   );
 }

@@ -10,13 +10,14 @@ import { NotificationBell } from "@/components/Notifications";
 import { Button } from "@/components/ui/button";
 import { SparkAIFloating } from "@/components/SparkAI";
 import { AvatarMigration, useMediaUrl } from "@/lib/media";
+import { Onboarding } from "@/components/Onboarding";
 
 import { useConfig, useNav, useFlag } from "@/lib/app-config";
 function Banner() {
  const {banner}=useConfig(); const [gone,setGone]=useState(true);
- useEffect(()=>{setGone(localStorage.getItem('studychamp-banner')===banner.text);},[banner.text]);
+ useEffect(()=>{setGone(localStorage.getItem('study-spark-banner')===banner.text);},[banner.text]);
  if(!banner.on||!banner.text||gone)return null;
- return <div role="status" className={`flex items-start justify-between gap-3 px-4 py-2 text-sm font-bold ${banner.tone==='warn'?'bg-accent text-accent-foreground':'bg-brand text-brand-foreground'}`}><span>{banner.text}</span><Button variant="ghost" size="icon" aria-label="Dismiss" onClick={()=>{localStorage.setItem('studychamp-banner',banner.text);setGone(true);}}>✕</Button></div>;
+ return <div role="status" className={`flex items-start justify-between gap-3 px-4 py-2 text-sm font-bold ${banner.tone==='warn'?'bg-accent text-accent-foreground':'bg-brand text-brand-foreground'}`}><span>{banner.text}</span><Button variant="ghost" size="icon" aria-label="Dismiss" onClick={()=>{localStorage.setItem('study-spark-banner',banner.text);setGone(true);}}>✕</Button></div>;
 }
 
 export function ThemeToggle() {
@@ -113,6 +114,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
   return (
     <div className="min-h-dvh bg-cream text-ink md:flex">
       <Banner />
+      <Onboarding />
       <AvatarMigration />
       <Sidebar action={action} />
       <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col md:max-w-6xl md:px-6 lg:px-10">

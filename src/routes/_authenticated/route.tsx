@@ -41,7 +41,7 @@ function AuthedLayout() {
   return (
     <>
       <Outlet />
-      {welcome && <SplashMessage text={`Welcome to Study Champ${name ? `, ${name}` : ""}`} />}
+      {welcome && <SplashMessage text={`Welcome to Study Spark${name ? `, ${name}` : ""}`} />}
     </>
   );
 }

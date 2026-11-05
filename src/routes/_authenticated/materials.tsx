@@ -7,12 +7,12 @@ import { BOT_URL } from "@/lib/stats";
 export const Route = createFileRoute("/_authenticated/materials")({
   head: () => ({
     meta: [
-      { title: "All materials — Study Champ" },
+      { title: "All materials — Study Spark" },
       {
         name: "description",
-        content: "Get notes, PDFs and study materials through the Study Champ Telegram bot.",
+        content: "Get notes, PDFs and study materials through the Study Spark Telegram bot.",
       },
-      { property: "og:title", content: "All materials — Study Champ" },
+      { property: "og:title", content: "All materials — Study Spark" },
       {
         property: "og:description",
         content: "Notes, PDFs and study materials via our Telegram bot.",

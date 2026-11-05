@@ -6,21 +6,26 @@ import { Eye, EyeOff, Plus, Star, Trash2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
-import { chapterStatus, examProfileKey, useChapterStudy, useExamProfile } from "@/lib/exam-data";
+import { chapterStatus, useChapterStudy, useExamProfile } from "@/lib/exam-data";
 import { RevisionCards } from "@/components/RevisionCards";
 import { useConfirmAction } from "@/lib/confirm-action";
 import { Button } from "@/components/ui/button";
-import { SYLLABUS, NTA_URL, pct, type ExamKey, type ClassLevel, type Chapter } from "@/lib/syllabus";
+import { NTA_URL, pct, type ExamKey, type ClassLevel, type Chapter } from "@/lib/syllabus";
+import { activeExamId } from "@/lib/active-exam";
+import { slug, useExamList, useExamSubjects } from "@/lib/exam-catalog";
+import { ExamPicker } from "@/components/ExamPicker";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
-function useSyllabusData(userId: string | undefined, exam: ExamKey) {
+function useSyllabusData(userId: string | undefined, exam: string | null) {
   return useQuery({
     queryKey: ["syllabus", userId, exam],
-    enabled: !!userId,
+    enabled: !!userId && !!exam,
     queryFn: async () => {
+      const e = exam!;
       const [p, c, h] = await Promise.all([
-        supabase.from("syllabus_progress").select("chapter_key, stars").eq("exam_key", exam),
-        supabase.from("syllabus_custom").select("*").eq("exam_key", exam).order("sort_order").order("created_at"),
-        supabase.from("syllabus_hidden").select("chapter_key").eq("exam_key", exam),
+        supabase.from("syllabus_progress").select("chapter_key, stars").eq("exam_key", e),
+        supabase.from("syllabus_custom").select("*").eq("exam_key", e).order("sort_order").order("created_at"),
+        supabase.from("syllabus_hidden").select("chapter_key").eq("exam_key", e),
       ]);
       if (p.error) throw p.error;
       if (c.error) throw c.error;
@@ -41,14 +46,26 @@ export function ExamHub() {
   const { user } = useUser();
   const qc = useQueryClient();
   const profile = useExamProfile(user?.id);
-  const exam: ExamKey = profile.data?.exam_choice === "neet" ? "neet" : "jee";
+  const exam = activeExamId(profile.data);
   const study = useChapterStudy(user?.id, exam);
-  async function pickExam(next: ExamKey) {
-    if (!user) return;
-    const {error} = await supabase.from("profiles").update({exam_choice:next}).eq("id",user.id);
-    if (error) { toast.error("Could not save exam"); return; }
-    await qc.invalidateQueries({queryKey:examProfileKey(user.id)});
-    setSubjectKey(null);
+  const examList = useExamList();
+  const { data: subjects = [] } = useExamSubjects(exam, user?.id);
+  const [changing, setChanging] = useState(false);
+  const [newSubject, setNewSubject] = useState("");
+  const [firstChapter, setFirstChapter] = useState("");
+  const examName = exam === "custom" ? (profile.data?.custom_exam_name || "My exam") : (examList.data?.find((e) => e.id === exam)?.name ?? exam?.toUpperCase() ?? "");
+  const officialUrl = exam ? (NTA_URL[exam as ExamKey] ?? examList.data?.find((e) => e.id === exam)?.official_url ?? null) : null;
+  async function addSubject() {
+    const name = newSubject.trim(), title = firstChapter.trim();
+    if (!user || !exam || !name || !title) return;
+    const { error } = await supabase.from("syllabus_custom").insert({
+      user_id: user.id, exam_key: exam, subject_key: slug(name), subject_name: name.slice(0, 40),
+      class_level: 0, title: title.slice(0, 80),
+    });
+    if (error) { toast.error("Could not add subject"); return; }
+    setNewSubject(""); setFirstChapter("");
+    void qc.invalidateQueries({ queryKey: ["exam-subjects"] });
+    void qc.invalidateQueries({ queryKey: ["syllabus"] });
   }
   const [subjectKey, setSubjectKey] = useState<string | null>(null);
   const [showHidden, setShowHidden] = useState(false);
@@ -57,8 +74,7 @@ export function ExamHub() {
 
   const data = useSyllabusData(user?.id, exam);
   const key = ["syllabus", user?.id, exam];
-  const subjects = SYLLABUS[exam].subjects;
-  const subject = subjects.find((s) => s.key === subjectKey) ?? subjects[0]!;
+  const subject = subjects.find((s) => s.key === subjectKey) ?? subjects[0];
 
   const chaptersFor = (sKey: string, lvl: ClassLevel): Chapter[] => {
     const base = subjects.find((s) => s.key === sKey)?.classes[lvl] ?? [];
@@ -70,20 +86,20 @@ export function ExamHub() {
   const visible = (ch: Chapter) => !data.data?.hidden.has(ch.key);
 
   const summary = useMemo(() => {
-    const all = subjects.flatMap((s) => [...chaptersFor(s.key, 11), ...chaptersFor(s.key, 12)]).filter(visible);
+    const all = subjects.flatMap((s) => [...chaptersFor(s.key, 0), ...chaptersFor(s.key, 11), ...chaptersFor(s.key, 12)]).filter(visible);
     const stars = all.reduce((n, ch) => n + (data.data?.stars.get(ch.key) ?? 0), 0);
     const weak = all.filter((ch) => data.data?.stars.get(ch.key) === 1);
     const notStarted = all.filter(ch => !(data.data?.stars.get(ch.key) ?? 0)).length;
     const strong = all.filter(ch => data.data?.stars.get(ch.key) === 3).length;
     return { total: all.length, pct: pct(stars, all.length), weak, notStarted, strong };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.data, exam]);
+  }, [data.data, exam, subjects]);
 
   const rate = useMutation({
     mutationFn: async ({ chapter, stars }: { chapter: string; stars: number }) => {
       const { error } = await supabase
         .from("syllabus_progress")
-        .upsert({ user_id: user!.id, exam_key: exam, chapter_key: chapter, stars, updated_at: new Date().toISOString() }, { onConflict: "user_id,exam_key,chapter_key" });
+        .upsert({ user_id: user!.id, exam_key: exam!, chapter_key: chapter, stars, updated_at: new Date().toISOString() }, { onConflict: "user_id,exam_key,chapter_key" });
       if (error) throw error;
     },
     onMutate: ({ chapter, stars }) => {
@@ -96,8 +112,8 @@ export function ExamHub() {
   const toggleHide = useMutation({
     mutationFn: async ({ chapter, hide }: { chapter: string; hide: boolean }) => {
       const { error } = hide
-        ? await supabase.from("syllabus_hidden").insert({ user_id: user!.id, exam_key: exam, chapter_key: chapter })
-        : await supabase.from("syllabus_hidden").delete().eq("exam_key", exam).eq("chapter_key", chapter);
+        ? await supabase.from("syllabus_hidden").insert({ user_id: user!.id, exam_key: exam!, chapter_key: chapter })
+        : await supabase.from("syllabus_hidden").delete().eq("exam_key", exam!).eq("chapter_key", chapter);
       if (error && error.code !== "23505") throw error;
     },
     onSuccess: (_d, v) => { toast.success(v.hide ? "Chapter removed from your syllabus" : "Chapter restored"); qc.invalidateQueries({ queryKey: key }); },
@@ -108,7 +124,8 @@ export function ExamHub() {
     mutationFn: async (lvl: ClassLevel) => {
       const title = newTitle.trim().slice(0, 80);
       if (!title) throw new Error("Enter a chapter name");
-      const { error } = await supabase.from("syllabus_custom").insert({ user_id: user!.id, exam_key: exam, subject_key: subject.key, class_level: lvl, title, sort_order: Date.now() % 1_000_000 });
+      if (!exam || !subject) throw new Error("Pick a subject first");
+      const { error } = await supabase.from("syllabus_custom").insert({ user_id: user!.id, exam_key: exam, subject_key: subject.key, subject_name: subject.name, class_level: lvl, title, sort_order: Date.now() % 1_000_000 });
       if (error) throw error;
     },
     onSuccess: () => { setNewTitle(""); setAdding(null); toast.success("Chapter added"); qc.invalidateQueries({ queryKey: key }); },
@@ -117,7 +134,7 @@ export function ExamHub() {
 
   const deleteCustom = useMutation({
     mutationFn: async (ch: Chapter) => {
-      await supabase.from("syllabus_progress").delete().eq("exam_key", exam).eq("chapter_key", ch.key);
+      await supabase.from("syllabus_progress").delete().eq("exam_key", exam!).eq("chapter_key", ch.key);
       const { error } = await supabase.from("syllabus_custom").delete().eq("id", ch.id!);
       if (error) throw error;
     },
@@ -125,20 +142,38 @@ export function ExamHub() {
     onError: () => toast.error("Could not delete chapter"),
   });
 
+  if (!exam) return <ExamPicker />;
+
+  const pickerDialog = (
+    <Dialog open={changing} onOpenChange={setChanging}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl">
+        <DialogTitle className="sr-only">Change exam</DialogTitle>
+        <ExamPicker onDone={() => { setChanging(false); setSubjectKey(null); }} />
+      </DialogContent>
+    </Dialog>
+  );
+
+  const addSubjectForm = (
+    <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void addSubject(); }}>
+      <input value={newSubject} maxLength={40} onChange={(e) => setNewSubject(e.target.value)} placeholder="Subject (e.g. Polity)" aria-label="Subject"
+        className="min-w-0 flex-1 rounded-lg border border-border bg-background p-2 text-sm" />
+      <input value={firstChapter} maxLength={80} onChange={(e) => setFirstChapter(e.target.value)} placeholder="First chapter" aria-label="First chapter"
+        className="min-w-0 flex-1 rounded-lg border border-border bg-background p-2 text-sm" />
+      <Button type="submit" disabled={!newSubject.trim() || !firstChapter.trim()}>Add subject</Button>
+    </form>
+  );
+
   return (
     <section className="space-y-4">
+      {pickerDialog}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-bold">{title}</h2>
           <p className="text-sm text-muted-foreground">{subtitle}</p>
         </div>
-        <div className="flex rounded-full bg-card p-1">
-          {(["jee", "neet"] as const).map((e) => (
-            <Button variant="ghost" key={e} onClick={() => void pickExam(e)} aria-pressed={exam === e}
-              className={`rounded-full px-4 py-1.5 text-sm font-extrabold transition ${exam === e ? "bg-brand text-brand-foreground" : "text-ink/60"}`}>
-              {SYLLABUS[e].name}
-            </Button>
-          ))}
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-brand px-4 py-1.5 text-sm font-extrabold text-brand-foreground">{examName}</span>
+          <Button size="sm" variant="secondary" className="rounded-full" onClick={() => setChanging(true)}>Change exam</Button>
         </div>
       </div>
 
@@ -153,7 +188,7 @@ export function ExamHub() {
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-cream">
             <div className="h-full bg-gradient-to-r from-brand to-accent transition-all" style={{ width: `${summary.pct}%` }} />
           </div>
-          <p className="mt-2 text-xs text-ink/50">{summary.total} chapters in your syllabus · <a className="underline" href={NTA_URL[exam]} target="_blank" rel="noreferrer">official syllabus</a></p>
+          <p className="mt-2 text-xs text-ink/50">{summary.total} chapters in your syllabus{officialUrl && <> · <a className="underline" href={officialUrl} target="_blank" rel="noreferrer">official syllabus</a></>}</p>
         </div>
         <div className="rounded-2xl bg-card p-4">
           <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-widest text-ink/50"><AlertTriangle className="size-3" /> Weak chapters ({summary.weak.length})</p>
@@ -172,11 +207,11 @@ export function ExamHub() {
 
       <div className="flex flex-wrap items-center gap-2">
         {subjects.map((s) => {
-          const list = [...chaptersFor(s.key, 11), ...chaptersFor(s.key, 12)].filter(visible);
+          const list = [...chaptersFor(s.key, 0), ...chaptersFor(s.key, 11), ...chaptersFor(s.key, 12)].filter(visible);
           const st = list.reduce((n, ch) => n + (data.data?.stars.get(ch.key) ?? 0), 0);
           return (
-            <button key={s.key} onClick={() => setSubjectKey(s.key)} aria-pressed={subject.key === s.key}
-              className={`rounded-2xl px-3 py-2 text-sm font-extrabold transition ${subject.key === s.key ? "bg-ink text-cream" : "bg-card text-ink/70"}`}>
+            <button key={s.key} onClick={() => setSubjectKey(s.key)} aria-pressed={subject?.key === s.key}
+              className={`rounded-2xl px-3 py-2 text-sm font-extrabold transition ${subject?.key === s.key ? "bg-ink text-cream" : "bg-card text-ink/70"}`}>
               {s.name} <span className="opacity-60 tabular-nums">{pct(st, list.length)}%</span>
             </button>
           );
@@ -186,17 +221,22 @@ export function ExamHub() {
         </button>
       </div>
 
-      {data.isLoading ? (
+      {subjects.length === 0 ? (
+        <div className="space-y-3 rounded-2xl bg-card p-4">
+          <p className="font-display font-bold">No syllabus yet — add your first subject</p>
+          {addSubjectForm}
+        </div>
+      ) : data.isLoading || !subject ? (
         <p className="text-sm text-muted-foreground">Loading syllabus…</p>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          {([11, 12] as const).map((lvl) => {
+          {(() => { const lv = ([0, 11, 12] as const).filter((l) => chaptersFor(subject.key, l).length > 0); return lv.length ? lv : ([0] as const); })().map((lvl) => {
             const list = chaptersFor(subject.key, lvl);
             const shown = list.filter((ch) => showHidden || visible(ch));
             return (
               <div key={lvl} className="rounded-2xl bg-card p-3">
                 <div className="mb-2 flex items-center justify-between px-1">
-                  <h3 className="font-display font-bold">Class {lvl}</h3>
+                  <h3 className="font-display font-bold">{lvl === 0 ? "Chapters" : `Class ${lvl}`}</h3>
                   <Button size="sm" variant="ghost" onClick={() => { setAdding(adding === lvl ? null : lvl); setNewTitle(""); }}>
                     <Plus className="size-4" /> Add chapter
                   </Button>

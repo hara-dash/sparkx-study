@@ -18,7 +18,7 @@ export function Motivation({ support = false }: { support?: boolean }) {
     const timer = setInterval(() => go(1), 8000);
     return () => clearInterval(timer);
   }, [index]);
-  const quote = quotes[index] ?? quotes[0] ?? { q: "Keep going.", a: "Study Champ" };
+  const quote = quotes[index] ?? quotes[0] ?? { q: "Keep going.", a: "Study Spark" };
   return (
     <>
       <section
@@ -81,7 +81,7 @@ export function Motivation({ support = false }: { support?: boolean }) {
       </section>
       {support && (
         <section className="rounded-[2rem] bg-card p-5">
-          <h2 className="font-display text-lg">Support Study Champ</h2>
+          <h2 className="font-display text-lg">Support Study Spark</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             This space is free for students. Say hello or support it through JEE_Cracker.
           </p>

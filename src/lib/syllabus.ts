@@ -2,7 +2,7 @@
 // chapter_key is stable — never change it once users have rated a chapter.
 
 export type ExamKey = "jee" | "neet";
-export type ClassLevel = 11 | 12;
+export type ClassLevel = 0 | 11 | 12;
 export type Chapter = { key: string; title: string; note?: string; custom?: boolean; id?: string };
 export type Subject = { key: string; name: string; classes: Record<ClassLevel, Chapter[]> };
 
@@ -18,7 +18,7 @@ function subject(exam: ExamKey, name: string, c11: string[], c12: string[], note
     title: t,
     ...(notes.includes(t) ? { note: NTA_NOTE } : {}),
   });
-  return { key, name, classes: { 11: c11.map(mk(11)), 12: c12.map(mk(12)) } };
+  return { key, name, classes: { 0: [], 11: c11.map(mk(11)), 12: c12.map(mk(12)) } };
 }
 
 const JEE_NOTES = ["Communication Systems", "States of Matter", "Polymers", "Metallurgy", "Chemistry in Everyday Life"];

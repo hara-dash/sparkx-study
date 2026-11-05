@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useUser } from "@/lib/auth";
 import { useExamProfile } from "@/lib/exam-data";
+import { useExamList } from "@/lib/exam-catalog";
 import { CalendarDays, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 
-type Exam = "unselected" | "jee" | "neet" | "other";
+type Exam = string;
 const dates = {
   jee: [
     { name: "JEE Main 2027 · Session 1", date: "2027-01-20" },
@@ -67,6 +68,8 @@ export function ExamCountdown() {
   const [customDate, setCustomDate] = useState("");
   const profile = useExamProfile(user?.id);
   const selected = (profile.data?.exam_choice ?? "unselected") as Exam;
+  const exams = useExamList();
+  const catalogExam = ["unselected", "jee", "neet", "other"].includes(selected) ? null : exams.data?.find((e) => e.id === selected);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 60000);
     return () => clearInterval(id);
@@ -189,6 +192,11 @@ export function ExamCountdown() {
             )}
           </>
         )}
+        {catalogExam && (profile.data?.custom_exam_date || catalogExam.default_date ? (
+          <Countdown name={catalogExam.name} date={(profile.data?.custom_exam_date || catalogExam.default_date)!} now={now} />
+        ) : (
+          <p className="rounded-2xl bg-background/75 p-3 text-sm text-muted-foreground">{catalogExam.name} · date not announced yet.</p>
+        ))}
         {selected === "unselected" && (
           <p className="rounded-2xl bg-background/75 p-3 text-sm text-muted-foreground">
             Choose an exam to see the days ahead.

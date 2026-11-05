@@ -1,4 +1,5 @@
 import { MentionSuggestions, PrivateInbox, type Mention } from "@/components/Mentions";
+import { FeedbackInbox } from "@/components/FeedbackInbox";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -488,6 +489,7 @@ export function CommunityFeed() {
           </Button>
         </div>
       </form>
+      <FeedbackInbox />
       {user && <PrivateInbox userId={user.id} />}
       <div className="lg:hidden">{controls}</div>
       {posts.isLoading && <p className="text-sm text-muted-foreground">Loading community…</p>}

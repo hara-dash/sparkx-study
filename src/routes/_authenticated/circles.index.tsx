@@ -7,16 +7,15 @@ import { AppShell } from "@/components/AppShell";
 import { CircleAvatar } from "@/components/CircleAvatar";
 import { useIsAdmin, useUser } from "@/lib/auth";
 import { CircleMembership } from "@/components/CircleMembership";
-import { CommunityFeed } from "@/components/CommunityFeed";
 import { ArrowUpRight, MessageCircle, Plus, Sparkles, Trash2, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/circles/")({
   head: () => ({
     meta: [
-      { title: "Study circles — Study Champ" },
+      { title: "Study circles — Study Spark" },
       { name: "description", content: "Join or create a study circle and chat with its members." },
-      { property: "og:title", content: "Study circles — Study Champ" },
+      { property: "og:title", content: "Study circles — Study Spark" },
       {
         property: "og:description",
         content: "Join or create a study circle and chat with its members.",
@@ -49,7 +48,6 @@ function CirclesPage() {
     onError: (e) => toast.error(e instanceof Error ? e.message : "Could not remove circle"),
   });
   const [category, setCategory] = useState<"official" | "custom">("official");
-  const [view, setView] = useState<"circles" | "community">("circles");
   const [kind, setKind] = useState<"official" | "custom">("official");
 
   const circles = useQuery({
@@ -96,22 +94,12 @@ function CirclesPage() {
   return (
     <AppShell>
       <div className="social-page space-y-6 pb-2">
-      <div className="flex gap-2 border-b-2 border-ink/10 pb-4" role="tablist" aria-label="Social pages">
-        {(["circles", "community"] as const).map((v) => (
-          <Button
-            key={v}
-            role="tab"
-            aria-selected={view === v}
-            variant="ghost"
-            onClick={() => setView(v)}
-            className={`h-11 flex-1 rounded-2xl text-sm font-extrabold sm:flex-none sm:px-6 ${view === v ? "bg-ink text-cream hover:bg-ink/90 hover:text-cream" : "text-muted-foreground"}`}
-          >
-            {v === "circles" ? <Users /> : <MessageCircle />}
-            {v === "circles" ? "Circles" : "Community"}
-          </Button>
-        ))}
+      <div className="flex justify-end">
+        <Button asChild variant="ghost" size="sm" className="rounded-2xl font-extrabold text-muted-foreground">
+          <Link to="/board"><MessageCircle /> Community feed</Link>
+        </Button>
       </div>
-      {view === "circles" && (
+      {(
         <header className="flex flex-wrap items-end justify-between gap-4 py-2">
           <div>
             <p className="mb-2 flex items-center gap-2 text-xs font-extrabold uppercase text-brand"><Sparkles className="size-4" /> Better together</p>
@@ -158,11 +146,7 @@ function CirclesPage() {
         </div>
       )}
 
-      {view === "community" ? (
-        <>
-          <CommunityFeed />
-        </>
-      ) : (
+      {(
         <>
           <div className="flex items-center justify-between"><h2 className="font-display text-xl font-extrabold">Discover & connect</h2><span className="text-xs font-bold text-muted-foreground">{circles.data?.length ?? 0} circles</span></div>
           <div className="flex gap-2" role="tablist" aria-label="Circle types">
@@ -184,7 +168,7 @@ function CirclesPage() {
                     <CircleAvatar name={circle.name} color={circle.emoji} path={circle.avatar_path} />
                     <div className="min-w-0 flex-1">
                       <h3 className="break-words font-display text-xl font-extrabold leading-tight">
-                        {circle.name}
+                        <Link to="/circles/$circleId" params={{ circleId: circle.id }} className="hover:underline">{circle.name}</Link>
                       </h3>
                       <p className="text-[11px] font-semibold text-ink/50">
                         {circle.group_members.length} member
@@ -213,7 +197,7 @@ function CirclesPage() {
                         <Trash2 />
                       </Button>
                     )}
-                  {(joined || circle.owner_id === user?.id || isAdmin) && (
+                  {(joined || circle.is_listed || circle.owner_id === user?.id || isAdmin) && (
                     <Button asChild size="sm" variant="ghost" className="ml-auto rounded-xl font-extrabold text-ink">
                     <Link
                       to="/circles/$circleId"

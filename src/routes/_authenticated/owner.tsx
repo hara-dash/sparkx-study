@@ -1,4 +1,7 @@
 import { ControlCenter } from "@/components/owner/ControlCenter";
+import { OwnerStats, Moderation, RoleButtons } from "@/components/owner/OwnerExtras";
+import { OwnerExams } from "@/components/owner/OwnerExams";
+import { FeedbackInbox } from "@/components/FeedbackInbox";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -11,10 +14,10 @@ import { formatDuration, timeAgo, useIsAdmin } from "@/lib/auth";
 export const Route = createFileRoute("/_authenticated/owner")({
   head: () => ({
     meta: [
-      { title: "Owner dashboard — Study Champ" },
+      { title: "Owner dashboard — Study Spark" },
       { name: "description", content: "Manage circles, Spark AI knowledge and student progress." },
-      { property: "og:title", content: "Owner dashboard — Study Champ" },
-      { property: "og:description", content: "Owner controls for Study Champ." },
+      { property: "og:title", content: "Owner dashboard — Study Spark" },
+      { property: "og:description", content: "Owner controls for Study Spark." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -26,7 +29,7 @@ const card = "rounded-3xl bg-card p-4 shadow-sm ring-1 ring-border/60";
 
 function Owner() {
   const isAdmin = useIsAdmin();
-  const [tab, setTab] = useState<"users" | "circles" | "ai" | "control" | "stats" | "moderation">("users");
+  const [tab, setTab] = useState<"users" | "circles" | "exams" | "feedback" | "ai" | "control" | "stats" | "moderation">("users");
   if (!isAdmin)
     return (
       <AppShell>
@@ -42,9 +45,9 @@ function Owner() {
       <div className="space-y-4 p-4">
         <h1 className="font-display text-2xl">Owner dashboard 👑</h1>
         <div className="flex gap-2 overflow-x-auto">
-          {(["users", "circles", "ai", "control", "stats", "moderation"] as const).map((t) => (
+          {(["users", "circles", "exams", "feedback", "ai", "control", "stats", "moderation"] as const).map((t) => (
             <Button key={t} className="shrink-0" size="sm" variant={tab === t ? "default" : "secondary"} onClick={() => setTab(t)}>
-              {{users:"Students",circles:"Circles",ai:"Spark AI",control:"Control",stats:"Stats",moderation:"Moderation"}[t]}
+              {{users:"Students",circles:"Circles",exams:"Exams",feedback:"Feedback",ai:"Spark AI",control:"Control",stats:"Stats",moderation:"Moderation"}[t]}
             </Button>
           ))}
         </div>
@@ -52,7 +55,10 @@ function Owner() {
         {tab === "circles" && <Circles />}
         {tab === "ai" && <AIKnowledge />}
         {tab === "control" && <ControlCenter />}
-        {(tab === "stats" || tab === "moderation") && <p className="text-sm text-muted-foreground">Coming soon</p>}
+        {tab === "exams" && <OwnerExams />}
+        {tab === "feedback" && <FeedbackInbox />}
+        {tab === "stats" && <OwnerStats />}
+        {tab === "moderation" && <Moderation />}
       </div>
     </AppShell>
   );
@@ -86,6 +92,7 @@ function Users() {
               <p>Week {formatDuration(Number(r.week_seconds))}</p>
               <p className="text-muted-foreground">All {formatDuration(Number(r.total_seconds))} · {r.sparks}✨</p>
             </div>
+            <RoleButtons userId={r.user_id} />
             <BanButton userId={r.user_id} name={r.display_name} />
           </div>
         ))}
@@ -177,7 +184,7 @@ function AIKnowledge() {
         maxLength={6000}
         rows={10}
         className="w-full rounded-2xl bg-cream p-3 text-sm outline-none ring-1 ring-border"
-        placeholder="e.g. Study Champ was made by Hara. Our Telegram bot shares free notes…"
+        placeholder="e.g. Study Spark was made by Hara. Our Telegram bot shares free notes…"
       />
       <div className="flex items-center justify-between">
         <span className="text-xs text-muted-foreground">{value.length}/6000</span>
@@ -200,7 +207,7 @@ function BanButton({ userId, name }: { userId: string; name: string }) {
   return (
     <div className="flex w-full gap-2 sm:w-auto">
       <Button size="sm" variant="destructive" className="flex-1" disabled={act.isPending}
-        onClick={() => { if (window.confirm(`Ban ${name} from Study Champ?`)) act.mutate("ban"); }}>Ban</Button>
+        onClick={() => { if (window.confirm(`Ban ${name} from Study Spark?`)) act.mutate("ban"); }}>Ban</Button>
       <Button size="sm" variant="secondary" className="flex-1" disabled={act.isPending} onClick={() => act.mutate("clear")}>Unban</Button>
     </div>
   );
