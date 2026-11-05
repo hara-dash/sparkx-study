@@ -58,14 +58,14 @@ function Owner() {
     <AppShell>
       <div className="space-y-4 p-4">
         <h1 className="font-display text-2xl">Owner dashboard 👑</h1>
-        <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Owner sections">
+        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Owner sections">
           {GROUPS.map((g) => (
             <Button key={g.key} className="shrink-0" size="sm" variant={group === g.key ? "default" : "secondary"} onClick={() => { setGroup(g.key); setTab(g.tabs[0]); }}>
               {g.label}
             </Button>
           ))}
         </div>
-        <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Owner tabs">
+        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Owner tabs">
           {GROUPS.find((g) => g.key === group)!.tabs.map((t) => (
             <Button key={t} className="shrink-0" size="sm" variant={tab === t ? "default" : "ghost"} onClick={() => setTab(t)}>
               {TAB_LABELS[t]}
