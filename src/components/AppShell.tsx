@@ -74,7 +74,7 @@ function Sidebar({ action }: { action?: ReactNode }) {
         {tabs.map((tab) => (
           <Link
             key={tab.to}
-            to={tab.to as LinkProps["to"]}
+            to={tab.to as NonNullable<LinkProps["to"]>}
             aria-label={tab.label}
             title={collapsed ? tab.label : undefined}
             className={`group flex items-center rounded-2xl py-2.5 text-sm font-extrabold text-ink/55 transition hover:bg-card active:scale-[0.98] ${collapsed ? "justify-center px-2" : "gap-3 px-3"}`}
@@ -135,7 +135,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
           {tabs.map((tab) => (
             <Link
               key={tab.to}
-              to={tab.to as LinkProps["to"]}
+              to={tab.to as NonNullable<LinkProps["to"]>}
               className="group flex min-w-16 flex-col items-center gap-1 py-1 text-ink/40"
               activeProps={{
                 className: "group flex min-w-16 flex-col items-center gap-1 py-1 text-brand",
