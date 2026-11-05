@@ -29,4 +29,11 @@ export function useConfigRaw(){return useQuery({queryKey:["app-config"],staleTim
 export function useConfigKey<T>(key:string,fallback:T):T{const v=useConfigRaw()[key];return (v&&typeof v==="object"&&!Array.isArray(v)?v:fallback) as T;}
 export const useFlag=(k:FlagKey)=>useConfig().flags[k];
 export function useText(key:string,fallback:string){return useConfig().text[key]?.trim()||fallback;}
-export function useNav(){const {nav,flags}=useConfig();return nav.filter(t=>!t.hidden&&!(t.to==='/circles'&&!flags.circles)&&!(t.to==='/materials'&&!flags.materials));}
+export function useNav(){
+ const {nav,flags}=useConfig();
+ const pages=useQuery({queryKey:["nav-pages"],staleTime:60_000,queryFn:async()=>{const {data,error}=await supabase.from('custom_pages').select('slug,title').eq('published',true).eq('in_nav',true).order('sort_order').limit(4);if(error)throw error;return data;}});
+ const base=nav.filter(t=>!t.hidden&&!(t.to==='/circles'&&!flags.circles)&&!(t.to==='/materials'&&!flags.materials));
+ const extra:NavItem[]=(pages.data??[]).map(p=>({to:`/p/${p.slug}`,label:p.title.slice(0,14),icon:"materials"}));
+ const i=base.findIndex(t=>t.to==='/you');
+ return i===-1?[...base,...extra]:[...base.slice(0,i),...extra,...base.slice(i)];
+}

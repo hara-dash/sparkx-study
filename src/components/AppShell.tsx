@@ -13,6 +13,7 @@ import { AvatarMigration, useMediaUrl } from "@/lib/media";
 import { Onboarding } from "@/components/Onboarding";
 
 import { useConfig, useNav, useFlag } from "@/lib/app-config";
+import { StudioProvider } from "@/lib/studio";
 function Banner() {
  const {banner}=useConfig(); const [gone,setGone]=useState(true);
  useEffect(()=>{setGone(localStorage.getItem('study-spark-banner')===banner.text);},[banner.text]);
@@ -112,6 +113,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
   const sparkAi = useFlag("sparkAi");
   if (maintenance.on && !isAdmin) return <div className="grid min-h-dvh place-items-center bg-cream p-6 text-center text-ink"><div><Brand /><p className="mt-4 font-display text-xl">{maintenance.message}</p></div></div>;
   return (
+    <StudioProvider>
     <div className="min-h-dvh bg-cream text-ink md:flex">
       <Banner />
       <Onboarding />
@@ -154,6 +156,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
         </nav>
       </div>
     </div>
+    </StudioProvider>
   );
 }
 
