@@ -10,6 +10,7 @@ import { NotificationBell } from "@/components/Notifications";
 import { Button } from "@/components/ui/button";
 import { SparkAIFloating } from "@/components/SparkAI";
 import { AvatarMigration, useMediaUrl } from "@/lib/media";
+import { Onboarding } from "@/components/Onboarding";
 
 import { useConfig, useNav, useFlag } from "@/lib/app-config";
 function Banner() {
@@ -113,6 +114,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
   return (
     <div className="min-h-dvh bg-cream text-ink md:flex">
       <Banner />
+      <Onboarding />
       <AvatarMigration />
       <Sidebar action={action} />
       <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col md:max-w-6xl md:px-6 lg:px-10">
