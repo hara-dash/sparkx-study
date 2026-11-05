@@ -1,5 +1,5 @@
 import { isOffline, queueOfflineSession } from "@/lib/offline-queue";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,7 +13,7 @@ import { BookOpen, Settings2, Heart } from "lucide-react";
 import { focusSections, useFocusLayout, type FocusSection } from "@/lib/focus-layout";
 import { BlockBar, T, fullOrder, useEditing, useLayout } from "@/lib/studio";
 import { usePhaseAlerts } from "@/hooks/use-phase-alerts";
-import { useConfig, useFlag, useText } from "@/lib/app-config";
+import { useConfig, useFlag } from "@/lib/app-config";
 import { CustomCards } from "@/components/CustomCards";
 import { SessionSummary, type SummaryData } from "@/components/SessionSummary";
 import { shouldShowSummary } from "@/lib/session-summary";
