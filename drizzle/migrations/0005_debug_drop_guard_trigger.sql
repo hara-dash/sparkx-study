@@ -1,1 +1,0 @@
-DROP TRIGGER IF EXISTS guard_circle_publication ON public.groups;
