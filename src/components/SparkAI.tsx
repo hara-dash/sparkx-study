@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
-import { Send, X } from "lucide-react";
+import { Maximize2, Minimize2, Send, X } from "lucide-react";
 import { SparkLogo } from "@/components/SparkLogo";
 import { MessageResponse } from "@/components/ai-elements/message";
-import { askSparkAI } from "@/lib/spark-ai.functions";
+import { SPARK_MODES } from "@/lib/spark-ai.functions";
+import { supabase } from "@/integrations/supabase/client";
+import { useLang } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/lib/auth";
 
@@ -36,11 +37,14 @@ function useHidden() {
 
 type Msg = { role: "user" | "assistant"; content: string };
 const SUBJECTS = ["Any", "Physics", "Chemistry", "Maths", "Biology"] as const;
-const MODES = ["Explain", "Summarize", "Solve", "Study plan"] as const;
+const MODES = SPARK_MODES;
 
 function SparkChat({ onClose }: { onClose: () => void }) {
-  const ask = useServerFn(askSparkAI);
   const { user } = useUser();
+  const { lang } = useLang();
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => { setExpanded(localStorage.getItem("spark-ai-expanded") === "1"); }, []);
+  function toggleExpanded() { setExpanded((v) => { localStorage.setItem("spark-ai-expanded", v ? "0" : "1"); return !v; }); }
   const [messages, setMessages] = useState<Msg[]>([]);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const chatKey = user ? `${CHAT_KEY}:${user.id}` : null;
@@ -77,8 +81,30 @@ function SparkChat({ onClose }: { onClose: () => void }) {
     setError("");
     setBusy(true);
     try {
-      const { reply } = await ask({ data: { messages: next, subject, mode } });
-      setMessages((m) => [...m, { role: "assistant", content: reply }]);
+      const { data: sess } = await supabase.auth.getSession();
+      const res = await fetch("/api/spark-ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${sess.session?.access_token ?? ""}` },
+        body: JSON.stringify({ messages: next, subject, mode, lang }),
+      });
+      if (!res.ok || !res.body) {
+        const j = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(j?.error ?? "Spark AI could not answer");
+      }
+      setMessages((m) => [...m, { role: "assistant", content: "" }]);
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const chunk = dec.decode(value, { stream: true });
+        setMessages((m) => {
+          const copy = [...m];
+          const lastMsg = copy[copy.length - 1];
+          if (lastMsg?.role === "assistant") copy[copy.length - 1] = { ...lastMsg, content: lastMsg.content + chunk };
+          return copy;
+        });
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Spark AI could not answer");
     } finally {
@@ -90,7 +116,7 @@ function SparkChat({ onClose }: { onClose: () => void }) {
     <div
       role="dialog"
       aria-label="Spark AI"
-      className="fixed inset-x-3 bottom-24 z-[120] flex max-h-[70dvh] flex-col overflow-hidden rounded-3xl bg-card shadow-2xl ring-1 ring-border md:inset-x-auto md:bottom-6 md:right-6 md:w-96"
+      className={`fixed z-[120] flex flex-col overflow-hidden bg-card shadow-2xl ring-1 ring-border ${expanded ? "inset-0 md:inset-6 md:mx-auto md:max-w-4xl md:rounded-3xl" : "inset-x-3 bottom-24 max-h-[70dvh] rounded-3xl md:inset-x-auto md:bottom-6 md:right-6 md:w-96"}`}
     >
       <div className="flex items-center justify-between bg-gradient-to-r from-brand to-accent px-4 py-3 text-brand-foreground">
         <p className="flex items-center gap-2 font-display font-bold">
@@ -98,6 +124,9 @@ function SparkChat({ onClose }: { onClose: () => void }) {
         </p>
         <div className="flex items-center gap-2">
         <Button variant="ghost" disabled={busy} onClick={() => { setMessages([]); setError(""); }} className="rounded-full bg-brand-foreground/15 px-2.5 py-1 text-[11px] font-extrabold">New chat</Button>
+        <button aria-label={expanded ? "Shrink Spark AI" : "Expand Spark AI"} onClick={toggleExpanded} className="rounded-full p-1">
+          {expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+        </button>
         <button aria-label="Close Spark AI" onClick={onClose} className="rounded-full p-1">
           <X className="size-4" />
         </button>
@@ -148,7 +177,7 @@ function SparkChat({ onClose }: { onClose: () => void }) {
             </div>
           ),
         )}
-        {busy && <p className="mr-8 animate-pulse rounded-2xl bg-cream px-3 py-2">Thinking…</p>}
+        {busy && messages[messages.length - 1]?.role !== "assistant" && <p className="mr-8 animate-pulse rounded-2xl bg-cream px-3 py-2">Thinking…</p>}
         {error && (
           <p role="alert" className="text-xs font-bold text-destructive">
             {error}
