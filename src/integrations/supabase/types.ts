@@ -407,24 +407,39 @@ export type Database = {
       }
       feedback: {
         Row: {
+          anonymous: boolean
           body: string
           created_at: string
           id: string
           kind: string
+          page: string | null
+          replied_at: string | null
+          reply: string | null
+          status: string
           user_id: string
         }
         Insert: {
+          anonymous?: boolean
           body: string
           created_at?: string
           id?: string
           kind?: string
+          page?: string | null
+          replied_at?: string | null
+          reply?: string | null
+          status?: string
           user_id?: string
         }
         Update: {
+          anonymous?: boolean
           body?: string
           created_at?: string
           id?: string
           kind?: string
+          page?: string | null
+          replied_at?: string | null
+          reply?: string | null
+          status?: string
           user_id?: string
         }
         Relationships: []
@@ -474,6 +489,7 @@ export type Database = {
           listing_requested: boolean
           name: string
           owner_id: string | null
+          weekly_goal_hours: number | null
         }
         Insert: {
           avatar_path?: string | null
@@ -486,6 +502,7 @@ export type Database = {
           listing_requested?: boolean
           name: string
           owner_id?: string | null
+          weekly_goal_hours?: number | null
         }
         Update: {
           avatar_path?: string | null
@@ -498,6 +515,7 @@ export type Database = {
           listing_requested?: boolean
           name?: string
           owner_id?: string | null
+          weekly_goal_hours?: number | null
         }
         Relationships: []
       }
@@ -1054,6 +1072,7 @@ export type Database = {
           id: string
           sort_order: number
           subject_key: string
+          subject_name: string | null
           title: string
           user_id: string
         }
@@ -1064,6 +1083,7 @@ export type Database = {
           id?: string
           sort_order?: number
           subject_key: string
+          subject_name?: string | null
           title: string
           user_id?: string
         }
@@ -1074,6 +1094,7 @@ export type Database = {
           id?: string
           sort_order?: number
           subject_key?: string
+          subject_name?: string | null
           title?: string
           user_id?: string
         }
@@ -1285,6 +1306,24 @@ export type Database = {
           started_at: string
         }[]
       }
+      admin_feedback_inbox: {
+        Args: never
+        Returns: {
+          anonymous: boolean
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          page: string
+          reply: string
+          sender_name: string
+          status: string
+        }[]
+      }
+      admin_feedback_status: {
+        Args: { _id: string; _status: string }
+        Returns: undefined
+      }
       admin_field_export: {
         Args: never
         Returns: {
@@ -1292,6 +1331,10 @@ export type Database = {
           field_label: string
           value: string
         }[]
+      }
+      admin_reply_feedback: {
+        Args: { _id: string; _text: string }
+        Returns: undefined
       }
       admin_reports: {
         Args: never
@@ -1526,6 +1569,15 @@ export type Database = {
         }[]
       }
       record_study_activity: { Args: { _timer_id: string }; Returns: undefined }
+      send_feedback: {
+        Args: {
+          _anonymous?: boolean
+          _body: string
+          _kind: string
+          _page?: string
+        }
+        Returns: string
+      }
       start_study_timer: { Args: never; Returns: string }
       study_calendar: {
         Args: { _month: string }
