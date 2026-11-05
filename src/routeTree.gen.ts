@@ -18,6 +18,7 @@ import { Route as AuthenticatedHubRouteImport } from './routes/_authenticated/hu
 import { Route as AuthenticatedMaterialsRouteImport } from './routes/_authenticated/materials'
 import { Route as AuthenticatedOwnerRouteImport } from './routes/_authenticated/owner'
 import { Route as AuthenticatedYouRouteImport } from './routes/_authenticated/you'
+import { Route as ApiSparkAiRouteImport } from './routes/api/spark-ai'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AuthenticatedCircleSettingsCircleIdRouteImport } from './routes/_authenticated/circle-settings.$circleId'
 import { Route as AuthenticatedCirclesIndexRouteImport } from './routes/_authenticated/circles.index'
@@ -68,6 +69,11 @@ const AuthenticatedYouRoute = AuthenticatedYouRouteImport.update({
   path: '/you',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiSparkAiRoute = ApiSparkAiRouteImport.update({
+  id: '/api/spark-ai',
+  path: '/api/spark-ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
@@ -106,6 +112,7 @@ export interface FileRoutesByFullPath {
   '/materials': typeof AuthenticatedMaterialsRoute
   '/owner': typeof AuthenticatedOwnerRoute
   '/you': typeof AuthenticatedYouRoute
+  '/api/spark-ai': typeof ApiSparkAiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
   '/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
@@ -121,6 +128,7 @@ export interface FileRoutesByTo {
   '/materials': typeof AuthenticatedMaterialsRoute
   '/owner': typeof AuthenticatedOwnerRoute
   '/you': typeof AuthenticatedYouRoute
+  '/api/spark-ai': typeof ApiSparkAiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
   '/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
@@ -138,6 +146,7 @@ export interface FileRoutesById {
   '/_authenticated/materials': typeof AuthenticatedMaterialsRoute
   '/_authenticated/owner': typeof AuthenticatedOwnerRoute
   '/_authenticated/you': typeof AuthenticatedYouRoute
+  '/api/spark-ai': typeof ApiSparkAiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/_authenticated/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
   '/_authenticated/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
@@ -155,6 +164,7 @@ export interface FileRouteTypes {
     | '/materials'
     | '/owner'
     | '/you'
+    | '/api/spark-ai'
     | '/invite/$token'
     | '/circle-settings/$circleId'
     | '/circles/$circleId'
@@ -170,6 +180,7 @@ export interface FileRouteTypes {
     | '/materials'
     | '/owner'
     | '/you'
+    | '/api/spark-ai'
     | '/invite/$token'
     | '/circle-settings/$circleId'
     | '/circles/$circleId'
@@ -186,6 +197,7 @@ export interface FileRouteTypes {
     | '/_authenticated/materials'
     | '/_authenticated/owner'
     | '/_authenticated/you'
+    | '/api/spark-ai'
     | '/invite/$token'
     | '/_authenticated/circle-settings/$circleId'
     | '/_authenticated/circles/$circleId'
@@ -197,6 +209,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ApiSparkAiRoute: typeof ApiSparkAiRoute
   InviteTokenRoute: typeof InviteTokenRoute
 }
 
@@ -264,6 +277,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/you'
       preLoaderRoute: typeof AuthenticatedYouRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/spark-ai': {
+      id: '/api/spark-ai'
+      path: '/api/spark-ai'
+      fullPath: '/api/spark-ai'
+      preLoaderRoute: typeof ApiSparkAiRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/invite/$token': {
       id: '/invite/$token'
@@ -337,6 +357,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ApiSparkAiRoute: ApiSparkAiRoute,
   InviteTokenRoute: InviteTokenRoute,
 }
 export const routeTree = rootRouteImport
