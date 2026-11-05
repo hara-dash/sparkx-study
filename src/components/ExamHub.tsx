@@ -1,4 +1,4 @@
-import { useText } from "@/lib/app-config";
+import { Block, BlockGroup, T } from "@/lib/studio";
 import { CustomCards } from "@/components/CustomCards";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -40,8 +40,6 @@ function useSyllabusData(userId: string | undefined, exam: string | null) {
 }
 
 export function ExamHub() {
-  const title = useText("hub.title", "Exam Hub");
-  const subtitle = useText("hub.sub", "Rate every chapter, spot weak ones, shape your own syllabus.");
   const confirmAction = useConfirmAction();
   const { user } = useUser();
   const qc = useQueryClient();
@@ -168,8 +166,8 @@ export function ExamHub() {
       {pickerDialog}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-bold">{title}</h2>
-          <p className="text-sm text-muted-foreground">{subtitle}</p>
+          <h2 className="font-display text-2xl font-bold"><T k="hub.title">Exam Hub</T></h2>
+          <p className="text-sm text-muted-foreground"><T k="hub.sub">Rate every chapter, spot weak ones, shape your own syllabus.</T></p>
         </div>
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-brand px-4 py-1.5 text-sm font-extrabold text-brand-foreground">{examName}</span>
@@ -178,9 +176,10 @@ export function ExamHub() {
       </div>
 
       <CustomCards place="hub" />
+      <BlockGroup>
+      <Block id="hub.summary" page="hub">
+      <div className="space-y-4">
       <div className="flex flex-wrap gap-3 text-xs font-bold"><span className="text-muted-foreground">Not started · {summary.notStarted}</span><span className="text-destructive">Weak · {summary.weak.length}</span><span className="text-brand">Strong · {summary.strong}</span></div>
-      <RevisionCards userId={user?.id} exam={exam} />
-
       <div className="grid gap-3 sm:grid-cols-[1fr_1.4fr]">
         <div className="rounded-2xl bg-card p-4">
           <p className="text-xs font-bold uppercase tracking-widest text-ink/50">Overall</p>
@@ -205,6 +204,13 @@ export function ExamHub() {
         </div>
       </div>
 
+      </div>
+      </Block>
+      <Block id="hub.revision" page="hub">
+        <RevisionCards userId={user?.id} exam={exam} />
+      </Block>
+      <Block id="hub.subjects" page="hub">
+      <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         {subjects.map((s) => {
           const list = [...chaptersFor(s.key, 0), ...chaptersFor(s.key, 11), ...chaptersFor(s.key, 12)].filter(visible);
@@ -285,6 +291,9 @@ export function ExamHub() {
           })}
         </div>
       )}
+      </div>
+      </Block>
+      </BlockGroup>
     </section>
   );
 }
