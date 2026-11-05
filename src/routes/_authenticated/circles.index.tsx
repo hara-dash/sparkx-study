@@ -168,7 +168,7 @@ function CirclesPage() {
                     <CircleAvatar name={circle.name} color={circle.emoji} path={circle.avatar_path} />
                     <div className="min-w-0 flex-1">
                       <h3 className="break-words font-display text-xl font-extrabold leading-tight">
-                        {circle.name}
+                        <Link to="/circles/$circleId" params={{ circleId: circle.id }} className="hover:underline">{circle.name}</Link>
                       </h3>
                       <p className="text-[11px] font-semibold text-ink/50">
                         {circle.group_members.length} member
@@ -197,7 +197,7 @@ function CirclesPage() {
                         <Trash2 />
                       </Button>
                     )}
-                  {(joined || circle.owner_id === user?.id || isAdmin) && (
+                  {(joined || circle.is_listed || circle.owner_id === user?.id || isAdmin) && (
                     <Button asChild size="sm" variant="ghost" className="ml-auto rounded-xl font-extrabold text-ink">
                     <Link
                       to="/circles/$circleId"
