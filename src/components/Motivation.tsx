@@ -83,7 +83,7 @@ export function Motivation({ support = false }: { support?: boolean }) {
         <section className="rounded-[2rem] bg-card p-5">
           <h2 className="font-display text-lg">Support Study Spark</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            This space is free for students. Say hello or support it through JEE_Cracker.
+            This space is free for students. Reach out directly at studysparkx@yahoo.com or submit a ticket via Help Desk.
           </p>
           <Button asChild className="mt-3 rounded-full font-bold">
           <Link to="/support">
