@@ -1,28 +1,17 @@
 import type { ReactNode } from "react";
 import { useConfig } from "@/lib/app-config";
-import { useUser } from "@/lib/auth";
+import { useIsAdmin, useUser } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "@tanstack/react-router";
-
-/**
- * PremiumGate — wraps content that should be gated behind premium.
- *
- * Rules:
- * 1. If the app-level "freemium_enabled" flag is OFF  → always render children (everyone sees everything)
- * 2. If freemium is ON and user has premium_tier='premium' → render children
- * 3. If freemium is ON and user does NOT have premium → render blur overlay + CTA
- *
- * This means turning off freemium in the owner dashboard instantly
- * removes all gates for all users, with zero code change needed.
- */
+import { Button } from "@/components/ui/button";
 
 function useIsPremium() {
   const { user } = useUser();
   return useQuery({
     queryKey: ["premium-status", user?.id],
     enabled: !!user,
-    staleTime: 60_000,
+    staleTime: 30_000,
     queryFn: async () => {
       const { data } = await supabase
         .from("profiles")
@@ -31,7 +20,6 @@ function useIsPremium() {
         .maybeSingle();
       if (!data) return false;
       if (data.premium_tier !== "premium") return false;
-      // check expiry
       if (data.premium_expires_at) {
         return new Date(data.premium_expires_at) > new Date();
       }
@@ -42,56 +30,62 @@ function useIsPremium() {
 
 interface PremiumGateProps {
   children: ReactNode;
-  /** Short name shown in the CTA, e.g. "Mock Tests", "Materials" */
   featureName?: string;
 }
 
 export function PremiumGate({ children, featureName = "this feature" }: PremiumGateProps) {
-  const config = useConfig();
+  const { freemiumEnabled, ready } = useConfig();
+  const { user } = useUser();
+  const isAdmin = useIsAdmin();
   const isPremiumQuery = useIsPremium();
 
-  // While config is loading, render children to avoid flash of gate
-  if (!config.ready) return <>{children}</>;
+  // 1. While config is initializing, render children to avoid flash
+  if (!ready) return <>{children}</>;
 
-  // Master switch: if freemium is not enabled, everyone sees content freely
-  const freemiumOn = !!(config as unknown as Record<string, unknown>)["freemium_enabled"];
-  if (!freemiumOn) return <>{children}</>;
+  // 2. Master toggle: If freemium is OFF, everything is 100% free!
+  if (!freemiumEnabled) return <>{children}</>;
 
-  // freemium is ON — check user tier
-  if (isPremiumQuery.isLoading) return <>{children}</>;
-  if (isPremiumQuery.data) return <>{children}</>;
+  // 3. App owner/admin has full access unless testing preview mode
+  const isPreviewingFree =
+    typeof window !== "undefined" &&
+    localStorage.getItem("study-spark-owner-preview-free") === "true";
+  if (isAdmin && !isPreviewingFree) return <>{children}</>;
 
-  // User is NOT premium — show blur gate
+  // 4. Premium subscribers have access
+  if (user && isPremiumQuery.data) return <>{children}</>;
+
+  // 5. Gated view (Freemium is ON and user does not have active key)
   return (
-    <div className="relative overflow-hidden rounded-3xl">
+    <div className="relative overflow-hidden rounded-3xl min-h-[420px]">
       {/* Blurred preview */}
-      <div className="pointer-events-none select-none blur-sm opacity-60">
+      <div className="pointer-events-none select-none blur-md opacity-35 scale-[0.99] transition-all">
         {children}
       </div>
 
-      {/* Overlay */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-3xl bg-cream/80 backdrop-blur-md px-6 text-center">
-        <div className="text-3xl">⭐</div>
-        <div>
-          <p className="font-display text-lg font-black text-ink">Premium Feature</p>
-          <p className="mt-1 text-sm text-ink/60">
-            Unlock <span className="font-bold">{featureName}</span> with Study Spark Premium.
+      {/* Overlay with CTA */}
+      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-5 rounded-3xl bg-cream/85 backdrop-blur-md p-6 text-center ring-1 ring-border/50">
+        <div className="size-16 rounded-3xl bg-brand/10 text-brand grid place-items-center text-3xl shadow-sm animate-pulse">
+          ⭐
+        </div>
+        <div className="max-w-md space-y-1.5">
+          <p className="font-display text-2xl font-black text-ink">Study Spark Premium</p>
+          <p className="text-sm font-semibold text-ink/65 leading-relaxed">
+            Unlock <span className="font-black text-brand">{featureName}</span> with Study Spark Premium or enter your activation key.
           </p>
         </div>
-        <div className="flex flex-col gap-2 w-full max-w-xs">
-          <Link
-            to="/premium"
-            className="rounded-2xl bg-brand px-6 py-3 font-display font-black text-white text-sm shadow-md transition-transform active:scale-95 text-center"
-          >
-            🔑 Activate Key
-          </Link>
-          <Link
-            to="/premium"
-            className="text-xs text-ink/40 underline underline-offset-2"
-          >
-            Learn more about Premium
-          </Link>
+        <div className="flex flex-col sm:flex-row gap-3 w-full max-w-xs">
+          <Button asChild className="flex-1 rounded-2xl py-6 font-display font-black text-sm shadow-md active:scale-95 transition-transform">
+            <Link to="/premium">
+              🔑 Activate Key
+            </Link>
+          </Button>
         </div>
+        <Link
+          to="/premium"
+          className="text-xs font-bold text-ink/45 hover:text-ink underline underline-offset-4"
+        >
+          See what's included in Premium →
+        </Link>
       </div>
     </div>
   );
