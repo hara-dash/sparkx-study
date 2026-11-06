@@ -1,3 +1,4 @@
+import { PremiumGate } from "@/components/PremiumGate";
 import { SparkPrepEngine } from "@/components/SparkPrepEngine";
 import { Block, BlockGroup, T } from "@/lib/studio";
 import { CustomCards } from "@/components/CustomCards";
@@ -209,7 +210,9 @@ export function ExamHub() {
       )}
 
       {isCompetitive && viewMode === "practice" ? (
-        <SparkPrepEngine exam={exam as "jee" | "neet"} onSyllabusView={() => setViewMode("syllabus")} />
+        <PremiumGate featureName="Mock Tests, PYQs & Simulator">
+          <SparkPrepEngine exam={exam as "jee" | "neet"} onSyllabusView={() => setViewMode("syllabus")} />
+        </PremiumGate>
       ) : (
         <>
           <CustomCards place="hub" />
