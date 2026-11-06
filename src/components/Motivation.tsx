@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { BOT_URL } from "@/lib/stats";
 import { Button } from "@/components/ui/button";
@@ -85,11 +86,11 @@ export function Motivation({ support = false }: { support?: boolean }) {
           <p className="mt-1 text-sm text-muted-foreground">
             This space is free for students. Say hello or support it through JEE_Cracker.
           </p>
-          <Button asChild className="mt-3 rounded-full">
-            <a href={BOT_URL} target="_blank" rel="noreferrer">
-              Open JEE_Cracker ↗
-            </a>
-          </Button>
+          <Button asChild className="mt-3 rounded-full font-bold">
+          <Link to="/support">
+            Support Study Spark 💖
+          </Link>
+        </Button>
         </section>
       )}
     </>
