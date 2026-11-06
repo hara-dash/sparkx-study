@@ -147,14 +147,15 @@ export function useConfig() {
     })
     .slice(0, 10);
 
-  // Freemium detection: check boolean, string, or object format
+  // Freemium detection: ON by default unless explicitly disabled
   const freemiumRaw = raw["freemium_enabled"];
-  const freemiumEnabled =
-    freemiumRaw === true ||
-    freemiumRaw === "true" ||
+  const freemiumExplicitlyDisabled =
+    freemiumRaw === false ||
+    freemiumRaw === "false" ||
     (typeof freemiumRaw === "object" &&
       freemiumRaw !== null &&
-      (freemiumRaw as Record<string, unknown>)["enabled"] === true);
+      (freemiumRaw as Record<string, unknown>)["enabled"] === false);
+  const freemiumEnabled = !freemiumExplicitlyDisabled;
 
   // Donations configuration
   const donations: DonationsConfig = {
