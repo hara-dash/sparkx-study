@@ -1,4 +1,5 @@
 import { ControlCenter } from "@/components/owner/ControlCenter";
+import { FreemiumAdmin, KeysAdmin, ModerationAdmin, AnnouncementsAdmin } from "@/components/owner/OwnerNewTabs";
 import { OwnerStats, Moderation, RoleButtons } from "@/components/owner/OwnerExtras";
 import { OwnerExams } from "@/components/owner/OwnerExams";
 import { StudioBranding } from "@/components/owner/StudioBranding";
@@ -30,14 +31,15 @@ export const Route = createFileRoute("/_authenticated/owner")({
 
 const card = "rounded-3xl bg-card p-4 shadow-sm ring-1 ring-border/60";
 
-type TabKey = "users" | "circles" | "feedback" | "moderation" | "control" | "branding" | "pages" | "fields" | "exams" | "ai" | "stats";
+type TabKey = "users" | "circles" | "feedback" | "moderation" | "control" | "branding" | "pages" | "fields" | "exams" | "ai" | "stats" | "freemium" | "keys" | "announcements";
 type GroupKey = "students" | "studio" | "content" | "system";
-const TAB_LABELS: Record<TabKey, string> = { users: "Students", circles: "Circles", feedback: "Feedback", moderation: "Moderation", control: "Control", branding: "Branding", pages: "Pages", fields: "Fields", exams: "Exams", ai: "Spark AI", stats: "Stats" };
+const TAB_LABELS: Record<TabKey, string> = { users: "Students", circles: "Circles", feedback: "Feedback", moderation: "Moderation", control: "Control", branding: "Branding", pages: "Pages", fields: "Fields", exams: "Exams", ai: "Spark AI", stats: "Stats", freemium: "Freemium", keys: "Keys", announcements: "Announcements" };
 const GROUPS: { key: GroupKey; label: string; tabs: [TabKey, ...TabKey[]] }[] = [
   { key: "students", label: "Students", tabs: ["users", "circles", "feedback", "moderation"] },
   { key: "studio", label: "Studio", tabs: ["control", "branding", "pages", "fields"] },
   { key: "content", label: "Content", tabs: ["exams", "ai"] },
   { key: "system", label: "System", tabs: ["stats"] },
+  { key: "monetise" as GroupKey, label: "Monetise", tabs: ["freemium", "keys", "announcements"] as [TabKey, ...TabKey[]] },
 ];
 
 function Owner() {
@@ -79,6 +81,9 @@ function Owner() {
         {tab === "exams" && <OwnerExams />}
         {tab === "feedback" && <FeedbackInbox />}
         {tab === "stats" && <OwnerStats />}
+        {tab === "freemium" && <FreemiumAdmin />}
+        {tab === "keys" && <KeysAdmin />}
+        {tab === "announcements" && <AnnouncementsAdmin />}
         {tab === "moderation" && <Moderation />}
         {tab === "branding" && <StudioBranding />}
         {tab === "pages" && <PageBuilder />}
