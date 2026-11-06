@@ -519,6 +519,86 @@ export type Database = {
         }
         Relationships: []
       }
+      inbox_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          read_at: string | null
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inbox_messages_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      materials: {
+        Row: {
+          category: string
+          created_at: string
+          description: string | null
+          exam_id: string | null
+          file_path: string | null
+          id: string
+          link_url: string | null
+          opens: number
+          sort_order: number
+          subject: string | null
+          tags: string
+          title: string
+          visible: boolean
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          exam_id?: string | null
+          file_path?: string | null
+          id?: string
+          link_url?: string | null
+          opens?: number
+          sort_order?: number
+          subject?: string | null
+          tags?: string
+          title: string
+          visible?: boolean
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          exam_id?: string | null
+          file_path?: string | null
+          id?: string
+          link_url?: string | null
+          opens?: number
+          sort_order?: number
+          subject?: string | null
+          tags?: string
+          title?: string
+          visible?: boolean
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           body: string
@@ -1299,11 +1379,25 @@ export type Database = {
       }
     }
     Functions: {
+      _audience_ids: { Args: { _audience: string }; Returns: string[] }
       active_study_session: {
         Args: never
         Returns: {
           id: string
           started_at: string
+        }[]
+      }
+      admin_audience_count: { Args: { _audience: string }; Returns: number }
+      admin_broadcast: {
+        Args: { _audience: string; _text: string }
+        Returns: number
+      }
+      admin_daily_active: {
+        Args: { _days?: number }
+        Returns: {
+          active: number
+          day: string
+          hours: number
         }[]
       }
       admin_feedback_inbox: {
@@ -1354,6 +1448,10 @@ export type Database = {
         Args: { _remove: boolean; _report: string }
         Returns: undefined
       }
+      admin_send_message: {
+        Args: { _text: string; _user: string }
+        Returns: undefined
+      }
       admin_set_role: {
         Args: {
           _on: boolean
@@ -1375,6 +1473,7 @@ export type Database = {
           users_total: number
         }[]
       }
+      admin_user_detail: { Args: { _user: string }; Returns: Json }
       admin_user_progress: {
         Args: never
         Returns: {
@@ -1443,6 +1542,7 @@ export type Database = {
       }
       is_member: { Args: { _group: string; _user: string }; Returns: boolean }
       is_silenced: { Args: { _user: string }; Returns: boolean }
+      is_staff: { Args: never; Returns: boolean }
       join_circle_invite: { Args: { _token: string }; Returns: string }
       leaderboard: {
         Args: { _period: string; _user_ids?: string[] }
@@ -1614,6 +1714,7 @@ export type Database = {
       }
       sync_daily_quests: { Args: never; Returns: undefined }
       telegram_url: { Args: never; Returns: string }
+      track_material_open: { Args: { _id: string }; Returns: undefined }
       use_streak_freeze: { Args: { _day?: string }; Returns: string }
       user_tz: { Args: { _user: string }; Returns: string }
     }
