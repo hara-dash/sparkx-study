@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Home, MessageCircle, Send, Settings, Trophy, Users } from "lucide-react";
+import { Home, MessageCircle, Send, Settings, Trophy, Users, Flame, Clock, Play, Sparkles, Coffee } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell, Bubble } from "@/components/AppShell";
 import { formatDuration, initials, timeAgo, useIsAdmin, useUser } from "@/lib/auth";
@@ -119,6 +119,219 @@ function CircleDetail() {
   );
 }
 
+
+function YptStudyRoom({
+  memberIds,
+  members,
+  todayLeaderboard,
+}: {
+  memberIds: string[];
+  members: Member[];
+  todayLeaderboard: Array<{ userId: string; seconds: number; name: string }>;
+}) {
+  const live = useCircleLive(memberIds);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const liveMap = new Map((live.data ?? []).map((r) => [r.user_id, r]));
+  const todayMap = new Map((todayLeaderboard ?? []).map((r) => [r.userId, r.seconds]));
+
+  // Categorize members
+  const studyingMembers: Array<{
+    member: Member;
+    liveData: { name: string; subject: string; started_at: string };
+    todaySeconds: number;
+    sessionMinutes: number;
+  }> = [];
+
+  const otherMembers: Array<{
+    member: Member;
+    todaySeconds: number;
+  }> = [];
+
+  for (const m of members) {
+    const liveSession = liveMap.get(m.user_id);
+    const todaySec = todayMap.get(m.user_id) ?? 0;
+    if (liveSession) {
+      const elapsedMin = Math.max(0, Math.floor((now - Date.parse(liveSession.started_at)) / 60000));
+      studyingMembers.push({
+        member: m,
+        liveData: liveSession,
+        todaySeconds: todaySec,
+        sessionMinutes: elapsedMin,
+      });
+    } else {
+      otherMembers.push({
+        member: m,
+        todaySeconds: todaySec,
+      });
+    }
+  }
+
+  // Sort other members by today's study duration
+  otherMembers.sort((a, b) => b.todaySeconds - a.todaySeconds);
+
+  return (
+    <section className="overflow-hidden rounded-3xl bg-card p-4 sm:p-5 shadow-sm ring-1 ring-border/60 space-y-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="flex size-7 items-center justify-center rounded-xl bg-brand/15 text-brand shadow-xs">
+              <Flame className="size-4 text-brand animate-pulse" />
+            </span>
+            <h2 className="font-display text-base font-black text-ink">
+              Live Focus Room (YPT Style)
+            </h2>
+          </div>
+          <p className="text-[11px] font-semibold text-ink/50 mt-0.5">
+            Realtime study progress of circle members with live progress bars
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-xs font-black text-brand">
+            <span className="relative flex size-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-75"></span>
+              <span className="relative inline-flex size-2 rounded-full bg-brand"></span>
+            </span>
+            {studyingMembers.length} Studying Now
+          </span>
+
+          <Button asChild size="sm" className="rounded-2xl font-black text-xs bg-brand text-cream hover:opacity-90 shadow-sm active:scale-95 transition-transform">
+            <Link to="/focus">
+              <Play className="size-3 mr-1" /> Join Room
+            </Link>
+          </Button>
+        </div>
+      </div>
+
+      {/* Studying Right Now (YPT Active Bars) */}
+      <div className="space-y-2.5">
+        <p className="text-[10px] font-black uppercase tracking-wider text-brand">
+          🔥 Active Learners ({studyingMembers.length})
+        </p>
+
+        {studyingMembers.length === 0 ? (
+          <div className="rounded-2xl border-2 border-dashed border-border/80 bg-cream/40 p-5 text-center">
+            <p className="text-xs font-bold text-ink/70">
+              Nobody is studying right now.
+            </p>
+            <p className="text-[11px] text-ink/50 mt-0.5">
+              Start your timer to lead the circle scoreboard!
+            </p>
+            <Button asChild size="sm" variant="outline" className="mt-3 rounded-xl font-black text-xs">
+              <Link to="/focus">Start Focusing →</Link>
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {studyingMembers.map(({ member, liveData, todaySeconds, sessionMinutes }) => {
+              // YPT Session progress calculation (e.g. 60m standard session block)
+              const sessionPct = Math.min(100, Math.max(5, (sessionMinutes / 60) * 100));
+              const hours = Math.floor(sessionMinutes / 60);
+              const mins = sessionMinutes % 60;
+              const clockDisplay = hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+
+              return (
+                <div
+                  key={member.user_id}
+                  className="group relative overflow-hidden rounded-2xl border border-brand/30 bg-gradient-to-r from-cream via-card to-cream/60 p-3.5 shadow-xs transition-all hover:border-brand"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="relative shrink-0">
+                        <Bubble
+                          label={initials(member.profiles?.display_name)}
+                          color={member.profiles?.color ?? "brand"}
+                          src={member.profiles?.avatar_url}
+                          size="sm"
+                        />
+                        <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-brand ring-2 ring-cream animate-pulse" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-black text-ink">
+                          {member.profiles?.display_name ?? "Student"}
+                        </p>
+                        <span className="inline-block rounded-md bg-brand/10 px-1.5 py-0.2 text-[10px] font-black text-brand truncate max-w-[120px]">
+                          📚 {liveData.subject || "Study"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <div className="flex items-center gap-1 font-mono text-sm font-black tabular-nums text-brand">
+                        <Flame className="size-3.5 text-brand fill-brand" />
+                        <span>{clockDisplay}</span>
+                      </div>
+                      <p className="text-[10px] font-semibold text-ink/50">
+                        Today: {formatDuration(todaySeconds)}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* YPT Progress Bar */}
+                  <div className="mt-2.5 space-y-1">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-ink/10">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-brand to-accent transition-all duration-500"
+                        style={{ width: `${sessionPct}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Offline Circle Members (Today Total Stats) */}
+      {otherMembers.length > 0 && (
+        <div className="space-y-2 pt-1 border-t border-border/60">
+          <p className="text-[10px] font-black uppercase tracking-wider text-ink/50">
+            💤 Circle Members ({otherMembers.length})
+          </p>
+
+          <div className="grid gap-2 sm:grid-cols-2">
+            {otherMembers.map(({ member, todaySeconds }) => {
+              const studied = todaySeconds > 0;
+              return (
+                <div
+                  key={member.user_id}
+                  className="flex items-center justify-between gap-2.5 rounded-xl bg-ink/5 p-2.5 text-xs transition-colors"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Bubble
+                      label={initials(member.profiles?.display_name)}
+                      color={member.profiles?.color ?? "brand"}
+                      src={member.profiles?.avatar_url}
+                      size="sm"
+                    />
+                    <span className="truncate font-bold text-ink/80 text-[11px]">
+                      {member.profiles?.display_name ?? "Student"}
+                    </span>
+                  </div>
+
+                  <span className={`text-[10px] font-black tabular-nums shrink-0 ${
+                    studied ? "text-ink" : "text-ink/40"
+                  }`}>
+                    {studied ? formatDuration(todaySeconds) : "No study yet"}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function HomeTab({ memberIds, description, goalHours, canManage, go }: { memberIds: string[]; description: string; goalHours: number | null; canManage: boolean; go: (t: Tab) => void }) {
   const today = useLeaderboard("today", memberIds);
   const week = useLeaderboard("week", memberIds);
@@ -147,23 +360,12 @@ function HomeTab({ memberIds, description, goalHours, canManage, go }: { memberI
         )}
       </section>
 
-      <section className={card}>
-        <h2 className="font-display text-base">Studying now</h2>
-        {(live.data?.length ?? 0) === 0 ? (
-          <p className="mt-1 text-sm text-muted-foreground">Nobody from this circle is studying right now. Start a session and go first.</p>
-        ) : (
-          <ul className="mt-2 space-y-1.5">
-            {live.data!.map((r) => (
-              <li key={r.user_id} className="flex items-center gap-2 text-sm">
-                <span className="size-2 rounded-full bg-brand" aria-hidden />
-                <b className="truncate">{r.name}</b>
-                <span className="truncate text-muted-foreground">· {r.subject || "Study"}</span>
-                <span className="ml-auto text-xs tabular-nums text-ink/50">{Math.max(0, Math.floor((Date.now() - Date.parse(r.started_at)) / 60000))}m</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {/* YPT-Style Live Study Room as interactive set of bars */}
+      <YptStudyRoom
+        memberIds={memberIds}
+        members={(today.data ?? []).map(r => ({ user_id: r.userId, profiles: { display_name: r.name, avatar_url: null, color: "brand" } }))}
+        todayLeaderboard={today.data ?? []}
+      />
 
       <section className={card}>
         <div className="flex items-center justify-between"><h2 className="font-display text-base">Top today</h2><button className="text-xs font-extrabold text-brand" onClick={() => go("ranking")}>Full ranking →</button></div>
