@@ -1,13 +1,28 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Brand } from "@/components/Brand";
-import { ArrowLeft, Check, Key, Sparkles, Star, Zap, Shield, BookOpen, Layers } from "lucide-react";
+import { ArrowLeft, Key, Sparkles, Zap, BookOpen, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
 import { useConfig } from "@/lib/app-config";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+
+export interface StoredActivationKey {
+  id: string;
+  key_hash: string;
+  display_prefix: string;
+  note: string | null;
+  expires_days: number;
+  is_used: boolean;
+  is_paused?: boolean;
+  max_uses: number;
+  use_count: number;
+  used_by: string[];
+  used_at: string | null;
+  created_at: string;
+}
 
 export const Route = createFileRoute("/premium")({
   head: () => ({
@@ -81,51 +96,149 @@ export function PremiumPage() {
         .map((b) => b.toString(16).padStart(2, "0"))
         .join("");
 
-      // 2. Query key in activation_keys
-      const { data: keyRow, error: fetchErr } = await supabase
-        .from("activation_keys")
-        .select("id, is_used, expires_days")
-        .eq("key_hash", hashHex)
-        .maybeSingle();
+      // 2. Check app_config keys (system_activation_keys)
+      const { data: configData } = await supabase
+        .from("app_config")
+        .select("key,value")
+        .in("key", ["system_activation_keys", "keys_global_paused"]);
 
-      if (fetchErr || !keyRow) {
-        toast.error("Invalid activation key. Please check and try again.");
+      const configMap = Object.fromEntries((configData ?? []).map((r) => [r.key, r.value]));
+
+      if (configMap["keys_global_paused"] === true) {
+        toast.error("Key activation is temporarily paused by the administrator.");
         setActivating(false);
         return;
       }
 
-      if (keyRow.is_used) {
-        toast.error("This activation key has already been redeemed.");
-        setActivating(false);
-        return;
-      }
+      const systemKeys = (Array.isArray(configMap["system_activation_keys"])
+        ? configMap["system_activation_keys"]
+        : []) as StoredActivationKey[];
 
-      const days = keyRow.expires_days || 365;
-      const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+      const matchedKeyIndex = systemKeys.findIndex((k) => k.key_hash === hashHex);
 
-      // 3. Mark key as used
-      await supabase
-        .from("activation_keys")
-        .update({
-          is_used: true,
-          used_by_user_id: user.id,
+      if (matchedKeyIndex !== -1) {
+        const keyItem = systemKeys[matchedKeyIndex]!;
+
+        if (keyItem.is_paused) {
+          toast.error("This activation key has been paused by the administrator.");
+          setActivating(false);
+          return;
+        }
+
+        if (keyItem.max_uses > 0 && (keyItem.use_count || 0) >= keyItem.max_uses) {
+          toast.error("This activation key has reached its maximum redemption limit.");
+          setActivating(false);
+          return;
+        }
+
+        if (Array.isArray(keyItem.used_by) && keyItem.used_by.includes(user.id)) {
+          toast.error("You have already redeemed this activation key on this account.");
+          setActivating(false);
+          return;
+        }
+
+        const days = keyItem.expires_days || 365;
+        const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+
+        // Update profile
+        const { error: profErr } = await supabase
+          .from("profiles")
+          .update({
+            premium_tier: "premium",
+            premium_expires_at: expiresAt,
+          })
+          .eq("id", user.id);
+        if (profErr) throw profErr;
+
+        // Update key record in system_activation_keys
+        const updatedUseCount = (keyItem.use_count || 0) + 1;
+        const updatedUsedBy = [...(keyItem.used_by || []), user.id];
+        const isNowUsed = keyItem.max_uses > 0 && updatedUseCount >= keyItem.max_uses;
+
+        const updatedKeyItem: StoredActivationKey = {
+          ...keyItem,
+          use_count: updatedUseCount,
+          used_by: updatedUsedBy,
           used_at: new Date().toISOString(),
-        })
-        .eq("id", keyRow.id);
+          is_used: isNowUsed,
+        };
 
-      // 4. Update profile tier
-      await supabase
-        .from("profiles")
-        .update({
-          premium_tier: "premium",
-          premium_expires_at: expiresAt,
-        })
-        .eq("id", user.id);
+        const updatedSystemKeys = [...systemKeys];
+        updatedSystemKeys[matchedKeyIndex] = updatedKeyItem;
 
-      setActivatedSuccess(true);
-      toast.success("🎉 Key activated! Welcome to Study Spark Premium!");
-      void qc.invalidateQueries({ queryKey: ["my-premium-status"] });
-      void qc.invalidateQueries({ queryKey: ["premium-status"] });
+        await supabase.from("app_config").upsert({
+          key: "system_activation_keys",
+          value: updatedSystemKeys,
+          updated_at: new Date().toISOString(),
+        });
+
+        // Also try updating activation_keys table if it exists
+        try {
+          await supabase
+            .from("activation_keys")
+            .update({
+              is_used: true,
+              used_by_user_id: user.id,
+              used_at: new Date().toISOString(),
+            })
+            .eq("key_hash", hashHex);
+        } catch {
+          // ignore table error
+        }
+
+        setActivatedSuccess(true);
+        toast.success("🎉 Key activated! Welcome to Study Spark Premium!");
+        void qc.invalidateQueries({ queryKey: ["my-premium-status"] });
+        void qc.invalidateQueries({ queryKey: ["premium-status"] });
+        return;
+      }
+
+      // 3. Fallback: check activation_keys table in Postgres
+      try {
+        const { data: keyRow, error: fetchErr } = await supabase
+          .from("activation_keys")
+          .select("id, is_used, expires_days")
+          .eq("key_hash", hashHex)
+          .maybeSingle();
+
+        if (!fetchErr && keyRow) {
+          if (keyRow.is_used) {
+            toast.error("This activation key has already been redeemed.");
+            setActivating(false);
+            return;
+          }
+
+          const days = keyRow.expires_days || 365;
+          const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+
+          await supabase
+            .from("activation_keys")
+            .update({
+              is_used: true,
+              used_by_user_id: user.id,
+              used_at: new Date().toISOString(),
+            })
+            .eq("id", keyRow.id);
+
+          await supabase
+            .from("profiles")
+            .update({
+              premium_tier: "premium",
+              premium_expires_at: expiresAt,
+            })
+            .eq("id", user.id);
+
+          setActivatedSuccess(true);
+          toast.success("🎉 Key activated! Welcome to Study Spark Premium!");
+          void qc.invalidateQueries({ queryKey: ["my-premium-status"] });
+          void qc.invalidateQueries({ queryKey: ["premium-status"] });
+          return;
+        }
+      } catch {
+        // Table doesn't exist
+      }
+
+      toast.error("Invalid activation key. Please check and try again.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to activate key");
     } finally {
