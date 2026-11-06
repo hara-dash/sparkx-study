@@ -314,15 +314,17 @@ export function PremiumPage() {
 
       setActiveExpiryDate(expiresAt);
 
-      // STEP A: Store in LocalStorage immediately
+      // STEP A: Store in LocalStorage immediately with key details
       try {
         localStorage.setItem(
           `study_spark_premium_${user.id}`,
           JSON.stringify({
             tier: "premium",
             expiresAt,
-            activatedAt: new Date().toISOString(),
+            keyId: foundKeyItem.id,
+            keyHash: hashHex,
             keyPrefix: foundKeyItem.display_prefix,
+            activatedAt: new Date().toISOString(),
             days,
           }),
         );
@@ -330,7 +332,7 @@ export function PremiumPage() {
         // ignore
       }
 
-      // STEP B: Store inside profiles focus_layout JSON (guaranteed column)
+      // STEP B: Store inside profiles focus_layout JSON (guaranteed column & user has RLS update permission)
       try {
         const { data: prof } = await supabase
           .from("profiles")
@@ -350,6 +352,10 @@ export function PremiumPage() {
               ...curLayout,
               premium_tier: "premium",
               premium_expires_at: expiresAt,
+              premium_key_id: foundKeyItem.id,
+              premium_key_hash: hashHex,
+              premium_key_prefix: foundKeyItem.display_prefix,
+              premium_redeemed_at: new Date().toISOString(),
             },
           })
           .eq("id", user.id);
@@ -419,6 +425,8 @@ export function PremiumPage() {
       // Refresh cache across all components
       void qc.invalidateQueries({ queryKey: ["premium-status"] });
       void qc.invalidateQueries({ queryKey: ["my-premium-status"] });
+      void qc.invalidateQueries({ queryKey: ["app-config-activation-keys"] });
+      void qc.invalidateQueries({ queryKey: ["owner-all-profiles-keys"] });
       void qc.invalidateQueries({ queryKey: ["app-config"] });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to activate key");
