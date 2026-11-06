@@ -173,7 +173,23 @@ export function useMyStats(userId: string | undefined) {
         .map((f) => f.covers_date || f.used_at?.slice(0, 10))
         .filter(Boolean) as string[];
 
-      const hasUsedMonthlyFreeze = (freezes ?? []).some((f) => f.month === currentMonth);
+      let localClaimed = false;
+      try {
+        localClaimed = localStorage.getItem(`study_spark_freeze_${userId}`) === currentMonth;
+      } catch {}
+
+      let profileClaimed = false;
+      try {
+        const { data: pData } = await supabase
+          .from("profiles")
+          .select("focus_layout")
+          .eq("id", userId!)
+          .maybeSingle();
+        profileClaimed = (pData?.focus_layout as any)?.streak_freeze_month === currentMonth;
+      } catch {}
+
+      const hasUsedMonthlyFreeze =
+        (freezes ?? []).some((f) => f.month === currentMonth) || localClaimed || profileClaimed;
 
       const sessionDates = (sessions ?? []).map((s) => s.ended_at);
       const peak = streakFromSessions(sessionDates, tz, new Date(), frozenDays);
