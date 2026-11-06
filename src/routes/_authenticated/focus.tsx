@@ -9,7 +9,7 @@ import { AppShell } from "@/components/AppShell";
 import { Motivation } from "@/components/Motivation";
 import { Button } from "@/components/ui/button";
 import { MagneticButton } from "@/components/ui/magnetic-button";
-import { BookOpen, Settings2, Heart } from "lucide-react";
+import { BookOpen, Settings2, Heart, ExternalLink } from "lucide-react";
 import { focusSections, useFocusLayout, type FocusSection } from "@/lib/focus-layout";
 import { BlockBar, T, fullOrder, useEditing, useLayout } from "@/lib/studio";
 import { usePhaseAlerts } from "@/hooks/use-phase-alerts";
