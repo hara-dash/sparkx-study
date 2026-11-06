@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { Eye, Heart, QrCode, CreditCard, Copy, Check } from "lucide-react";
 
 const card = "rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/60";
 
@@ -15,6 +16,22 @@ const card = "rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/60";
 
 export function FreemiumAdmin() {
   const qc = useQueryClient();
+  const [previewFree, setPreviewFree] = useState(false);
+
+  useEffect(() => {
+    setPreviewFree(localStorage.getItem("study-spark-owner-preview-free") === "true");
+  }, []);
+
+  function togglePreview(val: boolean) {
+    setPreviewFree(val);
+    if (val) {
+      localStorage.setItem("study-spark-owner-preview-free", "true");
+      toast.info("Previewing as Free User: you can now test the blur gate on Materials and Mocks.");
+    } else {
+      localStorage.removeItem("study-spark-owner-preview-free");
+      toast.info("Normal Owner View restored.");
+    }
+  }
 
   const config = useQuery({
     queryKey: ["app-config-raw"],
@@ -28,7 +45,11 @@ export function FreemiumAdmin() {
     },
   });
 
-  const freemiumOn = !!(config.data?.freemium_enabled as boolean);
+  const freemiumRaw = config.data?.["freemium_enabled"];
+  const freemiumOn =
+    freemiumRaw === true ||
+    freemiumRaw === "true" ||
+    (typeof freemiumRaw === "object" && freemiumRaw !== null && (freemiumRaw as Record<string, unknown>).enabled === true);
 
   const toggle = useMutation({
     mutationFn: async (newVal: boolean) => {
@@ -42,8 +63,8 @@ export function FreemiumAdmin() {
     onSuccess: (_, newVal) => {
       toast.success(
         newVal
-          ? "Freemium mode ON — Materials & SparkPrep are now gated."
-          : "Freemium mode OFF — All users have full access.",
+          ? "Freemium mode ON — Materials & SparkPrep are now gated for non-premium users."
+          : "Freemium mode OFF — All users have full free access.",
       );
       void qc.invalidateQueries({ queryKey: ["app-config"] });
       void qc.invalidateQueries({ queryKey: ["app-config-raw"] });
@@ -56,41 +77,60 @@ export function FreemiumAdmin() {
       <div className={card}>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="font-display font-black text-ink">💰 Freemium Mode</p>
+            <p className="font-display font-black text-ink">💰 Freemium Master Switch</p>
             <p className="mt-1 text-sm text-ink/55">
-              When <span className="font-bold">OFF</span> (default) — all users access
-              everything for free.
+              When <span className="font-bold text-mint">OFF</span> — all users access everything 100% free.
               <br />
-              When <span className="font-bold">ON</span> — Materials & SparkPrepEngine
-              pages are blurred until users activate a premium key.
+              When <span className="font-bold text-brand">ON</span> — Materials & SparkPrepEngine pages are blurred until a user redeems an activation key.
             </p>
             <div
-              className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+              className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold ${
                 freemiumOn
                   ? "bg-brand/15 text-brand"
                   : "bg-mint/20 text-mint"
               }`}
             >
-              {freemiumOn ? "🔒 Freemium ACTIVE" : "✅ Fully Free for All Users"}
+              {freemiumOn ? "🔒 Freemium ACTIVE" : "✅ 100% Free Mode Active"}
             </div>
           </div>
           <Switch
-            checked={freemiumOn}
+            checked={!!freemiumOn}
             disabled={toggle.isPending || config.isLoading}
             onCheckedChange={(v) => toggle.mutate(v)}
           />
         </div>
       </div>
 
+      {/* Owner preview switch */}
       <div className={card}>
-        <p className="font-display font-black text-ink text-sm">ℹ️ What gets gated when ON</p>
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="size-10 rounded-2xl bg-accent/20 grid place-items-center text-ink">
+              <Eye className="size-5" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-ink">Owner Test: Preview as Free User</p>
+              <p className="text-xs text-ink/50">
+                Because you are the owner, you normally bypass all gates. Turn this on to experience the exact lock & blur free students see.
+              </p>
+            </div>
+          </div>
+          <Switch
+            checked={previewFree}
+            onCheckedChange={togglePreview}
+          />
+        </div>
+      </div>
+
+      <div className={card}>
+        <p className="font-display font-black text-ink text-sm">ℹ️ Gated Pages Summary</p>
         <div className="mt-3 space-y-2">
           {[
             { page: "Materials", route: "/materials", status: "Premium only when ON" },
             {
               page: "SparkPrepEngine (Mocks & PYQs)",
-              route: "Inside Exam Hub",
-              status: "Premium only when ON (JEE/NEET users)",
+              route: "Inside Exam Hub (JEE/NEET)",
+              status: "Premium only when ON",
             },
           ].map((item) => (
             <div
@@ -107,10 +147,217 @@ export function FreemiumAdmin() {
             </div>
           ))}
           <p className="text-xs text-ink/40 pt-1 px-1">
-            Everything else (Focus, Circles, Streaks, Leaderboard, Exam Hub Syllabus) is
-            always free regardless of this setting.
+            Focus sessions, Study Circles, Streaks, Leaderboard, and Chapter Checklist are always free.
           </p>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   DONATIONS & PAYMENTS ADMIN
+   Owner can select how users can donate / support Study Spark
+───────────────────────────────────────────────────────────────────────── */
+
+export function DonationsAdmin() {
+  const qc = useQueryClient();
+
+  const config = useQuery({
+    queryKey: ["app-config-donations"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("app_config")
+        .select("key,value")
+        .eq("key", "donations_config")
+        .maybeSingle();
+      if (error) throw error;
+      return (data?.value ?? {}) as Record<string, unknown>;
+    },
+  });
+
+  const raw = config.data ?? {};
+  const [enabled, setEnabled] = useState(true);
+  const [method, setMethod] = useState<"upi" | "link" | "qr" | "both">("upi");
+  const [upiId, setUpiId] = useState("");
+  const [upiName, setUpiName] = useState("");
+  const [paymentLink, setPaymentLink] = useState("");
+  const [qrUrl, setQrUrl] = useState("");
+  const [message, setMessage] = useState("");
+  const [amounts, setAmounts] = useState("49, 99, 199, 499");
+
+  useEffect(() => {
+    if (config.data) {
+      setEnabled(raw.enabled !== false);
+      setMethod((["upi", "link", "qr", "both"].includes(raw.primaryMethod as string) ? raw.primaryMethod : "upi") as "upi" | "link" | "qr" | "both");
+      setUpiId(typeof raw.upiId === "string" ? raw.upiId : "");
+      setUpiName(typeof raw.upiName === "string" ? raw.upiName : "Study Spark");
+      setPaymentLink(typeof raw.paymentLink === "string" ? raw.paymentLink : "");
+      setQrUrl(typeof raw.qrUrl === "string" ? raw.qrUrl : "");
+      setMessage(typeof raw.message === "string" ? raw.message : "");
+      if (Array.isArray(raw.suggestedAmounts)) {
+        setAmounts((raw.suggestedAmounts as number[]).join(", "));
+      }
+    }
+  }, [config.data]);
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const parsedAmounts = amounts
+        .split(",")
+        .map((s) => Number(s.trim()))
+        .filter((n) => !isNaN(n) && n > 0);
+
+      const payload = {
+        enabled,
+        primaryMethod: method,
+        upiId: upiId.trim(),
+        upiName: upiName.trim() || "Study Spark",
+        paymentLink: paymentLink.trim(),
+        qrUrl: qrUrl.trim(),
+        message: message.trim(),
+        suggestedAmounts: parsedAmounts.length ? parsedAmounts : [49, 99, 199, 499],
+      };
+
+      const { error } = await supabase.from("app_config").upsert({
+        key: "donations_config",
+        value: payload,
+        updated_at: new Date().toISOString(),
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Donation & Payment settings saved!");
+      void qc.invalidateQueries({ queryKey: ["app-config"] });
+      void qc.invalidateQueries({ queryKey: ["app-config-donations"] });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed to save settings"),
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className={card}>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="font-display font-black text-ink">💖 Student Donations & Support</p>
+            <p className="mt-1 text-sm text-ink/55">
+              Choose how students can donate or support Study Spark. Replaces external bot links with your direct chosen payment methods.
+            </p>
+          </div>
+          <Switch checked={enabled} onCheckedChange={setEnabled} />
+        </div>
+
+        {enabled && (
+          <div className="mt-5 space-y-4 border-t border-ink/5 pt-4">
+            <div>
+              <label className="text-xs font-bold text-ink/70">Payment Method Options</label>
+              <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {[
+                  { id: "upi", label: "UPI ID / App" },
+                  { id: "link", label: "Payment Link" },
+                  { id: "qr", label: "UPI QR Code" },
+                  { id: "both", label: "All Methods" },
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setMethod(m.id as "upi" | "link" | "qr" | "both")}
+                    className={`rounded-2xl p-3 text-xs font-bold transition-all ${
+                      method === m.id
+                        ? "bg-brand text-white shadow-sm"
+                        : "bg-ink/5 text-ink hover:bg-ink/10"
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* UPI ID fields */}
+            {(method === "upi" || method === "both" || method === "qr") && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="text-xs font-bold text-ink/70">Your UPI ID (VPA)</label>
+                  <input
+                    value={upiId}
+                    onChange={(e) => setUpiId(e.target.value)}
+                    placeholder="e.g. yourname@okhdfcbank or merchant@upi"
+                    className="mt-1 w-full rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 text-sm font-semibold outline-none focus:border-brand"
+                  />
+                  <p className="mt-1 text-[11px] text-ink/40">Students can pay via GPay, PhonePe, Paytm, BHIM</p>
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-ink/70">Account / Display Name</label>
+                  <input
+                    value={upiName}
+                    onChange={(e) => setUpiName(e.target.value)}
+                    placeholder="e.g. Study Spark Foundation"
+                    className="mt-1 w-full rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 text-sm font-semibold outline-none focus:border-brand"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* QR Code image link */}
+            {(method === "qr" || method === "both") && (
+              <div>
+                <label className="text-xs font-bold text-ink/70">QR Code Image Link (Optional)</label>
+                <input
+                  value={qrUrl}
+                  onChange={(e) => setQrUrl(e.target.value)}
+                  placeholder="https://example.com/my-upi-qr.jpg (hosted image URL)"
+                  className="mt-1 w-full rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 text-sm font-semibold outline-none focus:border-brand"
+                />
+              </div>
+            )}
+
+            {/* Direct Gateway / Donation Link */}
+            {(method === "link" || method === "both") && (
+              <div>
+                <label className="text-xs font-bold text-ink/70">Payment / Donation Page Link</label>
+                <input
+                  value={paymentLink}
+                  onChange={(e) => setPaymentLink(e.target.value)}
+                  placeholder="https://rzp.io/l/studyspark or https://buymeacoffee.com/username"
+                  className="mt-1 w-full rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 text-sm font-semibold outline-none focus:border-brand"
+                />
+                <p className="mt-1 text-[11px] text-ink/40">Razorpay, Stripe, Ko-fi, BuyMeACoffee, or custom gateway link</p>
+              </div>
+            )}
+
+            {/* Suggested amounts */}
+            <div>
+              <label className="text-xs font-bold text-ink/70">Suggested Donation Amounts (₹, comma-separated)</label>
+              <input
+                value={amounts}
+                onChange={(e) => setAmounts(e.target.value)}
+                placeholder="49, 99, 199, 499"
+                className="mt-1 w-full rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 text-sm font-semibold outline-none focus:border-brand"
+              />
+            </div>
+
+            {/* Note to students */}
+            <div>
+              <label className="text-xs font-bold text-ink/70">Custom Note to Students</label>
+              <textarea
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="Study Spark is student-run and ad-free. Your support keeps servers and mock test databases running."
+                rows={2}
+                className="mt-1 w-full rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 text-sm font-semibold outline-none focus:border-brand resize-none"
+              />
+            </div>
+
+            <Button
+              onClick={() => save.mutate()}
+              disabled={save.isPending}
+              className="w-full rounded-2xl py-6 font-display font-black text-sm"
+            >
+              {save.isPending ? "Saving..." : "Save Donation Settings"}
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -123,9 +370,7 @@ export function FreemiumAdmin() {
 function generateKey(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const group = () =>
-    Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join(
-      "",
-    );
+    Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
   return `SPKX-${group()}-${group()}-${group()}-${group()}`;
 }
 
@@ -151,7 +396,6 @@ export function KeysAdmin() {
 
   const createKey = useMutation({
     mutationFn: async ({ key, note, days }: { key: string; note: string; days: number }) => {
-      // Hash the key for storage (SHA-256 via SubtleCrypto)
       const encoder = new TextEncoder();
       const data = encoder.encode(key);
       const hashBuffer = await crypto.subtle.digest("SHA-256", data);
@@ -160,7 +404,7 @@ export function KeysAdmin() {
 
       const { error } = await supabase.from("activation_keys").insert({
         key_hash: hashHex,
-        display_prefix: key.slice(0, 9) + "…", // "SPKX-AAAA…"
+        display_prefix: key.slice(0, 9) + "…",
         note: note.trim() || null,
         expires_days: days,
       });
@@ -189,12 +433,10 @@ export function KeysAdmin() {
 
   return (
     <div className="space-y-4">
-      {/* Generate new key */}
       <div className={card}>
         <p className="font-display font-black text-ink">🔑 Generate Activation Key</p>
         <p className="mt-1 text-sm text-ink/50">
-          Keys are single-use. They are stored hashed — once you leave this page,
-          they cannot be recovered, so copy immediately.
+          Keys are single-use. They are stored hashed — once you leave this page, they cannot be recovered, so copy immediately.
         </p>
         <div className="mt-4 space-y-3">
           <input
@@ -204,9 +446,7 @@ export function KeysAdmin() {
             className="w-full rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 text-sm text-ink placeholder:text-ink/30 focus:border-brand focus:outline-none"
           />
           <div className="flex gap-2 items-center">
-            <label className="text-xs font-bold text-ink/60 whitespace-nowrap">
-              Expires after:
-            </label>
+            <label className="text-xs font-bold text-ink/60 whitespace-nowrap">Expires after:</label>
             {[30, 90, 180, 365].map((d) => (
               <button
                 key={d}
@@ -228,12 +468,9 @@ export function KeysAdmin() {
           </Button>
         </div>
 
-        {/* Just-generated keys */}
         {generated.length > 0 && (
           <div className="mt-4 space-y-2">
-            <p className="text-xs font-bold text-brand">
-              ⚠️ Copy these now — won't be shown again:
-            </p>
+            <p className="text-xs font-bold text-brand">⚠️ Copy these now — won't be shown again:</p>
             {generated.map((key) => (
               <div
                 key={key}
@@ -252,12 +489,9 @@ export function KeysAdmin() {
         )}
       </div>
 
-      {/* Key history */}
       <div className={card}>
         <p className="font-display font-black text-ink text-sm">Key History</p>
-        {keys.isLoading && (
-          <p className="mt-3 text-sm text-ink/40">Loading…</p>
-        )}
+        {keys.isLoading && <p className="mt-3 text-sm text-ink/40">Loading…</p>}
         {(keys.data ?? []).length === 0 && !keys.isLoading && (
           <p className="mt-3 text-sm text-ink/40">No keys generated yet.</p>
         )}
@@ -268,22 +502,15 @@ export function KeysAdmin() {
               className="flex items-center justify-between rounded-2xl bg-ink/5 px-4 py-3"
             >
               <div>
-                <p className="font-mono text-sm font-bold text-ink">
-                  {k.display_prefix}
-                </p>
-                {k.note && (
-                  <p className="text-xs text-ink/50">{k.note}</p>
-                )}
+                <p className="font-mono text-sm font-bold text-ink">{k.display_prefix}</p>
+                {k.note && <p className="text-xs text-ink/50">{k.note}</p>}
                 <p className="text-xs text-ink/35">
-                  Expires {k.expires_days}d · Created{" "}
-                  {new Date(k.created_at).toLocaleDateString()}
+                  Expires {k.expires_days}d · Created {new Date(k.created_at).toLocaleDateString()}
                 </p>
               </div>
               <span
                 className={`rounded-full px-2.5 py-1 text-xs font-bold ${
-                  k.is_used
-                    ? "bg-ink/10 text-ink/40"
-                    : "bg-mint/20 text-mint"
+                  k.is_used ? "bg-ink/10 text-ink/40" : "bg-mint/20 text-mint"
                 }`}
               >
                 {k.is_used ? "Used" : "Active"}
@@ -331,10 +558,7 @@ export function ModerationAdmin() {
 
   const markReviewed = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("chat_reports")
-        .update({ reviewed: true })
-        .eq("id", id);
+      const { error } = await supabase.from("chat_reports").update({ reviewed: true }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -345,10 +569,7 @@ export function ModerationAdmin() {
 
   const liftBan = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("chat_bans")
-        .delete()
-        .eq("id", id);
+      const { error } = await supabase.from("chat_bans").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -364,7 +585,6 @@ export function ModerationAdmin() {
 
   return (
     <div className="space-y-4">
-      {/* Flagged messages */}
       <div className={card}>
         <div className="flex items-center justify-between">
           <p className="font-display font-black text-ink">⚠️ Flagged Messages</p>
@@ -388,9 +608,7 @@ export function ModerationAdmin() {
                   <p className="mt-1 text-sm text-ink line-clamp-2 break-words">
                     "{r.message_content}"
                   </p>
-                  <p className="mt-1 text-xs text-ink/40">
-                    {new Date(r.created_at).toLocaleString()}
-                  </p>
+                  <p className="mt-1 text-xs text-ink/40">{new Date(r.created_at).toLocaleString()}</p>
                 </div>
                 <Button
                   size="sm"
@@ -406,7 +624,6 @@ export function ModerationAdmin() {
         </div>
       </div>
 
-      {/* Active bans */}
       <div className={card}>
         <p className="font-display font-black text-ink">🚫 Active Restrictions</p>
         {activeBans.length === 0 && (
@@ -419,17 +636,11 @@ export function ModerationAdmin() {
               className="flex items-center justify-between rounded-2xl bg-ink/5 px-4 py-3"
             >
               <div>
-                <p className="text-sm font-bold text-ink font-mono">
-                  {b.user_id.slice(0, 8)}…
-                </p>
+                <p className="text-sm font-bold text-ink font-mono">{b.user_id.slice(0, 8)}…</p>
                 <p className="text-xs text-ink/50">
-                  {b.is_permanent
-                    ? "🔴 Permanent ban"
-                    : `Until ${new Date(b.banned_until!).toLocaleString()}`}
+                  {b.is_permanent ? "🔴 Permanent ban" : `Until ${new Date(b.banned_until!).toLocaleString()}`}
                 </p>
-                {b.reason && (
-                  <p className="text-xs text-ink/40">Reason: {b.reason}</p>
-                )}
+                {b.reason && <p className="text-xs text-ink/40">Reason: {b.reason}</p>}
               </div>
               <Button
                 size="sm"
@@ -492,10 +703,7 @@ export function AnnouncementsAdmin() {
 
   const toggleActive = useMutation({
     mutationFn: async ({ id, val }: { id: string; val: boolean }) => {
-      const { error } = await supabase
-        .from("announcements")
-        .update({ is_active: val })
-        .eq("id", id);
+      const { error } = await supabase.from("announcements").update({ is_active: val }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["announcements"] }),
