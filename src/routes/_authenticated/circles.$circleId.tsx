@@ -391,15 +391,19 @@ function ChatTab({ circleId, isMember, userId, circleName }: { circleId: string;
   const navigate = useNavigate();
   const [draft, setDraft] = useState("");
   const [showRulesModal, setShowRulesModal] = useState(false);
-  const { accepted: rulesAccepted, loading: rulesLoading } = useChatRulesAccepted();
+  const { accepted: rulesAccepted, loading: rulesLoading, accept: markRulesAccepted } = useChatRulesAccepted(userId);
   const moderation = useChatModeration(circleId);
   const bottom = useRef<HTMLDivElement | null>(null);
+  const promptedOnceRef = useRef(false);
 
   useEffect(() => {
-    if (!rulesAccepted && !rulesLoading) {
+    // Only auto-open ONCE if user has never accepted rules
+    if (!rulesAccepted && !rulesLoading && !promptedOnceRef.current) {
+      promptedOnceRef.current = true;
       setShowRulesModal(true);
     }
   }, [rulesAccepted, rulesLoading]);
+
   const messages = useQuery({
     queryKey: ["messages", circleId],
     queryFn: async () => {
@@ -408,33 +412,73 @@ function ChatTab({ circleId, isMember, userId, circleName }: { circleId: string;
       return withProfiles(data);
     },
   });
+
   useEffect(() => {
     const channel = supabase.channel(`circle-${circleId}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `group_id=eq.${circleId}` }, () => void qc.invalidateQueries({ queryKey: ["messages", circleId] }))
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [circleId, qc]);
+
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: "smooth" }); }, [messages.data?.length]);
 
   const send = useMutation({
-    mutationFn: async () => {
-      if (!userId || !draft.trim()) return;
-      const text = draft.trim();
+    mutationFn: async (textToSend?: string) => {
+      const text = (typeof textToSend === "string" ? textToSend : draft).trim();
+      if (!userId || !text) return;
       const { error } = await supabase.from("messages").insert({ group_id: circleId, user_id: userId, body: text });
       if (error) throw error;
-      void dispatchMentions({
-        text,
-        senderId: userId,
-        senderName: circleName ? `${circleName} member` : "Circle member",
-        context: circleName ? `Circle: ${circleName}` : "Circle Chat",
-        url: `/circles/${circleId}`,
-      });
+      try {
+        void dispatchMentions({
+          text,
+          senderId: userId,
+          senderName: circleName ? `${circleName} member` : "Circle member",
+          context: circleName ? `Circle: ${circleName}` : "Circle Chat",
+          url: `/circles/${circleId}`,
+        });
+      } catch (err) {
+        console.warn("Mentions dispatch error:", err);
+      }
     },
-    onSuccess: () => { setDraft(""); void qc.invalidateQueries({ queryKey: ["messages", circleId] }); },
+    onSuccess: () => {
+      setDraft("");
+      void qc.invalidateQueries({ queryKey: ["messages", circleId] });
+    },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Message not sent"),
   });
 
-  if (!isMember) return <p className="py-8 text-center text-sm text-muted-foreground">Join this circle to read and send messages.</p>;
+  const handleSendMessage = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const text = draft.trim();
+    if (!text || send.isPending) return;
+
+    if (!rulesAccepted) {
+      setShowRulesModal(true);
+      return;
+    }
+
+    await moderation.checkAndSend(text, async () => {
+      await send.mutateAsync(text);
+    });
+  };
+
+  if (!isMember) {
+    return (
+      <div className="rounded-3xl bg-card p-8 text-center space-y-4">
+        <div className="text-4xl">💬</div>
+        <div>
+          <h3 className="font-display text-lg font-bold text-ink">Join to Enter Chat</h3>
+          <p className="mt-1 text-xs text-muted-foreground">Join {circleName || "this circle"} to send and read messages with your study peers.</p>
+        </div>
+        {userId && (
+          <div className="flex justify-center pt-2">
+            <CircleMembership circleId={circleId} name={circleName ?? "Circle"} userId={userId} joined={false} />
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className="mb-3 flex items-center justify-between rounded-2xl bg-card border border-border/70 px-4 py-2.5 text-xs">
@@ -462,7 +506,16 @@ function ChatTab({ circleId, isMember, userId, circleName }: { circleId: string;
       </div>
       {showRulesModal && (
         <ChatRulesModal
-          onAccept={() => setShowRulesModal(false)}
+          onAccept={async () => {
+            setShowRulesModal(false);
+            markRulesAccepted();
+            const text = draft.trim();
+            if (text && !send.isPending) {
+              await moderation.checkAndSend(text, async () => {
+                await send.mutateAsync(text);
+              });
+            }
+          }}
           onDecline={() => {
             setShowRulesModal(false);
             navigate({ to: "/circles" });
@@ -481,17 +534,7 @@ function ChatTab({ circleId, isMember, userId, circleName }: { circleId: string;
           ⚠️ Your chat access is temporarily restricted due to community guidelines.
         </div>
       )}
-      <form onSubmit={async (e) => {
-        e.preventDefault();
-        if (!draft.trim() || send.isPending) return;
-        if (!rulesAccepted && !rulesLoading) {
-          setShowRulesModal(true);
-          return;
-        }
-        await moderation.checkAndSend(draft, async () => {
-          await send.mutateAsync();
-        });
-      }} className="mt-3 flex items-center gap-2">
+      <form onSubmit={handleSendMessage} className="mt-3 flex items-center gap-2">
         <input value={draft} maxLength={1000} onChange={(e) => setDraft(e.target.value)} placeholder="Message the circle…"
           className="min-w-0 flex-1 rounded-2xl border-2 border-ink/10 bg-card px-4 py-3 text-sm font-semibold outline-none placeholder:text-muted-foreground focus:border-primary" />
         <Button type="submit" disabled={!draft.trim() || send.isPending} aria-label="Send message" className="h-12 rounded-2xl px-4 font-extrabold"><Send /></Button>
