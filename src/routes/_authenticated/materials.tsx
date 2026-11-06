@@ -7,7 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/AppShell";
 import { MessageMaker } from "@/components/MessageMaker";
 import { PremiumGate } from "@/components/PremiumGate";
-import { BOT_URL } from "@/lib/stats";
+import { Link } from "@tanstack/react-router";
+import { Mail, HelpCircle, BookOpen } from "lucide-react";
 import { useUser } from "@/lib/auth";
 import { activeExamId } from "@/lib/active-exam";
 import { Block, BlockGroup, T } from "@/lib/studio";
@@ -117,13 +118,31 @@ function Materials() {
       <h1 className="font-display text-xl"><T k="materials.title">All materials</T></h1>
       <BlockGroup>
         <Block id="materials.bot" page="materials">
-          <a href={BOT_URL} target="_blank" rel="noreferrer" className="relative block overflow-hidden rounded-[28px] bg-ink p-6 text-cream transition active:scale-[0.98]">
+          <div className="relative overflow-hidden rounded-[28px] bg-ink p-6 text-cream shadow-sm">
             <div className="pointer-events-none absolute -right-10 -top-10 size-36 rounded-full bg-brand/30" />
-            <p className="relative text-[11px] font-extrabold uppercase tracking-[0.15em] text-accent">Telegram bot</p>
-            <p className="relative mt-2 font-display text-2xl font-bold">JEE_Cracker</p>
-            <p className="relative mt-1 text-[13px] font-semibold text-cream/75">Every study material in one place. Open the bot and ask for what you need.</p>
-            <span className="relative mt-4 inline-block rounded-2xl bg-brand px-5 py-3 text-sm font-extrabold text-brand-foreground">Open in Telegram →</span>
-          </a>
+            <div className="pointer-events-none absolute -bottom-10 -left-10 size-36 rounded-full bg-accent/20" />
+            <p className="relative text-[11px] font-extrabold uppercase tracking-[0.15em] text-accent">
+              Study Spark Official Library
+            </p>
+            <p className="relative mt-2 font-display text-2xl font-bold">Need Custom Material?</p>
+            <p className="relative mt-1 text-[13px] font-semibold text-cream/75">
+              Looking for specific coaching modules, handwritten formula sheets, or PYQ sets? Submit a request to the study team or email directly.
+            </p>
+            <div className="relative mt-4 flex flex-wrap gap-2.5">
+              <Link
+                to="/support"
+                className="inline-flex items-center gap-2 rounded-2xl bg-brand px-5 py-3 text-sm font-extrabold text-brand-foreground shadow-sm transition active:scale-[0.98] hover:bg-brand/90"
+              >
+                <HelpCircle className="size-4" /> Open Support Desk →
+              </Link>
+              <a
+                href="mailto:studysparkx@yahoo.com?subject=Study%20Material%20Request"
+                className="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-5 py-3 text-sm font-extrabold text-cream backdrop-blur transition active:scale-[0.98] hover:bg-white/20"
+              >
+                <Mail className="size-4 text-accent" /> studysparkx@yahoo.com
+              </a>
+            </div>
+          </div>
         </Block>
 
         <Block id="materials.list" page="materials">
@@ -149,15 +168,15 @@ function Materials() {
                 fallback.length ? (
                   <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
                     {fallback.map((k) => (
-                      <a key={k.t} href={BOT_URL} target="_blank" rel="noreferrer" className="rounded-3xl bg-card p-4 transition active:scale-95">
+                      <Link key={k.t} to="/support" className="rounded-3xl bg-card p-4 transition active:scale-95">
                         <span className="text-[10px] font-extrabold uppercase tracking-wide text-brand">{k.c}</span>
                         <p className="mt-1 font-display text-[14px] font-bold">{k.t}</p>
                         <p className="mt-1 text-[12px] font-semibold text-muted-foreground">{k.d}</p>
-                      </a>
+                      </Link>
                     ))}
                   </div>
                 ) : (
-                  <p className="rounded-3xl bg-card p-4 text-[13px] font-semibold text-muted-foreground">Nothing matches “{q}”. Ask the bot directly — it has more than this list.</p>
+                  <p className="rounded-3xl bg-card p-4 text-[13px] font-semibold text-muted-foreground">Nothing matches “{q}”. Request it via Support Desk or email <a href="mailto:studysparkx@yahoo.com?subject=Material%20Request" className="font-bold text-brand hover:underline">studysparkx@yahoo.com</a>.</p>
                 )
               ) : list.length ? (
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
@@ -174,7 +193,7 @@ function Materials() {
                 </div>
               ) : (
                 <p className="rounded-3xl bg-card p-4 text-[13px] font-semibold text-muted-foreground">
-                  Nothing matches{q ? ` “${q}”` : ""}. Try “All” or ask the Telegram bot — it has more than this list.
+                  Nothing matches{q ? ` “${q}”` : ""}. Try “All” or request it via Support Desk or email studysparkx@yahoo.com.
                 </p>
               )}
             </div>
