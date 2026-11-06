@@ -65,7 +65,7 @@ function DmcaPage() {
         </section>
 
         <p className="text-center text-xs text-ink/40">
-          Notices should be sent to: <strong>support@studyspark.app</strong> or submitted via our Support Desk.
+          Notices should be sent to: <strong>studysparkx@yahoo.com</strong> or submitted via our Support Desk.
         </p>
       </main>
     </div>
