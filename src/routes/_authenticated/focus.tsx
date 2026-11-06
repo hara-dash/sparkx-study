@@ -19,7 +19,6 @@ import { SessionSummary, type SummaryData } from "@/components/SessionSummary";
 import { shouldShowSummary } from "@/lib/session-summary";
 import { useIdleGuard } from "@/hooks/use-idle-guard";
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { BOT_URL } from "@/lib/stats";
 import { ExamCountdown } from "@/components/ExamCountdown";
 import { FocusRoom } from "@/components/FocusRoom";
 import { DailyGoal, StudyInsights } from "@/components/StudyInsights";
