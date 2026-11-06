@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { SparkAIFloating } from "@/components/SparkAI";
 import { AvatarMigration, useMediaUrl } from "@/lib/media";
 import { Onboarding } from "@/components/Onboarding";
+import { LegalFooter } from "@/components/LegalFooter";
 
 import { useConfig, useNav, useFlag } from "@/lib/app-config";
 function Banner() {
