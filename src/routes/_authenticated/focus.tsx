@@ -149,6 +149,9 @@ function FocusPage() {
   const [now, setNow] = useState(() => Date.now());
   const [hydrated, setHydrated] = useState(false);
   const pendingSession = useRef<Promise<string | null> | null>(null);
+  const pipCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const pipVideoRef = useRef<HTMLVideoElement | null>(null);
+  const [isPipActive, setIsPipActive] = useState(false);
 
   const { timerType, mode, round, running } = timer;
   useEffect(() => {
@@ -578,6 +581,148 @@ function FocusPage() {
         : `End to log ${formatDuration(done)}`
       : "Break time — nothing is logged";
 
+  // Draw sleek Picture-in-Picture floating card for external tabs/apps
+  const drawPipCanvas = useCallback(() => {
+    const canvas = pipCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const w = canvas.width;
+    const h = canvas.height;
+
+    // Background gradient
+    const bgGrad = ctx.createLinearGradient(0, 0, w, h);
+    bgGrad.addColorStop(0, "#19181F");
+    bgGrad.addColorStop(1, "#100F14");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Accent glow orb
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(w - 40, 40, 90, 0, Math.PI * 2);
+    ctx.fillStyle = mode === "focus" ? "rgba(232, 90, 60, 0.15)" : "rgba(16, 185, 129, 0.15)";
+    ctx.fill();
+    ctx.restore();
+
+    // Top Header: Brand & Mode Pill
+    ctx.fillStyle = "#FAF5EF";
+    ctx.font = "bold 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.fillText("⚡ Study Spark", 24, 38);
+
+    // Mode Pill Badge
+    const pillText = !isPomo ? "STOPWATCH" : mode === "focus" ? (running ? "● FOCUSING" : "FOCUS PAUSED") : "☕ BREAK TIME";
+    ctx.font = "bold 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    const pillWidth = ctx.measureText(pillText).width + 20;
+    const pillX = w - 24 - pillWidth;
+    
+    // Pill background
+    ctx.fillStyle = mode === "focus" ? "#E85A3C" : "#10B981";
+    ctx.beginPath();
+    ctx.roundRect(pillX, 22, pillWidth, 24, 12);
+    ctx.fill();
+
+    ctx.fillStyle = "#FAF5EF";
+    ctx.fillText(pillText, pillX + 10, 38);
+
+    // Subject Chip (Center Top)
+    const subjLabel = subject ? "📚 " + subject : "📚 General Study";
+    ctx.font = "600 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    const subjW = ctx.measureText(subjLabel).width + 24;
+    ctx.fillStyle = "rgba(250, 245, 239, 0.12)";
+    ctx.beginPath();
+    ctx.roundRect((w - subjW) / 2, 64, subjW, 26, 13);
+    ctx.fill();
+    ctx.fillStyle = "#FAF5EF";
+    ctx.fillText(subjLabel, (w - subjW) / 2 + 12, 81);
+
+    // Big Tabular Timer Clock
+    ctx.fillStyle = "#FAF5EF";
+    ctx.font = "bold 78px 'Space Grotesk', -apple-system, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(clockText, w / 2, 178);
+
+    // Subtitle / Round Info
+    ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+    ctx.fillStyle = "rgba(250, 245, 239, 0.65)";
+    const subText = isPomo ? `Round ${round} of ${settings.rounds}  •  ${progress}% Complete` : (running ? "Timer Running" : "Timer Paused");
+    ctx.fillText(subText, w / 2, 212);
+    ctx.textAlign = "start";
+
+    // Progress Bar
+    const barX = 36;
+    const barY = 240;
+    const barW = w - 72;
+    const barH = 12;
+
+    // Track
+    ctx.fillStyle = "rgba(250, 245, 239, 0.15)";
+    ctx.beginPath();
+    ctx.roundRect(barX, barY, barW, barH, 6);
+    ctx.fill();
+
+    // Fill
+    const fillW = Math.max(8, Math.min(barW, (barW * progress) / 100));
+    const fillGrad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+    fillGrad.addColorStop(0, "#E85A3C");
+    fillGrad.addColorStop(1, "#F4B838");
+    ctx.fillStyle = fillGrad;
+    ctx.beginPath();
+    ctx.roundRect(barX, barY, fillW, barH, 6);
+    ctx.fill();
+  }, [clockText, mode, isPomo, running, round, settings.rounds, progress, subject]);
+
+  // Sync canvas redraw whenever timer ticks or PiP is active
+  useEffect(() => {
+    drawPipCanvas();
+  }, [drawPipCanvas, clockText, running, progress]);
+
+  // Sync browser document title for background tabs
+  useEffect(() => {
+    if (running) {
+      document.title = `(${clockText}) ⏱️ ${modeLabel} • Study Spark`;
+    } else {
+      document.title = "Time to Focus • Study Spark";
+    }
+    return () => {
+      document.title = "Study Spark";
+    };
+  }, [running, clockText, modeLabel]);
+
+  // Handle PiP exit from browser controls
+  useEffect(() => {
+    const video = pipVideoRef.current;
+    if (!video) return;
+    const onLeave = () => setIsPipActive(false);
+    video.addEventListener("leavepictureinpicture", onLeave);
+    return () => video.removeEventListener("leavepictureinpicture", onLeave);
+  }, []);
+
+  // Pop out floating always-on-top Picture-in-Picture window
+  const togglePip = useCallback(async () => {
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+        setIsPipActive(false);
+        return;
+      }
+      if (!pipCanvasRef.current || !pipVideoRef.current) return;
+      drawPipCanvas();
+      if (!pipVideoRef.current.srcObject) {
+        const stream = pipCanvasRef.current.captureStream(30);
+        pipVideoRef.current.srcObject = stream;
+      }
+      await pipVideoRef.current.play();
+      await pipVideoRef.current.requestPictureInPicture();
+      setIsPipActive(true);
+      toast.success("Mini-timer popped out! Always-on-top over other apps/tabs.");
+    } catch (err) {
+      console.warn("PiP error:", err);
+      toast.info("Mini-timer will show live in your browser tab title when you switch tabs!");
+    }
+  }, [drawPipCanvas]);
+
   const roundDots = isPomo && (
     <div
       className="relative grid gap-1.5"
@@ -686,7 +831,7 @@ function FocusPage() {
 
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display text-2xl"><T k="focus.title">Time to focus.</T></h1>
-        <Button asChild variant="ghost" size="sm"><Link to="/you" search={{ settings: true }}><Settings2 /> <T k="focus.customize">Customize</T></Link></Button>
+        <Button asChild variant="ghost" size="sm"><Link to="/settings"><Settings2 /> <T k="focus.customize">Customize</T></Link></Button>
       </div>
       <CustomCards place="focus" />
       <div className={`grid items-start gap-4 ${sideSections.length ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "lg:grid-cols-1"}`}>
@@ -725,6 +870,17 @@ function FocusPage() {
                 className="rounded-full bg-cream/10 px-2.5 py-1.5 text-[11px] font-extrabold transition active:scale-95"
               >
                 {alerts.enabled ? "🔔" : "🔕"}
+              </button>
+              <button
+                onClick={togglePip}
+                aria-label="Pop out floating mini timer over other tabs & apps"
+                title="Pop out floating mini timer (Always-on-top over Notion, PDFs, YouTube, etc.)"
+                className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold transition active:scale-95 flex items-center gap-1.5 ${
+                  isPipActive ? "bg-accent text-ink" : "bg-cream/10 text-cream hover:bg-cream/20"
+                }`}
+              >
+                <ExternalLink className="size-3" />
+                <span>{isPipActive ? "Mini Timer On" : "Pop-Out PiP"}</span>
               </button>
               <button
                 onClick={enterFocus}
@@ -978,6 +1134,9 @@ function FocusPage() {
           </div>
         )))}
       </div>
+      {/* Hidden elements for Picture-in-Picture Floating Mini-Timer */}
+      <canvas ref={pipCanvasRef} width={512} height={288} className="hidden" aria-hidden="true" />
+      <video ref={pipVideoRef} autoPlay playsInline muted className="hidden" aria-hidden="true" />
     </AppShell>
   );
 }
