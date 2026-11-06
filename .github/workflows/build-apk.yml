@@ -57,14 +57,14 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: v1.0.0-apk
-          name: "Study Spark Android APK v1.0.0"
+          name: "Study Spark Android APK v1.1.1"
           body: |
-            ### 📱 Study Spark Android App (v1.0.0)
+            ### 📱 Study Spark Android App (v1.1.1)
             Official Android build for **Study Spark**.
             
             - **App Name**: Study Spark
             - **Package**: `com.studyspark.app`
-            - **Live Backend**: `https://study-x-sparks.lovable.app`
+            - **Live Backend**: `https://sparkx-study.lovable.app`
             
             #### 🚀 How to Install on your phone:
             1. Download `StudySpark.apk` from the Assets below.
