@@ -262,7 +262,14 @@ export function SupportPage() {
               </div>
             </div>
 
-            {/* Impact disclosure */}
+            <div className="rounded-2xl bg-brand/5 border border-brand/20 p-4 text-center space-y-1">
+      <p className="text-xs font-bold text-ink">Donation queries or verification receipts?</p>
+      <p className="text-[12px] text-ink/70">
+        Email the creator directly at <a href="mailto:studysparkx@yahoo.com?subject=Study%20Spark%20Donation%20Receipt" className="font-bold text-brand hover:underline">studysparkx@yahoo.com</a>
+      </p>
+    </div>
+
+    {/* Impact disclosure */}
             <div className="grid gap-3 sm:grid-cols-3 text-center">
               <div className="rounded-2xl bg-card p-4 ring-1 ring-border/50 space-y-1">
                 <p className="font-display text-lg font-black text-brand">100% Free</p>
@@ -367,7 +374,7 @@ export function SupportPage() {
                 <p className="text-xs text-ink/65">
                   For formal inquiries, reach out at:
                   <br />
-                  <strong className="text-ink">support@studyspark.app</strong>
+                  <a href="mailto:studysparkx@yahoo.com?subject=Study%20Spark%20Support%20Ticket" className="font-extrabold text-brand hover:underline">studysparkx@yahoo.com</a>
                 </p>
               </div>
               <div className="rounded-3xl bg-card p-5 ring-1 ring-border/60 space-y-2">
