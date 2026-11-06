@@ -1,3 +1,4 @@
+import { dispatchMentions } from "@/lib/mentions";
 import { MentionSuggestions, PrivateInbox, type Mention } from "@/components/Mentions";
 import { FeedbackInbox } from "@/components/FeedbackInbox";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -52,10 +53,18 @@ function PostComments({
   const add = useMutation({
     mutationFn: async () => {
       if (!user || !text.trim()) return;
+      const commentBody = text.trim();
       const { error } = await supabase
         .from("post_comments")
-        .insert({ post_id: postId, user_id: user.id, body: text.trim().slice(0, 500) });
+        .insert({ post_id: postId, user_id: user.id, body: commentBody.slice(0, 500) });
       if (error) throw error;
+      void dispatchMentions({
+        text: commentBody,
+        senderId: user.id,
+        senderName: user.user_metadata?.display_name || "Community Student",
+        context: "Community Comment",
+        url: "/board",
+      });
     },
     onSuccess: () => {
       setText("");
@@ -221,14 +230,22 @@ export function CommunityFeed() {
         return "private";
       }
       const image_path = image ? await uploadImage(image, user.id, "posts") : null;
+      const postBody = body.trim();
       const { error } = await supabase.from("posts").insert({
         user_id: user.id,
-        body: body.trim().slice(0, 2000),
+        body: postBody.slice(0, 2000),
         image_path,
         group_id: circleId || null,
         flair,
       });
       if (error) throw error;
+      void dispatchMentions({
+        text: postBody,
+        senderId: user.id,
+        senderName: user.user_metadata?.display_name || "Community Student",
+        context: circleId ? "Circle Post" : "Community Post",
+        url: circleId ? `/circles/${circleId}` : "/board",
+      });
       return "public";
     },
     onSuccess: (kind) => {
