@@ -12,6 +12,7 @@ import { fetchPublicProfiles, withProfiles } from "@/lib/public-profiles";
 import { CircleAvatar } from "@/components/CircleAvatar";
 import { CircleInvite } from "@/components/CircleInvite";
 import { CircleMembership } from "@/components/CircleMembership";
+import { useChatRulesAccepted, ChatRulesModal, useChatModeration, WarningOverlay } from "@/components/CommunityModeration";
 import { Button } from "@/components/ui/button";
 
 const TABS = [
@@ -232,7 +233,38 @@ function ChatTab({ circleId, isMember, userId }: { circleId: string; isMember: b
         {messages.data?.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No messages yet. Say hi to your circle.</p>}
         <div ref={bottom} />
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); send.mutate(); }} className="mt-3 flex items-center gap-2">
+      {showRulesModal && (
+        <ChatRulesModal
+          onAccept={() => setShowRulesModal(false)}
+          onDecline={() => {
+            setShowRulesModal(false);
+            navigate({ to: "/circles" });
+          }}
+        />
+      )}
+      {moderation.warning && (
+        <WarningOverlay
+          strikeCount={moderation.warning.strikeCount}
+          restrictedUntil={moderation.warning.restrictedUntil}
+          onDismiss={moderation.clearWarning}
+        />
+      )}
+      {moderation.isRestricted && (
+        <div className="mt-3 rounded-2xl bg-brand/10 p-3 text-center text-xs font-bold text-brand">
+          ⚠️ Your chat access is temporarily restricted due to community guidelines.
+        </div>
+      )}
+      <form onSubmit={async (e) => {
+        e.preventDefault();
+        if (!draft.trim() || send.isPending) return;
+        if (!rulesAccepted && !rulesLoading) {
+          setShowRulesModal(true);
+          return;
+        }
+        await moderation.checkAndSend(draft, async () => {
+          await send.mutateAsync();
+        });
+      }} className="mt-3 flex items-center gap-2">
         <input value={draft} maxLength={1000} onChange={(e) => setDraft(e.target.value)} placeholder="Message the circle…"
           className="min-w-0 flex-1 rounded-2xl border-2 border-ink/10 bg-card px-4 py-3 text-sm font-semibold outline-none placeholder:text-muted-foreground focus:border-primary" />
         <Button type="submit" disabled={!draft.trim() || send.isPending} aria-label="Send message" className="h-12 rounded-2xl px-4 font-extrabold"><Send /></Button>
