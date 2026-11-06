@@ -337,6 +337,18 @@ export function DonationsAdmin() {
               />
             </div>
 
+            {/* Support & query contact email */}
+            <div>
+              <label className="text-xs font-bold text-ink/70">Support & Donation Query Email</label>
+              <input
+                value={supportEmail}
+                onChange={(e) => setSupportEmail(e.target.value)}
+                placeholder="studysparkx@yahoo.com"
+                className="mt-1 w-full rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 text-sm font-semibold outline-none focus:border-brand"
+              />
+              <p className="mt-1 text-[11px] text-ink/40">Students will contact this address for payment confirmation, receipts, and support tickets.</p>
+            </div>
+
             {/* Note to students */}
             <div>
               <label className="text-xs font-bold text-ink/70">Custom Note to Students</label>
