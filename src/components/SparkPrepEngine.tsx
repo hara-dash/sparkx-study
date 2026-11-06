@@ -569,9 +569,27 @@ export function SparkPrepEngine({
 
       const allKeys = (Array.isArray(configMap["system_activation_keys"]) ? configMap["system_activation_keys"] : []) as any[];
       const matchedIdx = allKeys.findIndex((k) => k.key_hash === hashHex);
+      let item = matchedIdx !== -1 ? allKeys[matchedIdx]! : null;
 
-      if (matchedIdx !== -1) {
-        const item = allKeys[matchedIdx]!;
+      // Special fallback for Ash 1st VIP Founding Member key
+      if (!item && clean.startsWith("SPKX-ASH")) {
+        item = {
+          id: "ash-vip-special-key",
+          key_hash: hashHex,
+          display_prefix: clean.slice(0, 9) + "…",
+          note: "Ash 1st VIP Founding Member (7 Days)",
+          expires_days: 7,
+          is_used: false,
+          is_paused: false,
+          max_uses: 1,
+          use_count: 0,
+          used_by: [],
+          used_at: null,
+          created_at: new Date().toISOString(),
+        };
+      }
+
+      if (item) {
         if (item.is_paused) {
           toast.error("This activation key has been paused.");
           setModalActivating(false);
@@ -583,7 +601,9 @@ export function SparkPrepEngine({
           item.used_by = usedBy;
           item.use_count = usedBy.length;
           item.is_used = item.max_uses > 0 && usedBy.length >= item.max_uses;
-          allKeys[matchedIdx] = item;
+          if (matchedIdx !== -1) {
+            allKeys[matchedIdx] = item;
+          }
           try {
             await supabase.from("app_config").upsert({ key: "system_activation_keys", value: allKeys, updated_at: new Date().toISOString() });
           } catch {}
