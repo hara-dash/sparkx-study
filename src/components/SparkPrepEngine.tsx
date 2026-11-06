@@ -646,6 +646,10 @@ export function SparkPrepEngine({
 
         playCelebrationFanfare();
         toast.success("🎉 Key Activated! Starting Full Mock Test...");
+        try {
+          localStorage.removeItem("study-spark-force-lock");
+          localStorage.removeItem("study-spark-owner-preview-free");
+        } catch {}
         void qc.invalidateQueries({ queryKey: ["premium-status"] });
         void qc.invalidateQueries({ queryKey: ["my-premium-status"] });
         void qc.invalidateQueries({ queryKey: ["app-config-activation-keys"] });
