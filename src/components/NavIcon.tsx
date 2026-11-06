@@ -1,4 +1,9 @@
 import type { ReactNode } from "react";
+import { useUser, initials } from "@/lib/auth";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useMediaUrl } from "@/lib/media";
+
 
 type NavIconProps = {
   name: "focus" | "circles" | "hub" | "materials" | "you";
@@ -83,8 +88,67 @@ const activeTiles: Record<NavIconProps["name"], string> = {
   you: "bg-ink text-cream shadow-lg shadow-ink/30",
 };
 
+
+function YouNavIcon({ active }: { active: boolean }) {
+  const { user } = useUser();
+  const profile = useQuery({
+    queryKey: ["nav-user-profile", user?.id],
+    enabled: !!user?.id,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("profiles")
+        .select("avatar_url, display_name, color")
+        .eq("id", user!.id)
+        .maybeSingle();
+      return data;
+    },
+  });
+
+  const photo = useMediaUrl(profile.data?.avatar_url);
+  const resolved = profile.data?.avatar_url && /^(https?:|data:)/.test(profile.data.avatar_url)
+    ? profile.data.avatar_url
+    : photo.data;
+
+  if (resolved) {
+    return (
+      <img
+        src={resolved}
+        alt="Profile"
+        className={`size-full rounded-full object-cover transition-all duration-200 ${
+          active ? "ring-2 ring-brand scale-105 shadow-md shadow-brand/30" : "ring-1 ring-border/70 opacity-90"
+        }`}
+      />
+    );
+  }
+
+  const label = initials(profile.data?.display_name || user?.email);
+  return (
+    <div
+      className={`size-full rounded-full grid place-items-center font-display font-black text-[11px] transition-all duration-200 ${
+        active
+          ? "bg-brand text-cream ring-2 ring-brand shadow-md shadow-brand/30 scale-105"
+          : "bg-ink/10 text-ink ring-1 ring-border/50"
+      }`}
+    >
+      {label || "ME"}
+    </div>
+  );
+}
+
 export function NavIcon({ name, active, size = "md" }: NavIconProps): ReactNode {
   const dims = size === "sm" ? "size-8 p-1.5" : "size-9 p-2";
+  if (name === "you") {
+    return (
+      <span
+        aria-hidden
+        className={`grid shrink-0 place-items-center rounded-full transition-all duration-200 group-hover:scale-110 group-active:scale-95 ${dims} p-0.5`}
+      >
+        <YouNavIcon active={active} />
+      </span>
+    );
+  }
+
   return (
     <span
       aria-hidden
