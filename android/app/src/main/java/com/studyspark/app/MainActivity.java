@@ -28,7 +28,7 @@ import androidx.core.content.ContextCompat;
 
 public class MainActivity extends AppCompatActivity {
 
-    public static final String TARGET_URL = "https://study-x-sparks.lovable.app";
+    public static final String TARGET_URL = "https://sparkx-study.lovable.app";
     public static final int FILE_CHOOSER_REQUEST_CODE = 1001;
 
     private WebView webView;
@@ -100,7 +100,7 @@ public class MainActivity extends AppCompatActivity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
                 // Stay inside the native app for Study Spark and OAuth URLs
-                if (url.contains("study-x-sparks.lovable.app") || url.contains("supabase.co") || url.startsWith("https://accounts.google.com")) {
+                if (url.contains("sparkx-study.lovable.app") || url.contains("study-x-sparks.lovable.app") || url.contains("supabase.co") || url.startsWith("https://accounts.google.com")) {
                     return false;
                 }
                 // Open external links (whatsapp, mailto, external sites) in external apps
