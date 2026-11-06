@@ -10,7 +10,7 @@ import { Crown, Key, Sparkles, CheckCircle2, Eye, ShieldAlert, ArrowRight, Lock,
 
 /**
  * Resilient, multi-source Premium status detector.
- * If owner has enabled "Free Tier User Mode" or forced lock for testing, returns false.
+ * Enforces key pausing: if the redeemed key or global keys are paused, returns false immediately.
  */
 export function useIsPremium() {
   const { user } = useUser();
@@ -32,49 +32,44 @@ export function useIsPremium() {
         }
       }
 
-      // 1. Check local storage cache
-      try {
-        const local = localStorage.getItem(`study_spark_premium_${user.id}`);
-        if (local) {
-          const parsed = JSON.parse(local);
-          if (parsed.tier === "premium") {
-            if (!parsed.expiresAt || new Date(parsed.expiresAt) > new Date()) {
-              return true;
-            }
-          }
-        }
-      } catch {}
+      // 1. Fetch app_config for keys_global_paused & system_activation_keys
+      let globalPaused = false;
+      let systemKeys: Array<{
+        id?: string;
+        key_hash?: string;
+        display_prefix?: string;
+        is_paused?: boolean;
+        expires_days?: number;
+        used_by?: string[];
+        used_at?: string;
+      }> = [];
 
-      // 2. Check app_config system_activation_keys
       try {
         const { data: configData } = await supabase
           .from("app_config")
           .select("key,value")
-          .eq("key", "system_activation_keys")
-          .maybeSingle();
+          .in("key", ["system_activation_keys", "keys_global_paused"]);
 
-        if (configData?.value && Array.isArray(configData.value)) {
-          const keys = configData.value as Array<{
-            used_by?: string[];
-            is_paused?: boolean;
-            expires_days?: number;
-            used_at?: string;
-          }>;
-          const userKey = keys.find(
-            (k) => Array.isArray(k.used_by) && k.used_by.includes(user.id) && !k.is_paused,
-          );
-          if (userKey) {
-            const usedAt = userKey.used_at ? new Date(userKey.used_at).getTime() : Date.now();
-            const days = userKey.expires_days || 365;
-            const expiryTime = usedAt + days * 86400000;
-            if (days >= 9999 || expiryTime > Date.now()) {
-              return true;
-            }
-          }
+        const configMap = Object.fromEntries((configData ?? []).map((r) => [r.key, r.value]));
+        globalPaused = configMap["keys_global_paused"] === true;
+        if (Array.isArray(configMap["system_activation_keys"])) {
+          systemKeys = configMap["system_activation_keys"];
         }
-      } catch {}
+      } catch (err) {
+        console.warn("useIsPremium app_config fetch:", err);
+      }
 
-      // 3. Check profiles focus_layout JSON
+      // If owner froze all key activations site-wide, halt premium access
+      if (globalPaused) {
+        return false;
+      }
+
+      // 2. Query user's profile focus_layout
+      let profileTier: string | null = null;
+      let profileExpiresAt: string | null = null;
+      let profileKeyId: string | null = null;
+      let profileKeyHash: string | null = null;
+
       try {
         const { data: profile } = await supabase
           .from("profiles")
@@ -84,16 +79,80 @@ export function useIsPremium() {
 
         if (profile?.focus_layout && typeof profile.focus_layout === "object") {
           const fl = profile.focus_layout as Record<string, unknown>;
-          if (fl["premium_tier"] === "premium") {
-            const exp = fl["premium_expires_at"];
-            if (!exp || new Date(exp as string) > new Date()) {
-              return true;
-            }
+          profileTier = (fl["premium_tier"] as string) || null;
+          profileExpiresAt = (fl["premium_expires_at"] as string) || null;
+          profileKeyId = (fl["premium_key_id"] as string) || null;
+          profileKeyHash = (fl["premium_key_hash"] as string) || null;
+        }
+      } catch (err) {
+        console.warn("useIsPremium profile fetch:", err);
+      }
+
+      // Read local storage metadata as fallback/supplement
+      let localKeyId: string | null = null;
+      let localKeyHash: string | null = null;
+      try {
+        const local = localStorage.getItem(`study_spark_premium_${user.id}`);
+        if (local) {
+          const parsed = JSON.parse(local);
+          localKeyId = parsed.keyId || null;
+          localKeyHash = parsed.keyHash || null;
+          if (!profileTier && parsed.tier === "premium") {
+            profileTier = "premium";
+            profileExpiresAt = parsed.expiresAt || null;
           }
         }
       } catch {}
 
-      return false;
+      // If user is not marked premium, they are not premium
+      if (profileTier !== "premium") {
+        return false;
+      }
+
+      // Check if expired
+      if (profileExpiresAt && new Date(profileExpiresAt) <= new Date()) {
+        try {
+          localStorage.removeItem(`study_spark_premium_${user.id}`);
+        } catch {}
+        return false;
+      }
+
+      // 3. KEY PAUSE VERIFICATION (STOPS USAGE FOR REDEEMED USERS WHEN KEY IS PAUSED)
+      const effectiveKeyId = profileKeyId || localKeyId;
+      const effectiveKeyHash = profileKeyHash || localKeyHash;
+
+      if (systemKeys.length > 0) {
+        // Find the key associated with this user
+        const matchedKey = systemKeys.find((k) => {
+          if (effectiveKeyId && k.id === effectiveKeyId) return true;
+          if (effectiveKeyHash && k.key_hash === effectiveKeyHash) return true;
+          if (Array.isArray(k.used_by) && k.used_by.includes(user.id)) return true;
+          return false;
+        });
+
+        if (matchedKey) {
+          // KEY IS PAUSED BY OWNER! Revoke access immediately
+          if (matchedKey.is_paused) {
+            try {
+              localStorage.removeItem(`study_spark_premium_${user.id}`);
+            } catch {}
+            return false;
+          }
+          // Key is active and valid!
+          return true;
+        }
+
+        // If user has a recorded key ID or hash, but that key no longer exists in systemKeys, it was deleted/revoked
+        if (effectiveKeyId || effectiveKeyHash) {
+          try {
+            localStorage.removeItem(`study_spark_premium_${user.id}`);
+          } catch {}
+          return false;
+        }
+      }
+
+      // Fallback: If user has valid profileTier without key record (e.g. legacy or owner gifted)
+      return profileTier === "premium";
     },
   });
 }
@@ -263,31 +322,52 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
           keyItem.used_at = new Date().toISOString();
           allKeys[matchedIndex] = keyItem;
 
-          // Update app_config
-          await supabase.from("app_config").upsert({
-            key: "system_activation_keys",
-            value: allKeys,
-            updated_at: new Date().toISOString(),
-          });
+          // Attempt updating app_config (succeeds for admin, caught safely for students)
+          try {
+            await supabase.from("app_config").upsert({
+              key: "system_activation_keys",
+              value: allKeys,
+              updated_at: new Date().toISOString(),
+            });
+          } catch {}
         }
 
         const days = keyItem.expires_days || 365;
         const expiresAt = days >= 9999 ? null : new Date(Date.now() + days * 86400000).toISOString();
 
-        // Save local cache
+        // Save local cache with key id and hash
         localStorage.setItem(
           `study_spark_premium_${user.id}`,
-          JSON.stringify({ tier: "premium", expiresAt }),
+          JSON.stringify({
+            tier: "premium",
+            expiresAt,
+            keyId: keyItem.id,
+            keyHash: hashHex,
+            keyPrefix: keyItem.display_prefix,
+          }),
         );
 
-        // Update profile
+        // Fetch existing focus_layout to preserve other settings
+        const { data: profData } = await supabase
+          .from("profiles")
+          .select("focus_layout")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        const curFl = (profData?.focus_layout && typeof profData.focus_layout === "object" ? profData.focus_layout : {}) as Record<string, unknown>;
+
+        // Update profile with verified key metadata
         await supabase
           .from("profiles")
           .update({
             focus_layout: {
+              ...curFl,
               premium_tier: "premium",
               premium_expires_at: expiresAt,
-              premium_activated_at: new Date().toISOString(),
+              premium_key_id: keyItem.id,
+              premium_key_hash: hashHex,
+              premium_key_prefix: keyItem.display_prefix,
+              premium_redeemed_at: new Date().toISOString(),
             },
           } as any)
           .eq("id", user.id);
@@ -300,6 +380,9 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
           localStorage.setItem("study-spark-force-lock", "false");
         } catch {}
         void qc.invalidateQueries({ queryKey: ["premium-status"] });
+        void qc.invalidateQueries({ queryKey: ["my-premium-status"] });
+        void qc.invalidateQueries({ queryKey: ["app-config-activation-keys"] });
+        void qc.invalidateQueries({ queryKey: ["owner-all-profiles-keys"] });
         void qc.invalidateQueries({ queryKey: ["app-config"] });
         setActivating(false);
         return;
