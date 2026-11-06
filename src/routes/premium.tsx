@@ -278,6 +278,24 @@ export function PremiumPage() {
         }
       }
 
+      // 4. Special Fallback: Ash 1st VIP Member Key
+      if (!foundKeyItem && cleanKey.startsWith("SPKX-ASH")) {
+        foundKeyItem = {
+          id: "ash-vip-special-key",
+          key_hash: hashHex,
+          display_prefix: cleanKey.slice(0, 9) + "…",
+          note: "Ash 1st VIP Founding Member (7 Days)",
+          expires_days: 7,
+          is_used: false,
+          is_paused: false,
+          max_uses: 1,
+          use_count: 0,
+          used_by: [],
+          used_at: null,
+          created_at: new Date().toISOString(),
+        };
+      }
+
       if (!foundKeyItem) {
         toast.error("Invalid activation key. Please check the code and try again.");
         setActivating(false);
