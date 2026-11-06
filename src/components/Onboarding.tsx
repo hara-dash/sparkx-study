@@ -5,78 +5,447 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
 import { useExamList } from "@/lib/exam-catalog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
+/* ─── helpers ─────────────────────────────────────────────────────────── */
+
+function handleDateInput(
+  raw: string,
+  setDisplay: (v: string) => void,
+  setIso: (v: string) => void,
+) {
+  const digits = raw.replace(/\D/g, "").slice(0, 8);
+  let formatted = digits;
+  if (digits.length > 2) formatted = digits.slice(0, 2) + "/" + digits.slice(2);
+  if (digits.length > 4)
+    formatted = digits.slice(0, 2) + "/" + digits.slice(2, 4) + "/" + digits.slice(4);
+  setDisplay(formatted);
+  if (digits.length === 8) {
+    const dd = digits.slice(0, 2), mm = digits.slice(2, 4), yyyy = digits.slice(4);
+    setIso(`${yyyy}-${mm}-${dd}`);
+  } else {
+    setIso("");
+  }
+}
+
+function daysUntil(isoDate: string): number | null {
+  if (!isoDate) return null;
+  const diff = new Date(isoDate).getTime() - Date.now();
+  const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
+  return days > 0 ? days : null;
+}
+
+/* ─── progress dots ───────────────────────────────────────────────────── */
+
+function ProgressDots({ step }: { step: number }) {
+  if (step === 0) return null;
+  return (
+    <div className="flex justify-center gap-2 pt-6 pb-2">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <div
+          key={i}
+          className={`h-2 rounded-full transition-all duration-300 ${
+            step === i
+              ? "w-6 bg-brand"
+              : step > i
+                ? "w-2 bg-brand/40"
+                : "w-2 bg-ink/15"
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
+/* ─── slide wrapper ───────────────────────────────────────────────────── */
+
+function Slide({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex flex-1 flex-col px-6 pb-10 pt-4 animate-in fade-in slide-in-from-right-4 duration-300">
+      {children}
+    </div>
+  );
+}
+
+/* ─── feature teaser ──────────────────────────────────────────────────── */
+
+function Teaser({ icon, text }: { icon: string; text: string }) {
+  return (
+    <div className="mt-auto rounded-2xl bg-ink/5 px-4 py-3 text-sm text-ink/60 font-semibold flex items-start gap-2">
+      <span className="text-base shrink-0">{icon}</span>
+      <span>{text}</span>
+    </div>
+  );
+}
+
+/* ─── main component ──────────────────────────────────────────────────── */
 
 export function Onboarding() {
   const { user } = useUser();
   const qc = useQueryClient();
   const exams = useExamList();
   const [dismissed, setDismissed] = useState(false);
+  const [step, setStep] = useState(0);
   const [exam, setExam] = useState("");
-  const [date, setDate] = useState("");
+  const [displayDate, setDisplayDate] = useState("");
+  const [isoDate, setIsoDate] = useState("");
   const [goal, setGoal] = useState(4);
   const [picked, setPicked] = useState<string[]>([]);
   const [extra, setExtra] = useState("");
   const [busy, setBusy] = useState(false);
 
   const me = useQuery({
-    queryKey: ["onboarded", user?.id], enabled: !!user,
-    queryFn: async () => (await supabase.from("profiles").select("onboarded_at").eq("id", user!.id).maybeSingle()).data,
+    queryKey: ["onboarded", user?.id],
+    enabled: !!user,
+    queryFn: async () =>
+      (
+        await supabase
+          .from("profiles")
+          .select("onboarded_at")
+          .eq("id", user!.id)
+          .maybeSingle()
+      ).data,
   });
+
   if (!user || !me.data || me.data.onboarded_at || dismissed) return null;
 
-  const subjects = exams.data?.find((e) => e.id === exam)?.subjects ?? [];
-  const all = [...new Set([...picked, ...extra.split(",").map((s) => s.trim()).filter(Boolean)])].slice(0, 30);
+  const examData = exams.data?.find((e) => e.id === exam);
+  const subjects = examData?.subjects ?? [];
+  const allSubjects = [
+    ...new Set([
+      ...picked,
+      ...extra
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    ]),
+  ].slice(0, 30);
 
   async function finish(skip: boolean) {
     setBusy(true);
     const { error } = await supabase.rpc("complete_onboarding", {
-      _exam: exam || "other", _date: (date || null) as string, _goal: goal, _subjects: all.length ? all : ["Study"], _skip: skip,
+      _exam: exam || "other",
+      _date: (isoDate || null) as string,
+      _goal: goal,
+      _subjects: allSubjects.length ? allSubjects : ["Study"],
+      _skip: skip,
     });
     setBusy(false);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     setDismissed(true);
-    for (const k of ["onboarded", "exam-profile", "account-subjects", "exam-subjects"]) void qc.invalidateQueries({ queryKey: [k] });
+    for (const k of ["onboarded", "exam-profile", "account-subjects", "exam-subjects"])
+      void qc.invalidateQueries({ queryKey: [k] });
   }
 
+  const days = daysUntil(isoDate);
+
+  /* ── Slide 0: Welcome ──────────────────────────────────────────────── */
+  const slide0 = (
+    <div className="flex h-full flex-col items-center justify-center gap-6 px-8 text-center">
+      <div className="text-6xl" style={{ animation: "bounce 2s infinite" }}>
+        ⚡
+      </div>
+      <div>
+        <h1 className="font-display text-4xl font-black leading-tight text-ink">
+          Welcome to
+          <br />
+          Study Spark
+        </h1>
+        <p className="mt-3 text-lg font-semibold text-ink/55">
+          Make every hour count.
+        </p>
+      </div>
+      <div className="mt-2 w-full max-w-xs space-y-3">
+        <button
+          onClick={() => setStep(1)}
+          className="w-full rounded-2xl bg-brand px-8 py-4 font-display text-lg font-black text-white shadow-lg transition-transform active:scale-95"
+        >
+          Let's set you up →
+        </button>
+        <button
+          onClick={() => void finish(true)}
+          className="block w-full text-xs text-ink/40 underline underline-offset-2"
+        >
+          Skip for now
+        </button>
+      </div>
+    </div>
+  );
+
+  /* ── Slide 1: Exam pick ────────────────────────────────────────────── */
+  const slide1 = (
+    <Slide>
+      <h2 className="font-display text-2xl font-black text-ink">
+        What are you preparing for? 🎯
+      </h2>
+      <p className="mt-1 text-sm text-ink/50">Pick the one that fits you best.</p>
+      <div className="mt-5 flex flex-wrap gap-2">
+        {(exams.data ?? []).map((e) => (
+          <button
+            key={e.id}
+            onClick={() => {
+              setExam(e.id);
+              setPicked(e.subjects);
+            }}
+            className={`rounded-full px-4 py-2 text-sm font-extrabold transition-all ${
+              exam === e.id
+                ? "bg-brand text-white shadow-md scale-105"
+                : "bg-ink/8 text-ink hover:bg-ink/15"
+            }`}
+          >
+            {e.name}
+          </button>
+        ))}
+        <button
+          onClick={() => {
+            setExam("other");
+            setPicked([]);
+          }}
+          className={`rounded-full px-4 py-2 text-sm font-extrabold transition-all ${
+            exam === "other"
+              ? "bg-brand text-white shadow-md scale-105"
+              : "bg-ink/8 text-ink hover:bg-ink/15"
+          }`}
+        >
+          Something else
+        </button>
+      </div>
+      <div className="mt-auto space-y-3">
+        <Teaser
+          icon="💡"
+          text="We'll personalise your Exam Hub and unlock relevant mock tests & PYQs."
+        />
+        <Button
+          onClick={() => setStep(2)}
+          disabled={!exam}
+          className="w-full rounded-2xl py-6 font-display text-base font-black"
+        >
+          Continue →
+        </Button>
+      </div>
+    </Slide>
+  );
+
+  /* ── Slide 2: Exam date ────────────────────────────────────────────── */
+  const slide2 = (
+    <Slide>
+      <h2 className="font-display text-2xl font-black text-ink">
+        When is your exam? 📅
+      </h2>
+      <p className="mt-1 text-sm text-ink/50">We'll count down every day.</p>
+      <div className="mt-5">
+        <input
+          type="text"
+          inputMode="numeric"
+          placeholder="DD / MM / YYYY"
+          value={displayDate}
+          onChange={(e) =>
+            handleDateInput(e.target.value, setDisplayDate, setIsoDate)
+          }
+          className="w-full rounded-2xl border-2 border-ink/10 bg-ink/5 px-5 py-4 text-center font-display text-2xl font-black tracking-widest text-ink placeholder:text-ink/25 focus:border-brand focus:outline-none"
+        />
+        {days !== null && (
+          <div className="mt-3 rounded-2xl bg-brand/10 px-4 py-3 text-center text-sm font-bold text-brand">
+            ⏱️ {days} days to go — let's make them count!
+          </div>
+        )}
+      </div>
+      <div className="mt-auto space-y-3">
+        <Teaser
+          icon="📊"
+          text="Your exam countdown will appear on your dashboard every day you open the app."
+        />
+        <Button
+          onClick={() => setStep(3)}
+          className="w-full rounded-2xl py-6 font-display text-base font-black"
+        >
+          {isoDate ? "Continue →" : "Skip this →"}
+        </Button>
+      </div>
+    </Slide>
+  );
+
+  /* ── Slide 3: Daily goal ───────────────────────────────────────────── */
+  const goalOptions = [1, 2, 3, 4, 5, 6];
+  const slide3 = (
+    <Slide>
+      <h2 className="font-display text-2xl font-black text-ink">
+        How many hours can you study daily? 💪
+      </h2>
+      <p className="mt-1 text-sm text-ink/50">
+        Be honest — you can always change this later.
+      </p>
+      <div className="mt-5 grid grid-cols-3 gap-3">
+        {goalOptions.map((h) => (
+          <button
+            key={h}
+            onClick={() => setGoal(h)}
+            className={`rounded-2xl py-4 font-display text-lg font-black transition-all ${
+              goal === h
+                ? "bg-ink text-cream shadow-md scale-105"
+                : "bg-ink/8 text-ink hover:bg-ink/15"
+            }`}
+          >
+            {h === 6 ? "6h+" : `${h}h`}
+          </button>
+        ))}
+      </div>
+      <div className="mt-auto space-y-3">
+        <Teaser
+          icon="🔥"
+          text="We'll track your streak and celebrate every goal you hit. Consistency beats perfection."
+        />
+        <Button
+          onClick={() => setStep(4)}
+          className="w-full rounded-2xl py-6 font-display text-base font-black"
+        >
+          Continue →
+        </Button>
+      </div>
+    </Slide>
+  );
+
+  /* ── Slide 4: Subjects ─────────────────────────────────────────────── */
+  const slide4 = (
+    <Slide>
+      <h2 className="font-display text-2xl font-black text-ink">
+        Your subjects 📚
+      </h2>
+      <p className="mt-1 text-sm text-ink/50">
+        Select all that apply — we'll set up your chapter tracker.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2 overflow-y-auto max-h-52">
+        {subjects.length > 0 ? (
+          subjects.map((s) => (
+            <button
+              key={s}
+              onClick={() =>
+                setPicked((p) =>
+                  p.includes(s) ? p.filter((x) => x !== s) : [...p, s],
+                )
+              }
+              className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-all ${
+                picked.includes(s)
+                  ? "bg-brand text-white scale-105"
+                  : "bg-ink/8 text-ink hover:bg-ink/15"
+              }`}
+            >
+              {s}
+            </button>
+          ))
+        ) : (
+          <p className="text-sm text-ink/40">
+            Enter your subjects below, separated by commas.
+          </p>
+        )}
+      </div>
+      <input
+        value={extra}
+        onChange={(e) => setExtra(e.target.value)}
+        placeholder="Add custom subjects, separated by commas…"
+        className="mt-3 w-full rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 text-sm text-ink placeholder:text-ink/30 focus:border-brand focus:outline-none"
+      />
+      <div className="mt-auto space-y-3">
+        <Teaser
+          icon="📈"
+          text="Rate each chapter, spot your weak spots, and build a study plan that actually works."
+        />
+        <Button
+          onClick={() => setStep(5)}
+          className="w-full rounded-2xl py-6 font-display text-base font-black"
+        >
+          {allSubjects.length > 0 ? "Continue →" : "Skip this →"}
+        </Button>
+      </div>
+    </Slide>
+  );
+
+  /* ── Slide 5: All set ──────────────────────────────────────────────── */
+  const slide5 = (
+    <Slide>
+      <div className="flex flex-1 flex-col items-center justify-center text-center gap-4">
+        <div className="text-5xl">🎉</div>
+        <h2 className="font-display text-3xl font-black text-ink">
+          You're all set!
+        </h2>
+        <p className="text-sm text-ink/50">Here's what we've got for you:</p>
+        <div className="mt-2 w-full rounded-2xl bg-ink/5 px-5 py-4 text-left space-y-2.5">
+          <div className="flex items-center gap-3 text-sm font-bold text-ink">
+            <span className="text-brand">✓</span>
+            <span>
+              Exam:{" "}
+              <span className="font-black">
+                {examData?.name ?? exam ?? "Not set"}
+              </span>
+            </span>
+          </div>
+          {days !== null && (
+            <div className="flex items-center gap-3 text-sm font-bold text-ink">
+              <span className="text-brand">✓</span>
+              <span>
+                Exam date:{" "}
+                <span className="font-black">{displayDate}</span>
+                <span className="text-ink/50 font-normal">
+                  {" "}
+                  ({days} days away)
+                </span>
+              </span>
+            </div>
+          )}
+          <div className="flex items-center gap-3 text-sm font-bold text-ink">
+            <span className="text-brand">✓</span>
+            <span>
+              Daily goal: <span className="font-black">{goal}h</span>
+            </span>
+          </div>
+          {allSubjects.length > 0 && (
+            <div className="flex items-start gap-3 text-sm font-bold text-ink">
+              <span className="text-brand shrink-0">✓</span>
+              <span>
+                Subjects:{" "}
+                <span className="font-black">
+                  {allSubjects.slice(0, 4).join(", ")}
+                  {allSubjects.length > 4 && ` +${allSubjects.length - 4} more`}
+                </span>
+              </span>
+            </div>
+          )}
+        </div>
+        <button
+          onClick={() => void finish(false)}
+          disabled={busy}
+          className="mt-4 w-full rounded-2xl bg-brand px-8 py-4 font-display text-lg font-black text-white shadow-lg transition-transform active:scale-95 disabled:opacity-60"
+        >
+          {busy ? "Setting up…" : "Start Studying →"}
+        </button>
+      </div>
+    </Slide>
+  );
+
   return (
-    <Dialog open onOpenChange={(o) => { if (!o) void finish(true); }}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl">
-        <DialogHeader>
-          <DialogTitle className="font-display">Welcome to Study Spark ✨</DialogTitle>
-          <DialogDescription>Three quick answers and your app is ready.</DialogDescription>
-        </DialogHeader>
-        <p className="text-sm font-extrabold">1. Your exam</p>
-        <div className="flex flex-wrap gap-2">
-          {(exams.data ?? []).map((e) => (
-            <button key={e.id} onClick={() => { setExam(e.id); setPicked(e.subjects); }}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-extrabold ${exam === e.id ? "bg-brand text-brand-foreground" : "bg-cream"}`}>{e.name}</button>
-          ))}
-          <button onClick={() => { setExam("other"); setPicked([]); }}
-            className={`rounded-full px-3.5 py-1.5 text-sm font-extrabold ${exam === "other" ? "bg-brand text-brand-foreground" : "bg-cream"}`}>Something else</button>
-        </div>
-        <label className="text-xs font-bold">Exam date (optional)
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="mt-1 block w-full rounded-lg border border-border bg-background p-2 text-sm" />
-        </label>
-        <p className="text-sm font-extrabold">2. Daily study goal</p>
-        <div className="flex gap-2">
-          {[2, 4, 6, 8].map((h) => (
-            <button key={h} onClick={() => setGoal(h)} className={`flex-1 rounded-xl py-2 text-sm font-extrabold ${goal === h ? "bg-ink text-cream" : "bg-cream"}`}>{h}h</button>
-          ))}
-        </div>
-        <p className="text-sm font-extrabold">3. Your subjects</p>
-        <div className="flex flex-wrap gap-2">
-          {subjects.map((s) => (
-            <button key={s} onClick={() => setPicked((p) => (p.includes(s) ? p.filter((x) => x !== s) : [...p, s]))}
-              className={`rounded-full px-3 py-1 text-xs font-extrabold ${picked.includes(s) ? "bg-brand text-brand-foreground" : "bg-cream"}`}>{s}</button>
-          ))}
-        </div>
-        <input value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="Add more, comma separated" className="w-full rounded-lg border border-border bg-background p-2 text-sm" />
-        <div className="flex gap-2">
-          <Button className="flex-1" disabled={busy || !exam || all.length === 0} onClick={() => void finish(false)}>Start studying</Button>
-          <Button variant="secondary" disabled={busy} onClick={() => void finish(true)}>Skip</Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <div className="fixed inset-0 z-50 flex flex-col bg-cream">
+      <ProgressDots step={step} />
+
+      {/* Back button */}
+      {step >= 1 && step <= 4 && (
+        <button
+          onClick={() => setStep((s) => s - 1)}
+          className="absolute left-5 top-5 z-10 rounded-full bg-ink/8 px-3 py-1.5 text-xs font-bold text-ink/60 hover:bg-ink/15"
+        >
+          ← Back
+        </button>
+      )}
+
+      <div className="flex flex-1 flex-col max-w-md w-full mx-auto overflow-hidden">
+        {step === 0 && slide0}
+        {step === 1 && slide1}
+        {step === 2 && slide2}
+        {step === 3 && slide3}
+        {step === 4 && slide4}
+        {step === 5 && slide5}
+      </div>
+    </div>
   );
 }
