@@ -1,10 +1,12 @@
-import type { ReactNode } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { useConfig } from "@/lib/app-config";
 import { useIsAdmin, useUser } from "@/lib/auth";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import { Crown, Key, Sparkles, CheckCircle2, Eye, ShieldAlert, ArrowRight } from "lucide-react";
 
 /**
  * Resilient, multi-source Premium status detector.
@@ -20,7 +22,7 @@ export function useIsPremium() {
   return useQuery({
     queryKey: ["premium-status", user?.id],
     enabled: !!user,
-    staleTime: 15_000,
+    staleTime: 10_000,
     queryFn: async () => {
       if (!user) return false;
 
@@ -35,9 +37,7 @@ export function useIsPremium() {
             }
           }
         }
-      } catch {
-        // ignore storage error
-      }
+      } catch {}
 
       // 2. Check app_config system_activation_keys
       try {
@@ -66,9 +66,7 @@ export function useIsPremium() {
             }
           }
         }
-      } catch {
-        // ignore
-      }
+      } catch {}
 
       // 3. Check profiles focus_layout JSON
       try {
@@ -87,11 +85,9 @@ export function useIsPremium() {
             }
           }
         }
-      } catch {
-        // ignore
-      }
+      } catch {}
 
-      // 4. Check profiles table direct column if it exists (safely caught)
+      // 4. Check profiles table direct column if it exists
       try {
         const { data: directProfile } = await (supabase
           .from("profiles") as any)
@@ -105,13 +101,44 @@ export function useIsPremium() {
             return true;
           }
         }
-      } catch {
-        // ignore
-      }
+      } catch {}
 
       return false;
     },
   });
+}
+
+function formatKeyInput(val: string): string {
+  const clean = val.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  let rest = clean.startsWith("SPKX") ? clean.slice(4) : clean;
+  rest = rest.slice(0, 16);
+  const parts = ["SPKX"];
+  for (let i = 0; i < rest.length; i += 4) {
+    parts.push(rest.slice(i, i + 4));
+  }
+  return parts.join("-");
+}
+
+function playCelebrationFanfare() {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+      gain.gain.setValueAtTime(0.2, now + idx * 0.12);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.4);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + idx * 0.12);
+      osc.stop(now + idx * 0.12 + 0.45);
+    });
+  } catch {}
 }
 
 interface PremiumGateProps {
@@ -123,56 +150,258 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
   const { freemiumEnabled, ready } = useConfig();
   const { user } = useUser();
   const isAdmin = useIsAdmin();
+  const qc = useQueryClient();
   const isPremiumQuery = useIsPremium();
 
-  // 1. While config is initializing, render children to avoid flash
-  if (!ready) return <>{children}</>;
+  const [keyInput, setKeyInput] = useState("");
+  const [activating, setActivating] = useState(false);
+  const [previewFree, setPreviewFree] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    const saved = localStorage.getItem("study-spark-owner-preview-free");
+    // If admin has not explicitly bypassed, default to previewing free mode so owner can test gate
+    return saved !== "false";
+  });
 
-  // 2. Master toggle: If freemium is OFF, everything is 100% free!
-  if (!freemiumEnabled) return <>{children}</>;
+  const isPremium = !!isPremiumQuery.data;
 
-  // 3. App owner/admin has full access unless testing preview mode
-  const isPreviewingFree =
-    typeof window !== "undefined" &&
-    localStorage.getItem("study-spark-owner-preview-free") === "true";
-  if (isAdmin && !isPreviewingFree) return <>{children}</>;
+  // Function to toggle Admin preview mode
+  const handleToggleAdminPreview = (free: boolean) => {
+    setPreviewFree(free);
+    try {
+      localStorage.setItem("study-spark-owner-preview-free", free ? "true" : "false");
+    } catch {}
+    toast.info(free ? "Testing as Free Student (Locked View)" : "Bypassed as Admin (Full Access)");
+  };
 
-  // 4. Premium subscribers have access
-  if (user && isPremiumQuery.data) return <>{children}</>;
+  // Inline activation function right on the blur card
+  const handleInlineActivate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) {
+      toast.error("Please sign in first to activate your key.");
+      return;
+    }
+    const cleanKey = keyInput.trim().toUpperCase();
+    if (cleanKey.length < 15) {
+      toast.error("Please enter a valid 16-character key (SPKX-XXXX-XXXX-XXXX-XXXX)");
+      return;
+    }
 
-  // 5. Gated view (Freemium is ON and user does not have active key)
+    setActivating(true);
+
+    try {
+      // 1. SHA-256 hash
+      const encoder = new TextEncoder();
+      const data = encoder.encode(cleanKey);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      const hashHex = Array.from(new Uint8Array(hashBuffer))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+
+      // 2. Check app_config keys
+      const { data: configData } = await supabase
+        .from("app_config")
+        .select("key,value")
+        .in("key", ["system_activation_keys", "keys_global_paused"]);
+
+      const configMap = Object.fromEntries((configData ?? []).map((r) => [r.key, r.value]));
+
+      if (configMap["keys_global_paused"] === true) {
+        toast.error("Key activation is temporarily paused by the administrator.");
+        setActivating(false);
+        return;
+      }
+
+      const allKeys = (Array.isArray(configMap["system_activation_keys"])
+        ? configMap["system_activation_keys"]
+        : []) as any[];
+
+      const matchedIndex = allKeys.findIndex((k) => k.key_hash === hashHex);
+
+      if (matchedIndex !== -1) {
+        const keyItem = allKeys[matchedIndex]!;
+        if (keyItem.is_paused) {
+          toast.error("This activation key has been paused.");
+          setActivating(false);
+          return;
+        }
+
+        const maxUses = keyItem.max_uses || 1;
+        const usedBy = Array.isArray(keyItem.used_by) ? [...keyItem.used_by] : [];
+
+        if (usedBy.includes(user.id)) {
+          toast.info("You have already activated this key on this account.");
+        } else if (usedBy.length >= maxUses) {
+          toast.error("This activation key has reached its maximum allowed uses.");
+          setActivating(false);
+          return;
+        } else {
+          usedBy.push(user.id);
+          keyItem.used_by = usedBy;
+          keyItem.use_count = usedBy.length;
+          keyItem.is_used = usedBy.length >= maxUses;
+          keyItem.used_at = new Date().toISOString();
+          allKeys[matchedIndex] = keyItem;
+
+          // Update app_config
+          await supabase.from("app_config").upsert({
+            key: "system_activation_keys",
+            value: allKeys,
+            updated_at: new Date().toISOString(),
+          });
+        }
+
+        const days = keyItem.expires_days || 365;
+        const expiresAt = days >= 9999 ? null : new Date(Date.now() + days * 86400000).toISOString();
+
+        // Save local cache
+        localStorage.setItem(
+          `study_spark_premium_${user.id}`,
+          JSON.stringify({ tier: "premium", expiresAt }),
+        );
+
+        // Update profile
+        await supabase
+          .from("profiles")
+          .update({
+            focus_layout: {
+              premium_tier: "premium",
+              premium_expires_at: expiresAt,
+              premium_activated_at: new Date().toISOString(),
+            },
+          } as any)
+          .eq("id", user.id);
+
+        playCelebrationFanfare();
+        toast.success("🎉 Key Activated! Full Premium access unlocked.");
+        setKeyInput("");
+        void qc.invalidateQueries({ queryKey: ["premium-status"] });
+        void qc.invalidateQueries({ queryKey: ["app-config"] });
+        setActivating(false);
+        return;
+      }
+
+      // 3. Fallback: Check activation_keys table or direct RPC
+      toast.error("Invalid activation key. Please check the code and try again.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to activate key.");
+    } finally {
+      setActivating(false);
+    }
+  };
+
+  // 1. If Freemium is explicitly turned OFF, allow free access to everyone
+  if (ready && !freemiumEnabled) {
+    return <>{children}</>;
+  }
+
+  // 2. If user already has active Premium, grant access!
+  if (user && isPremium) {
+    return <>{children}</>;
+  }
+
+  // 3. Admin bypass check
+  if (isAdmin && !previewFree) {
+    return (
+      <div className="space-y-2">
+        <div className="flex items-center justify-between rounded-2xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-2 text-xs">
+          <span className="font-bold text-amber-700 flex items-center gap-1.5">
+            <Eye className="size-3.5" /> Owner Mode: Admin Bypass Active (Viewing Full Content)
+          </span>
+          <button
+            type="button"
+            onClick={() => handleToggleAdminPreview(true)}
+            className="rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-amber-700 transition"
+          >
+            Test Gated Student View
+          </button>
+        </div>
+        {children}
+      </div>
+    );
+  }
+
+  // 4. Gated View: Blurred background + Interactive Activation Key Card
   return (
-    <div className="relative overflow-hidden rounded-3xl min-h-[420px]">
-      {/* Blurred preview */}
-      <div className="pointer-events-none select-none blur-md opacity-35 scale-[0.99] transition-all">
+    <div className="relative overflow-hidden rounded-3xl min-h-[440px] border border-border/80">
+      {/* Admin Floating Banner */}
+      {isAdmin && (
+        <div className="absolute top-3 right-3 z-30 flex items-center gap-2 rounded-2xl bg-ink/90 backdrop-blur text-cream px-3 py-1.5 text-xs shadow-md">
+          <span className="font-bold text-[11px]">👑 Admin Test View</span>
+          <button
+            type="button"
+            onClick={() => handleToggleAdminPreview(false)}
+            className="rounded-lg bg-brand px-2 py-0.5 text-[10px] font-black text-white hover:bg-brand/90"
+          >
+            Bypass as Admin
+          </button>
+        </div>
+      )}
+
+      {/* Tangible Blurred Preview */}
+      <div className="pointer-events-none select-none blur-[4px] opacity-40 scale-[0.99] transition-all">
         {children}
       </div>
 
-      {/* Overlay with CTA */}
-      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-5 rounded-3xl bg-cream/85 backdrop-blur-md p-6 text-center ring-1 ring-border/50">
-        <div className="size-16 rounded-3xl bg-brand/10 text-brand grid place-items-center text-3xl shadow-sm animate-pulse">
-          ⭐
-        </div>
-        <div className="max-w-md space-y-1.5">
-          <p className="font-display text-2xl font-black text-ink">Study Spark Premium</p>
-          <p className="text-sm font-semibold text-ink/65 leading-relaxed">
-            Unlock <span className="font-black text-brand">{featureName}</span> with Study Spark Premium or enter your activation key.
+      {/* Overlay with VIP Card & Inline Key Input */}
+      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-t from-cream/95 via-cream/80 to-cream/40 backdrop-blur-[2px]">
+        <div className="w-full max-w-md rounded-3xl border-2 border-brand/20 bg-card/95 p-6 shadow-2xl backdrop-blur-md">
+          <div className="mx-auto mb-3 grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-amber-400 to-brand text-white shadow-md animate-bounce">
+            <Crown className="size-7" />
+          </div>
+
+          <h3 className="font-display text-2xl font-black text-ink">
+            Study Spark Premium
+          </h3>
+          <p className="mt-1 text-xs font-semibold text-muted-foreground">
+            Full access to <span className="font-bold text-brand">{featureName}</span> is reserved for Premium members.
           </p>
-        </div>
-        <div className="flex flex-col sm:flex-row gap-3 w-full max-w-xs">
-          <Button asChild className="flex-1 rounded-2xl py-6 font-display font-black text-sm shadow-md active:scale-95 transition-transform">
-            <Link to="/premium">
-              🔑 Activate Key
+
+          {/* Inline Activation Form */}
+          <form onSubmit={handleInlineActivate} className="mt-4 space-y-2.5 text-left">
+            <label htmlFor="gate-key" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/75 block">
+              Enter Activation Key:
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="gate-key"
+                type="text"
+                value={keyInput}
+                onChange={(e) => setKeyInput(formatKeyInput(e.target.value))}
+                placeholder="SPKX-XXXX-XXXX-XXXX-XXXX"
+                maxLength={24}
+                className="flex-1 rounded-2xl border-2 border-border bg-cream px-3.5 py-2.5 text-xs font-mono font-bold tracking-widest text-ink uppercase outline-none focus:border-brand"
+              />
+              <Button
+                type="submit"
+                disabled={activating || keyInput.length < 15}
+                className="rounded-2xl bg-brand px-5 py-2.5 text-xs font-extrabold text-brand-foreground shadow-sm hover:bg-brand/90 transition active:scale-95 disabled:opacity-50"
+              >
+                {activating ? "Checking…" : "Unlock"}
+              </Button>
+            </div>
+            <p className="text-[10px] text-muted-foreground text-center">
+              Received a 16-character key? Enter it here to lift the restriction immediately.
+            </p>
+          </form>
+
+          {/* Links & CTA */}
+          <div className="mt-4 pt-3 border-t border-border/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+            <Link
+              to="/premium"
+              className="font-bold text-brand hover:underline inline-flex items-center gap-1"
+            >
+              Get an activation key <ArrowRight className="size-3" />
             </Link>
-          </Button>
+            <Link
+              to="/support"
+              className="text-muted-foreground hover:text-ink font-semibold"
+            >
+              Contact Support
+            </Link>
+          </div>
         </div>
-        <Link
-          to="/premium"
-          className="text-xs font-bold text-ink/45 hover:text-ink underline underline-offset-4"
-        >
-          See what's included in Premium →
-        </Link>
       </div>
     </div>
   );
 }
+export default PremiumGate;
