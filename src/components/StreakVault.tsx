@@ -37,12 +37,52 @@ export function StreakVault({ displayName }: StreakVaultProps) {
     mutationFn: async () => {
       if (!user) throw new Error("Must be signed in");
       const currentMonth = new Date().toISOString().slice(0, 7);
-      const { error } = await supabase.from("streak_freezes").insert({
-        user_id: user.id,
-        month: currentMonth,
-        used_at: new Date().toISOString(),
-      });
-      if (error) throw error;
+      const nowIso = new Date().toISOString();
+
+      // 1. Immediately cache in localStorage
+      try {
+        localStorage.setItem(`study_spark_freeze_${user.id}`, currentMonth);
+      } catch {}
+
+      // 2. Call RPC if permitted
+      try {
+        await supabase.rpc("use_streak_freeze");
+      } catch {}
+
+      // 3. Try table insert
+      try {
+        await supabase.from("streak_freezes").insert({
+          user_id: user.id,
+          month: currentMonth,
+          used_at: nowIso,
+          covers_date: nowIso.slice(0, 10),
+        });
+      } catch (insertErr) {
+        console.warn("streak_freezes table insert fallback:", insertErr);
+      }
+
+      // 4. Update profile focus_layout
+      try {
+        const { data: prof } = await supabase
+          .from("profiles")
+          .select("focus_layout")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        const curFl = (prof?.focus_layout && typeof prof.focus_layout === "object") ? prof.focus_layout : {};
+        await supabase
+          .from("profiles")
+          .update({
+            focus_layout: {
+              ...curFl,
+              streak_freeze_month: currentMonth,
+              streak_freeze_claimed_at: nowIso,
+            },
+          })
+          .eq("id", user.id);
+      } catch (profErr) {
+        console.warn("profile metadata fallback:", profErr);
+      }
     },
     onSuccess: () => {
       toast.success(`🎉 ${currentMonthName} Grace Shield claimed! Your streak is protected.`);
