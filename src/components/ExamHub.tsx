@@ -210,11 +210,29 @@ export function ExamHub() {
       )}
 
       {isCompetitive && viewMode === "practice" ? (
-        <PremiumGate featureName="Mock Tests, PYQs & Simulator">
-          <SparkPrepEngine exam={exam as "jee" | "neet"} onSyllabusView={() => setViewMode("syllabus")} />
-        </PremiumGate>
+        <SparkPrepEngine exam={exam as "jee" | "neet"} onSyllabusView={() => setViewMode("syllabus")} />
       ) : (
         <>
+          {isCompetitive && (
+            <div className="rounded-3xl bg-gradient-to-r from-ink via-ink/95 to-brand/90 p-5 text-cream flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-md border border-brand/20">
+              <div className="space-y-1">
+                <span className="inline-flex items-center gap-1 rounded-full bg-brand/30 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-accent">
+                  ⚡ SparkPrep CBT Simulator · 🔒 Premium Features
+                </span>
+                <h3 className="font-display text-lg font-bold">2020–2024 Past Year CBT Mocks & Official PYQs</h3>
+                <p className="text-xs text-cream/75 max-w-lg">
+                  Practice full-length papers under authentic NTA conditions. 1 Free Sample Test available + Locked Premium Archive.
+                </p>
+              </div>
+              <Button
+                onClick={() => setViewMode("practice")}
+                className="rounded-2xl bg-brand text-white font-black text-xs px-5 py-3 shrink-0 shadow hover:bg-brand/90 transition active:scale-95 flex items-center gap-1.5"
+              >
+                <span>Launch SparkPrep</span>
+                <span className="rounded-full bg-accent px-1.5 py-0.5 text-[9px] font-black text-ink">PRO</span>
+              </Button>
+            </div>
+          )}
           <CustomCards place="hub" />
       <BlockGroup>
       <Block id="hub.summary" page="hub">
