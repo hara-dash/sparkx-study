@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +17,8 @@ import {
   Key,
   Clock,
   Users,
+  UserCheck,
+  UserX,
   Search,
   RefreshCw,
   AlertCircle,
@@ -490,6 +492,183 @@ export function KeysAdmin() {
   const keysList = keysQuery.data?.list ?? [];
   const globalPaused = keysQuery.data?.globalPaused ?? false;
 
+  // Fetch all student profiles to discover verified key redemptions
+  const profilesQuery = useQuery({
+    queryKey: ["owner-all-profiles-keys"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, display_name, avatar_url, focus_layout, created_at");
+      if (error) throw error;
+      return (data ?? []) as Array<{
+        id: string;
+        display_name: string | null;
+        avatar_url: string | null;
+        created_at: string;
+        focus_layout: Record<string, unknown> | null;
+      }>;
+    },
+    staleTime: 5000,
+  });
+
+  const { studentsByKeyId, studentsByKeyHash, totalUniqueStudents } = useMemo(() => {
+    const byId = new Map<string, Array<{ id: string; display_name: string; avatar_url: string | null; redeemed_at?: string }>>();
+    const byHash = new Map<string, Array<{ id: string; display_name: string; avatar_url: string | null; redeemed_at?: string }>>();
+    const uniqueIds = new Set<string>();
+
+    const allProfiles = profilesQuery.data ?? [];
+
+    for (const p of allProfiles) {
+      const fl = (p.focus_layout && typeof p.focus_layout === "object" ? p.focus_layout : {}) as Record<string, unknown>;
+      const kId = (fl.premium_key_id as string) || null;
+      const kHash = (fl.premium_key_hash as string) || null;
+      const tier = (fl.premium_tier as string) || null;
+      const redeemedAt = (fl.premium_redeemed_at as string) || (fl.premium_activated_at as string) || p.created_at;
+
+      if (tier === "premium" && (kId || kHash)) {
+        uniqueIds.add(p.id);
+        const info = {
+          id: p.id,
+          display_name: p.display_name || "Student (" + p.id.slice(0, 6) + ")",
+          avatar_url: p.avatar_url,
+          redeemed_at: redeemedAt,
+        };
+        if (kId) {
+          const arr = byId.get(kId) || [];
+          byId.set(kId, [...arr, info]);
+        }
+        if (kHash) {
+          const arr = byHash.get(kHash) || [];
+          byHash.set(kHash, [...arr, info]);
+        }
+      }
+    }
+    return { studentsByKeyId: byId, studentsByKeyHash: byHash, totalUniqueStudents: uniqueIds.size };
+  }, [profilesQuery.data]);
+
+  function getRedeemedStudentsForKey(k: StoredActivationKey) {
+    const list1 = studentsByKeyId.get(k.id) || [];
+    const list2 = studentsByKeyHash.get(k.key_hash) || [];
+    const map = new Map<string, { id: string; display_name: string; avatar_url: string | null; redeemed_at?: string }>();
+
+    [...list1, ...list2].forEach((s) => map.set(s.id, s));
+
+    if (Array.isArray(k.used_by)) {
+      k.used_by.forEach((uid) => {
+        if (!map.has(uid)) {
+          const prof = profilesQuery.data?.find((p) => p.id === uid);
+          map.set(uid, {
+            id: uid,
+            display_name: prof?.display_name || "Student (" + uid.slice(0, 6) + ")",
+            avatar_url: prof?.avatar_url || null,
+            redeemed_at: k.used_at || undefined,
+          });
+        }
+      });
+    }
+
+    return Array.from(map.values());
+  }
+
+  // Revoke a student's redeemed access
+  const revokeStudent = useMutation({
+    mutationFn: async ({ studentId, keyId }: { studentId: string; keyId: string }) => {
+      // 1. Reset student's profile focus_layout
+      const { data: prof } = await supabase.from("profiles").select("focus_layout").eq("id", studentId).maybeSingle();
+      const fl = (prof?.focus_layout && typeof prof.focus_layout === "object" ? prof.focus_layout : {}) as Record<string, unknown>;
+      delete fl["premium_tier"];
+      delete fl["premium_key_id"];
+      delete fl["premium_key_hash"];
+      delete fl["premium_expires_at"];
+      fl["premium_tier"] = "free";
+
+      await supabase.from("profiles").update({ focus_layout: fl } as any).eq("id", studentId);
+
+      // 2. Remove student from key in system_activation_keys
+      const updatedKeys = keysList.map((k) => {
+        if (k.id === keyId) {
+          const newUsedBy = (k.used_by || []).filter((uid) => uid !== studentId);
+          return {
+            ...k,
+            used_by: newUsedBy,
+            use_count: Math.max(0, newUsedBy.length),
+            is_used: k.max_uses > 0 && newUsedBy.length >= k.max_uses,
+          };
+        }
+        return k;
+      });
+
+      await supabase.from("app_config").upsert({
+        key: "system_activation_keys",
+        value: updatedKeys,
+        updated_at: new Date().toISOString(),
+      });
+    },
+    onSuccess: () => {
+      toast.success("Student access revoked.");
+      void qc.invalidateQueries({ queryKey: ["app-config-activation-keys"] });
+      void qc.invalidateQueries({ queryKey: ["owner-all-profiles-keys"] });
+      void qc.invalidateQueries({ queryKey: ["premium-status"] });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed to revoke student"),
+  });
+
+  // Sync Redemptions Mutation: Syncs discovered profile redemptions into app_config
+  const syncRedemptions = useMutation({
+    mutationFn: async () => {
+      let changed = false;
+      const updatedKeys = keysList.map((k) => {
+        const students = getRedeemedStudentsForKey(k);
+        const studentIds = students.map((s) => s.id);
+        const mergedUsedBy = Array.from(new Set([...(k.used_by || []), ...studentIds]));
+        const newCount = Math.max(k.use_count || 0, mergedUsedBy.length);
+        const isUsed = k.max_uses > 0 && newCount >= k.max_uses;
+
+        if (newCount !== (k.use_count || 0) || mergedUsedBy.length !== (k.used_by?.length || 0)) {
+          changed = true;
+          return {
+            ...k,
+            used_by: mergedUsedBy,
+            use_count: newCount,
+            is_used: isUsed,
+            used_at: k.used_at || new Date().toISOString(),
+          };
+        }
+        return k;
+      });
+
+      if (changed) {
+        await supabase.from("app_config").upsert({
+          key: "system_activation_keys",
+          value: updatedKeys,
+          updated_at: new Date().toISOString(),
+        });
+      }
+      return changed;
+    },
+    onSuccess: (changed) => {
+      if (changed) {
+        toast.success("Key redemption counts synchronized!");
+        void qc.invalidateQueries({ queryKey: ["app-config-activation-keys"] });
+      } else {
+        toast.info("All key redemptions are already up-to-date.");
+      }
+    },
+  });
+
+  // Auto-sync redemptions when owner loads keys page
+  useEffect(() => {
+    if (keysList.length > 0 && profilesQuery.data && profilesQuery.data.length > 0) {
+      const needsSync = keysList.some((k) => {
+        const students = getRedeemedStudentsForKey(k);
+        return students.length > (k.use_count || 0);
+      });
+      if (needsSync && !syncRedemptions.isPending) {
+        syncRedemptions.mutate();
+      }
+    }
+  }, [keysList, profilesQuery.data]);
+
   // Toggle global pause on all keys
   const toggleGlobalPause = useMutation({
     mutationFn: async (newVal: boolean) => {
@@ -643,17 +822,32 @@ export function KeysAdmin() {
     setTimeout(() => setCopied(null), 2000);
   }
 
+  const totalKeys = keysList.length;
+  const activeKeys = keysList.filter((k) => !k.is_paused && !k.is_used).length;
+  const pausedKeys = keysList.filter((k) => !!k.is_paused).length;
+  const totalRedemptions = keysList.reduce((acc, k) => {
+    const students = getRedeemedStudentsForKey(k);
+    return acc + Math.max(k.use_count || 0, (k.used_by || []).length, students.length);
+  }, 0);
+
   // Filtering
   const filteredKeys = keysList.filter((k) => {
+    const students = getRedeemedStudentsForKey(k);
+    const realCount = Math.max(k.use_count || 0, (k.used_by || []).length, students.length);
+    const isRedeemed = k.is_used || (k.max_uses > 0 && realCount >= k.max_uses) || realCount > 0;
+
     if (search.trim()) {
       const term = search.toLowerCase();
       const matchPrefix = k.display_prefix.toLowerCase().includes(term);
       const matchNote = k.note ? k.note.toLowerCase().includes(term) : false;
-      if (!matchPrefix && !matchNote) return false;
+      const matchStudent = students.some(
+        (s) => s.display_name.toLowerCase().includes(term) || s.id.toLowerCase().includes(term),
+      );
+      if (!matchPrefix && !matchNote && !matchStudent) return false;
     }
-    if (filter === "active") return !k.is_paused && !k.is_used;
+    if (filter === "active") return !k.is_paused && !isRedeemed;
     if (filter === "paused") return !!k.is_paused;
-    if (filter === "used") return !!k.is_used;
+    if (filter === "used") return isRedeemed;
     return true;
   });
 
@@ -684,6 +878,43 @@ export function KeysAdmin() {
               disabled={toggleGlobalPause.isPending}
             />
           </div>
+        </div>
+      </div>
+
+      {/* Real-time Metrics Overview */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="rounded-2xl bg-card p-4 ring-1 ring-border/60 shadow-sm space-y-1">
+          <p className="text-[11px] font-black text-ink/50 uppercase tracking-wider">Total Keys</p>
+          <p className="text-2xl font-black text-ink">{totalKeys}</p>
+          <p className="text-[10px] text-ink/40">Generated in system</p>
+        </div>
+        <div className="rounded-2xl bg-card p-4 ring-1 ring-border/60 shadow-sm space-y-1">
+          <p className="text-[11px] font-black text-mint uppercase tracking-wider">Active Keys</p>
+          <p className="text-2xl font-black text-mint">{activeKeys}</p>
+          <p className="text-[10px] text-ink/40">Ready to redeem</p>
+        </div>
+        <div className="rounded-2xl bg-card p-4 ring-1 ring-border/60 shadow-sm space-y-1">
+          <p className="text-[11px] font-black text-brand uppercase tracking-wider">Paused Keys</p>
+          <p className="text-2xl font-black text-brand">{pausedKeys}</p>
+          <p className="text-[10px] text-ink/40">Usage blocked</p>
+        </div>
+        <div className="rounded-2xl bg-card p-4 ring-1 ring-border/60 shadow-sm space-y-1">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-black text-accent uppercase tracking-wider">Redeemed</p>
+            <button
+              type="button"
+              onClick={() => syncRedemptions.mutate()}
+              disabled={syncRedemptions.isPending}
+              title="Sync key redemption counts"
+              className="text-ink/40 hover:text-brand transition"
+            >
+              <RefreshCw className={`size-3 ${syncRedemptions.isPending ? "animate-spin" : ""}`} />
+            </button>
+          </div>
+          <p className="text-2xl font-black text-ink">{totalRedemptions}</p>
+          <p className="text-[10px] text-ink/40">
+            {totalUniqueStudents} verified student{totalUniqueStudents === 1 ? "" : "s"}
+          </p>
         </div>
       </div>
 
@@ -919,101 +1150,151 @@ export function KeysAdmin() {
 
         <div className="mt-4 space-y-2">
           {filteredKeys.map((k) => {
-            const isRedeemed = k.is_used || (k.max_uses > 0 && k.use_count >= k.max_uses);
+            const redeemedStudents = getRedeemedStudentsForKey(k);
+            const realCount = Math.max(k.use_count || 0, (k.used_by || []).length, redeemedStudents.length);
+            const isRedeemed = k.is_used || (k.max_uses > 0 && realCount >= k.max_uses) || realCount > 0;
             const isPaused = !!k.is_paused;
+
             return (
               <div
                 key={k.id}
-                className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl p-3.5 transition border ${
+                className={`rounded-2xl p-4 transition border ${
                   isPaused
-                    ? "bg-brand/5 border-brand/20 opacity-80"
+                    ? "bg-brand/5 border-brand/20 opacity-85"
                     : isRedeemed
-                    ? "bg-ink/5 border-ink/5 opacity-70"
+                    ? "bg-mint/5 border-mint/25 shadow-sm"
                     : "bg-white border-ink/10 shadow-sm"
                 }`}
               >
-                {/* Info */}
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono text-sm font-black text-ink">{k.display_prefix}</span>
-                    {/* Status Pill */}
-                    {isPaused ? (
-                      <span className="rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-black text-brand flex items-center gap-1">
-                        <Pause className="size-2.5" /> PAUSED
-                      </span>
-                    ) : isRedeemed ? (
-                      <span className="rounded-full bg-ink/10 px-2 py-0.5 text-[10px] font-black text-ink/60">
-                        REDEEMED
-                      </span>
-                    ) : (
-                      <span className="rounded-full bg-mint/20 px-2 py-0.5 text-[10px] font-black text-mint">
-                        ACTIVE
-                      </span>
-                    )}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  {/* Info */}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-mono text-sm font-black text-ink">{k.display_prefix}</span>
+                      {/* Status Pill */}
+                      {isPaused ? (
+                        <span className="rounded-full bg-brand/15 px-2 py-0.5 text-[10px] font-black text-brand flex items-center gap-1">
+                          <Pause className="size-2.5" /> PAUSED
+                        </span>
+                      ) : isRedeemed ? (
+                        <span className="rounded-full bg-mint/20 px-2 py-0.5 text-[10px] font-black text-mint flex items-center gap-1">
+                          <Check className="size-2.5" /> REDEEMED
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-ink/10 px-2 py-0.5 text-[10px] font-black text-ink/60">
+                          ACTIVE
+                        </span>
+                      )}
 
-                    {/* Uses counter */}
-                    <span className="text-[11px] font-extrabold text-ink/60">
-                      {k.max_uses === 0
-                        ? `${k.use_count || 0} uses (Unlimited)`
-                        : `${k.use_count || 0} / ${k.max_uses} used`}
-                    </span>
+                      {/* Uses counter */}
+                      <span className="text-[11px] font-extrabold text-ink/75">
+                        {k.max_uses === 0
+                          ? `${realCount} uses (Unlimited)`
+                          : `${realCount} / ${k.max_uses} used`}
+                      </span>
+                    </div>
+
+                    {k.note && <p className="mt-0.5 text-xs text-ink/75 font-semibold">{k.note}</p>}
+
+                    <div className="mt-1 flex items-center gap-2 text-[11px] text-ink/40 flex-wrap">
+                      <span>
+                        Validity: {k.expires_days >= 9999 ? "Lifetime" : `${k.expires_days} days`}
+                      </span>
+                      <span>·</span>
+                      <span>Created: {new Date(k.created_at).toLocaleDateString()}</span>
+                      {k.used_at && (
+                        <>
+                          <span>·</span>
+                          <span>Last used: {new Date(k.used_at).toLocaleDateString()}</span>
+                        </>
+                      )}
+                    </div>
                   </div>
 
-                  {k.note && <p className="mt-0.5 text-xs text-ink/75 font-semibold">{k.note}</p>}
+                  {/* Actions */}
+                  <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                    {/* Pause / Resume Button */}
+                    <Button
+                      size="sm"
+                      variant={isPaused ? "default" : "outline"}
+                      onClick={() => togglePauseKey.mutate({ id: k.id, paused: !isPaused })}
+                      disabled={togglePauseKey.isPending}
+                      className={`rounded-xl text-xs font-bold ${
+                        isPaused ? "bg-brand text-white hover:bg-brand/90" : "text-ink/80"
+                      }`}
+                    >
+                      {isPaused ? (
+                        <>
+                          <Play className="size-3 mr-1" /> Resume
+                        </>
+                      ) : (
+                        <>
+                          <Pause className="size-3 mr-1" /> Pause
+                        </>
+                      )}
+                    </Button>
 
-                  <div className="mt-1 flex items-center gap-2 text-[11px] text-ink/40 flex-wrap">
-                    <span>
-                      Validity: {k.expires_days >= 9999 ? "Lifetime" : `${k.expires_days} days`}
-                    </span>
-                    <span>·</span>
-                    <span>Created: {new Date(k.created_at).toLocaleDateString()}</span>
-                    {k.used_at && (
-                      <>
-                        <span>·</span>
-                        <span>Last used: {new Date(k.used_at).toLocaleDateString()}</span>
-                      </>
-                    )}
+                    {/* Delete / Revoke */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (confirm("Revoke and delete this key permanently?")) {
+                          deleteKey.mutate(k.id);
+                        }
+                      }}
+                      disabled={deleteKey.isPending}
+                      className="p-2 text-ink/35 hover:text-brand rounded-xl hover:bg-ink/5 transition"
+                      title="Delete Key"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
                   </div>
                 </div>
 
-                {/* Actions */}
-                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                  {/* Pause / Resume Button */}
-                  <Button
-                    size="sm"
-                    variant={isPaused ? "default" : "outline"}
-                    onClick={() => togglePauseKey.mutate({ id: k.id, paused: !isPaused })}
-                    disabled={togglePauseKey.isPending}
-                    className={`rounded-xl text-xs font-bold ${
-                      isPaused ? "bg-brand text-white hover:bg-brand/90" : "text-ink/80"
-                    }`}
-                  >
-                    {isPaused ? (
-                      <>
-                        <Play className="size-3 mr-1" /> Resume
-                      </>
-                    ) : (
-                      <>
-                        <Pause className="size-3 mr-1" /> Pause
-                      </>
-                    )}
-                  </Button>
-
-                  {/* Delete / Revoke */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (confirm("Revoke and delete this key permanently?")) {
-                        deleteKey.mutate(k.id);
-                      }
-                    }}
-                    disabled={deleteKey.isPending}
-                    className="p-2 text-ink/35 hover:text-brand rounded-xl hover:bg-ink/5 transition"
-                    title="Delete Key"
-                  >
-                    <Trash2 className="size-3.5" />
-                  </button>
-                </div>
+                {/* Redeemed Students List */}
+                {redeemedStudents.length > 0 && (
+                  <div className="mt-3 pt-3 border-t border-ink/10 space-y-2">
+                    <p className="text-[11px] font-black uppercase text-mint flex items-center gap-1.5">
+                      <UserCheck className="size-3.5 text-mint" />
+                      Redeemed by {redeemedStudents.length} student{redeemedStudents.length === 1 ? "" : "s"}:
+                    </p>
+                    <div className="space-y-1.5">
+                      {redeemedStudents.map((s) => (
+                        <div
+                          key={s.id}
+                          className="flex items-center justify-between rounded-xl bg-ink/5 px-3 py-2 text-xs"
+                        >
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="size-6 rounded-full bg-brand/10 text-brand font-black grid place-items-center text-[10px] shrink-0">
+                              {s.display_name.slice(0, 1).toUpperCase()}
+                            </span>
+                            <span className="font-bold text-ink truncate">{s.display_name}</span>
+                            <span className="text-[10px] text-ink/40 font-mono shrink-0">
+                              (ID: {s.id.slice(0, 8)})
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="text-[10px] text-ink/45">
+                              {s.redeemed_at ? new Date(s.redeemed_at).toLocaleDateString() : "Active"}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (confirm(`Revoke premium access for ${s.display_name}?`)) {
+                                  revokeStudent.mutate({ studentId: s.id, keyId: k.id });
+                                }
+                              }}
+                              disabled={revokeStudent.isPending}
+                              className="text-[10px] font-bold text-destructive hover:underline ml-1"
+                            >
+                              Revoke
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}
