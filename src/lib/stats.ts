@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchPublicProfiles } from "@/lib/public-profiles";
+import { streakFromSessions, type StreakStatus } from "@/lib/streak";
 
 export const BOT_URL = "https://t.me/JeE227_bot";
 
@@ -123,23 +124,75 @@ export function useMyStreak(userId: string | undefined) {
   return { ...q, data: q.data?.current };
 }
 
-/** Server-computed stats (timezone-aware streak incl. streak saver + freeze days). */
+export type MyStatsResult = {
+  current: number;
+  best: number;
+  saverReady: boolean;
+  savedDays: number;
+  studyDays: number;
+  shieldsHeld: number;
+  maxShields: number;
+  progressToNext: number;
+  savedDates: string[];
+  status: StreakStatus;
+  studiedToday: boolean;
+  hasUsedMonthlyFreeze: boolean;
+};
+
+/** Server + Client computed peak stats (timezone-aware streak incl. streak saver + freeze days). */
 export function useMyStats(userId: string | undefined) {
   return useQuery({
     queryKey: ["my-server-stats", userId],
     enabled: !!userId,
-    staleTime: 30_000,
-    queryFn: async () => {
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      const { data, error } = await supabase.rpc("my_stats", { _tz: tz });
-      if (error) throw error;
-      const r = data?.[0];
+    staleTime: 20_000,
+    queryFn: async (): Promise<MyStatsResult> => {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata";
+
+      // 1. Call server my_stats RPC
+      const { data: rpcData } = await supabase.rpc("my_stats", { _tz: tz });
+      const r = rpcData?.[0];
+
+      // 2. Fetch study sessions for accurate shield / streak calculation
+      const { data: sessions } = await supabase
+        .from("study_sessions")
+        .select("ended_at")
+        .eq("user_id", userId!)
+        .eq("is_active", false)
+        .order("ended_at", { ascending: false })
+        .limit(300);
+
+      // 3. Fetch user's streak freezes (monthly grace freeze)
+      const currentMonth = new Date().toISOString().slice(0, 7);
+      const { data: freezes } = await supabase
+        .from("streak_freezes")
+        .select("covers_date, month, used_at")
+        .eq("user_id", userId!);
+
+      const frozenDays = (freezes ?? [])
+        .map((f) => f.covers_date || f.used_at?.slice(0, 10))
+        .filter(Boolean) as string[];
+
+      const hasUsedMonthlyFreeze = (freezes ?? []).some((f) => f.month === currentMonth);
+
+      const sessionDates = (sessions ?? []).map((s) => s.ended_at);
+      const peak = streakFromSessions(sessionDates, tz, new Date(), frozenDays);
+
+      const currentStreak = Math.max(r?.current_streak ?? 0, peak.current);
+      const bestStreak = Math.max(r?.best_streak ?? 0, peak.best, currentStreak);
+
       return {
-        current: r?.current_streak ?? 0,
-        best: r?.best_streak ?? 0,
-        saverReady: !!r?.saver_ready,
-        savedDays: r?.saved_days ?? 0,
-        studyDays: r?.study_days ?? 0,
+        current: currentStreak,
+        best: bestStreak,
+        saverReady: peak.saverReady || !!r?.saver_ready,
+        savedDays: Math.max(r?.saved_days ?? 0, peak.savedDays),
+        studyDays: r?.study_days ?? sessionDates.length,
+        shieldsHeld: peak.shieldsHeld,
+        maxShields: peak.maxShields,
+        progressToNext: peak.progressToNext,
+        savedDates: peak.savedDates,
+        status: peak.status,
+        studiedToday: peak.studiedToday,
+        hasUsedMonthlyFreeze,
       };
     },
   });
