@@ -210,18 +210,20 @@ export function ExamHub() {
       )}
 
       {isCompetitive && viewMode === "practice" ? (
-        <SparkPrepEngine exam={exam as "jee" | "neet"} onSyllabusView={() => setViewMode("syllabus")} />
+        <PremiumGate featureName="SparkPrep Mock Tests & PYQ Simulator">
+          <SparkPrepEngine exam={exam as "jee" | "neet"} onSyllabusView={() => setViewMode("syllabus")} />
+        </PremiumGate>
       ) : (
         <>
           {isCompetitive && (
             <div className="rounded-3xl bg-gradient-to-r from-ink via-ink/95 to-brand/90 p-5 text-cream flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-md border border-brand/20">
               <div className="space-y-1">
                 <span className="inline-flex items-center gap-1 rounded-full bg-brand/30 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-accent">
-                  ⚡ SparkPrep CBT Simulator · 🔒 Premium Features
+                  ⚡ SparkPrep CBT Simulator · 🔒 Premium Feature
                 </span>
                 <h3 className="font-display text-lg font-bold">2020–2024 Past Year CBT Mocks & Official PYQs</h3>
                 <p className="text-xs text-cream/75 max-w-lg">
-                  Practice full-length papers under authentic NTA conditions. 1 Free Sample Test available + Locked Premium Archive.
+                  Practice full-length papers under authentic NTA conditions with real scoring, timer sync, and solutions. VIP Premium activation required.
                 </p>
               </div>
               <Button
