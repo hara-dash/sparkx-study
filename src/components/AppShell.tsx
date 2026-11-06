@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { playMentionChime, type MentionData } from "@/lib/mentions";
 import { useEffect, useState, type ReactNode, type ComponentProps } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { PanelLeftClose, PanelLeftOpen, Pencil } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Pencil, X } from "lucide-react";
 import { useTheme } from "@/lib/theme";
 import { Brand } from "@/components/Brand";
 import { useIsAdmin, useUser } from "@/lib/auth";
@@ -281,14 +281,15 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
   const sparkAi = useFlag("sparkAi");
   if (maintenance.on && !isAdmin) return <div className="grid min-h-dvh place-items-center bg-cream p-6 text-center text-ink"><div><Brand /><p className="mt-4 font-display text-xl">{maintenance.message}</p></div></div>;
   return (
-    <div className="min-h-dvh bg-cream text-ink md:flex">
+    <div className="min-h-dvh bg-cream text-ink flex flex-col">
       <Banner />
-      <Onboarding />
-      <AvatarMigration />
-      <MentionListener />
-      <FloatingMiniTimer />
-      <Sidebar action={action} />
-      <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col md:max-w-6xl md:px-6 lg:px-10">
+      <div className="flex-1 md:flex">
+        <Onboarding />
+        <AvatarMigration />
+        <MentionListener />
+        <FloatingMiniTimer />
+        <Sidebar action={action} />
+        <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col md:max-w-6xl md:px-6 lg:px-10">
         <header className="pt-safe flex items-center justify-between gap-2 px-4 pb-3 md:hidden">
           <Link to="/focus" className="flex items-center gap-2.5">
             <Brand />
@@ -324,6 +325,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
             </Link>
           ))}
         </nav>
+      </div>
       </div>
     </div>
   );
