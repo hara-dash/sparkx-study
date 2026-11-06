@@ -3,7 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { fetchPublicProfiles } from "@/lib/public-profiles";
 import { streakFromSessions, type StreakStatus } from "@/lib/streak";
 
-export const BOT_URL = "https://t.me/JeE227_bot";
+export const SUPPORT_EMAIL = "studysparkx@yahoo.com";
+export const BOT_URL = "mailto:studysparkx@yahoo.com";
 
 /** 10 sparks per hour studied. */
 export function sparksFromSeconds(seconds: number) {
