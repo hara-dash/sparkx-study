@@ -1,73 +1,43 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ShieldCheck, ExternalLink } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { BADGES } from "@/lib/badges";
-import { getLevel } from "@/lib/gamification";
-import { Achievement } from "@/components/Achievement";
+import { useUser } from "@/lib/auth";
+import {
+  useUserLevel,
+  useUserBadges,
+  useStreakFreeze,
+  useStreakFreezeActivate,
+  getLevelInfo,
+  BADGES,
+} from "@/lib/gamification";
+import { Achievement, useSharedAchievements } from "@/components/Achievement";
 import { Button } from "@/components/ui/button";
 
-export function GamificationPanel({
-  userId,
-  sparks,
-  name,
-}: {
-  userId: string;
-  sparks: number;
-  name: string;
-}) {
-  const qc = useQueryClient();
+export function GamificationPanel({ name }: { name: string }) {
+  const { user } = useUser();
+  const levelQuery = useUserLevel(user?.id);
+  const badgesQuery = useUserBadges(user?.id);
+  const freezeQuery = useStreakFreeze(user?.id);
+  const freeze = useStreakFreezeActivate(user?.id);
+  const shared = useSharedAchievements();
   const [selected, setSelected] = useState<string | null>(null);
 
-  const shared = useQuery({
-    queryKey: ["shared-achievements", userId],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("posts")
-        .select("flair")
-        .eq("user_id", userId)
-        .like("flair", "badge:%");
-      return new Set((data ?? []).map((p) => p.flair));
-    },
-  });
-
-  const freezeQuery = useQuery({
-    queryKey: ["streak-freeze", userId],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("streak_freeze_used_at")
-        .eq("id", userId)
-        .single();
-      const used = data?.streak_freeze_used_at;
-      if (!used) return false;
-      const d = new Date(used);
-      const now = new Date();
-      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-    },
-  });
-
-  const freeze = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase.rpc("use_streak_freeze");
-      if (error) throw error;
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["streak-freeze", userId] }),
-  });
-
-  const levelInfo = getLevel(sparks);
-  const unlocked = new Set(
-    BADGES.filter((b) => b.condition({ sparks, streak: 0, sessions: 0 })).map((b) => b.id),
-  );
-  const badge = selected ? BADGES.find((b) => b.id === selected) : null;
+  if (!user) return null;
+  const levelInfo = getLevelInfo(levelQuery.data?.sparks || 0);
+  const unlocked = new Set(badgesQuery.data?.map((b) => b.badge_id) || []);
+  const badge = BADGES.find((b) => b.id === selected);
 
   return (
     <div className="space-y-6">
-      <div>
-        <div className="flex items-center justify-between">
-          <h4 className="font-display text-lg">Level {levelInfo.current.level}: {levelInfo.current.name}</h4>
-          <span className="text-2xl">{levelInfo.current.icon}</span>
+      <div className="rounded-3xl bg-gradient-to-br from-brand/15 to-accent/20 p-5 ring-1 ring-brand/20">
+        <div className="mb-3 flex items-center justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+              Level {levelInfo.level}
+            </p>
+            <h3 className="font-display text-2xl font-bold">{levelInfo.current.name}</h3>
+          </div>
+          <span className="text-5xl">{levelInfo.current.icon}</span>
         </div>
         <div className="flex justify-between text-xs font-bold">
           <span>{levelInfo.sparks} sparks</span>
