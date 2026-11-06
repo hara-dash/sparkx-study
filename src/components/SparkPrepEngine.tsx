@@ -470,8 +470,9 @@ export function SparkPrepEngine({
 
   const [ownerForceLock, setOwnerForceLock] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
+    const isFreePreview = localStorage.getItem("study-spark-owner-preview-free") === "true";
     const saved = localStorage.getItem("study-spark-force-lock");
-    return saved !== "false";
+    return isFreePreview || saved === "true";
   });
   const effectivePremium = isPremium && !ownerForceLock;
 
@@ -1514,9 +1515,8 @@ export function SparkPrepEngine({
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredPapers.map((paper, pIdx) => {
-                  const isFreeSample = pIdx === 0;
-                  const isLocked = !effectivePremium && !isFreeSample;
+                {filteredPapers.map((paper) => {
+                  const isLocked = !effectivePremium;
 
                   return (
                     <div
@@ -1608,9 +1608,8 @@ export function SparkPrepEngine({
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredChapterPYQs.map((ch, cIdx) => {
-                  const isFreeDrill = cIdx === 0;
-                  const isLocked = !effectivePremium && !isFreeDrill;
+                {filteredChapterPYQs.map((ch) => {
+                  const isLocked = !effectivePremium;
 
                   return (
                     <div
