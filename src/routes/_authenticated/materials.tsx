@@ -4,6 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { MessageMaker } from "@/components/MessageMaker";
 import { BOT_URL } from "@/lib/stats";
 import { Block, BlockGroup, T } from "@/lib/studio";
+import { PremiumGate } from "@/components/PremiumGate";
 
 export const Route = createFileRoute("/_authenticated/materials")({
   head: () => ({
@@ -62,6 +63,7 @@ function Materials() {
       <h1 className="font-display text-xl"><T k="materials.title">All materials</T></h1>
       <BlockGroup>
       <Block id="materials.list" page="materials">
+      <PremiumGate featureName="Study Materials & Notes">
       <div className="space-y-4 md:space-y-6">
       <a
         href={BOT_URL}
@@ -136,6 +138,7 @@ function Materials() {
         </p>
       )}
       </div>
+      </PremiumGate>
       </Block>
       <Block id="materials.maker" page="materials">
         <MessageMaker />
