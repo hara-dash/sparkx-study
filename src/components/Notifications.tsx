@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Bell, ExternalLink, ImagePlus, Megaphone, Sparkles, Trash2, X } from "lucide-react";
+import { Bell, CheckCheck, ExternalLink, ImagePlus, Megaphone, MessageSquare, Sparkles, Trash2, X } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin, useUser, timeAgo } from "@/lib/auth";
@@ -47,16 +48,36 @@ function useNotifications(userId: string | undefined) {
     };
   }, [userId, qc]);
   const seenAt = seen.data ? Date.parse(seen.data) : 0;
-  const unread = (list.data ?? []).filter((n) => Date.parse(n.created_at) > seenAt).length;
-  return { list, unread, seenAt };
+  const mentions = useQuery({
+    queryKey: ["inbox-mentions", userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      if (!userId) return [];
+      const { data, error } = await supabase
+        .from("inbox_messages")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(25);
+      if (error) return [];
+      return data ?? [];
+    },
+  });
+
+  const unreadMentions = (mentions.data ?? []).filter((m) => !m.read_at).length;
+  const unreadSystem = (list.data ?? []).filter((n) => Date.parse(n.created_at) > seenAt).length;
+  const unread = unreadMentions + unreadSystem;
+
+  return { list, mentions, unread, unreadMentions, unreadSystem, seenAt };
 }
 
 export function NotificationBell() {
   const { user } = useUser();
   const qc = useQueryClient();
   const isAdmin = useIsAdmin();
-  const { list, unread, seenAt } = useNotifications(user?.id);
+  const { list, mentions, unread, unreadMentions, unreadSystem, seenAt } = useNotifications(user?.id);
   const [open, setOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"mentions" | "system">("mentions");
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -100,36 +121,160 @@ export function NotificationBell() {
         )}
       </button>
       {open && (
-        <div className="absolute bottom-auto right-0 z-[100] mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-popover p-2 text-popover-foreground shadow-xl md:bottom-12 md:left-0 md:right-auto md:mt-0">
-          <p className="px-2 py-1 text-xs font-extrabold uppercase tracking-widest text-ink/50">Notifications</p>
-          <div className="max-h-96 space-y-1 overflow-y-auto">
-            {(list.data ?? []).length === 0 && <p className="p-3 text-sm text-ink/50">Nothing yet.</p>}
-            {list.data?.map((n) => {
-              const isNew = Date.parse(n.created_at) > seenAt;
-              return (
-                <div key={n.id} className={`rounded-xl p-3 ${isNew ? "bg-brand/10" : "bg-cream/60"}`}>
-                  <div className="flex items-start gap-2">
-                    {n.kind === "update" ? <Sparkles className="mt-0.5 size-4 shrink-0 text-brand" /> : <Megaphone className="mt-0.5 size-4 shrink-0 text-brand" />}
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-extrabold">{n.title}</p>
-                      <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-ink/70">{n.body}</p>
-                      {n.image_path && <NotificationImage path={n.image_path} />}
-                      {n.link_url && (
-                        <a href={n.link_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs font-extrabold text-brand">
-                          Open link <ExternalLink className="size-3" />
-                        </a>
-                      )}
-                      <p className="mt-1 text-[10px] font-bold text-ink/40">{timeAgo(n.created_at)} ago</p>
-                    </div>
-                    {isAdmin && (
-                      <button aria-label="Delete notification" onClick={() => remove(n.id)} className="p-1 text-ink/40">
-                        <Trash2 className="size-3.5" />
-                      </button>
-                    )}
-                  </div>
+        <div className="absolute bottom-auto right-0 z-[100] mt-2 w-84 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-popover p-2.5 text-popover-foreground shadow-2xl md:bottom-12 md:left-0 md:right-auto md:mt-0">
+          <div className="flex items-center justify-between border-b border-border/60 pb-2 px-1">
+            <div className="flex gap-1">
+              <button
+                type="button"
+                onClick={() => setActiveTab("mentions")}
+                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-extrabold transition ${
+                  activeTab === "mentions" ? "bg-ink text-cream" : "text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                <span>Mentions</span>
+                {unreadMentions > 0 && (
+                  <span className="rounded-full bg-brand px-1.5 py-0.2 text-[9px] font-black text-cream">
+                    {unreadMentions}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("system")}
+                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-extrabold transition ${
+                  activeTab === "system" ? "bg-ink text-cream" : "text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                <span>Updates</span>
+                {unreadSystem > 0 && (
+                  <span className="rounded-full bg-accent px-1.5 py-0.2 text-[9px] font-black text-ink">
+                    {unreadSystem}
+                  </span>
+                )}
+              </button>
+            </div>
+            {activeTab === "mentions" && unreadMentions > 0 && user && (
+              <button
+                type="button"
+                title="Mark all as read"
+                onClick={async () => {
+                  await supabase.from("inbox_messages").update({ read_at: new Date().toISOString() }).eq("user_id", user.id).is("read_at", null);
+                  qc.invalidateQueries({ queryKey: ["inbox-mentions", user.id] });
+                }}
+                className="text-[10px] font-bold text-brand hover:underline flex items-center gap-0.5"
+              >
+                <CheckCheck className="size-3" /> Mark read
+              </button>
+            )}
+          </div>
+
+          <div className="max-h-96 space-y-1.5 overflow-y-auto pt-2">
+            {activeTab === "mentions" ? (
+              (mentions.data ?? []).length === 0 ? (
+                <div className="py-6 text-center text-xs text-muted-foreground">
+                  <p className="font-bold">No mentions yet</p>
+                  <p className="mt-1 text-[11px]">When someone tags you with @yourname in circles or community, it shows here.</p>
                 </div>
-              );
-            })}
+              ) : (
+                mentions.data?.map((m) => {
+                  let info: { senderName?: string; context?: string; text?: string; url?: string } = {};
+                  try {
+                    info = JSON.parse(m.body);
+                  } catch {
+                    info = { text: m.body };
+                  }
+                  const isUnread = !m.read_at;
+                  return (
+                    <div
+                      key={m.id}
+                      className={`rounded-xl p-3 transition ${isUnread ? "bg-brand/10 border border-brand/20" : "bg-card/60"}`}
+                    >
+                      <div className="flex items-start gap-2">
+                        <MessageSquare className="mt-0.5 size-4 shrink-0 text-brand" />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <p className="text-xs font-black text-ink truncate">
+                              {info.senderName || "A student"}
+                            </p>
+                            <span className="text-[10px] font-bold text-muted-foreground shrink-0">
+                              {timeAgo(m.created_at)}
+                            </span>
+                          </div>
+                          {info.context && (
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-brand/80">
+                              {info.context}
+                            </p>
+                          )}
+                          <p className="mt-1 line-clamp-2 text-xs italic text-ink/80">
+                            "{info.text || m.body}"
+                          </p>
+                          <div className="mt-2 flex items-center gap-2">
+                            {info.url && (
+                              <Link
+                                to={info.url}
+                                onClick={async () => {
+                                  if (isUnread && user) {
+                                    await supabase.from("inbox_messages").update({ read_at: new Date().toISOString() }).eq("id", m.id);
+                                    qc.invalidateQueries({ queryKey: ["inbox-mentions", user.id] });
+                                  }
+                                  setOpen(false);
+                                }}
+                                className="rounded-lg bg-brand px-2.5 py-1 text-[11px] font-extrabold text-cream hover:opacity-90 inline-flex items-center gap-1"
+                              >
+                                View discussion →
+                              </Link>
+                            )}
+                            {isUnread && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await supabase.from("inbox_messages").update({ read_at: new Date().toISOString() }).eq("id", m.id);
+                                  qc.invalidateQueries({ queryKey: ["inbox-mentions", user?.id] });
+                                }}
+                                className="text-[10px] font-bold text-muted-foreground hover:text-ink"
+                              >
+                                Mark read
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )
+            ) : (
+              (list.data ?? []).length === 0 ? (
+                <p className="py-6 text-center text-xs text-muted-foreground">No announcements yet.</p>
+              ) : (
+                list.data?.map((n) => {
+                  const isNew = Date.parse(n.created_at) > seenAt;
+                  return (
+                    <div key={n.id} className={`rounded-xl p-3 ${isNew ? "bg-brand/10" : "bg-card/60"}`}>
+                      <div className="flex items-start gap-2">
+                        {n.kind === "update" ? <Sparkles className="mt-0.5 size-4 shrink-0 text-brand" /> : <Megaphone className="mt-0.5 size-4 shrink-0 text-brand" />}
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-extrabold">{n.title}</p>
+                          <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-ink/70">{n.body}</p>
+                          {n.image_path && <NotificationImage path={n.image_path} />}
+                          {n.link_url && (
+                            <a href={n.link_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs font-extrabold text-brand">
+                              Open link <ExternalLink className="size-3" />
+                            </a>
+                          )}
+                          <p className="mt-1 text-[10px] font-bold text-ink/40">{timeAgo(n.created_at)} ago</p>
+                        </div>
+                        {isAdmin && (
+                          <button aria-label="Delete notification" onClick={() => remove(n.id)} className="p-1 text-ink/40">
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )
+            )}
           </div>
         </div>
       )}
