@@ -7,7 +7,7 @@ import { useUser } from "@/lib/auth";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
-export const APP_URL = "https://study-x-sparks.lovable.app";
+export const APP_URL = "https://sparkx-study.lovable.app";
 export type AchievementKind = "level" | "sparks" | "streak" | "badge";
 
 const kindEmoji: Record<AchievementKind, string> = {
