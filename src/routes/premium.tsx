@@ -56,7 +56,7 @@ export function PremiumPage() {
     profile.data?.premium_tier === "premium" &&
     (!profile.data?.premium_expires_at || new Date(profile.data.premium_expires_at) > new Date());
 
-  const freemiumEnabled = !!(config as unknown as Record<string, unknown>)["freemium_enabled"];
+  const freemiumEnabled = !!config.freemiumEnabled;
 
   async function handleActivateKey(e: React.FormEvent) {
     e.preventDefault();
