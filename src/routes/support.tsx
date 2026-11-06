@@ -1,155 +1,386 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Brand } from "@/components/Brand";
-import { ArrowLeft, Headphones, Mail, Send, CheckCircle2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Heart,
+  Headphones,
+  Mail,
+  Send,
+  CheckCircle2,
+  Copy,
+  Check,
+  CreditCard,
+  QrCode,
+  Sparkles,
+  ExternalLink,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
+import { useConfig } from "@/lib/app-config";
 
 export const Route = createFileRoute("/support")({
   head: () => ({
     meta: [
-      { title: "Support Desk & Enquiries — Study Spark" },
-      { name: "description", content: "Contact the Study Spark team for help, verification, or questions." },
+      { title: "Support & Donate — Study Spark" },
+      {
+        name: "description",
+        content: "Support Study Spark with a donation, or contact our support team for help.",
+      },
     ],
   }),
   component: SupportPage,
 });
 
-function SupportPage() {
+type Tab = "donate" | "help";
+
+export function SupportPage() {
   const { user } = useUser();
+  const { donations, ready } = useConfig();
+  const [activeTab, setActiveTab] = useState<Tab>("donate");
+
+  // Contact form state
   const [email, setEmail] = useState(user?.email ?? "");
-  const [subject, setSubject] = useState("");
+  const [subject, setSubject] = useState("General Support");
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
+  // Donation state
+  const [selectedAmount, setSelectedAmount] = useState<number>(99);
+  const [copiedUpi, setCopiedUpi] = useState(false);
+
+  async function handleCopyUpi(id: string) {
+    if (!id) return;
+    await navigator.clipboard.writeText(id);
+    setCopiedUpi(true);
+    toast.success("UPI ID copied! You can now paste it into GPay, PhonePe, or Paytm.");
+    setTimeout(() => setCopiedUpi(false), 2500);
+  }
+
+  async function handleSubmitTicket(e: React.FormEvent) {
     e.preventDefault();
     if (!message.trim() || !email.trim()) return;
     setSending(true);
 
     try {
-      // Save feedback/support ticket into feedback table if available, or admin audit
       await supabase.from("feedback_inbox").insert({
         user_id: user?.id ?? null,
-        message: `[SUPPORT: ${subject || "General"}] Contact: ${email}\n\n${message}`,
+        message: `[SUPPORT: ${subject}] Contact: ${email}\n\n${message}`,
       });
     } catch {
-      // fallback safe ignore if table isn't present
+      // safe fallback
     }
 
     setSending(false);
     setSent(true);
-    toast.success("Message sent! Our support team will get back to you shortly.");
+    toast.success("Ticket submitted! Our support team will get back to you shortly.");
   }
+
+  const upiPayUrl = donations.upiId
+    ? `upi://pay?pa=${donations.upiId}&pn=${encodeURIComponent(
+        donations.upiName || "Study Spark",
+      )}&am=${selectedAmount}&cu=INR&tn=${encodeURIComponent("Study Spark Support")}`
+    : "";
 
   return (
     <div className="min-h-screen bg-cream text-ink">
-      <header className="border-b border-ink/5 bg-cream/90 backdrop-blur-md sticky top-0 z-30">
+      <header className="sticky top-0 z-30 border-b border-ink/5 bg-cream/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
           <Brand />
           <Button asChild variant="ghost" size="sm" className="rounded-2xl font-bold">
-            <Link to="/focus"><ArrowLeft className="size-4 mr-1.5" /> Back to App</Link>
+            <Link to="/focus">
+              <ArrowLeft className="mr-1.5 size-4" /> Back to App
+            </Link>
           </Button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-6 py-12 space-y-8">
-        <div className="space-y-3">
+      <main className="mx-auto max-w-3xl space-y-8 px-6 py-12">
+        {/* Header */}
+        <div className="space-y-3 text-center sm:text-left">
           <div className="inline-flex items-center gap-2 rounded-full bg-brand/10 px-3.5 py-1 text-xs font-bold text-brand">
-            <Headphones className="size-3.5" /> Support Desk & Legal Inquiries
+            <Heart className="size-3.5 fill-brand" /> Student Community Hub
           </div>
-          <h1 className="font-display text-4xl font-black">How can we help?</h1>
+          <h1 className="font-display text-4xl font-black">Support & Community</h1>
           <p className="text-sm font-semibold text-ink/55">
-            Reach out for account help, feature questions, verification, or key inquiries.
+            Support Study Spark to keep resources free, or reach out to our team anytime.
           </p>
         </div>
 
-        {sent ? (
-          <div className="rounded-3xl bg-card p-8 text-center ring-1 ring-border/60 space-y-4">
-            <div className="mx-auto grid size-14 place-items-center rounded-full bg-mint/20 text-mint">
-              <CheckCircle2 className="size-8" />
+        {/* Tab switcher */}
+        <div className="flex rounded-2xl bg-ink/5 p-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab("donate")}
+            className={`flex-1 rounded-xl py-3 font-display text-sm font-black transition-all ${
+              activeTab === "donate"
+                ? "bg-card text-ink shadow-sm"
+                : "text-ink/60 hover:text-ink"
+            }`}
+          >
+            💖 Support / Donate
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("help")}
+            className={`flex-1 rounded-xl py-3 font-display text-sm font-black transition-all ${
+              activeTab === "help"
+                ? "bg-card text-ink shadow-sm"
+                : "text-ink/60 hover:text-ink"
+            }`}
+          >
+            📩 Help & Contact Desk
+          </button>
+        </div>
+
+        {/* ─── TAB 1: DONATE ───────────────────────────────────────────── */}
+        {activeTab === "donate" && (
+          <div className="space-y-6">
+            <div className="rounded-3xl bg-card p-6 sm:p-8 ring-1 ring-border/60 space-y-6 shadow-sm">
+              <div className="space-y-2">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-accent/20 px-3 py-0.5 text-xs font-bold text-accent-foreground">
+                  <Sparkles className="size-3.5" /> Ad-Free & Student-Powered
+                </div>
+                <h2 className="font-display text-2xl font-black text-ink">
+                  {donations.title || "Support Study Spark"}
+                </h2>
+                <p className="text-xs sm:text-sm font-semibold text-ink/65 leading-relaxed">
+                  {donations.message ||
+                    "Study Spark is free and community-driven. If the app helps your preparation, consider supporting us to cover servers, mock tests, and questions."}
+                </p>
+              </div>
+
+              {/* Amount picker */}
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-ink/70">
+                  Select Contribution Amount
+                </label>
+                <div className="grid grid-cols-4 gap-2">
+                  {(donations.suggestedAmounts || [49, 99, 199, 499]).map((amt) => (
+                    <button
+                      key={amt}
+                      type="button"
+                      onClick={() => setSelectedAmount(amt)}
+                      className={`rounded-2xl py-3 font-display text-base font-black transition-all ${
+                        selectedAmount === amt
+                          ? "bg-brand text-white shadow-md scale-105"
+                          : "bg-ink/5 text-ink hover:bg-ink/10"
+                      }`}
+                    >
+                      ₹{amt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Payment Methods */}
+              <div className="space-y-4 pt-2 border-t border-ink/5">
+                {/* Method 1: UPI ID */}
+                {donations.upiId && (
+                  <div className="rounded-2xl bg-ink/5 p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-ink/70">
+                        Direct UPI (GPay, PhonePe, Paytm, BHIM)
+                      </span>
+                      <span className="text-[11px] font-extrabold text-brand">Instant</span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 rounded-xl bg-card px-4 py-3 ring-1 ring-border/50">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[11px] font-bold text-ink/45">UPI ID</p>
+                        <p className="font-mono text-sm font-black text-ink truncate">
+                          {donations.upiId}
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => handleCopyUpi(donations.upiId)}
+                        className="rounded-xl px-4 font-bold text-xs"
+                      >
+                        {copiedUpi ? (
+                          <>
+                            <Check className="mr-1.5 size-3.5" /> Copied!
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="mr-1.5 size-3.5" /> Copy UPI
+                          </>
+                        )}
+                      </Button>
+                    </div>
+
+                    {/* Mobile App Intent button */}
+                    <a
+                      href={upiPayUrl}
+                      className="block w-full rounded-2xl bg-brand py-3.5 text-center font-display text-sm font-black text-white shadow-sm transition active:scale-[0.98] hover:bg-brand/90"
+                    >
+                      ⚡ Pay ₹{selectedAmount} with UPI App
+                    </a>
+                  </div>
+                )}
+
+                {/* Method 2: QR Code if configured */}
+                {donations.qrUrl && (
+                  <div className="rounded-2xl bg-ink/5 p-5 text-center space-y-3">
+                    <p className="text-xs font-bold text-ink/70">Scan with any UPI Scanner</p>
+                    <div className="mx-auto size-48 overflow-hidden rounded-2xl bg-white p-2 shadow-sm ring-1 ring-border/50 flex items-center justify-center">
+                      <img
+                        src={donations.qrUrl}
+                        alt="Donation QR Code"
+                        className="h-full w-full object-contain"
+                      />
+                    </div>
+                    <p className="text-[11px] font-semibold text-ink/50">
+                      GPay · PhonePe · Paytm · Amazon Pay
+                    </p>
+                  </div>
+                )}
+
+                {/* Method 3: Payment Link / Gateway if configured */}
+                {donations.paymentLink && (
+                  <div className="rounded-2xl bg-ink/5 p-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-ink/70">
+                        Card / NetBanking / International
+                      </span>
+                    </div>
+                    <a
+                      href={donations.paymentLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center gap-2 w-full rounded-2xl bg-ink py-3.5 text-center font-display text-sm font-black text-cream shadow-sm transition active:scale-[0.98] hover:bg-ink/90"
+                    >
+                      <CreditCard className="size-4" /> Open Payment Gateway{" "}
+                      <ExternalLink className="size-3.5 ml-1 opacity-70" />
+                    </a>
+                  </div>
+                )}
+              </div>
             </div>
-            <h2 className="font-display text-2xl font-black">Ticket Received!</h2>
-            <p className="text-sm text-ink/65 max-w-md mx-auto">
-              Thank you for contacting Study Spark support. A member of our team will review your message and reply to <strong>{email}</strong>.
-            </p>
-            <Button onClick={() => { setSent(false); setMessage(""); setSubject(""); }} className="rounded-2xl font-bold">
-              Send another message
-            </Button>
+
+            {/* Impact disclosure */}
+            <div className="grid gap-3 sm:grid-cols-3 text-center">
+              <div className="rounded-2xl bg-card p-4 ring-1 ring-border/50 space-y-1">
+                <p className="font-display text-lg font-black text-brand">100% Free</p>
+                <p className="text-[11px] font-semibold text-ink/55">Core timer, circles & syllabus remain free forever</p>
+              </div>
+              <div className="rounded-2xl bg-card p-4 ring-1 ring-border/50 space-y-1">
+                <p className="font-display text-lg font-black text-accent">Student-Led</p>
+                <p className="text-[11px] font-semibold text-ink/55">Built by students, for students preparing for competitive exams</p>
+              </div>
+              <div className="rounded-2xl bg-card p-4 ring-1 ring-border/50 space-y-1">
+                <p className="font-display text-lg font-black text-mint">Zero Ads</p>
+                <p className="text-[11px] font-semibold text-ink/55">Clean, zero distraction focus workspace</p>
+              </div>
+            </div>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="rounded-3xl bg-card p-6 sm:p-8 ring-1 ring-border/60 space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-ink/70">Your Email Address</label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@domain.com"
-                className="w-full rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 text-sm font-semibold outline-none focus:border-brand"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-ink/70">Topic / Subject</label>
-              <select
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                className="w-full rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 text-sm font-semibold outline-none focus:border-brand"
-              >
-                <option value="General Support">General Support</option>
-                <option value="Activation Key / Premium">Activation Key / Premium Help</option>
-                <option value="Legal & DMCA">Legal & Verification Inquiries</option>
-                <option value="Feedback & Ideas">Feedback & Ideas</option>
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-ink/70">How can we help you?</label>
-              <textarea
-                required
-                rows={5}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder="Explain the issue or question in detail..."
-                className="w-full rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 text-sm font-semibold outline-none focus:border-brand resize-none"
-              />
-            </div>
-
-            <Button
-              type="submit"
-              disabled={sending || !message.trim() || !email.trim()}
-              className="w-full rounded-2xl py-6 font-display text-base font-black"
-            >
-              <Send className="size-4 mr-2" /> {sending ? "Sending..." : "Submit Ticket"}
-            </Button>
-          </form>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-3xl bg-card p-5 ring-1 ring-border/60 space-y-2">
-            <div className="flex items-center gap-2 text-brand font-bold text-sm">
-              <Mail className="size-4" /> Direct Email
+        {/* ─── TAB 2: HELP DESK ────────────────────────────────────────── */}
+        {activeTab === "help" && (
+          <div className="space-y-6">
+            {sent ? (
+              <div className="rounded-3xl bg-card p-8 text-center ring-1 ring-border/60 space-y-4">
+                <div className="mx-auto grid size-14 place-items-center rounded-full bg-mint/20 text-mint">
+                  <CheckCircle2 className="size-8" />
+                </div>
+                <h2 className="font-display text-2xl font-black">Ticket Received!</h2>
+                <p className="text-sm text-ink/65 max-w-md mx-auto">
+                  Thank you for reaching out. A member of our team will review your message and reply to{" "}
+                  <strong>{email}</strong>.
+                </p>
+                <Button
+                  onClick={() => {
+                    setSent(false);
+                    setMessage("");
+                    setSubject("General Support");
+                  }}
+                  className="rounded-2xl font-bold"
+                >
+                  Send another message
+                </Button>
+              </div>
+            ) : (
+              <form
+                onSubmit={handleSubmitTicket}
+                className="rounded-3xl bg-card p-6 sm:p-8 ring-1 ring-border/60 space-y-4 shadow-sm"
+              >
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-ink/70">Your Email Address</label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@domain.com"
+                    className="w-full rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 text-sm font-semibold outline-none focus:border-brand"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-ink/70">Topic / Category</label>
+                  <select
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    className="w-full rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 text-sm font-semibold outline-none focus:border-brand"
+                  >
+                    <option value="General Support">General Support</option>
+                    <option value="Activation Key / Premium">Activation Key / Premium Help</option>
+                    <option value="Legal & Verification">Legal & Verification Inquiries</option>
+                    <option value="Bug / Error Report">Bug or Error Report</option>
+                    <option value="Suggestion & Feedback">Suggestion & Feedback</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-ink/70">Describe your inquiry</label>
+                  <textarea
+                    required
+                    rows={5}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    placeholder="Please provide as much detail as possible..."
+                    className="w-full rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 text-sm font-semibold outline-none focus:border-brand resize-none"
+                  />
+                </div>
+
+                <Button
+                  type="submit"
+                  disabled={sending || !message.trim() || !email.trim()}
+                  className="w-full rounded-2xl py-6 font-display text-base font-black"
+                >
+                  <Send className="mr-2 size-4" />{" "}
+                  {sending ? "Submitting ticket..." : "Submit Ticket"}
+                </Button>
+              </form>
+            )}
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-3xl bg-card p-5 ring-1 ring-border/60 space-y-2">
+                <div className="flex items-center gap-2 text-brand font-bold text-sm">
+                  <Mail className="size-4" /> Direct Email
+                </div>
+                <p className="text-xs text-ink/65">
+                  For formal inquiries, reach out at:
+                  <br />
+                  <strong className="text-ink">support@studyspark.app</strong>
+                </p>
+              </div>
+              <div className="rounded-3xl bg-card p-5 ring-1 ring-border/60 space-y-2">
+                <div className="flex items-center gap-2 text-accent-foreground font-bold text-sm">
+                  ⚡ Responsive Support
+                </div>
+                <p className="text-xs text-ink/65">
+                  Our team reviews student tickets and verification inquiries within 24 hours.
+                </p>
+              </div>
             </div>
-            <p className="text-xs text-ink/65">
-              You can also email us directly at:
-              <br />
-              <strong className="text-ink">support@studyspark.app</strong>
-            </p>
           </div>
-          <div className="rounded-3xl bg-card p-5 ring-1 ring-border/60 space-y-2">
-            <div className="flex items-center gap-2 text-accent font-bold text-sm">
-              ⚡ Lightning Response
-            </div>
-            <p className="text-xs text-ink/65">
-              Our active community team replies to study and verification questions within 24 hours.
-            </p>
-          </div>
-        </div>
+        )}
       </main>
     </div>
   );
