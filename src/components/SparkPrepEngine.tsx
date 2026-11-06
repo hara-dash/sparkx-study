@@ -582,20 +582,55 @@ export function SparkPrepEngine({
           usedBy.push(user.id);
           item.used_by = usedBy;
           item.use_count = usedBy.length;
-          item.is_used = usedBy.length >= (item.max_uses || 1);
+          item.is_used = item.max_uses > 0 && usedBy.length >= item.max_uses;
           allKeys[matchedIdx] = item;
-          await supabase.from("app_config").upsert({ key: "system_activation_keys", value: allKeys, updated_at: new Date().toISOString() });
+          try {
+            await supabase.from("app_config").upsert({ key: "system_activation_keys", value: allKeys, updated_at: new Date().toISOString() });
+          } catch {}
         }
         const days = item.expires_days || 365;
         const expiresAt = days >= 9999 ? null : new Date(Date.now() + days * 86400000).toISOString();
-        localStorage.setItem(`study_spark_premium_${user.id}`, JSON.stringify({ tier: "premium", expiresAt }));
+        localStorage.setItem(
+          `study_spark_premium_${user.id}`,
+          JSON.stringify({
+            tier: "premium",
+            expiresAt,
+            keyId: item.id,
+            keyHash: hashHex,
+            keyPrefix: item.display_prefix,
+          }),
+        );
         localStorage.setItem("study-spark-force-lock", "false");
         setOwnerForceLock(false);
-        await supabase.from("profiles").update({ focus_layout: { premium_tier: "premium", premium_expires_at: expiresAt } } as any).eq("id", user.id);
+
+        // Fetch existing focus_layout to preserve layout settings
+        const { data: profData } = await supabase
+          .from("profiles")
+          .select("focus_layout")
+          .eq("id", user.id)
+          .maybeSingle();
+
+        const curFl = (profData?.focus_layout && typeof profData.focus_layout === "object" ? profData.focus_layout : {}) as Record<string, unknown>;
+
+        await supabase.from("profiles").update({
+          focus_layout: {
+            ...curFl,
+            premium_tier: "premium",
+            premium_expires_at: expiresAt,
+            premium_key_id: item.id,
+            premium_key_hash: hashHex,
+            premium_key_prefix: item.display_prefix,
+            premium_redeemed_at: new Date().toISOString(),
+          },
+        } as any).eq("id", user.id);
 
         playCelebrationFanfare();
         toast.success("🎉 Key Activated! Starting Full Mock Test...");
         void qc.invalidateQueries({ queryKey: ["premium-status"] });
+        void qc.invalidateQueries({ queryKey: ["my-premium-status"] });
+        void qc.invalidateQueries({ queryKey: ["app-config-activation-keys"] });
+        void qc.invalidateQueries({ queryKey: ["owner-all-profiles-keys"] });
+        void qc.invalidateQueries({ queryKey: ["app-config"] });
         setModalKeyInput("");
         const cb = lockedModal?.onUnlock;
         setLockedModal(null);
