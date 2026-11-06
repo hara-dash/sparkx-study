@@ -111,7 +111,7 @@ function CircleDetail() {
         </nav>
 
         {tab === "home" && <HomeTab memberIds={memberIds} description={circle.data?.description ?? ""} goalHours={circle.data?.weekly_goal_hours ?? null} canManage={canManage} go={go} />}
-        {tab === "chat" && <ChatTab circleId={circleId} isMember={isMember} userId={user?.id} />}
+        {tab === "chat" && <ChatTab circleId={circleId} isMember={isMember} userId={user?.id} circleName={circle.data?.name} />}
         {tab === "ranking" && <RankingTab memberIds={memberIds} meId={user?.id} />}
         {tab === "people" && <PeopleTab circleId={circleId} name={circle.data?.name ?? ""} members={members} ownerId={circle.data?.owner_id ?? undefined} userId={user?.id} isMember={isMember} canManage={canManage} />}
       </div>
@@ -386,10 +386,20 @@ function HomeTab({ memberIds, description, goalHours, canManage, go }: { memberI
   );
 }
 
-function ChatTab({ circleId, isMember, userId }: { circleId: string; isMember: boolean; userId: string | undefined }) {
+function ChatTab({ circleId, isMember, userId, circleName }: { circleId: string; isMember: boolean; userId: string | undefined; circleName?: string }) {
   const qc = useQueryClient();
+  const navigate = useNavigate();
   const [draft, setDraft] = useState("");
+  const [showRulesModal, setShowRulesModal] = useState(false);
+  const { accepted: rulesAccepted, loading: rulesLoading } = useChatRulesAccepted();
+  const moderation = useChatModeration(circleId);
   const bottom = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!rulesAccepted && !rulesLoading) {
+      setShowRulesModal(true);
+    }
+  }, [rulesAccepted, rulesLoading]);
   const messages = useQuery({
     queryKey: ["messages", circleId],
     queryFn: async () => {
@@ -415,8 +425,8 @@ function ChatTab({ circleId, isMember, userId }: { circleId: string; isMember: b
       void dispatchMentions({
         text,
         senderId: userId,
-        senderName: circle?.name ? `${circle.name} member` : "Circle member",
-        context: circle?.name ? `Circle: ${circle.name}` : "Circle Chat",
+        senderName: circleName ? `${circleName} member` : "Circle member",
+        context: circleName ? `Circle: ${circleName}` : "Circle Chat",
         url: `/circles/${circleId}`,
       });
     },
@@ -427,6 +437,12 @@ function ChatTab({ circleId, isMember, userId }: { circleId: string; isMember: b
   if (!isMember) return <p className="py-8 text-center text-sm text-muted-foreground">Join this circle to read and send messages.</p>;
   return (
     <div>
+      <div className="mb-3 flex items-center justify-between rounded-2xl bg-card border border-border/70 px-4 py-2.5 text-xs">
+        <span className="flex items-center gap-1.5 font-bold text-ink">
+          <span>🛡️</span> Respectful Study Circle Rules
+        </span>
+        <button type="button" onClick={() => setShowRulesModal(true)} className="font-extrabold text-brand hover:underline">View Guidelines</button>
+      </div>
       <div className="space-y-2.5">
         {(messages.data ?? []).map((m) => {
           const mine = m.user_id === userId;
