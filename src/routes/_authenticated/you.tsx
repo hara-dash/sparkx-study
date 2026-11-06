@@ -86,9 +86,9 @@ function YouPage() {
   const [password, setPassword] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
   const [period, setPeriod] = useState<"daily" | "weekly">("daily");
-  const [panel, setPanel] = useState<null | "sparks" | "streak" | "badges" | "edit">(search.settings ? "edit" : null);
+  const [panel, setPanel] = useState<null | "sparks" | "streak" | "badges">(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
-  useEffect(() => { if (search.settings) setPanel("edit"); }, [search.settings]);
+  useEffect(() => { if (search.settings) { navigate({ to: "/settings", replace: true }); } }, [search.settings, navigate]);
 
   const profile = useQuery({
     queryKey: ["profile", user?.id],
@@ -244,6 +244,15 @@ function YouPage() {
       <Block id="you.profile" page="you">
       <div className="relative overflow-hidden rounded-[28px] bg-ink p-5 text-cream">
         <div className="absolute -right-10 -top-10 size-36 rounded-full bg-brand/30" />
+        {/* Sleek App Settings Icon */}
+        <Link
+          to="/settings"
+          className="absolute right-4 top-4 grid size-9 place-items-center rounded-full bg-white/10 text-cream/80 hover:bg-white/25 hover:text-white transition active:scale-90 backdrop-blur-md shadow-sm border border-white/10 z-10"
+          title="Settings & Preferences"
+          aria-label="Settings"
+        >
+          <Settings className="size-4" />
+        </Link>
         <div className="relative flex items-center gap-4">
           <Bubble
             label={initials(displayName)}
@@ -266,7 +275,7 @@ function YouPage() {
       </Block>
       </BlockGroup>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:gap-6" role="group" aria-label="Profile sections">
+      <div className="grid grid-cols-3 gap-3 md:gap-6" role="group" aria-label="Profile sections">
         <ProfileAction
           icon={<Sparkles className="size-6" />}
           label="Sparks"
@@ -284,16 +293,9 @@ function YouPage() {
         <ProfileAction
           icon={<Award className="size-6" />}
           label="Badges"
-          value="& level"
+          value={`Level ${lvl.index + 1}`}
           active={panel === "badges"}
           onClick={() => setPanel(panel === "badges" ? null : "badges")}
-        />
-        <ProfileAction
-          icon={<Settings className="size-6" />}
-          label="Settings"
-          value="Make it yours"
-          active={panel === "edit"}
-          onClick={() => setPanel(panel === "edit" ? null : "edit")}
         />
       </div>
 
@@ -425,127 +427,6 @@ function YouPage() {
       )}
 
       {/* Edit profile */}
-      {panel === "edit" && (
-        <section className="rounded-3xl bg-card p-4 shadow-sm ring-1 ring-border/60">
-          <h2 className="font-display text-xl">Settings</h2>
-          <h3 className="mt-4 font-display text-base">Edit profile</h3>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            {(
-              [
-                ["photo", "📷 Picture"],
-                ["name", "✏️ Rename"],
-                ["email", "✉️ Email"],
-                ["password", "🔒 Password"],
-              ] as const
-            ).map(([k, l]) => (
-              <button
-                key={k}
-                onClick={() => setTool(tool === k ? null : k)}
-                className={`rounded-2xl py-3 text-sm font-extrabold transition active:scale-95 ${
-                  tool === k ? "bg-brand text-brand-foreground" : "bg-cream"
-                }`}
-              >
-                {l}
-              </button>
-            ))}
-          </div>
-
-          {tool === "photo" && (
-            <div className="mt-3 flex gap-2">
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => onPick(e.target.files?.[0])}
-              />
-              <button
-                onClick={() => fileRef.current?.click()}
-                className="flex-1 rounded-2xl bg-brand py-3 text-sm font-extrabold text-brand-foreground"
-              >
-                {saveProfile.isPending ? "Saving…" : "Choose photo"}
-              </button>
-              {profile.data?.avatar_url && (
-                <button
-                  onClick={() => !saveProfile.isPending && saveProfile.mutate({ avatar_url: null })}
-                  className="rounded-2xl bg-cream px-4 py-3 text-sm font-extrabold"
-                >
-                  Remove
-                </button>
-              )}
-            </div>
-          )}
-          {tool === "name" && (
-            <Row
-              value={name}
-              onChange={setName}
-              placeholder="Display name"
-              onSave={() =>
-                !saveProfile.isPending &&
-                saveProfile.mutate({ display_name: name.trim() || "Student" })
-              }
-            />
-          )}
-          {tool === "email" && (
-            <Row
-              value={email}
-              onChange={setEmail}
-              placeholder="New email"
-              type="email"
-              onSave={() =>
-                email.trim() && !updateAuth.isPending && updateAuth.mutate({ email: email.trim() })
-              }
-            />
-          )}
-          {tool === "password" && (
-            <>
-              <input
-                type="password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Current password"
-                aria-label="Current password"
-                className="mt-3 w-full rounded-2xl bg-cream px-4 py-3 text-sm"
-              />
-              <Row
-                value={password}
-                onChange={setPassword}
-                placeholder="New password (8+ chars)"
-                type="password"
-                onSave={() =>
-                  password.length < 8 || !currentPassword
-                    ? toast.error(
-                        "Enter your current password and a new password of at least 8 characters",
-                      )
-                    : !updateAuth.isPending &&
-                      updateAuth.mutate({ password, current_password: currentPassword })
-                }
-              />
-            </>
-          )}
-          {user && <FocusLayoutSettings userId={user.id} />}
-          <CustomFields />
-          {user && <PrivacySettings userId={user.id} />}
-          <AmbientSettings />
-      <section className="flex items-center justify-between rounded-3xl bg-card p-4">
-        <div>
-          <h2 className="font-display text-base">Dark mode</h2>
-          <p className="text-[12px] font-semibold text-ink/50">Easier on the eyes at night</p>
-        </div>
-        <button
-          onClick={toggle}
-          className={`relative h-7 w-12 rounded-full transition ${dark ? "bg-brand" : "bg-cream"}`}
-          aria-label="Toggle dark mode"
-        >
-          <span
-            className={`absolute top-1 size-5 rounded-full bg-card shadow transition-all ${dark ? "left-6" : "left-1"}`}
-          />
-        </button>
-      </section>
-
-          <details className="mt-4 border-t border-border pt-4"><summary className="cursor-pointer font-display text-lg">Study insights</summary>{user && <div className="mt-4"><StudyInsights userId={user.id} subjects={["Physics", "Chemistry", "Maths", "Biology"]} /></div>}</details>
-        </section>
-      )}
 
       <button
         onClick={signOut}
