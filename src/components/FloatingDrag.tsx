@@ -8,7 +8,7 @@ export function setFabHidden(id: string, hidden: boolean) {
 }
 
 export function useFabHidden(id: string) {
-  const [hidden, set] = useState(true);
+  const [hidden, set] = useState(false);
   useEffect(() => {
     const sync = () => set(localStorage.getItem(`${id}-hidden`) === "1");
     sync();
