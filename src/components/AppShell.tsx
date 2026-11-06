@@ -14,6 +14,7 @@ import { Onboarding } from "@/components/Onboarding";
 import { LegalFooter } from "@/components/LegalFooter";
 
 import { useConfig, useNav, useFlag } from "@/lib/app-config";
+import { useStudio } from "@/lib/studio";
 function Banner() {
  const {banner}=useConfig(); const [gone,setGone]=useState(true);
  useEffect(()=>{setGone(localStorage.getItem('study-spark-banner')===banner.text);},[banner.text]);
