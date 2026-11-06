@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { FileText, Link2 } from "lucide-react";
+import { FileText, Link2, PlusCircle, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/AppShell";
 import { MessageMaker } from "@/components/MessageMaker";
@@ -12,6 +12,7 @@ import { Mail, HelpCircle, BookOpen } from "lucide-react";
 import { useUser } from "@/lib/auth";
 import { activeExamId } from "@/lib/active-exam";
 import { Block, BlockGroup, T } from "@/lib/studio";
+import { MaterialRequestModal } from "@/components/MaterialRequestModal";
 
 export const Route = createFileRoute("/_authenticated/materials")({
   head: () => ({
@@ -78,6 +79,7 @@ function Materials() {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<Cat>("All");
   const [onlyMine, setOnlyMine] = useState(true);
+  const [reqOpen, setReqOpen] = useState(false);
 
   const profile = useQuery({
     queryKey: ["mat-exam", user?.id],
@@ -129,15 +131,22 @@ function Materials() {
               Looking for specific coaching modules, handwritten formula sheets, or PYQ sets? Submit a request to the study team or email directly.
             </p>
             <div className="relative mt-4 flex flex-wrap gap-2.5">
-              <Link
-                to="/support"
+              <button
+                type="button"
+                onClick={() => setReqOpen(true)}
                 className="inline-flex items-center gap-2 rounded-2xl bg-brand px-5 py-3 text-sm font-extrabold text-brand-foreground shadow-sm transition active:scale-[0.98] hover:bg-brand/90"
               >
-                <HelpCircle className="size-4" /> Open Support Desk →
+                <Sparkles className="size-4" /> Request Material or Share Feedback →
+              </button>
+              <Link
+                to="/support"
+                className="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-sm font-extrabold text-cream backdrop-blur transition active:scale-[0.98] hover:bg-white/20"
+              >
+                <HelpCircle className="size-4" /> Support Desk
               </Link>
               <a
                 href="mailto:studysparkx@yahoo.com?subject=Study%20Material%20Request"
-                className="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-5 py-3 text-sm font-extrabold text-cream backdrop-blur transition active:scale-[0.98] hover:bg-white/20"
+                className="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-sm font-extrabold text-cream backdrop-blur transition active:scale-[0.98] hover:bg-white/20"
               >
                 <Mail className="size-4 text-accent" /> studysparkx@yahoo.com
               </a>
@@ -148,9 +157,19 @@ function Materials() {
         <Block id="materials.list" page="materials">
           <PremiumGate featureName="Study Materials & Notes">
             <div className="space-y-3">
-              <label htmlFor="mat-search" className="sr-only">Search materials</label>
-              <input id="mat-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search notes, PYQs, formula sheets…"
-                className="w-full rounded-2xl bg-card px-4 py-3 text-sm font-semibold outline-none placeholder:text-muted-foreground" />
+              <div className="flex items-center gap-2">
+                <label htmlFor="mat-search" className="sr-only">Search materials</label>
+                <input id="mat-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search notes, PYQs, formula sheets…"
+                  className="w-full rounded-2xl bg-card px-4 py-3 text-sm font-semibold outline-none placeholder:text-muted-foreground" />
+                <button
+                  type="button"
+                  onClick={() => setReqOpen(true)}
+                  className="shrink-0 flex items-center gap-1.5 rounded-2xl bg-ink text-cream px-4 py-3 text-xs font-extrabold transition active:scale-95 hover:bg-ink/90"
+                >
+                  <PlusCircle className="size-4 text-brand" /> Request Notes
+                </button>
+              </div>
+
               <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Category">
                 {CATEGORIES.map((c) => (
                   <button key={c} aria-pressed={cat === c} onClick={() => setCat(c)}
@@ -168,15 +187,24 @@ function Materials() {
                 fallback.length ? (
                   <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
                     {fallback.map((k) => (
-                      <Link key={k.t} to="/support" className="rounded-3xl bg-card p-4 transition active:scale-95">
+                      <button key={k.t} type="button" onClick={() => setReqOpen(true)} className="rounded-3xl bg-card p-4 text-left transition active:scale-95 hover:shadow-sm">
                         <span className="text-[10px] font-extrabold uppercase tracking-wide text-brand">{k.c}</span>
                         <p className="mt-1 font-display text-[14px] font-bold">{k.t}</p>
                         <p className="mt-1 text-[12px] font-semibold text-muted-foreground">{k.d}</p>
-                      </Link>
+                      </button>
                     ))}
                   </div>
                 ) : (
-                  <p className="rounded-3xl bg-card p-4 text-[13px] font-semibold text-muted-foreground">Nothing matches “{q}”. Request it via Support Desk or email <a href="mailto:studysparkx@yahoo.com?subject=Material%20Request" className="font-bold text-brand hover:underline">studysparkx@yahoo.com</a>.</p>
+                  <div className="rounded-3xl bg-card p-5 text-center">
+                    <p className="text-[13px] font-semibold text-muted-foreground">Nothing matches “{q}”.</p>
+                    <button
+                      type="button"
+                      onClick={() => setReqOpen(true)}
+                      className="mt-3 inline-flex items-center gap-2 rounded-2xl bg-brand px-5 py-2.5 text-xs font-extrabold text-brand-foreground shadow-sm transition active:scale-95"
+                    >
+                      <Sparkles className="size-3.5" /> Request &ldquo;{q}&rdquo; to be added
+                    </button>
+                  </div>
                 )
               ) : list.length ? (
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
@@ -192,9 +220,18 @@ function Materials() {
                   ))}
                 </div>
               ) : (
-                <p className="rounded-3xl bg-card p-4 text-[13px] font-semibold text-muted-foreground">
-                  Nothing matches{q ? ` “${q}”` : ""}. Try “All” or request it via Support Desk or email studysparkx@yahoo.com.
-                </p>
+                <div className="rounded-3xl bg-card p-5 text-center">
+                  <p className="text-[13px] font-semibold text-muted-foreground">
+                    Nothing matches{q ? ` “${q}”` : ""}. Try “All” or request this material directly.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setReqOpen(true)}
+                    className="mt-3 inline-flex items-center gap-2 rounded-2xl bg-brand px-5 py-2.5 text-xs font-extrabold text-brand-foreground shadow-sm transition active:scale-95"
+                  >
+                    <Sparkles className="size-3.5" /> Request &ldquo;{q || "New Material"}&rdquo;
+                  </button>
+                </div>
               )}
             </div>
           </PremiumGate>
@@ -202,6 +239,13 @@ function Materials() {
 
         <Block id="materials.maker" page="materials"><MessageMaker /></Block>
       </BlockGroup>
+
+      <MaterialRequestModal
+        open={reqOpen}
+        onOpenChange={setReqOpen}
+        initialQuery={q}
+      />
     </AppShell>
   );
 }
+export default Materials;
