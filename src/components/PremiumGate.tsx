@@ -10,6 +10,7 @@ import { Crown, Key, Sparkles, CheckCircle2, Eye, ShieldAlert, ArrowRight, Lock,
 
 /**
  * Resilient, multi-source Premium status detector.
+ * If owner has enabled "Free Tier User Mode" or forced lock for testing, returns false.
  */
 export function useIsPremium() {
   const { user } = useUser();
@@ -17,9 +18,19 @@ export function useIsPremium() {
   return useQuery({
     queryKey: ["premium-status", user?.id],
     enabled: !!user,
-    staleTime: 10_000,
+    staleTime: 5_000,
     queryFn: async () => {
       if (!user) return false;
+
+      // 0. OWNER FREE TIER TESTING MODE OVERRIDE
+      if (typeof window !== "undefined") {
+        const isFreePreview =
+          localStorage.getItem("study-spark-owner-preview-free") === "true" ||
+          localStorage.getItem("study-spark-force-lock") === "true";
+        if (isFreePreview) {
+          return false;
+        }
+      }
 
       // 1. Check local storage cache
       try {
@@ -138,9 +149,9 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
   // Force-lock toggle for testing
   const [forceLock, setForceLock] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
-    // Default to true for testing unless explicitly bypassed
+    const isFreePreview = localStorage.getItem("study-spark-owner-preview-free") === "true";
     const saved = localStorage.getItem("study-spark-force-lock");
-    return saved !== "false";
+    return isFreePreview || saved === "true";
   });
 
   const isPremium = !!isPremiumQuery.data;
@@ -148,19 +159,39 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
   const handleToggleLock = (lock: boolean) => {
     setForceLock(lock);
     try {
-      localStorage.setItem("study-spark-force-lock", lock ? "true" : "false");
+      if (lock) {
+        localStorage.setItem("study-spark-force-lock", "true");
+        localStorage.setItem("study-spark-owner-preview-free", "true");
+      } else {
+        localStorage.setItem("study-spark-force-lock", "false");
+        localStorage.removeItem("study-spark-owner-preview-free");
+      }
     } catch {}
+    void qc.invalidateQueries({ queryKey: ["premium-status"] });
     toast.info(lock ? "Lock mode enabled (testing student view)" : "Bypassed lock as admin");
   };
 
-  const handleResetTestKey = () => {
+  const handleResetTestKey = async () => {
     if (user) {
       localStorage.removeItem(`study_spark_premium_${user.id}`);
+      try {
+        await supabase
+          .from("profiles")
+          .update({
+            focus_layout: {
+              premium_tier: "free",
+              premium_expires_at: null,
+            },
+          } as any)
+          .eq("id", user.id);
+      } catch {}
     }
-    localStorage.removeItem("study-spark-force-lock");
+    localStorage.setItem("study-spark-force-lock", "true");
+    localStorage.setItem("study-spark-owner-preview-free", "true");
     setForceLock(true);
     void qc.invalidateQueries({ queryKey: ["premium-status"] });
-    toast.success("Test key cleared! Now showing locked student view.");
+    void qc.invalidateQueries({ queryKey: ["my-premium-status"] });
+    toast.success("Test key cleared & profile reset to Free Tier! Locked student view active.");
   };
 
   // Inline activation function
