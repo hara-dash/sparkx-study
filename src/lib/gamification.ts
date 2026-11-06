@@ -194,6 +194,7 @@ export function useStreakFreezeActivate(userId: string | undefined) {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['streak-freeze', userId] });
+      qc.invalidateQueries({ queryKey: ['my-server-stats', userId] });
       toast.success('Streak freeze activated! You have protection this month.');
     },
     onError: () => toast.error('Could not activate streak freeze'),
