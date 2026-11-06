@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AshRouteImport } from './routes/ash'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DmcaRouteImport } from './routes/dmca'
 import { Route as PremiumRouteImport } from './routes/premium'
@@ -22,8 +23,8 @@ import { Route as AuthenticatedFocusRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedHubRouteImport } from './routes/_authenticated/hub'
 import { Route as AuthenticatedMaterialsRouteImport } from './routes/_authenticated/materials'
 import { Route as AuthenticatedOwnerRouteImport } from './routes/_authenticated/owner'
-import { Route as AuthenticatedYouRouteImport } from './routes/_authenticated/you'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AuthenticatedYouRouteImport } from './routes/_authenticated/you'
 import { Route as ApiSparkAiRouteImport } from './routes/api/spark-ai'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AuthenticatedCircleSettingsCircleIdRouteImport } from './routes/_authenticated/circle-settings.$circleId'
@@ -38,6 +39,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AshRoute = AshRouteImport.update({
+  id: '/ash',
+  path: '/ash',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -95,14 +101,14 @@ const AuthenticatedOwnerRoute = AuthenticatedOwnerRouteImport.update({
   path: '/owner',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedYouRoute = AuthenticatedYouRouteImport.update({
-  id: '/you',
-  path: '/you',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedYouRoute = AuthenticatedYouRouteImport.update({
+  id: '/you',
+  path: '/you',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const ApiSparkAiRoute = ApiSparkAiRouteImport.update({
@@ -141,6 +147,7 @@ const AuthenticatedPSlugRoute = AuthenticatedPSlugRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ash': typeof AshRoute
   '/auth': typeof AuthRoute
   '/dmca': typeof DmcaRoute
   '/premium': typeof PremiumRoute
@@ -152,8 +159,8 @@ export interface FileRoutesByFullPath {
   '/hub': typeof AuthenticatedHubRoute
   '/materials': typeof AuthenticatedMaterialsRoute
   '/owner': typeof AuthenticatedOwnerRoute
-  '/you': typeof AuthenticatedYouRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/you': typeof AuthenticatedYouRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
@@ -163,6 +170,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ash': typeof AshRoute
   '/auth': typeof AuthRoute
   '/dmca': typeof DmcaRoute
   '/premium': typeof PremiumRoute
@@ -174,8 +182,8 @@ export interface FileRoutesByTo {
   '/hub': typeof AuthenticatedHubRoute
   '/materials': typeof AuthenticatedMaterialsRoute
   '/owner': typeof AuthenticatedOwnerRoute
-  '/you': typeof AuthenticatedYouRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/you': typeof AuthenticatedYouRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
@@ -187,6 +195,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/ash': typeof AshRoute
   '/auth': typeof AuthRoute
   '/dmca': typeof DmcaRoute
   '/premium': typeof PremiumRoute
@@ -198,8 +207,8 @@ export interface FileRoutesById {
   '/_authenticated/hub': typeof AuthenticatedHubRoute
   '/_authenticated/materials': typeof AuthenticatedMaterialsRoute
   '/_authenticated/owner': typeof AuthenticatedOwnerRoute
-  '/_authenticated/you': typeof AuthenticatedYouRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/you': typeof AuthenticatedYouRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/_authenticated/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
@@ -211,6 +220,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/ash'
     | '/auth'
     | '/dmca'
     | '/premium'
@@ -222,8 +232,8 @@ export interface FileRouteTypes {
     | '/hub'
     | '/materials'
     | '/owner'
-    | '/you'
     | '/settings'
+    | '/you'
     | '/api/spark-ai'
     | '/invite/$token'
     | '/circle-settings/$circleId'
@@ -233,6 +243,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/ash'
     | '/auth'
     | '/dmca'
     | '/premium'
@@ -244,8 +255,8 @@ export interface FileRouteTypes {
     | '/hub'
     | '/materials'
     | '/owner'
-    | '/you'
     | '/settings'
+    | '/you'
     | '/api/spark-ai'
     | '/invite/$token'
     | '/circle-settings/$circleId'
@@ -256,6 +267,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/ash'
     | '/auth'
     | '/dmca'
     | '/premium'
@@ -267,8 +279,8 @@ export interface FileRouteTypes {
     | '/_authenticated/hub'
     | '/_authenticated/materials'
     | '/_authenticated/owner'
-    | '/_authenticated/you'
     | '/_authenticated/settings'
+    | '/_authenticated/you'
     | '/api/spark-ai'
     | '/invite/$token'
     | '/_authenticated/circle-settings/$circleId'
@@ -280,6 +292,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AshRoute: typeof AshRoute
   AuthRoute: typeof AuthRoute
   DmcaRoute: typeof DmcaRoute
   PremiumRoute: typeof PremiumRoute
@@ -304,6 +317,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ash': {
+      id: '/ash'
+      path: '/ash'
+      fullPath: '/ash'
+      preLoaderRoute: typeof AshRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -383,18 +403,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOwnerRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/you': {
-      id: '/_authenticated/you'
-      path: '/you'
-      fullPath: '/you'
-      preLoaderRoute: typeof AuthenticatedYouRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/settings': {
       id: '/_authenticated/settings'
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/you': {
+      id: '/_authenticated/you'
+      path: '/you'
+      fullPath: '/you'
+      preLoaderRoute: typeof AuthenticatedYouRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/spark-ai': {
@@ -448,8 +468,8 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedHubRoute: typeof AuthenticatedHubRoute
   AuthenticatedMaterialsRoute: typeof AuthenticatedMaterialsRoute
   AuthenticatedOwnerRoute: typeof AuthenticatedOwnerRoute
-  AuthenticatedYouRoute: typeof AuthenticatedYouRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedYouRoute: typeof AuthenticatedYouRoute
   AuthenticatedCircleSettingsCircleIdRoute: typeof AuthenticatedCircleSettingsCircleIdRoute
   AuthenticatedCirclesCircleIdRoute: typeof AuthenticatedCirclesCircleIdRoute
   AuthenticatedPSlugRoute: typeof AuthenticatedPSlugRoute
@@ -462,8 +482,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHubRoute: AuthenticatedHubRoute,
   AuthenticatedMaterialsRoute: AuthenticatedMaterialsRoute,
   AuthenticatedOwnerRoute: AuthenticatedOwnerRoute,
-  AuthenticatedYouRoute: AuthenticatedYouRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedYouRoute: AuthenticatedYouRoute,
   AuthenticatedCircleSettingsCircleIdRoute:
     AuthenticatedCircleSettingsCircleIdRoute,
   AuthenticatedCirclesCircleIdRoute: AuthenticatedCirclesCircleIdRoute,
@@ -477,6 +497,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AshRoute: AshRoute,
   AuthRoute: AuthRoute,
   DmcaRoute: DmcaRoute,
   PremiumRoute: PremiumRoute,
