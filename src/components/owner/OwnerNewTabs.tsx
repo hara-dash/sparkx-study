@@ -35,19 +35,56 @@ const card = "rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/60";
 export function FreemiumAdmin() {
   const qc = useQueryClient();
   const [previewFree, setPreviewFree] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   useEffect(() => {
-    setPreviewFree(localStorage.getItem("study-spark-owner-preview-free") === "true");
+    setPreviewFree(
+      localStorage.getItem("study-spark-owner-preview-free") === "true" ||
+      localStorage.getItem("study-spark-force-lock") === "true"
+    );
   }, []);
 
   function togglePreview(val: boolean) {
     setPreviewFree(val);
     if (val) {
       localStorage.setItem("study-spark-owner-preview-free", "true");
-      toast.info("Previewing as Free User: you can now test the blur gate on Materials and Mocks.");
+      localStorage.setItem("study-spark-force-lock", "true");
+      toast.info("Free Tier Student Mode ON: all gates (Materials & SparkPrep) are now locked.");
     } else {
       localStorage.removeItem("study-spark-owner-preview-free");
+      localStorage.setItem("study-spark-force-lock", "false");
       toast.info("Normal Owner View restored.");
+    }
+    void qc.invalidateQueries({ queryKey: ["premium-status"] });
+    void qc.invalidateQueries({ queryKey: ["my-premium-status"] });
+  }
+
+  async function handleResetToFree() {
+    setResetting(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        localStorage.removeItem(`study_spark_premium_${user.id}`);
+        await supabase
+          .from("profiles")
+          .update({
+            focus_layout: {
+              premium_tier: "free",
+              premium_expires_at: null,
+            },
+          } as any)
+          .eq("id", user.id);
+      }
+      localStorage.setItem("study-spark-owner-preview-free", "true");
+      localStorage.setItem("study-spark-force-lock", "true");
+      setPreviewFree(true);
+      void qc.invalidateQueries({ queryKey: ["premium-status"] });
+      void qc.invalidateQueries({ queryKey: ["my-premium-status"] });
+      toast.success("Account reset to Free Tier! Materials and SparkPrep are now locked.");
+    } catch (e) {
+      toast.error("Failed to reset: " + (e instanceof Error ? e.message : String(e)));
+    } finally {
+      setResetting(false);
     }
   }
 
@@ -135,6 +172,25 @@ export function FreemiumAdmin() {
             </p>
           </div>
           <Switch checked={previewFree} onCheckedChange={togglePreview} />
+        </div>
+
+        <div className="mt-4 pt-4 border-t border-ink/5 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold text-ink">Reset My Account Status</p>
+            <p className="text-[11px] text-ink/50">
+              Wipes any active VIP test keys from this device and sets profile tier back to free student.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={resetting}
+            onClick={handleResetToFree}
+            className="rounded-xl font-bold text-xs"
+          >
+            {resetting ? "Resetting..." : "Reset to Free Tier"}
+          </Button>
         </div>
       </div>
     </div>
