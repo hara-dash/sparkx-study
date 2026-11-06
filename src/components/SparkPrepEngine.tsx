@@ -8,6 +8,7 @@ import {
   XCircle,
   Clock,
   ArrowRight,
+  ArrowLeft,
   Bookmark,
   BookmarkCheck,
   RotateCcw,
@@ -710,9 +711,9 @@ export function SparkPrepEngine({
     setShowExitConfirm(false);
     setShowSubmitConfirm(false);
 
-    // Request full screen
+    // Request full screen safely (mobile browsers might reject or not support)
     try {
-      if (!document.fullscreenElement) {
+      if (typeof document !== "undefined" && !document.fullscreenElement && document.documentElement?.requestFullscreen) {
         document.documentElement.requestFullscreen().then(() => setIsFullscreen(true)).catch(() => {});
       }
     } catch (e) {}
@@ -1344,9 +1345,9 @@ export function SparkPrepEngine({
       {/* =================================================================== */}
       {!isTestActive && (
         <>
-          {/* Sub Navigation Strip */}
-          <div className="flex items-center justify-between border-b border-border pb-3 gap-2 overflow-x-auto">
-            <div className="flex items-center gap-1">
+          {/* Sub Navigation Strip - Responsive without horizontal overlap */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-border pb-3 gap-2.5">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none w-full sm:w-auto flex-1 min-w-0 pr-1">
               {[
                 { id: "overview", label: "Overview", icon: Layers },
                 { id: "papers", label: "Mock Papers", count: filteredPapers.length, icon: Calendar },
@@ -1385,12 +1386,15 @@ export function SparkPrepEngine({
             </div>
 
             {onSyllabusView && (
-              <button
-                onClick={onSyllabusView}
-                className="text-xs font-bold text-muted-foreground hover:text-foreground transition flex items-center gap-1 shrink-0 px-2"
-              >
-                Back to Syllabus →
-              </button>
+              <div className="flex items-center justify-end shrink-0 pt-0.5 sm:pt-0">
+                <button
+                  onClick={onSyllabusView}
+                  className="rounded-xl bg-ink/5 hover:bg-ink/10 dark:bg-white/5 dark:hover:bg-white/10 px-3 py-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition flex items-center gap-1.5"
+                >
+                  <ArrowLeft className="size-3" />
+                  <span>Back to Syllabus</span>
+                </button>
+              </div>
             )}
           </div>
 
@@ -1574,8 +1578,9 @@ export function SparkPrepEngine({
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredPapers.map((paper) => {
-                  const isLocked = !effectivePremium;
+                {filteredPapers.map((paper, idx) => {
+                  const isFreeSample = idx === 0;
+                  const isLocked = !effectivePremium && !isFreeSample;
 
                   return (
                     <div
@@ -1667,8 +1672,9 @@ export function SparkPrepEngine({
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredChapterPYQs.map((ch) => {
-                  const isLocked = !effectivePremium;
+                {filteredChapterPYQs.map((ch, idx) => {
+                  const isFreeDrill = idx === 0;
+                  const isLocked = !effectivePremium && !isFreeDrill;
 
                   return (
                     <div
