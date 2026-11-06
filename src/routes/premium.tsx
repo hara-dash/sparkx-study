@@ -438,6 +438,10 @@ export function PremiumPage() {
       // Trigger Celebration Effects!
       playCelebrationFanfare();
       setActivatedSuccess(true);
+      try {
+        localStorage.removeItem("study-spark-force-lock");
+        localStorage.removeItem("study-spark-owner-preview-free");
+      } catch {}
       toast.success("🎉 Key successfully activated! Welcome to Study Spark VIP Premium!");
 
       // Refresh cache across all components
@@ -650,68 +654,107 @@ export function PremiumPage() {
 
             {/* Status card if already premium */}
             {isAlreadyPremium && (
-              <div className="rounded-3xl bg-amber-500/10 border-2 border-amber-500/25 p-6 text-center space-y-3 max-w-md mx-auto shadow-sm">
-                <div className="size-12 rounded-2xl bg-amber-500/20 text-amber-600 grid place-items-center mx-auto text-2xl">
+              <div className="rounded-3xl bg-amber-500/10 border-2 border-amber-500/30 p-6 text-center space-y-4 max-w-md mx-auto shadow-sm">
+                <div className="size-14 rounded-2xl bg-amber-500/20 text-amber-600 grid place-items-center mx-auto text-3xl">
                   👑
                 </div>
                 <div>
-                  <h2 className="font-display text-xl font-black text-ink">
-                    You Are a Study Spark Premium VIP!
+                  <span className="rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-600 px-3 py-1 text-xs font-bold uppercase tracking-wider">
+                    ✓ Premium Active (One-Time Activation Complete)
+                  </span>
+                  <h2 className="font-display text-2xl font-black text-ink mt-2">
+                    You Are a Study Spark VIP!
                   </h2>
                   <p className="text-xs font-semibold text-ink/60 mt-1">
                     {activeExpiryDate
                       ? `Active until ${new Date(activeExpiryDate).toLocaleDateString()}`
-                      : "Active Member Privileges Enabled"}
+                      : "Active Member Privileges Enabled (No further activation required)"}
                   </p>
                 </div>
-                <div className="pt-2">
-                  <Button asChild size="sm" className="rounded-xl font-bold bg-brand text-white">
-                    <Link to="/hub">Open Exam Hub & Tests →</Link>
+                <div className="pt-2 flex flex-col gap-2">
+                  <Button asChild size="lg" className="w-full rounded-2xl font-black bg-brand text-white shadow-md">
+                    <Link to="/prep">Launch Spark Prep & Tests →</Link>
+                  </Button>
+                  <Button asChild variant="outline" size="sm" className="rounded-2xl border-ink/10 text-ink/70">
+                    <Link to="/focus">Go to Focus Arena</Link>
                   </Button>
                 </div>
               </div>
             )}
 
             {/* Key Activation Form */}
-            <div className="rounded-3xl bg-card p-6 sm:p-8 ring-1 ring-border/60 max-w-md mx-auto space-y-5 shadow-sm">
-              <div className="text-center space-y-1">
-                <div className="inline-grid size-12 place-items-center rounded-2xl bg-brand/10 text-brand mx-auto">
-                  <Key className="size-6" />
+            {isAlreadyPremium ? (
+              <details className="text-center max-w-md mx-auto">
+                <summary className="text-xs text-ink/50 cursor-pointer font-semibold hover:text-ink select-none">
+                  Have an additional serial key to extend? Click here
+                </summary>
+                <div className="pt-3">
+                  <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-4 shadow-sm text-left">
+                    <div className="text-center space-y-1">
+                      <h3 className="font-display text-lg font-black">Extend / Stack Key</h3>
+                      <p className="text-xs text-ink/55">Enter an additional serial key to add more days</p>
+                    </div>
+                    <form onSubmit={handleActivateKey} className="space-y-4">
+                      <div>
+                        <input
+                          type="text"
+                          value={keyCode}
+                          onChange={(e) => setKeyCode(formatKeyInput(e.target.value))}
+                          placeholder="SPKX-XXXX-XXXX-XXXX-XXXX"
+                          maxLength={24}
+                          className="w-full rounded-2xl border-2 border-ink/10 bg-ink/5 px-4 py-3 text-center font-mono text-sm font-bold tracking-wider outline-none focus:border-brand"
+                        />
+                      </div>
+                      <Button
+                        type="submit"
+                        disabled={activating || !keyCode.trim()}
+                        className="w-full rounded-2xl py-5 font-display text-sm font-black shadow-md"
+                      >
+                        {activating ? "Verifying & unlocking key..." : "Extend Membership →"}
+                      </Button>
+                    </form>
+                  </div>
                 </div>
-                <h2 className="font-display text-2xl font-black">
-                  {isAlreadyPremium ? "Extend / Renew Key" : "Activate Premium Key"}
-                </h2>
-                <p className="text-xs text-ink/55">
-                  {isAlreadyPremium
-                    ? "Enter an additional key to extend your premium membership"
-                    : "Enter your 16-character serial code to unlock premium features"}
-                </p>
-              </div>
-
-              <form onSubmit={handleActivateKey} className="space-y-4">
-                <div>
-                  <input
-                    type="text"
-                    value={keyCode}
-                    onChange={(e) => setKeyCode(formatKeyInput(e.target.value))}
-                    placeholder="SPKX-XXXX-XXXX-XXXX-XXXX"
-                    maxLength={24}
-                    className="w-full rounded-2xl border-2 border-ink/10 bg-ink/5 px-4 py-3.5 text-center font-mono text-base font-bold tracking-wider outline-none focus:border-brand"
-                  />
-                  <p className="mt-1.5 text-center text-[11px] text-ink/40">
-                    Format: SPKX-XXXX-XXXX-XXXX-XXXX
+              </details>
+            ) : (
+              <div className="rounded-3xl bg-card p-6 sm:p-8 ring-1 ring-border/60 max-w-md mx-auto space-y-5 shadow-sm">
+                <div className="text-center space-y-1">
+                  <div className="inline-grid size-12 place-items-center rounded-2xl bg-brand/10 text-brand mx-auto">
+                    <Key className="size-6" />
+                  </div>
+                  <h2 className="font-display text-2xl font-black">
+                    Activate Premium Key
+                  </h2>
+                  <p className="text-xs text-ink/55">
+                    Enter your 16-character serial code to unlock premium features
                   </p>
                 </div>
 
-                <Button
-                  type="submit"
-                  disabled={activating || !keyCode.trim()}
-                  className="w-full rounded-2xl py-6 font-display text-base font-black shadow-md active:scale-95 transition-transform"
-                >
-                  {activating ? "Verifying & unlocking key..." : "Activate Now →"}
-                </Button>
-              </form>
-            </div>
+                <form onSubmit={handleActivateKey} className="space-y-4">
+                  <div>
+                    <input
+                      type="text"
+                      value={keyCode}
+                      onChange={(e) => setKeyCode(formatKeyInput(e.target.value))}
+                      placeholder="SPKX-XXXX-XXXX-XXXX-XXXX"
+                      maxLength={24}
+                      className="w-full rounded-2xl border-2 border-ink/10 bg-ink/5 px-4 py-3.5 text-center font-mono text-base font-bold tracking-wider outline-none focus:border-brand"
+                    />
+                    <p className="mt-1.5 text-center text-[11px] text-ink/40">
+                      Format: SPKX-XXXX-XXXX-XXXX-XXXX
+                    </p>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    disabled={activating || !keyCode.trim()}
+                    className="w-full rounded-2xl py-6 font-display text-base font-black shadow-md active:scale-95 transition-transform"
+                  >
+                    {activating ? "Verifying & unlocking key..." : "Activate Now →"}
+                  </Button>
+                </form>
+              </div>
+            )}
 
             {/* Feature Highlights */}
             <div className="space-y-6">
