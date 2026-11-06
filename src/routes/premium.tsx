@@ -18,7 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useUser } from "@/lib/auth";
+import { useUser, useIsAdmin } from "@/lib/auth";
 import { useConfig } from "@/lib/app-config";
 import { useQueryClient } from "@tanstack/react-query";
 import { useIsPremium } from "@/components/PremiumGate";
@@ -169,7 +169,12 @@ export function PremiumPage() {
   const [activeExpiryDate, setActiveExpiryDate] = useState<string | null>(null);
 
   const isPremiumQuery = useIsPremium();
-  const isAlreadyPremium = !!isPremiumQuery.data;
+  const isAdmin = useIsAdmin();
+  const isFreePreview =
+    typeof window !== "undefined" &&
+    (localStorage.getItem("study-spark-owner-preview-free") === "true" ||
+      localStorage.getItem("study-spark-force-lock") === "true");
+  const isAlreadyPremium = !isFreePreview && !!isPremiumQuery.data;
   const freemiumEnabled = !!config.freemiumEnabled;
 
   // Read saved expiry date from local storage or profile
@@ -439,6 +444,65 @@ export function PremiumPage() {
       </header>
 
       <main className="mx-auto max-w-4xl px-6 py-10 space-y-10 relative z-10">
+        {/* Admin Testing Bar */}
+        {isAdmin && (
+          <div className="rounded-2xl bg-ink/90 text-white p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-md border border-brand/30">
+            <div className="flex items-center gap-2">
+              <span className="size-2 rounded-full bg-accent animate-pulse" />
+              <span className="font-bold text-accent">Owner Tools:</span>
+              <span className="text-white/80">
+                {isFreePreview ? "Simulating FREE STUDENT (Locked Mode)" : "Normal Owner Mode (Unlocked)"}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (isFreePreview) {
+                    localStorage.removeItem("study-spark-owner-preview-free");
+                    localStorage.removeItem("study-spark-force-lock");
+                    toast.info("Restored normal owner view");
+                  } else {
+                    localStorage.setItem("study-spark-owner-preview-free", "true");
+                    localStorage.setItem("study-spark-force-lock", "true");
+                    toast.info("Simulating Free Tier Student view (all locks enforced)");
+                  }
+                  void qc.invalidateQueries({ queryKey: ["premium-status"] });
+                }}
+                className="rounded-lg bg-brand px-3 py-1 font-bold text-white hover:bg-brand/85 transition"
+              >
+                {isFreePreview ? "Exit Free Preview" : "Simulate Free Student"}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (user) {
+                    localStorage.removeItem(`study_spark_premium_${user.id}`);
+                    try {
+                      await supabase
+                        .from("profiles")
+                        .update({
+                          focus_layout: {
+                            premium_tier: "free",
+                            premium_expires_at: null,
+                          },
+                        } as any)
+                        .eq("id", user.id);
+                    } catch {}
+                  }
+                  localStorage.setItem("study-spark-owner-preview-free", "true");
+                  localStorage.setItem("study-spark-force-lock", "true");
+                  void qc.invalidateQueries({ queryKey: ["premium-status"] });
+                  toast.success("Account reset to Free Tier! You can now test key activation.");
+                }}
+                className="rounded-lg bg-white/20 px-3 py-1 font-bold text-white hover:bg-white/30 transition"
+              >
+                Reset to Free Tier
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Banner if freemium is currently OFF */}
         {!freemiumEnabled && (
           <div className="rounded-3xl bg-mint/15 border-2 border-mint/30 p-5 text-center">
@@ -583,43 +647,45 @@ export function PremiumPage() {
             )}
 
             {/* Key Activation Form */}
-            {!isAlreadyPremium && (
-              <div className="rounded-3xl bg-card p-6 sm:p-8 ring-1 ring-border/60 max-w-md mx-auto space-y-5 shadow-sm">
-                <div className="text-center space-y-1">
-                  <div className="inline-grid size-12 place-items-center rounded-2xl bg-brand/10 text-brand mx-auto">
-                    <Key className="size-6" />
-                  </div>
-                  <h2 className="font-display text-2xl font-black">Activate Premium Key</h2>
-                  <p className="text-xs text-ink/55">
-                    Enter your serial code to unlock premium features
+            <div className="rounded-3xl bg-card p-6 sm:p-8 ring-1 ring-border/60 max-w-md mx-auto space-y-5 shadow-sm">
+              <div className="text-center space-y-1">
+                <div className="inline-grid size-12 place-items-center rounded-2xl bg-brand/10 text-brand mx-auto">
+                  <Key className="size-6" />
+                </div>
+                <h2 className="font-display text-2xl font-black">
+                  {isAlreadyPremium ? "Extend / Renew Key" : "Activate Premium Key"}
+                </h2>
+                <p className="text-xs text-ink/55">
+                  {isAlreadyPremium
+                    ? "Enter an additional key to extend your premium membership"
+                    : "Enter your 16-character serial code to unlock premium features"}
+                </p>
+              </div>
+
+              <form onSubmit={handleActivateKey} className="space-y-4">
+                <div>
+                  <input
+                    type="text"
+                    value={keyCode}
+                    onChange={(e) => setKeyCode(formatKeyInput(e.target.value))}
+                    placeholder="SPKX-XXXX-XXXX-XXXX-XXXX"
+                    maxLength={24}
+                    className="w-full rounded-2xl border-2 border-ink/10 bg-ink/5 px-4 py-3.5 text-center font-mono text-base font-bold tracking-wider outline-none focus:border-brand"
+                  />
+                  <p className="mt-1.5 text-center text-[11px] text-ink/40">
+                    Format: SPKX-XXXX-XXXX-XXXX-XXXX
                   </p>
                 </div>
 
-                <form onSubmit={handleActivateKey} className="space-y-4">
-                  <div>
-                    <input
-                      type="text"
-                      value={keyCode}
-                      onChange={(e) => setKeyCode(formatKeyInput(e.target.value))}
-                      placeholder="SPKX-XXXX-XXXX-XXXX-XXXX"
-                      maxLength={24}
-                      className="w-full rounded-2xl border-2 border-ink/10 bg-ink/5 px-4 py-3.5 text-center font-mono text-base font-bold tracking-wider outline-none focus:border-brand"
-                    />
-                    <p className="mt-1.5 text-center text-[11px] text-ink/40">
-                      Keys are provided by the Study Spark team or partners.
-                    </p>
-                  </div>
-
-                  <Button
-                    type="submit"
-                    disabled={activating || !keyCode.trim()}
-                    className="w-full rounded-2xl py-6 font-display text-base font-black shadow-md active:scale-95 transition-transform"
-                  >
-                    {activating ? "Verifying & unlocking key..." : "Activate Now →"}
-                  </Button>
-                </form>
-              </div>
-            )}
+                <Button
+                  type="submit"
+                  disabled={activating || !keyCode.trim()}
+                  className="w-full rounded-2xl py-6 font-display text-base font-black shadow-md active:scale-95 transition-transform"
+                >
+                  {activating ? "Verifying & unlocking key..." : "Activate Now →"}
+                </Button>
+              </form>
+            </div>
 
             {/* Feature Highlights */}
             <div className="space-y-6">
