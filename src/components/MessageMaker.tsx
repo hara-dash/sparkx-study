@@ -3,7 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { MessageCircleHeart, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { BOT_URL } from "@/lib/stats";
+import { Link } from "@tanstack/react-router";
+import { Mail, HelpCircle } from "lucide-react";
 import { timeAgo, useUser } from "@/lib/auth";
 
 const KINDS = [
@@ -114,10 +115,20 @@ export function MessageMaker() {
         </ul>
       )}
 
-      <a href={BOT_URL} target="_blank" rel="noreferrer"
-        className="mt-3 flex items-center justify-center gap-2 rounded-2xl bg-ink py-3 text-sm font-extrabold text-cream transition active:scale-[0.98]">
-        <Send className="size-4" /> Prefer Telegram? Chat there
-      </a>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <a
+          href="mailto:studysparkx@yahoo.com?subject=Study%20Spark%20Feedback%20%26%20Support"
+          className="flex items-center justify-center gap-2 rounded-2xl bg-ink py-3 text-xs font-extrabold text-cream transition active:scale-[0.98]"
+        >
+          <Mail className="size-4 text-brand" /> Email Support
+        </a>
+        <Link
+          to="/support"
+          className="flex items-center justify-center gap-2 rounded-2xl bg-cream py-3 text-xs font-extrabold text-ink ring-1 ring-border transition active:scale-[0.98]"
+        >
+          <HelpCircle className="size-4 text-accent" /> Support Desk
+        </Link>
+      </div>
     </section>
   );
 }
