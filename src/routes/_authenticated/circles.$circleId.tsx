@@ -1,3 +1,4 @@
+import { dispatchMentions } from "@/lib/mentions";
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -206,8 +207,16 @@ function ChatTab({ circleId, isMember, userId }: { circleId: string; isMember: b
   const send = useMutation({
     mutationFn: async () => {
       if (!userId || !draft.trim()) return;
-      const { error } = await supabase.from("messages").insert({ group_id: circleId, user_id: userId, body: draft.trim() });
+      const text = draft.trim();
+      const { error } = await supabase.from("messages").insert({ group_id: circleId, user_id: userId, body: text });
       if (error) throw error;
+      void dispatchMentions({
+        text,
+        senderId: userId,
+        senderName: circle?.name ? `${circle.name} member` : "Circle member",
+        context: circle?.name ? `Circle: ${circle.name}` : "Circle Chat",
+        url: `/circles/${circleId}`,
+      });
     },
     onSuccess: () => { setDraft(""); void qc.invalidateQueries({ queryKey: ["messages", circleId] }); },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Message not sent"),
