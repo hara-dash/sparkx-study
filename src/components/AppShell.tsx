@@ -1,3 +1,7 @@
+import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { playMentionChime, type MentionData } from "@/lib/mentions";
 import { useEffect, useState, type ReactNode, type ComponentProps } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { PanelLeftClose, PanelLeftOpen, Pencil } from "lucide-react";
@@ -146,6 +150,130 @@ function Sidebar({ action }: { action?: ReactNode }) {
   );
 }
 
+
+function MentionListener() {
+  const { user } = useUser();
+  const qc = useQueryClient();
+
+  useEffect(() => {
+    if (!user?.id) return;
+    const channelName = `user-mentions-${user.id}`;
+    const channel = supabase
+      .channel(channelName)
+      .on("broadcast", { event: "new-mention" }, (msg) => {
+        const payload = msg.payload as MentionData;
+        if (!payload) return;
+
+        playMentionChime();
+        void qc.invalidateQueries({ queryKey: ["inbox-mentions", user.id] });
+
+        toast.custom(
+          (t) => (
+            <div className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2 rounded-2xl border-2 border-brand/40 bg-card p-4 text-ink shadow-2xl backdrop-blur-md">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-brand">
+                  <span>💬</span> New Mention
+                </span>
+                <span className="text-[10px] font-semibold text-muted-foreground">{payload.context}</span>
+              </div>
+              <div>
+                <p className="text-xs font-black text-ink">{payload.senderName} mentioned you:</p>
+                <p className="mt-0.5 line-clamp-2 text-xs italic text-muted-foreground">"{payload.text}"</p>
+              </div>
+              <div className="mt-1 flex items-center gap-2">
+                <Link
+                  to={payload.url}
+                  onClick={() => toast.dismiss(t)}
+                  className="rounded-xl bg-brand px-3 py-1.5 text-xs font-black text-cream hover:opacity-90 transition active:scale-95"
+                >
+                  View Discussion →
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => toast.dismiss(t)}
+                  className="rounded-xl bg-muted px-2.5 py-1.5 text-xs font-bold text-muted-foreground hover:text-ink"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          ),
+          { duration: 9000 }
+        );
+      })
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [user?.id, qc]);
+
+  return null;
+}
+
+function FloatingMiniTimer() {
+  const [runningTimer, setRunningTimer] = useState<{ mode: string; runStart: number; acc: number; timerType: string } | null>(null);
+  const [clockStr, setClockStr] = useState("");
+
+  useEffect(() => {
+    const check = () => {
+      if (typeof window === "undefined" || window.location.pathname === "/focus") {
+        setRunningTimer(null);
+        return;
+      }
+      try {
+        const raw = localStorage.getItem("sprout-timer");
+        if (!raw) {
+          setRunningTimer(null);
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (parsed.running && parsed.runStart) {
+          setRunningTimer(parsed);
+          const now = Date.now();
+          const elapsed = (parsed.acc || 0) + (now - parsed.runStart) / 1000;
+          if (parsed.timerType === "normal") {
+            const m = Math.floor(elapsed / 60);
+            const s = Math.floor(elapsed % 60);
+            setClockStr(`${m}:${s < 10 ? "0" : ""}${s}`);
+          } else {
+            const focusLen = 25 * 60;
+            const left = Math.max(0, focusLen - elapsed);
+            const m = Math.floor(left / 60);
+            const s = Math.floor(left % 60);
+            setClockStr(`${m}:${s < 10 ? "0" : ""}${s}`);
+          }
+        } else {
+          setRunningTimer(null);
+        }
+      } catch {
+        setRunningTimer(null);
+      }
+    };
+    check();
+    const id = setInterval(check, 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  if (!runningTimer) return null;
+
+  return (
+    <div className="fixed bottom-16 right-4 z-40 md:bottom-6 md:right-6">
+      <Link
+        to="/focus"
+        className="flex items-center gap-2 rounded-full border border-brand/50 bg-ink px-4 py-2 text-cream shadow-2xl transition hover:scale-105 active:scale-95"
+      >
+        <span className="relative flex size-2.5">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand opacity-75"></span>
+          <span className="relative inline-flex size-2.5 rounded-full bg-brand"></span>
+        </span>
+        <span className="font-mono text-sm font-black tabular-nums">{clockStr}</span>
+        <span className="text-[11px] font-bold text-accent">Focus Active →</span>
+      </Link>
+    </div>
+  );
+}
+
 export function AppShell({ children, action }: { children: ReactNode; action?: ReactNode }) {
   const tabs = useNav();
   const { maintenance } = useConfig();
@@ -157,6 +285,8 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
       <Banner />
       <Onboarding />
       <AvatarMigration />
+      <MentionListener />
+      <FloatingMiniTimer />
       <Sidebar action={action} />
       <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col md:max-w-6xl md:px-6 lg:px-10">
         <header className="pt-safe flex items-center justify-between gap-2 px-4 pb-3 md:hidden">
