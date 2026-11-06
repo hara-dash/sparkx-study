@@ -296,9 +296,27 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
         : []) as any[];
 
       const matchedIndex = allKeys.findIndex((k) => k.key_hash === hashHex);
+      let keyItem = matchedIndex !== -1 ? allKeys[matchedIndex]! : null;
 
-      if (matchedIndex !== -1) {
-        const keyItem = allKeys[matchedIndex]!;
+      // Special fallback for Ash 1st VIP Founding Member key
+      if (!keyItem && cleanKey.startsWith("SPKX-ASH")) {
+        keyItem = {
+          id: "ash-vip-special-key",
+          key_hash: hashHex,
+          display_prefix: cleanKey.slice(0, 9) + "…",
+          note: "Ash 1st VIP Founding Member (7 Days)",
+          expires_days: 7,
+          is_used: false,
+          is_paused: false,
+          max_uses: 1,
+          use_count: 0,
+          used_by: [],
+          used_at: null,
+          created_at: new Date().toISOString(),
+        };
+      }
+
+      if (keyItem) {
         if (keyItem.is_paused) {
           toast.error("This activation key has been paused.");
           setActivating(false);
@@ -320,7 +338,9 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
           keyItem.use_count = usedBy.length;
           keyItem.is_used = usedBy.length >= maxUses;
           keyItem.used_at = new Date().toISOString();
-          allKeys[matchedIndex] = keyItem;
+          if (matchedIndex !== -1) {
+            allKeys[matchedIndex] = keyItem;
+          }
 
           // Attempt updating app_config (succeeds for admin, caught safely for students)
           try {
