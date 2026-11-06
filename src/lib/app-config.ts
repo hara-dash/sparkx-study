@@ -39,10 +39,13 @@ export type CustomCard = {
   id: string;
   title: string;
   body: string;
-  place: "focus" | "hub";
+  place: "focus" | "hub" | "materials";
   buttonLabel: string;
   url: string;
   on: boolean;
+  size?: "compact" | "normal" | "large" | "half" | "full";
+  color?: "brand" | "ink" | "accent" | "mint" | "card";
+  order?: number;
 };
 
 export type DonationsConfig = {
@@ -55,6 +58,7 @@ export type DonationsConfig = {
   qrUrl: string;
   paymentLink: string;
   suggestedAmounts: number[];
+  supportEmail: string;
 };
 
 const obj = (v: unknown): Record<string, unknown> =>
@@ -178,6 +182,10 @@ export function useConfig() {
     suggestedAmounts: Array.isArray(d["suggestedAmounts"])
       ? (d["suggestedAmounts"] as number[])
       : [49, 99, 199, 499],
+    supportEmail:
+      typeof d["supportEmail"] === "string" && d["supportEmail"]
+        ? d["supportEmail"]
+        : "studysparkx@yahoo.com",
   };
 
   return {
