@@ -24,6 +24,7 @@ import {
   AlertCircle,
   ShieldCheck,
   ShieldAlert,
+  ExternalLink,
 } from "lucide-react";
 
 const card = "rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/60";
@@ -853,6 +854,36 @@ export function KeysAdmin() {
 
   return (
     <div className="space-y-4">
+      {/* Ash Founding VIP Portal Quick Link */}
+      <div className="rounded-3xl border-2 border-amber-500/40 bg-gradient-to-r from-amber-500/10 via-yellow-500/10 to-amber-500/5 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-600 font-black text-lg">
+            👑
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-ink">Ash #001 VIP Special Portal</span>
+              <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-600 uppercase">
+                Route: /ash
+              </span>
+            </div>
+            <p className="text-xs text-ink/60 mt-0.5">
+              Dedicated portal for founding VIP member Ash (₹500 → ₹19 with promo FIRSTONE, UPI QR & 7-day key).
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <a
+            href="/ash"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs px-4 py-2 shadow-sm transition-all"
+          >
+            Open /ash Portal <ExternalLink className="size-3.5" />
+          </a>
+        </div>
+      </div>
+
       {/* Global Freeze Alert / Toggle */}
       <div className={card}>
         <div className="flex items-start justify-between gap-4">
