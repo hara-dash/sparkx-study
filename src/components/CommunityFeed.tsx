@@ -139,7 +139,7 @@ function PostComments({
 export function CommunityFeed() {
   const { user } = useUser();
   const [showRulesModal, setShowRulesModal] = useState(false);
-  const { accepted: rulesAccepted, loading: rulesLoading } = useChatRulesAccepted();
+  const { accepted: rulesAccepted, loading: rulesLoading, accept: markRulesAccepted } = useChatRulesAccepted(user?.id);
   const isAdmin = useIsAdmin();
   const qc = useQueryClient();
   const owners = useQuery({
@@ -433,11 +433,6 @@ export function CommunityFeed() {
         </div>
         <textarea
           id="community-post"
-          onFocus={() => {
-            if (!rulesAccepted && !rulesLoading) {
-              setShowRulesModal(true);
-            }
-          }}
           value={body}
           onChange={(e) => setBody(e.target.value)}
           onPaste={(event) => {
@@ -522,6 +517,18 @@ export function CommunityFeed() {
           </Button>
         </div>
       </form>
+      {showRulesModal && (
+        <ChatRulesModal
+          onAccept={() => {
+            setShowRulesModal(false);
+            markRulesAccepted();
+            if ((body.trim() || image) && !post.isPending) {
+              post.mutate();
+            }
+          }}
+          onDecline={() => setShowRulesModal(false)}
+        />
+      )}
       <FeedbackInbox />
       {user && <PrivateInbox userId={user.id} />}
       <div className="lg:hidden">{controls}</div>
