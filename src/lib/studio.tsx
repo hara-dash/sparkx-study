@@ -193,13 +193,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-      {admin && (
-        <EditAppFab
-          editing={editing}
-          toggle={() => setOn((v) => !v)}
-          stop={() => setOn(false)}
-        />
-      )}
+
       {editing && <DockedStudioToolbar onDone={() => setOn(false)} />}
     </Ctx.Provider>
   );
