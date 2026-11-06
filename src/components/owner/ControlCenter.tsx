@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ArrowDown, ArrowUp, Plus, Trash2, Shield, UserCheck, UserMinus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
