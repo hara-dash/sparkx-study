@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode, type ComponentProps } from "react";
+import { Pencil, useEffect, useState, type ReactNode, type ComponentProps } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useTheme } from "@/lib/theme";
@@ -65,6 +65,27 @@ function StreakChip() {
   );
 }
 
+function OwnerEditPill() {
+  const admin = useIsAdmin();
+  const studio = useStudio();
+  if (!admin) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => studio.setEditing(!studio.editing)}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold transition shadow-sm ${
+        studio.editing
+          ? "bg-brand text-white ring-2 ring-brand/40 animate-pulse"
+          : "bg-ink/5 text-ink/75 hover:bg-ink/10"
+      }`}
+      title={studio.editing ? "Exit Edit Mode" : "Click to edit page layout and elements"}
+    >
+      <Pencil className="size-3 text-accent" />
+      {studio.editing ? "Done" : "Edit App"}
+    </button>
+  );
+}
+
 function Sidebar({ action }: { action?: ReactNode }) {
   const tabs = useNav();
   const [collapsed, setCollapsed] = useState(false);
@@ -115,6 +136,7 @@ function Sidebar({ action }: { action?: ReactNode }) {
         {action && !collapsed && <div className="flex flex-wrap gap-2">{action}</div>}
         <div className={`flex items-center gap-2 ${collapsed ? "flex-col" : ""}`}>
           {!collapsed && <StreakChip />}
+          {!collapsed && <OwnerEditPill />}
           <NotificationBell />
           <ThemeToggle />
         </div>
@@ -142,6 +164,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
           </Link>
           <div className="flex items-center gap-2">
             {action}
+            <OwnerEditPill />
             <StreakChip />
             <NotificationBell />
             <ThemeToggle />
