@@ -1,25 +1,157 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { ShieldCheck, HeartHandshake, BookOpen, Lock, AlertTriangle, CheckCircle2, ExternalLink } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Link } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
+import { useUser } from "@/lib/auth";
+import { useQuery } from "@tanstack/react-query";
 
-const RULES_KEY = "spark_chat_rules_accepted_v1";
+export const CHAT_RULES_KEYS = [
+  "study-spark-chat-rules-accepted",
+  "spark_chat_rules_accepted_v1",
+  "study_spark_chat_rules_agreed_global",
+] as const;
 
-export function hasAcceptedChatRules(): boolean {
+export function hasAcceptedChatRules(userId?: string | null): boolean {
   if (typeof window === "undefined") return false;
   try {
-    return localStorage.getItem(RULES_KEY) === "true";
+    for (const key of CHAT_RULES_KEYS) {
+      if (localStorage.getItem(key) === "true") return true;
+    }
+    if (userId && localStorage.getItem(`study_spark_chat_rules_agreed_${userId}`) === "true") {
+      return true;
+    }
+    return false;
   } catch {
     return false;
   }
 }
 
-export function acceptChatRules(): void {
+export function acceptChatRules(userId?: string | null): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(RULES_KEY, "true");
+    // 1. Save to all known local storage keys so any check passes instantly
+    for (const key of CHAT_RULES_KEYS) {
+      localStorage.setItem(key, "true");
+    }
+    if (userId) {
+      localStorage.setItem(`study_spark_chat_rules_agreed_${userId}`, "true");
+    }
+
+    // 2. Broadcast to all active components in this window and across tabs
+    window.dispatchEvent(new CustomEvent("spark:chat_rules_accepted", { detail: { userId } }));
   } catch {}
+
+  // 3. Persist to profile focus_layout JSON in Supabase in background (survives cache clear)
+  if (userId) {
+    void (async () => {
+      try {
+        const { data } = await supabase
+          .from("profiles")
+          .select("focus_layout")
+          .eq("id", userId)
+          .maybeSingle();
+
+        const currentLayout =
+          data?.focus_layout && typeof data.focus_layout === "object"
+            ? (data.focus_layout as Record<string, unknown>)
+            : {};
+
+        await supabase
+          .from("profiles")
+          .update({
+            focus_layout: {
+              ...currentLayout,
+              chat_rules_agreed: true,
+              chat_rules_agreed_at: new Date().toISOString(),
+            },
+          })
+          .eq("id", userId);
+      } catch (e) {
+        console.warn("Could not save chat rules to profile:", e);
+      }
+    })();
+  }
+}
+
+export function useChatRulesAccepted(overrideUserId?: string | null) {
+  const { user } = useUser();
+  const userId = overrideUserId ?? user?.id ?? null;
+
+  const [accepted, setAccepted] = useState<boolean>(() => hasAcceptedChatRules(userId));
+  const [loading, setLoading] = useState<boolean>(() => !hasAcceptedChatRules(userId));
+
+  // Sync when event or storage change occurs
+  useEffect(() => {
+    if (hasAcceptedChatRules(userId)) {
+      setAccepted(true);
+      setLoading(false);
+      return;
+    }
+
+    const handleAccepted = () => {
+      setAccepted(true);
+      setLoading(false);
+    };
+
+    window.addEventListener("spark:chat_rules_accepted", handleAccepted);
+    window.addEventListener("storage", handleAccepted);
+
+    return () => {
+      window.removeEventListener("spark:chat_rules_accepted", handleAccepted);
+      window.removeEventListener("storage", handleAccepted);
+    };
+  }, [userId]);
+
+  // Check Supabase profile focus_layout if not found in local storage
+  const profileQuery = useQuery({
+    queryKey: ["chat-rules-profile-check", userId],
+    enabled: !!userId && !accepted,
+    staleTime: 1000 * 60 * 30, // 30 minutes
+    queryFn: async () => {
+      try {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("focus_layout")
+          .eq("id", userId!)
+          .maybeSingle();
+
+        if (error || !data) return false;
+        const fl = data.focus_layout as Record<string, unknown> | null;
+        if (fl?.chat_rules_agreed === true) {
+          acceptChatRules(userId);
+          return true;
+        }
+        return false;
+      } catch {
+        return false;
+      }
+    },
+  });
+
+  useEffect(() => {
+    if (profileQuery.data === true) {
+      setAccepted(true);
+      setLoading(false);
+    } else if (!profileQuery.isLoading) {
+      setLoading(false);
+    }
+  }, [profileQuery.data, profileQuery.isLoading]);
+
+  const accept = useCallback(() => {
+    acceptChatRules(userId);
+    setAccepted(true);
+    setLoading(false);
+  }, [userId]);
+
+  const isAcceptedFinal = accepted || profileQuery.data === true;
+
+  return {
+    accepted: isAcceptedFinal,
+    loading: !isAcceptedFinal && loading && profileQuery.isLoading,
+    accept,
+  };
 }
 
 const RULES = [
@@ -64,8 +196,9 @@ export function ChatRulesDialog({
   onOpenChange: (open: boolean) => void;
   onAgree?: () => void;
 }) {
+  const { user } = useUser();
   const handleAgree = () => {
-    acceptChatRules();
+    acceptChatRules(user?.id);
     onOpenChange(false);
     onAgree?.();
   };
