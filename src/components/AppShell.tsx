@@ -4,7 +4,7 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useTheme } from "@/lib/theme";
 import { Brand } from "@/components/Brand";
 import { useIsAdmin, useUser } from "@/lib/auth";
-import { useMyStreak } from "@/lib/stats";
+import { useMyStreak, useMyStats } from "@/lib/stats";
 import { NavIcon } from "@/components/NavIcon";
 import { NotificationBell } from "@/components/Notifications";
 import { Button } from "@/components/ui/button";
@@ -37,13 +37,30 @@ export function ThemeToggle() {
 function StreakChip() {
   const { user } = useUser();
   const streak = useMyStreak(user?.id);
+  const myStats = useMyStats(user?.id);
+  const saverReady = myStats.data?.saverReady;
+  const isAtRisk = myStats.data?.status === "at_risk";
+
   return (
     <Link
       to="/you"
       aria-label={`${streak.data ?? 0} day streak`}
-      className="rounded-full bg-card px-3 py-1.5 text-sm font-extrabold tabular-nums"
+      className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-extrabold tabular-nums transition active:scale-95 ${
+        isAtRisk
+          ? "bg-accent/40 text-ink ring-1 ring-accent"
+          : "bg-card text-ink"
+      }`}
     >
-      {streak.data ?? 0} 🔥
+      <span>{streak.data ?? 0}</span>
+      <span>🔥</span>
+      {saverReady && (
+        <span
+          title="Streak Shield Active — 1 Missed Day Protected"
+          className="text-xs text-brand"
+        >
+          🛡️
+        </span>
+      )}
     </Link>
   );
 }
