@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
-import { Route as AshRouteImport } from './routes/ash'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DmcaRouteImport } from './routes/dmca'
 import { Route as PremiumRouteImport } from './routes/premium'
@@ -39,11 +38,6 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AshRoute = AshRouteImport.update({
-  id: '/ash',
-  path: '/ash',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -147,7 +141,6 @@ const AuthenticatedPSlugRoute = AuthenticatedPSlugRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/ash': typeof AshRoute
   '/auth': typeof AuthRoute
   '/dmca': typeof DmcaRoute
   '/premium': typeof PremiumRoute
@@ -170,7 +163,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/ash': typeof AshRoute
   '/auth': typeof AuthRoute
   '/dmca': typeof DmcaRoute
   '/premium': typeof PremiumRoute
@@ -195,7 +187,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
-  '/ash': typeof AshRoute
   '/auth': typeof AuthRoute
   '/dmca': typeof DmcaRoute
   '/premium': typeof PremiumRoute
@@ -220,7 +211,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/ash'
     | '/auth'
     | '/dmca'
     | '/premium'
@@ -243,7 +233,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/ash'
     | '/auth'
     | '/dmca'
     | '/premium'
@@ -267,7 +256,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
-    | '/ash'
     | '/auth'
     | '/dmca'
     | '/premium'
@@ -292,7 +280,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
-  AshRoute: typeof AshRoute
   AuthRoute: typeof AuthRoute
   DmcaRoute: typeof DmcaRoute
   PremiumRoute: typeof PremiumRoute
@@ -317,13 +304,6 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/ash': {
-      id: '/ash'
-      path: '/ash'
-      fullPath: '/ash'
-      preLoaderRoute: typeof AshRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -497,7 +477,6 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
-  AshRoute: AshRoute,
   AuthRoute: AuthRoute,
   DmcaRoute: DmcaRoute,
   PremiumRoute: PremiumRoute,
