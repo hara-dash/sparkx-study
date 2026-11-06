@@ -1,6 +1,5 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { BOT_URL } from "@/lib/stats";
 import { Button } from "@/components/ui/button";
 
 export const quotes = [
