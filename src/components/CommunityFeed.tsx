@@ -1,6 +1,8 @@
 import { dispatchMentions } from "@/lib/mentions";
 import { MentionSuggestions, PrivateInbox, type Mention } from "@/components/Mentions";
 import { FeedbackInbox } from "@/components/FeedbackInbox";
+import { useChatRulesAccepted, ChatRulesModal } from "@/components/CommunityModeration";
+import { ChatRulesBadge } from "@/components/ChatRulesDialog";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -136,6 +138,8 @@ function PostComments({
 
 export function CommunityFeed() {
   const { user } = useUser();
+  const [showRulesModal, setShowRulesModal] = useState(false);
+  const { accepted: rulesAccepted, loading: rulesLoading } = useChatRulesAccepted();
   const isAdmin = useIsAdmin();
   const qc = useQueryClient();
   const owners = useQuery({
@@ -413,15 +417,27 @@ export function CommunityFeed() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          if (!rulesAccepted && !rulesLoading) {
+            setShowRulesModal(true);
+            return;
+          }
           post.mutate();
         }}
         className="social-composer p-5 sm:p-6"
       >
-        <label htmlFor="community-post" className="font-display text-xl font-extrabold sm:text-2xl">
-          Share your thoughts 💭
-        </label>
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor="community-post" className="font-display text-xl font-extrabold sm:text-2xl">
+            Share your thoughts 💭
+          </label>
+          <ChatRulesBadge />
+        </div>
         <textarea
           id="community-post"
+          onFocus={() => {
+            if (!rulesAccepted && !rulesLoading) {
+              setShowRulesModal(true);
+            }
+          }}
           value={body}
           onChange={(e) => setBody(e.target.value)}
           onPaste={(event) => {
