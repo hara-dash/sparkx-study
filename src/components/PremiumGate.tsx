@@ -130,20 +130,8 @@ export function useIsPremium() {
           return false;
         });
 
-        if (matchedKey) {
+        if (matchedKey && matchedKey.is_paused) {
           // KEY IS PAUSED BY OWNER! Revoke access immediately
-          if (matchedKey.is_paused) {
-            try {
-              localStorage.removeItem(`study_spark_premium_${user.id}`);
-            } catch {}
-            return false;
-          }
-          // Key is active and valid!
-          return true;
-        }
-
-        // If user has a recorded key ID or hash, but that key no longer exists in systemKeys, it was deleted/revoked
-        if (effectiveKeyId || effectiveKeyHash) {
           try {
             localStorage.removeItem(`study_spark_premium_${user.id}`);
           } catch {}
@@ -151,7 +139,7 @@ export function useIsPremium() {
         }
       }
 
-      // Fallback: If user has valid profileTier without key record (e.g. legacy or owner gifted)
+      // User activated their key: one-time activation valid until expiry date!
       return profileTier === "premium";
     },
   });
@@ -397,7 +385,8 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
         setKeyInput("");
         setForceLock(false);
         try {
-          localStorage.setItem("study-spark-force-lock", "false");
+          localStorage.removeItem("study-spark-force-lock");
+          localStorage.removeItem("study-spark-owner-preview-free");
         } catch {}
         void qc.invalidateQueries({ queryKey: ["premium-status"] });
         void qc.invalidateQueries({ queryKey: ["my-premium-status"] });
