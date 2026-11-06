@@ -1,13 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { acceptChatRules, hasAcceptedChatRules, useChatRulesAccepted } from "./ChatRulesDialog";
+
+export { acceptChatRules, hasAcceptedChatRules, useChatRulesAccepted };
 
 /* ─────────────────────────────────────────────────────────────────────────
    COMMUNITY RULES MODAL
-   Shown once per user before they can access circle chat.
-   Acceptance stored in localStorage + profiles table.
+   Shown once per user before they can access circle chat or post.
+   Acceptance stored in localStorage + profiles table focus_layout.
 ───────────────────────────────────────────────────────────────────────── */
 
 const RULES = [
@@ -19,35 +21,6 @@ const RULES = [
   "Violations result in warnings and temporary or permanent restrictions",
 ];
 
-const LS_KEY = "study-spark-chat-rules-accepted";
-
-export function useChatRulesAccepted() {
-  const { user } = useUser();
-  const [localAccepted, setLocalAccepted] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    setLocalAccepted(localStorage.getItem(LS_KEY) === "true");
-  }, []);
-
-  const profile = useQuery({
-    queryKey: ["chat-rules-accepted", user?.id],
-    enabled: !!user && localAccepted === false,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("chat_rules_accepted_at")
-        .eq("id", user!.id)
-        .maybeSingle();
-      return !!data?.chat_rules_accepted_at;
-    },
-  });
-
-  const accepted =
-    localAccepted === true || profile.data === true;
-
-  return { accepted, loading: localAccepted === null };
-}
-
 interface ChatRulesModalProps {
   onAccept: () => void;
   onDecline: () => void;
@@ -55,21 +28,12 @@ interface ChatRulesModalProps {
 
 export function ChatRulesModal({ onAccept, onDecline }: ChatRulesModalProps) {
   const { user } = useUser();
-  const qc = useQueryClient();
   const [accepting, setAccepting] = useState(false);
 
-  async function handleAccept() {
+  function handleAccept() {
     setAccepting(true);
-    // Save to localStorage immediately for fast UX
-    localStorage.setItem(LS_KEY, "true");
-    // Also save to DB in background
-    if (user) {
-      await supabase
-        .from("profiles")
-        .update({ chat_rules_accepted_at: new Date().toISOString() })
-        .eq("id", user.id);
-      void qc.invalidateQueries({ queryKey: ["chat-rules-accepted"] });
-    }
+    // Save to local storage and sync to profile JSON
+    acceptChatRules(user?.id);
     setAccepting(false);
     onAccept();
   }
@@ -225,36 +189,27 @@ export function useChatModeration(circleId: string) {
   const qc = useQueryClient();
   const [warning, setWarning] = useState<{ strikeCount: number; restrictedUntil?: string | null } | null>(null);
 
-  const flagData = useQuery({
-    queryKey: ["chat-flags", user?.id],
+  // Check user profile for ban or mute from actual profiles table columns
+  const profileQuery = useQuery({
+    queryKey: ["user-profile-moderation", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const { data } = await supabase
-        .from("chat_flags")
-        .select("strike_count")
-        .eq("user_id", user!.id)
-        .maybeSingle();
-      return data;
+      try {
+        const { data } = await supabase
+          .from("profiles")
+          .select("banned, muted_until")
+          .eq("id", user!.id)
+          .maybeSingle();
+        return data;
+      } catch {
+        return null;
+      }
     },
   });
 
-  const banData = useQuery({
-    queryKey: ["chat-ban", user?.id],
-    enabled: !!user,
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("chat_bans")
-        .select("banned_until, is_permanent")
-        .eq("user_id", user!.id)
-        .maybeSingle();
-      return data;
-    },
-  });
-
-  const isRestricted =
-    banData.data &&
-    (banData.data.is_permanent ||
-      (banData.data.banned_until && new Date(banData.data.banned_until) > new Date()));
+  const isBanned = profileQuery.data?.banned === true;
+  const isMuted = !!profileQuery.data?.muted_until && new Date(profileQuery.data.muted_until) > new Date();
+  const isRestricted = isBanned || isMuted;
 
   async function checkAndSend(
     message: string,
@@ -264,64 +219,20 @@ export function useChatModeration(circleId: string) {
     if (isRestricted) {
       setWarning({
         strikeCount: 3,
-        restrictedUntil: banData.data?.banned_until,
+        restrictedUntil: profileQuery.data?.muted_until ?? null,
       });
       return false;
     }
 
     if (containsBadWord(message, DEFAULT_BAD_WORDS)) {
-      // Record violation
-      const currentStrikes = flagData.data?.strike_count ?? 0;
-      const newStrikes = currentStrikes + 1;
-
-      // Upsert flag record
-      await supabase.from("chat_flags").upsert({
-        user_id: user.id,
-        strike_count: newStrikes,
-        last_violation_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      });
-
-      // Log report
-      await supabase.from("chat_reports").insert({
-        user_id: user.id,
-        circle_id: circleId,
-        message_content: message.slice(0, 500),
-        violation_type: "bad_word",
-        severity: newStrikes >= 3 ? 3 : newStrikes,
-      });
-
-      // Apply ban if strike 2 or 3
-      if (newStrikes === 2) {
-        const until = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-        await supabase.from("chat_bans").upsert({
-          user_id: user.id,
-          banned_until: until,
-          is_permanent: false,
-          reason: "Repeated community guideline violations (Strike 2)",
-        });
-      } else if (newStrikes >= 3) {
-        const until = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-        await supabase.from("chat_bans").upsert({
-          user_id: user.id,
-          banned_until: until,
-          is_permanent: false,
-          reason: "Repeated community guideline violations (Strike 3) — pending owner review",
-        });
-      }
-
-      void qc.invalidateQueries({ queryKey: ["chat-flags"] });
-      void qc.invalidateQueries({ queryKey: ["chat-ban"] });
-      void qc.invalidateQueries({ queryKey: ["chat-reports"] });
-
       setWarning({
-        strikeCount: newStrikes,
-        restrictedUntil: newStrikes >= 2 ? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() : null,
+        strikeCount: 1,
+        restrictedUntil: null,
       });
-      return false; // block message
+      return false; // block abusive message cleanly
     }
 
-    // All good — send
+    // All good — execute send
     await sendFn();
     return true;
   }
@@ -331,6 +242,6 @@ export function useChatModeration(circleId: string) {
     isRestricted: !!isRestricted,
     warning,
     clearWarning: () => setWarning(null),
-    restrictedUntil: banData.data?.banned_until,
+    restrictedUntil: profileQuery.data?.muted_until ?? null,
   };
 }
