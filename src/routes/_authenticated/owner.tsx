@@ -4,6 +4,7 @@ import { OwnerStats, Moderation, RoleButtons } from "@/components/owner/OwnerExt
 import { OwnerExams } from "@/components/owner/OwnerExams";
 import { StudioBranding } from "@/components/owner/StudioBranding";
 import { PageBuilder } from "@/components/owner/PageBuilder";
+import { AppLayoutStudio } from "@/components/owner/AppLayoutStudio";
 import { FieldsAdmin } from "@/components/owner/FieldsAdmin";
 import { FeedbackInbox } from "@/components/FeedbackInbox";
 import { useEffect, useState } from "react";
@@ -31,12 +32,12 @@ export const Route = createFileRoute("/_authenticated/owner")({
 
 const card = "rounded-3xl bg-card p-4 shadow-sm ring-1 ring-border/60";
 
-type TabKey = "users" | "circles" | "feedback" | "moderation" | "control" | "branding" | "pages" | "fields" | "exams" | "ai" | "stats" | "freemium" | "keys" | "announcements" | "donations";
+type TabKey = "users" | "circles" | "feedback" | "moderation" | "layout" | "control" | "branding" | "pages" | "fields" | "exams" | "ai" | "stats" | "freemium" | "keys" | "announcements" | "donations";
 type GroupKey = "students" | "studio" | "content" | "system" | "monetise";
-const TAB_LABELS: Record<TabKey, string> = { users: "Students", circles: "Circles", feedback: "Feedback", moderation: "Moderation", control: "Control", branding: "Branding", pages: "Pages", fields: "Fields", exams: "Exams", ai: "Spark AI", stats: "Stats", freemium: "Freemium", keys: "Keys", announcements: "Announcements", donations: "Donations & Pay" };
+const TAB_LABELS: Record<TabKey, string> = { users: "Students", circles: "Circles", feedback: "Feedback", moderation: "Moderation", layout: "Edit App & Layout", control: "Control", branding: "Branding", pages: "Pages", fields: "Fields", exams: "Exams", ai: "Spark AI", stats: "Stats", freemium: "Freemium", keys: "Keys", announcements: "Announcements", donations: "Donations & Pay" };
 const GROUPS: { key: GroupKey; label: string; tabs: [TabKey, ...TabKey[]] }[] = [
   { key: "students", label: "Students", tabs: ["users", "circles", "feedback", "moderation"] },
-  { key: "studio", label: "Studio", tabs: ["control", "branding", "pages", "fields"] },
+  { key: "studio", label: "Studio", tabs: ["layout", "control", "branding", "pages", "fields"] },
   { key: "content", label: "Content", tabs: ["exams", "ai"] },
   { key: "system", label: "System", tabs: ["stats"] },
   { key: "monetise", label: "Monetise", tabs: ["freemium", "keys", "donations", "announcements"] },
@@ -44,8 +45,11 @@ const GROUPS: { key: GroupKey; label: string; tabs: [TabKey, ...TabKey[]] }[] = 
 
 function Owner() {
   const isAdmin = useIsAdmin();
-  const [group, setGroup] = useState<GroupKey>("students");
-  const [tab, setTab] = useState<TabKey>("users");
+  const searchTab = typeof window !== "undefined" ? (new URLSearchParams(window.location.search).get("tab") as TabKey | null) : null;
+  const initialTab = searchTab && searchTab in TAB_LABELS ? searchTab : "users";
+  const initialGroup = (GROUPS.find((g) => g.tabs.includes(initialTab))?.key ?? "students") as GroupKey;
+  const [group, setGroup] = useState<GroupKey>(initialGroup);
+  const [tab, setTab] = useState<TabKey>(initialTab);
   if (!isAdmin)
     return (
       <AppShell>
@@ -77,6 +81,7 @@ function Owner() {
         {tab === "users" && <Users />}
         {tab === "circles" && <Circles />}
         {tab === "ai" && <AIKnowledge />}
+        {tab === "layout" && <AppLayoutStudio />}
         {tab === "control" && <ControlCenter />}
         {tab === "exams" && <OwnerExams />}
         {tab === "feedback" && <FeedbackInbox />}
