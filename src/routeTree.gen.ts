@@ -23,6 +23,7 @@ import { Route as AuthenticatedHubRouteImport } from './routes/_authenticated/hu
 import { Route as AuthenticatedMaterialsRouteImport } from './routes/_authenticated/materials'
 import { Route as AuthenticatedOwnerRouteImport } from './routes/_authenticated/owner'
 import { Route as AuthenticatedYouRouteImport } from './routes/_authenticated/you'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as ApiSparkAiRouteImport } from './routes/api/spark-ai'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AuthenticatedCircleSettingsCircleIdRouteImport } from './routes/_authenticated/circle-settings.$circleId'
@@ -99,6 +100,11 @@ const AuthenticatedYouRoute = AuthenticatedYouRouteImport.update({
   path: '/you',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ApiSparkAiRoute = ApiSparkAiRouteImport.update({
   id: '/api/spark-ai',
   path: '/api/spark-ai',
@@ -147,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/materials': typeof AuthenticatedMaterialsRoute
   '/owner': typeof AuthenticatedOwnerRoute
   '/you': typeof AuthenticatedYouRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
@@ -168,6 +175,7 @@ export interface FileRoutesByTo {
   '/materials': typeof AuthenticatedMaterialsRoute
   '/owner': typeof AuthenticatedOwnerRoute
   '/you': typeof AuthenticatedYouRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
@@ -191,6 +199,7 @@ export interface FileRoutesById {
   '/_authenticated/materials': typeof AuthenticatedMaterialsRoute
   '/_authenticated/owner': typeof AuthenticatedOwnerRoute
   '/_authenticated/you': typeof AuthenticatedYouRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/invite/$token': typeof InviteTokenRoute
   '/_authenticated/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
@@ -214,6 +223,7 @@ export interface FileRouteTypes {
     | '/materials'
     | '/owner'
     | '/you'
+    | '/settings'
     | '/api/spark-ai'
     | '/invite/$token'
     | '/circle-settings/$circleId'
@@ -235,6 +245,7 @@ export interface FileRouteTypes {
     | '/materials'
     | '/owner'
     | '/you'
+    | '/settings'
     | '/api/spark-ai'
     | '/invite/$token'
     | '/circle-settings/$circleId'
@@ -257,6 +268,7 @@ export interface FileRouteTypes {
     | '/_authenticated/materials'
     | '/_authenticated/owner'
     | '/_authenticated/you'
+    | '/_authenticated/settings'
     | '/api/spark-ai'
     | '/invite/$token'
     | '/_authenticated/circle-settings/$circleId'
@@ -378,6 +390,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedYouRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/spark-ai': {
       id: '/api/spark-ai'
       path: '/api/spark-ai'
@@ -430,6 +449,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMaterialsRoute: typeof AuthenticatedMaterialsRoute
   AuthenticatedOwnerRoute: typeof AuthenticatedOwnerRoute
   AuthenticatedYouRoute: typeof AuthenticatedYouRoute
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedCircleSettingsCircleIdRoute: typeof AuthenticatedCircleSettingsCircleIdRoute
   AuthenticatedCirclesCircleIdRoute: typeof AuthenticatedCirclesCircleIdRoute
   AuthenticatedPSlugRoute: typeof AuthenticatedPSlugRoute
@@ -443,6 +463,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMaterialsRoute: AuthenticatedMaterialsRoute,
   AuthenticatedOwnerRoute: AuthenticatedOwnerRoute,
   AuthenticatedYouRoute: AuthenticatedYouRoute,
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedCircleSettingsCircleIdRoute:
     AuthenticatedCircleSettingsCircleIdRoute,
   AuthenticatedCirclesCircleIdRoute: AuthenticatedCirclesCircleIdRoute,
