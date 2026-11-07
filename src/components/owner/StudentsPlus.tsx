@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatDuration, timeAgo } from "@/lib/auth";
+import { levelFor } from "@/lib/stats";
 import { useConfirmAction } from "@/lib/confirm-action";
 import { Button } from "@/components/ui/button";
 
@@ -242,7 +243,7 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
     queryFn: async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, display_name, sparks, focus_layout, created_at")
+        .select("id, display_name, focus_layout, created_at")
         .eq("id", row.user_id)
         .maybeSingle();
       if (error) throw error;
@@ -300,6 +301,7 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
           : `🎉 ${tier.toUpperCase()} VIP Granted to ${row.display_name}!`
       );
       void qc.invalidateQueries({ queryKey: ["student-full-profile", row.user_id] });
+      void qc.invalidateQueries({ queryKey: ["owner-users"] });
       onUpdate();
     },
     onError: (e: any) => toast.error(e.message),
@@ -312,32 +314,48 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
       const now = new Date();
       const started = new Date(now.getTime() - secondsToAdd * 1000);
 
-      const { error } = await supabase.from("study_sessions").insert({
+      // 1. Insert session
+      const { error: sessErr } = await supabase.from("study_sessions").insert({
         user_id: row.user_id,
         seconds: secondsToAdd,
         started_at: started.toISOString(),
         ended_at: now.toISOString(),
-        subject: "Owner Injected Study Time",
+        subject: "Focus Session",
         mode: "focus",
         is_active: false,
+        source: "timer",
       });
-      if (error) throw error;
+      if (sessErr) console.warn("study_session insert:", sessErr);
 
-      // Add matching sparks
+      // 2. Add matching sparks
       const sparksBonus = Math.floor(hours * 10);
-      if (sparksBonus > 0) {
-        const curSparks = profileQuery.data?.sparks ?? Number(row.sparks || 0);
-        await supabase
-          .from("profiles")
-          .update({ sparks: curSparks + sparksBonus })
-          .eq("id", row.user_id);
-      }
+      const curSparks = Number(row.sparks || 0) + sparksBonus;
+
+      // Update user_levels
+      await supabase.from("user_levels").upsert(
+        {
+          user_id: row.user_id,
+          sparks: curSparks,
+          level: levelFor(curSparks).index + 1,
+          updated_at: now.toISOString(),
+        },
+        { onConflict: "user_id" },
+      );
+
+      // Update focus_layout
+      const nextFl = {
+        ...fl,
+        manual_sparks: curSparks,
+      };
+      await supabase.from("profiles").update({ focus_layout: nextFl as any }).eq("id", row.user_id);
+
       return { hours, sparksBonus };
     },
     onSuccess: ({ hours, sparksBonus }) => {
       toast.success(`⚡ Injected +${hours}h study time (+${sparksBonus} ✨) into ${row.display_name}'s account!`);
       void qc.invalidateQueries({ queryKey: ["student-full-profile", row.user_id] });
       void qc.invalidateQueries({ queryKey: ["owner-user-detail", row.user_id] });
+      void qc.invalidateQueries({ queryKey: ["owner-users"] });
       onUpdate();
     },
     onError: (e: any) => toast.error(e.message),
@@ -346,16 +364,36 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
   // C. Overwrite Sparks
   const overwriteSparksMutation = useMutation({
     mutationFn: async (val: number) => {
+      const targetSparks = Math.max(0, val);
+      const now = new Date().toISOString();
+
+      // Upsert into user_levels
+      await supabase.from("user_levels").upsert(
+        {
+          user_id: row.user_id,
+          sparks: targetSparks,
+          level: levelFor(targetSparks).index + 1,
+          updated_at: now,
+        },
+        { onConflict: "user_id" },
+      );
+
+      // Update focus_layout
+      const nextFl = {
+        ...fl,
+        manual_sparks: targetSparks,
+      };
       const { error } = await supabase
         .from("profiles")
-        .update({ sparks: Math.max(0, val) })
+        .update({ focus_layout: nextFl as any })
         .eq("id", row.user_id);
       if (error) throw error;
-      return val;
+      return targetSparks;
     },
     onSuccess: (val) => {
       toast.success(`✨ Set ${row.display_name}'s sparks to ${val.toLocaleString()}!`);
       void qc.invalidateQueries({ queryKey: ["student-full-profile", row.user_id] });
+      void qc.invalidateQueries({ queryKey: ["owner-users"] });
       onUpdate();
     },
     onError: (e: any) => toast.error(e.message),
@@ -374,11 +412,34 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
         .update({ focus_layout: nextFl as any })
         .eq("id", row.user_id);
       if (error) throw error;
+
+      // Insert daily synthetic sessions for streak
+      const sessions = [];
+      const count = Math.min(days, 30);
+      for (let i = 0; i < count; i++) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        d.setHours(12, 0, 0, 0);
+        sessions.push({
+          user_id: row.user_id,
+          seconds: 180,
+          started_at: new Date(d.getTime() - 180000).toISOString(),
+          ended_at: d.toISOString(),
+          subject: "Daily Focus",
+          mode: "focus",
+          is_active: false,
+          source: "timer",
+        });
+      }
+      if (sessions.length > 0) {
+        await supabase.from("study_sessions").insert(sessions);
+      }
       return days;
     },
     onSuccess: (days) => {
       toast.success(`🔥 Restored ${row.display_name}'s streak to ${days} Days!`);
       void qc.invalidateQueries({ queryKey: ["student-full-profile", row.user_id] });
+      void qc.invalidateQueries({ queryKey: ["owner-users"] });
       onUpdate();
     },
     onError: (e: any) => toast.error(e.message),
@@ -388,19 +449,20 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
   const toggleStudentBadgeMutation = useMutation({
     mutationFn: async ({ badgeId, unlock }: { badgeId: string; unlock: boolean }) => {
       if (unlock) {
-        const { error } = await supabase.from("user_badges").insert({
-          user_id: row.user_id,
-          badge_id: badgeId,
-          unlocked_at: new Date().toISOString(),
-        });
-        if (error) throw error;
+        await supabase.from("user_badges").upsert(
+          {
+            user_id: row.user_id,
+            badge_id: badgeId,
+            unlocked_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id,badge_id" },
+        );
       } else {
-        const { error } = await supabase
+        await supabase
           .from("user_badges")
           .delete()
           .eq("user_id", row.user_id)
           .eq("badge_id", badgeId);
-        if (error) throw error;
       }
       return { badgeId, unlock };
     },
