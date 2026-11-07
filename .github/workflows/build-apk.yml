@@ -57,19 +57,28 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           tag_name: v1.0.0-apk
-          name: "Study Spark Android APK v1.1.1"
+          name: "Study Spark Android APK v1.2.0 (Full Native Edition)"
           body: |
-            ### 📱 Study Spark Android App (v1.1.1)
-            Official Android build for **Study Spark**.
+            ### 📱 Study Spark Android App (v1.2.0 - Full Native Edition)
+            The official, full-fledged native Android app for **Study Spark**.
             
             - **App Name**: Study Spark
             - **Package**: `com.studyspark.app`
+            - **Version**: 1.2.0 (versionCode 4)
             - **Live Backend**: `https://sparkx-study.lovable.app`
             
-            #### 🚀 How to Install on your phone:
-            1. Download `StudySpark.apk` from the Assets below.
-            2. Open the file on your Android phone and tap **Install** (select "Install anyway" if prompted).
-            3. Enjoy Study Spark in full-screen on your phone!
+            #### 🌟 Native Features:
+            - **100% Native Shell**: Zero browser URL bars, zero web headers, full edge-to-edge UI.
+            - **Offline Study Station**: Interactive offline focus timer, offline scratchpad notes, and auto-reconnection monitor.
+            - **Native Pull-to-Refresh**: Material pull-down to refresh on feeds and exam sections.
+            - **Subtle Top Progress Bar**: Smooth golden indicator for seamless page transitions.
+            - **Fullscreen Video Support**: Study videos expand to landscape full-screen with native controls.
+            - **ServiceWorker & PWA Caching**: Network-aware caching for offline usability.
+            
+            #### 🚀 How to Install:
+            1. Download `StudySpark.apk` below.
+            2. Open the file on your Android device and tap **Install** (or Update).
+            3. Enjoy Study Spark as a true native app!
           files: build-output/StudySpark.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
