@@ -10,10 +10,7 @@ import {
   Shield,
   ShieldAlert,
   Send,
-  UserCheck,
-  UserX,
   Clock,
-  BookOpen,
   Filter,
   ArrowUpDown,
   CheckCircle2,
@@ -25,8 +22,8 @@ import { formatDuration, timeAgo } from "@/lib/auth";
 import { useConfirmAction } from "@/lib/confirm-action";
 import { Button } from "@/components/ui/button";
 
-const box = "space-y-4 rounded-3xl bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 p-5 shadow-2xl text-white";
-const field = "min-w-0 rounded-xl border border-slate-700 bg-slate-950/80 p-2.5 text-xs text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none";
+const card = "rounded-3xl bg-card p-4 sm:p-5 shadow-sm ring-1 ring-border/60 space-y-4";
+const field = "min-w-0 rounded-xl border border-input bg-background p-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-brand focus:outline-none";
 const DAY = 86_400_000;
 
 export type Row = {
@@ -113,21 +110,21 @@ export function StudentsPlus() {
   }
 
   return (
-    <section className={box}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+    <section className={card}>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
         <div>
-          <h2 className="font-display text-lg font-bold flex items-center gap-2 text-amber-400">
-            <Crown className="size-5" /> Student Master & God Mode Control
+          <h2 className="font-display text-lg font-bold flex items-center gap-2 text-foreground">
+            <Crown className="size-5 text-amber-500" /> Student Master & Stats Editor
           </h2>
-          <p className="text-xs text-slate-300">
-            Unrestricted access to view, edit, boost, or moderate any student account.
+          <p className="text-xs text-muted-foreground">
+            View, boost, inject study hours, gift sparks, toggle badges, or moderate any student account.
           </p>
         </div>
         <div className="flex gap-2">
-          <Button size="sm" variant="secondary" onClick={exportCsv} className="gap-1 text-xs bg-slate-800 text-white hover:bg-slate-700">
+          <Button size="sm" variant="secondary" onClick={exportCsv} className="gap-1 text-xs">
             <Download className="size-3.5" /> CSV
           </Button>
-          <Button size="sm" variant="outline" onClick={exportJson} className="gap-1 text-xs border-slate-700 text-slate-300">
+          <Button size="sm" variant="outline" onClick={exportJson} className="gap-1 text-xs">
             <Download className="size-3.5" /> JSON
           </Button>
         </div>
@@ -136,7 +133,7 @@ export function StudentsPlus() {
       {/* Search and Filters */}
       <div className="grid gap-2 sm:grid-cols-3">
         <div className="relative">
-          <Search className="absolute left-3 top-3 size-4 text-slate-500" />
+          <Search className="absolute left-3 top-3 size-4 text-muted-foreground" />
           <input
             className={`${field} w-full pl-9`}
             placeholder="Search student, exam or ID..."
@@ -145,7 +142,7 @@ export function StudentsPlus() {
           />
         </div>
         <div className="flex items-center gap-2">
-          <Filter className="size-4 text-slate-500 shrink-0" />
+          <Filter className="size-4 text-muted-foreground shrink-0" />
           <select
             className={`${field} w-full`}
             value={filter}
@@ -158,7 +155,7 @@ export function StudentsPlus() {
           </select>
         </div>
         <div className="flex items-center gap-2">
-          <ArrowUpDown className="size-4 text-slate-500 shrink-0" />
+          <ArrowUpDown className="size-4 text-muted-foreground shrink-0" />
           <select
             className={`${field} w-full`}
             value={sort}
@@ -173,9 +170,9 @@ export function StudentsPlus() {
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-xs text-slate-400">
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
         <span>Showing {rows.length} of {q.data?.length ?? 0} students</span>
-        {q.isFetching && <span className="text-amber-400 font-bold">Refreshing…</span>}
+        {q.isFetching && <span className="text-brand font-bold">Refreshing…</span>}
       </div>
 
       {/* Student List */}
@@ -186,7 +183,9 @@ export function StudentsPlus() {
             <div
               key={r.user_id}
               className={`rounded-2xl border transition-all p-3.5 ${
-                isOpen ? "border-amber-500/50 bg-slate-950/90 shadow-xl" : "border-slate-800 bg-slate-950/50 hover:bg-slate-950/80"
+                isOpen
+                  ? "border-brand/60 bg-muted/40 shadow-sm"
+                  : "border-border/70 bg-cream/70 dark:bg-muted/30 hover:bg-muted/50"
               }`}
             >
               <div
@@ -195,24 +194,27 @@ export function StudentsPlus() {
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <p className="truncate font-bold text-sm text-white">{r.display_name || "Unnamed Student"}</p>
-                    <span className="rounded-full bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-400">
+                    <p className="truncate font-bold text-sm text-foreground">{r.display_name || "Unnamed Student"}</p>
+                    <span className="rounded-full bg-brand/10 border border-brand/20 px-2 py-0.5 text-[10px] font-bold text-brand">
                       {r.exam_choice || "General"}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     {r.last_studied ? `Active ${timeAgo(r.last_studied)} ago` : "Not studied yet"}
                   </p>
                 </div>
 
                 <div className="flex items-center gap-4 text-right text-xs tabular-nums">
                   <div>
-                    <p className="font-extrabold text-white">Today {formatDuration(Number(r.today_seconds))}</p>
-                    <p className="text-slate-400">Week {formatDuration(Number(r.week_seconds))}</p>
+                    <p className="font-extrabold text-foreground">Today {formatDuration(Number(r.today_seconds))}</p>
+                    <p className="text-muted-foreground">Week {formatDuration(Number(r.week_seconds))}</p>
                   </div>
-                  <div className="rounded-xl bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 font-black text-amber-300">
+                  <div className="rounded-xl bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 font-black text-amber-600 dark:text-amber-400">
                     {r.sparks || 0} ✨
                   </div>
+                  <Button size="sm" variant="ghost" className="h-7 text-xs font-bold text-brand px-2">
+                    {isOpen ? "Close" : "Modify"}
+                  </Button>
                 </div>
               </div>
 
@@ -300,35 +302,11 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
       void qc.invalidateQueries({ queryKey: ["student-full-profile", row.user_id] });
       onUpdate();
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message),
   });
 
-  // B. Sparks Mutation
-  const sparksMutation = useMutation({
-    mutationFn: async (delta: number) => {
-      const current = Number(profileQuery.data?.sparks ?? row.sparks ?? 0);
-      const next = Math.max(0, current + delta);
-      const { error } = await supabase
-        .from("profiles")
-        .update({ sparks: next })
-        .eq("id", row.user_id);
-      if (error) throw error;
-      return { next, delta };
-    },
-    onSuccess: ({ next, delta }) => {
-      toast.success(
-        delta > 0
-          ? `Gave +${delta} Sparks to ${row.display_name}! (Total: ${next}✨)`
-          : `Deducted ${Math.abs(delta)} Sparks. (Total: ${next}✨)`
-      );
-      void qc.invalidateQueries({ queryKey: ["student-full-profile", row.user_id] });
-      onUpdate();
-    },
-    onError: (e) => toast.error(e.message),
-  });
-
-  // C. Direct Study Time Injection
-  const injectStudyTime = useMutation({
+  // B. Inject Study Hours directly to this student
+  const injectHoursMutation = useMutation({
     mutationFn: async (hours: number) => {
       const secondsToAdd = Math.round(hours * 3600);
       const now = new Date();
@@ -339,45 +317,56 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
         seconds: secondsToAdd,
         started_at: started.toISOString(),
         ended_at: now.toISOString(),
-        subject: "Owner Injected Session",
+        subject: "Owner Injected Study Time",
         mode: "focus",
         is_active: false,
-        flagged: false,
       });
       if (error) throw error;
-      return hours;
+
+      // Add matching sparks
+      const sparksBonus = Math.floor(hours * 10);
+      if (sparksBonus > 0) {
+        const curSparks = profileQuery.data?.sparks ?? Number(row.sparks || 0);
+        await supabase
+          .from("profiles")
+          .update({ sparks: curSparks + sparksBonus })
+          .eq("id", row.user_id);
+      }
+      return { hours, sparksBonus };
     },
-    onSuccess: (h) => {
-      toast.success(`⚡ Added +${h} Hours of verified study time to ${row.display_name}!`);
+    onSuccess: ({ hours, sparksBonus }) => {
+      toast.success(`⚡ Injected +${hours}h study time (+${sparksBonus} ✨) into ${row.display_name}'s account!`);
+      void qc.invalidateQueries({ queryKey: ["student-full-profile", row.user_id] });
+      void qc.invalidateQueries({ queryKey: ["owner-user-detail", row.user_id] });
       onUpdate();
     },
     onError: (e: any) => toast.error(e.message),
   });
 
-  // D. Direct Sparks Overwrite
-  const overwriteSparks = useMutation({
-    mutationFn: async (exact: number) => {
+  // C. Overwrite Sparks
+  const overwriteSparksMutation = useMutation({
+    mutationFn: async (val: number) => {
       const { error } = await supabase
         .from("profiles")
-        .update({ sparks: Math.max(0, exact) })
+        .update({ sparks: Math.max(0, val) })
         .eq("id", row.user_id);
       if (error) throw error;
-      return exact;
+      return val;
     },
     onSuccess: (val) => {
-      toast.success(`✨ ${row.display_name}'s sparks set to ${val}!`);
+      toast.success(`✨ Set ${row.display_name}'s sparks to ${val.toLocaleString()}!`);
       void qc.invalidateQueries({ queryKey: ["student-full-profile", row.user_id] });
       onUpdate();
     },
     onError: (e: any) => toast.error(e.message),
   });
 
-  // E. Streak Adjustment
-  const streakMutation = useMutation({
-    mutationFn: async (targetDays: number) => {
+  // D. Overwrite Streak
+  const overwriteStreakMutation = useMutation({
+    mutationFn: async (days: number) => {
       const nextFl = {
         ...fl,
-        manual_streak: targetDays,
+        manual_streak: days,
         streak_restored_at: new Date().toISOString(),
       };
       const { error } = await supabase
@@ -385,22 +374,25 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
         .update({ focus_layout: nextFl as any })
         .eq("id", row.user_id);
       if (error) throw error;
-      return targetDays;
+      return days;
     },
-    onSuccess: (target) => {
-      toast.success(`Streak set to ${target} Days for ${row.display_name}!`);
+    onSuccess: (days) => {
+      toast.success(`🔥 Restored ${row.display_name}'s streak to ${days} Days!`);
       void qc.invalidateQueries({ queryKey: ["student-full-profile", row.user_id] });
+      onUpdate();
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message),
   });
 
-  // F. Toggle Student Badge
-  const toggleStudentBadge = useMutation({
+  // E. Toggle Badge for this student
+  const toggleStudentBadgeMutation = useMutation({
     mutationFn: async ({ badgeId, unlock }: { badgeId: string; unlock: boolean }) => {
       if (unlock) {
-        const { error } = await supabase
-          .from("user_badges")
-          .insert({ user_id: row.user_id, badge_id: badgeId, unlocked_at: new Date().toISOString() });
+        const { error } = await supabase.from("user_badges").insert({
+          user_id: row.user_id,
+          badge_id: badgeId,
+          unlocked_at: new Date().toISOString(),
+        });
         if (error) throw error;
       } else {
         const { error } = await supabase
@@ -413,377 +405,308 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
       return { badgeId, unlock };
     },
     onSuccess: ({ unlock }) => {
-      toast.success(unlock ? `Badge granted to ${row.display_name}!` : `Badge revoked`);
+      toast.success(unlock ? "Badge granted to student!" : "Badge revoked from student");
       void qc.invalidateQueries({ queryKey: ["student-badges", row.user_id] });
+      onUpdate();
     },
     onError: (e: any) => toast.error(e.message),
   });
 
-  // G. Direct Message
-  const sendMsg = useMutation({
-    mutationFn: async () => {
-      if (!msg.trim()) throw new Error("Message cannot be empty");
-      const { error } = await supabase.rpc("admin_send_message", { _user: row.user_id, _text: msg.trim() });
+  // F. Direct Notification to Student
+  const sendNoticeMutation = useMutation({
+    mutationFn: async (text: string) => {
+      if (!text.trim()) throw new Error("Message cannot be empty");
+      const { error } = await supabase.from("notifications").insert({
+        user_id: row.user_id,
+        title: "⚡ Message from Study Spark Owner",
+        body: text.trim(),
+        kind: "admin_announcement",
+        link: "/you",
+      });
       if (error) throw error;
     },
     onSuccess: () => {
+      toast.success(`Sent private notice to ${row.display_name}!`);
       setMsg("");
-      toast.success(`Message delivered to ${row.display_name}'s inbox!`);
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message),
   });
 
-  // H. Moderation
-  const modMutation = useMutation({
+  // G. Ban / Unban
+  const banMutation = useMutation({
     mutationFn: async (action: "ban" | "clear") => {
       const { error } = await supabase.rpc("moderate_user", { _user: row.user_id, _action: action });
       if (error) throw error;
       return action;
     },
-    onSuccess: (a) => {
-      toast.success(a === "ban" ? `${row.display_name} is now BANNED` : `${row.display_name} is UNBANNED`);
+    onSuccess: (action) => {
+      toast.success(action === "ban" ? `${row.display_name} has been banned.` : `${row.display_name} unbanned.`);
       void qc.invalidateQueries({ queryKey: ["owner-user-detail", row.user_id] });
       onUpdate();
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message),
   });
 
-  // I. Role
+  // H. Assign Moderator Role
   const roleMutation = useMutation({
-    mutationFn: async (on: boolean) => {
-      const { error } = await supabase.rpc("admin_set_role", { _user: row.user_id, _role: "moderator", _on: on });
+    mutationFn: async (role: "moderator" | "user") => {
+      const { error } = await supabase.rpc("set_user_role", {
+        _user_id: row.user_id,
+        _role: role,
+      });
       if (error) throw error;
-      return on;
+      return role;
     },
-    onSuccess: (on) => {
-      toast.success(on ? `Promoted ${row.display_name} to Moderator` : `Removed moderator privileges`);
+    onSuccess: (role) => {
+      toast.success(`Role updated: ${row.display_name} is now ${role}.`);
       void qc.invalidateQueries({ queryKey: ["owner-user-detail", row.user_id] });
+      onUpdate();
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e: any) => toast.error(e.message),
   });
 
   return (
-    <div className="mt-4 space-y-4 border-t border-slate-800 pt-4 text-xs">
-      {/* Student Meta Pill Bar */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span
-          className={`rounded-full px-2.5 py-1 font-bold ${
-            isVip
-              ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
-              : "bg-slate-800 text-slate-400"
-          }`}
-        >
-          {isVip ? `👑 ${currentTier.toUpperCase()} VIP` : "Free Tier"}
-        </span>
-
-        {isBanned && (
-          <span className="rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/40 px-2.5 py-1 font-bold">
-            🚫 BANNED
+    <div className="mt-3.5 pt-3.5 border-t border-border space-y-4">
+      {/* Quick Action Pills */}
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-card p-3 rounded-2xl border border-border">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold text-muted-foreground">VIP Tier:</span>
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-xs font-bold uppercase ${
+              isVip ? "bg-amber-500/20 text-amber-700 dark:text-amber-300" : "bg-muted text-muted-foreground"
+            }`}
+          >
+            {currentTier}
           </span>
-        )}
 
-        <span className="text-slate-400">User ID: <code className="text-[10px] bg-slate-900 px-1 py-0.5 rounded text-slate-300">{row.user_id}</code></span>
-        {detailQuery.data?.joined && (
-          <span className="text-slate-400">Joined: {new Date(detailQuery.data.joined).toLocaleDateString()}</span>
-        )}
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={vipMutation.isPending}
+            onClick={() => vipMutation.mutate("lifetime")}
+            className="h-7 text-xs font-bold text-amber-600 dark:text-amber-400"
+          >
+            <Crown className="size-3 mr-1" /> Grant Lifetime VIP
+          </Button>
 
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => setShowAdvanceStats(!showAdvanceStats)}
-          className="ml-auto text-[11px] h-7 border-slate-700 bg-slate-900 text-amber-400 gap-1 hover:border-amber-400"
-        >
-          <Wrench className="size-3.5" /> {showAdvanceStats ? "Close Advanced Stats" : "🛠️ Modify Stats & Badges"}
-        </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={vipMutation.isPending}
+            onClick={() => vipMutation.mutate("premium")}
+            className="h-7 text-xs"
+          >
+            1-Year Pass
+          </Button>
+
+          {isVip && (
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={vipMutation.isPending}
+              onClick={() => vipMutation.mutate("free")}
+              className="h-7 text-xs text-rose-500"
+            >
+              Revoke VIP
+            </Button>
+          )}
+        </div>
+
+        {/* Ban / Mod actions */}
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 text-xs"
+            onClick={() => roleMutation.mutate(detailQuery.data?.role === "moderator" ? "user" : "moderator")}
+          >
+            <Shield className="size-3 mr-1 text-teal-500" />
+            {detailQuery.data?.role === "moderator" ? "Remove Moderator" : "Make Moderator"}
+          </Button>
+
+          <Button
+            size="sm"
+            variant={isBanned ? "secondary" : "destructive"}
+            className="h-7 text-xs"
+            disabled={banMutation.isPending}
+            onClick={() => {
+              if (isBanned) banMutation.mutate("clear");
+              else if (confirm(`Are you sure you want to ban ${row.display_name}?`)) banMutation.mutate("ban");
+            }}
+          >
+            <ShieldAlert className="size-3 mr-1" />
+            {isBanned ? "Unban Account" : "Ban Account"}
+          </Button>
+        </div>
       </div>
 
-      {/* GOD MODE STATS OVERRIDE FOR STUDENT */}
-      {showAdvanceStats && (
-        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-4">
-          <div className="flex items-center justify-between border-b border-amber-500/20 pb-2">
-            <span className="font-bold text-amber-300 flex items-center gap-1.5 text-sm">
-              <Wrench className="size-4" /> Live Stat Editor for {row.display_name}
-            </span>
-            <span className="text-[10px] text-slate-400">Creative Overwrite</span>
-          </div>
+      {/* GOD MODE STATS MODIFIER TOGGLE */}
+      <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h4 className="font-display text-xs font-bold text-foreground flex items-center gap-1.5">
+            <Wrench className="size-4 text-brand" /> Modify Student Stats & Badges
+          </h4>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => setShowAdvanceStats(!showAdvanceStats)}
+            className="h-6 text-[11px]"
+          >
+            {showAdvanceStats ? "Hide Editor" : "Open Stat Editor"}
+          </Button>
+        </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            {/* 1. Inject Study Hours */}
+        {showAdvanceStats && (
+          <div className="space-y-4 pt-2 border-t border-border">
+            {/* 1. Inject Study Time */}
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-300 flex items-center gap-1">
-                <Clock className="size-3 text-cyan-400" /> Inject Study Hours:
+              <label className="text-xs font-bold text-muted-foreground flex items-center gap-1">
+                <Clock className="size-3.5 text-brand" /> Inject Study Hours into Student Record
               </label>
-              <div className="flex gap-1.5">
-                <input
-                  type="number"
-                  min={1}
-                  max={200}
-                  value={overrideHours}
-                  onChange={(e) => setOverrideHours(Number(e.target.value))}
-                  className={`${field} w-20 text-xs`}
-                />
+              <div className="flex flex-wrap gap-2">
                 <Button
                   size="sm"
-                  disabled={injectStudyTime.isPending}
-                  onClick={() => injectStudyTime.mutate(overrideHours)}
-                  className="bg-cyan-500 hover:bg-cyan-600 text-slate-950 font-bold text-[11px] h-9"
+                  variant="outline"
+                  disabled={injectHoursMutation.isPending}
+                  onClick={() => injectHoursMutation.mutate(1)}
+                  className="h-7 text-xs"
                 >
-                  +{overrideHours}h
+                  +1 Hour
                 </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={injectHoursMutation.isPending}
+                  onClick={() => injectHoursMutation.mutate(5)}
+                  className="h-7 text-xs"
+                >
+                  +5 Hours
+                </Button>
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    max={500}
+                    value={overrideHours}
+                    onChange={(e) => setOverrideHours(Number(e.target.value))}
+                    className="w-20 rounded-xl border border-input bg-background px-2 py-1 text-xs text-foreground"
+                    placeholder="Hrs"
+                  />
+                  <Button
+                    size="sm"
+                    disabled={injectHoursMutation.isPending}
+                    onClick={() => injectHoursMutation.mutate(overrideHours)}
+                    className="h-7 text-xs font-bold"
+                  >
+                    Inject {overrideHours}h
+                  </Button>
+                </div>
               </div>
             </div>
 
             {/* 2. Overwrite Sparks */}
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-300 flex items-center gap-1">
-                <Sparkles className="size-3 text-amber-400" /> Set Total Sparks:
+              <label className="text-xs font-bold text-muted-foreground flex items-center gap-1">
+                <Sparkles className="size-3.5 text-amber-500" /> Overwrite Sparks Balance
               </label>
-              <div className="flex gap-1.5">
+              <div className="flex gap-2">
                 <input
                   type="number"
                   min={0}
                   max={999999}
                   value={overrideSparks}
                   onChange={(e) => setOverrideSparks(Number(e.target.value))}
-                  className={`${field} w-24 text-xs`}
+                  className="w-32 rounded-xl border border-input bg-background px-2 py-1 text-xs text-foreground"
                 />
                 <Button
                   size="sm"
-                  disabled={overwriteSparks.isPending}
-                  onClick={() => overwriteSparks.mutate(overrideSparks)}
-                  className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-[11px] h-9"
+                  disabled={overwriteSparksMutation.isPending}
+                  onClick={() => overwriteSparksMutation.mutate(overrideSparks)}
+                  className="h-7 text-xs font-bold"
                 >
                   Set Sparks
                 </Button>
               </div>
             </div>
 
-            {/* 3. Set Streak */}
+            {/* 3. Restore Streak */}
             <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-300 flex items-center gap-1">
-                <Flame className="size-3 text-orange-400" /> Set Streak (Days):
+              <label className="text-xs font-bold text-muted-foreground flex items-center gap-1">
+                <Flame className="size-3.5 text-orange-500" /> Restore / Set Streak Count
               </label>
-              <div className="flex gap-1.5">
+              <div className="flex gap-2">
                 <input
                   type="number"
                   min={0}
                   max={1000}
                   value={overrideStreak}
                   onChange={(e) => setOverrideStreak(Number(e.target.value))}
-                  className={`${field} w-20 text-xs`}
+                  className="w-24 rounded-xl border border-input bg-background px-2 py-1 text-xs text-foreground"
+                  placeholder="Days"
                 />
                 <Button
                   size="sm"
-                  disabled={streakMutation.isPending}
-                  onClick={() => streakMutation.mutate(overrideStreak)}
-                  className="bg-orange-500 hover:bg-orange-600 text-white font-bold text-[11px] h-9"
+                  disabled={overwriteStreakMutation.isPending}
+                  onClick={() => overwriteStreakMutation.mutate(overrideStreak)}
+                  className="h-7 text-xs font-bold"
                 >
-                  Set Streak
+                  Set Streak Days
                 </Button>
               </div>
             </div>
-          </div>
 
-          {/* Badges Toggle for this student */}
-          <div className="border-t border-amber-500/20 pt-3">
-            <p className="text-[11px] font-bold text-slate-300 mb-2 flex items-center gap-1">
-              <Award className="size-3.5 text-amber-400" /> Badges Assigned to Student:
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {(studentBadgesQuery.data?.all ?? []).map((b) => {
-                const hasBadge = studentBadgesQuery.data?.unlockedSet.has(b.id) ?? false;
-                return (
-                  <button
-                    key={b.id}
-                    type="button"
-                    onClick={() => toggleStudentBadge.mutate({ badgeId: b.id, unlock: !hasBadge })}
-                    className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-xs border transition-all ${
-                      hasBadge
-                        ? "bg-amber-500/20 border-amber-500/50 text-amber-300 font-bold"
-                        : "bg-slate-900 border-slate-700 text-slate-500 hover:text-slate-300"
-                    }`}
-                  >
-                    <span>{b.icon || "🏅"}</span>
-                    <span>{b.name}</span>
-                    <span className="text-[10px] opacity-70">({hasBadge ? "Unlocked" : "Locked"})</span>
-                  </button>
-                );
-              })}
+            {/* 4. Student Badges Toggler */}
+            <div className="space-y-2 pt-2 border-t border-border">
+              <label className="text-xs font-bold text-muted-foreground flex items-center gap-1">
+                <Award className="size-3.5 text-amber-500" /> Manage Student Badges
+              </label>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {(studentBadgesQuery.data?.all ?? []).map((b) => {
+                  const has = studentBadgesQuery.data?.unlockedSet.has(b.id) ?? false;
+                  return (
+                    <div
+                      key={b.id}
+                      className={`flex items-center justify-between p-2 rounded-xl border text-xs ${
+                        has ? "bg-accent/25 border-accent/80 text-foreground" : "bg-muted/30 border-border/60 text-muted-foreground"
+                      }`}
+                    >
+                      <span className="truncate flex items-center gap-1.5">
+                        <span>{b.icon || "🏅"}</span> <span className="font-semibold">{b.name}</span>
+                      </span>
+                      <Button
+                        size="sm"
+                        variant={has ? "secondary" : "outline"}
+                        className="h-6 text-[10px] px-2"
+                        disabled={toggleStudentBadgeMutation.isPending}
+                        onClick={() => toggleStudentBadgeMutation.mutate({ badgeId: b.id, unlock: !has })}
+                      >
+                        {has ? "Revoke" : "Grant"}
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* GOD MODE CONTROL GRID */}
-      <div className="grid gap-3 sm:grid-cols-2">
-        {/* VIP / Membership Privilege Box */}
-        <div className="rounded-2xl border border-amber-500/20 bg-slate-950 p-3.5 space-y-2">
-          <div className="flex items-center gap-1.5 font-bold text-amber-400">
-            <Crown className="size-4" /> VIP & Premium Master
-          </div>
-          <p className="text-[11px] text-slate-400">
-            Bypass all payment gates and grant instant access to Materials and Mock Tests.
-          </p>
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            <Button
-              size="sm"
-              variant={currentTier === "lifetime" ? "default" : "secondary"}
-              className="h-7 text-[11px]"
-              disabled={vipMutation.isPending}
-              onClick={() => vipMutation.mutate("lifetime")}
-            >
-              Lifetime VIP
-            </Button>
-            <Button
-              size="sm"
-              variant={currentTier === "premium" ? "default" : "secondary"}
-              className="h-7 text-[11px]"
-              disabled={vipMutation.isPending}
-              onClick={() => vipMutation.mutate("premium")}
-            >
-              1-Year Pass
-            </Button>
-            {isVip && (
-              <Button
-                size="sm"
-                variant="destructive"
-                className="h-7 text-[11px]"
-                disabled={vipMutation.isPending}
-                onClick={() => vipMutation.mutate("free")}
-              >
-                Revoke VIP
-              </Button>
-            )}
-          </div>
-        </div>
-
-        {/* Quick Sparks Gifting Box */}
-        <div className="rounded-2xl border border-slate-800 bg-slate-950 p-3.5 space-y-2">
-          <div className="flex items-center gap-1.5 font-bold text-amber-400">
-            <Sparkles className="size-4" /> Quick Sparks Gift
-          </div>
-          <p className="text-[11px] text-slate-400">
-            Current balance: <b>{profileQuery.data?.sparks ?? row.sparks ?? 0} ✨</b>. Reward progress immediately.
-          </p>
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 text-[11px] border-slate-700 text-white hover:border-amber-400"
-              disabled={sparksMutation.isPending}
-              onClick={() => sparksMutation.mutate(100)}
-            >
-              +100 ✨
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 text-[11px] border-slate-700 text-white hover:border-amber-400"
-              disabled={sparksMutation.isPending}
-              onClick={() => sparksMutation.mutate(500)}
-            >
-              +500 ✨
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 text-[11px] border-slate-700 text-white hover:border-amber-400"
-              disabled={sparksMutation.isPending}
-              onClick={() => sparksMutation.mutate(1000)}
-            >
-              +1,000 ✨
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 text-[11px] border-slate-700 text-white hover:border-amber-400"
-              disabled={sparksMutation.isPending}
-              onClick={() => sparksMutation.mutate(5000)}
-            >
-              +5,000 ✨
-            </Button>
-          </div>
-        </div>
+        )}
       </div>
 
-      {/* Staff Role & Moderation */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-950 p-3.5 space-y-2">
-        <div className="flex items-center gap-1.5 font-bold text-white">
-          <Shield className="size-4 text-brand" /> Staff Roles & Account Enforcement
-        </div>
-        <p className="text-[11px] text-slate-400">
-          Promote to Community Moderator or ban from Study Spark.
-        </p>
-        <div className="flex flex-wrap gap-1.5 pt-1">
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-7 text-[11px] border-slate-700 text-white"
-            disabled={roleMutation.isPending}
-            onClick={() => roleMutation.mutate(true)}
-          >
-            + Moderator
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="h-7 text-[11px] text-slate-400"
-            disabled={roleMutation.isPending}
-            onClick={() => roleMutation.mutate(false)}
-          >
-            − Demote
-          </Button>
-
-          {!isBanned ? (
-            <Button
-              size="sm"
-              variant="destructive"
-              className="h-7 text-[11px]"
-              disabled={modMutation.isPending}
-              onClick={async () => {
-                if (await confirm(`Ban ${row.display_name} from Study Spark?`)) {
-                  modMutation.mutate("ban");
-                }
-              }}
-            >
-              Ban Student
-            </Button>
-          ) : (
-            <Button
-              size="sm"
-              variant="secondary"
-              className="h-7 text-[11px]"
-              disabled={modMutation.isPending}
-              onClick={() => modMutation.mutate("clear")}
-            >
-              Unban Student
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* Direct Owner Inbox Message */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-950 p-3.5 space-y-2">
-        <p className="font-bold text-[11px] text-white flex items-center gap-1.5">
-          <Send className="size-3.5 text-brand" /> Direct Team Notification
-        </p>
-        <div className="flex gap-2">
-          <input
-            className={`${field} flex-1 text-xs`}
-            placeholder={`Send official Study Spark message to ${row.display_name}…`}
-            maxLength={600}
-            value={msg}
-            onChange={(e) => setMsg(e.target.value)}
-          />
-          <Button
-            size="sm"
-            disabled={!msg.trim() || sendMsg.isPending}
-            onClick={() => sendMsg.mutate()}
-            className="text-xs bg-brand text-primary-foreground font-bold"
-          >
-            Send Message
-          </Button>
-        </div>
+      {/* Direct Push Message to Student */}
+      <div className="flex gap-2 items-center">
+        <input
+          className={`${field} flex-1`}
+          placeholder={`Send direct notification to ${row.display_name}...`}
+          value={msg}
+          onChange={(e) => setMsg(e.target.value)}
+        />
+        <Button
+          size="sm"
+          disabled={sendNoticeMutation.isPending || !msg.trim()}
+          onClick={() => sendNoticeMutation.mutate(msg)}
+          className="text-xs font-bold gap-1"
+        >
+          <Send className="size-3.5" /> Send
+        </Button>
       </div>
     </div>
   );
