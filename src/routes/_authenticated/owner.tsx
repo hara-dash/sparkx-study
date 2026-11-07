@@ -1,249 +1,309 @@
-import { ControlCenter } from "@/components/owner/ControlCenter";
-import { FreemiumAdmin, KeysAdmin, ModerationAdmin, AnnouncementsAdmin, DonationsAdmin } from "@/components/owner/OwnerNewTabs";
-import { OwnerStats, Moderation, RoleButtons } from "@/components/owner/OwnerExtras";
-import { OwnerExams } from "@/components/owner/OwnerExams";
-import { StudioBranding } from "@/components/owner/StudioBranding";
-import { PageBuilder } from "@/components/owner/PageBuilder";
-import { AppLayoutStudio } from "@/components/owner/AppLayoutStudio";
-import { FieldsAdmin } from "@/components/owner/FieldsAdmin";
-import { FeedbackInbox } from "@/components/FeedbackInbox";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Crown,
+  Users,
+  BookOpen,
+  Palette,
+  Key,
+  Shield,
+  Activity,
+  Radio,
+  Sparkles,
+  Award,
+  DollarSign,
+  Layers,
+  Inbox,
+  FileText,
+  Sliders,
+  HelpCircle,
+} from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { formatDuration, timeAgo, useIsAdmin } from "@/lib/auth";
+import { useIsAdmin } from "@/lib/auth";
+
+// Owner Components
+import { StudentsPlus } from "@/components/owner/StudentsPlus";
+import { MaterialsAdmin } from "@/components/owner/MaterialsAdmin";
+import { OwnerExams } from "@/components/owner/OwnerExams";
+import { SparkAiStudio } from "@/components/owner/SparkAiStudio";
+import { BroadcastStudio } from "@/components/owner/BroadcastStudio";
+import { ControlCenter } from "@/components/owner/ControlCenter";
+import { AppLayoutStudio } from "@/components/owner/AppLayoutStudio";
+import { StudioBranding } from "@/components/owner/StudioBranding";
+import { PageBuilder } from "@/components/owner/PageBuilder";
+import { FieldsAdmin } from "@/components/owner/FieldsAdmin";
+import { FreemiumAdmin, KeysAdmin, DonationsAdmin } from "@/components/owner/OwnerNewTabs";
+import { OwnerRewards } from "@/components/owner/OwnerRewards";
+import { OwnerStats, Moderation } from "@/components/owner/OwnerExtras";
+import { FeedbackInbox } from "@/components/FeedbackInbox";
 
 export const Route = createFileRoute("/_authenticated/owner")({
   head: () => ({
     meta: [
-      { title: "Owner dashboard — Study Spark" },
-      { name: "description", content: "Manage circles, Spark AI knowledge and student progress." },
-      { property: "og:title", content: "Owner dashboard — Study Spark" },
-      { property: "og:description", content: "Owner controls for Study Spark." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { title: "Owner Command Center — Study Spark" },
+      { name: "description", content: "Sovereign master control for Study Spark." },
     ],
   }),
-  component: Owner,
+  component: OwnerDashboard,
 });
 
-const card = "rounded-3xl bg-card p-4 shadow-sm ring-1 ring-border/60";
+const card = "rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/60";
 
-type TabKey = "users" | "circles" | "feedback" | "moderation" | "layout" | "control" | "branding" | "pages" | "fields" | "exams" | "ai" | "stats" | "freemium" | "keys" | "announcements" | "donations";
-type GroupKey = "students" | "studio" | "content" | "system" | "monetise";
-const TAB_LABELS: Record<TabKey, string> = { users: "Students", circles: "Circles", feedback: "Feedback", moderation: "Moderation", layout: "Edit App & Layout", control: "Control", branding: "Branding", pages: "Pages", fields: "Fields", exams: "Exams", ai: "Spark AI", stats: "Stats", freemium: "Freemium", keys: "Keys", announcements: "Announcements", donations: "Donations & Pay" };
-const GROUPS: { key: GroupKey; label: string; tabs: [TabKey, ...TabKey[]] }[] = [
-  { key: "students", label: "Students", tabs: ["users", "circles", "feedback", "moderation"] },
-  { key: "studio", label: "Studio", tabs: ["layout", "control", "branding", "pages", "fields"] },
-  { key: "content", label: "Content", tabs: ["exams", "ai"] },
-  { key: "system", label: "System", tabs: ["stats"] },
-  { key: "monetise", label: "Monetise", tabs: ["freemium", "keys", "donations", "announcements"] },
+type GroupKey = "students" | "content" | "studio" | "monetise" | "security" | "system";
+
+type TabKey =
+  | "students"
+  | "materials"
+  | "exams"
+  | "ai"
+  | "broadcast"
+  | "layout"
+  | "control"
+  | "branding"
+  | "pages"
+  | "fields"
+  | "freemium"
+  | "keys"
+  | "donations"
+  | "rewards"
+  | "moderation"
+  | "feedback"
+  | "stats";
+
+interface TabDef {
+  key: TabKey;
+  label: string;
+  icon: any;
+  desc: string;
+}
+
+const GROUPS: { key: GroupKey; label: string; icon: any; tabs: TabDef[] }[] = [
+  {
+    key: "students",
+    label: "Students & God Mode",
+    icon: Users,
+    tabs: [
+      { key: "students", label: "Student Master & VIP", icon: Crown, desc: "God Mode: Grant Lifetime VIP, gift sparks, restore streaks & moderate" },
+    ],
+  },
+  {
+    key: "content",
+    label: "Content & Exams",
+    icon: BookOpen,
+    tabs: [
+      { key: "materials", label: "Materials & Notes", icon: FileText, desc: "Upload study material, manage requests, toggle free/premium" },
+      { key: "exams", label: "Exam Syllabus", icon: Layers, desc: "Configure exams, subjects, weightage & chapters" },
+      { key: "ai", label: "Spark AI Studio", icon: Sparkles, desc: "System brain, knowledge base, daily limits & live tester" },
+    ],
+  },
+  {
+    key: "studio",
+    label: "App Studio & Broadcast",
+    icon: Palette,
+    tabs: [
+      { key: "broadcast", label: "Live Broadcast", icon: Radio, desc: "Global live marquee banner & instant push notification to inboxes" },
+      { key: "layout", label: "Nav & Layout", icon: Sliders, desc: "Customize navigation bar, reorder tabs & home layout" },
+      { key: "control", label: "Feature Toggles", icon: Sliders, desc: "Master kill-switches, maintenance mode & moderator team" },
+      { key: "branding", label: "Studio Branding", icon: Palette, desc: "App logos, typography & color themes" },
+      { key: "pages", label: "Custom Pages", icon: FileText, desc: "Create special VIP portals & standalone landing pages" },
+      { key: "fields", label: "Profile Fields", icon: HelpCircle, desc: "Custom registration questions & student badges" },
+    ],
+  },
+  {
+    key: "monetise",
+    label: "VIP Keys & Monetization",
+    icon: DollarSign,
+    tabs: [
+      { key: "freemium", label: "Freemium Gate", icon: Crown, desc: "Toggle Free-for-All vs Locked Gating and test Free Tier view" },
+      { key: "keys", label: "VIP Key Factory", icon: Key, desc: "Generate batch activation keys with 1-click clipboard copy" },
+      { key: "donations", label: "UPI & Payments", icon: DollarSign, desc: "UPI ID, QR codes, payment links & pricing tiers" },
+      { key: "rewards", label: "Sparks Economy", icon: Award, desc: "Sparks per hour earn rate & Double Sparks weekend multiplier" },
+    ],
+  },
+  {
+    key: "security",
+    label: "Moderation & Inbox",
+    icon: Shield,
+    tabs: [
+      { key: "moderation", label: "Reported Content", icon: Shield, desc: "Review and resolve flagged community posts & comments" },
+      { key: "feedback", label: "Student Feedback", icon: Inbox, desc: "Read and reply directly to student feedback tickets" },
+    ],
+  },
+  {
+    key: "system",
+    label: "Analytics & Health",
+    icon: Activity,
+    tabs: [
+      { key: "stats", label: "App Health & Audit", icon: Activity, desc: "Live active students, total study hours & real-time owner audit logs" },
+    ],
+  },
 ];
 
-function Owner() {
+function OwnerDashboard() {
   const isAdmin = useIsAdmin();
+
+  // Search params support
   const searchTab = typeof window !== "undefined" ? (new URLSearchParams(window.location.search).get("tab") as TabKey | null) : null;
-  const initialTab = searchTab && searchTab in TAB_LABELS ? searchTab : "users";
-  const initialGroup = (GROUPS.find((g) => g.tabs.includes(initialTab))?.key ?? "students") as GroupKey;
+  const initialGroup = GROUPS.find((g) => g.tabs.some((t) => t.key === searchTab))?.key ?? "students";
+  const initialTab = searchTab ?? "students";
+
   const [group, setGroup] = useState<GroupKey>(initialGroup);
   const [tab, setTab] = useState<TabKey>(initialTab);
-  if (!isAdmin)
+
+  // Quick Live Health Stats Ribbon
+  const statsQuery = useQuery({
+    queryKey: ["owner-quick-ribbon"],
+    queryFn: async () => {
+      try {
+        const { data } = await supabase.rpc("admin_stats");
+        return data?.[0] ?? null;
+      } catch {
+        return null;
+      }
+    },
+  });
+
+  const reportsCountQuery = useQuery({
+    queryKey: ["owner-pending-reports-count"],
+    queryFn: async () => {
+      try {
+        const { count } = await supabase.from("content_reports").select("*", { count: "exact", head: true }).eq("status", "pending");
+        return count ?? 0;
+      } catch {
+        return 0;
+      }
+    },
+  });
+
+  if (!isAdmin) {
     return (
       <AppShell>
-        <div className={`${card} m-4 text-center`}>
-          <p className="font-display text-lg">Owner only</p>
-          <p className="text-sm text-muted-foreground">This area is only for the app owner.</p>
-          <Link to="/you" className="mt-3 inline-block text-sm font-bold text-brand">Back to You</Link>
+        <div className={`${card} m-4 text-center space-y-2`}>
+          <Crown className="size-8 text-amber-500 mx-auto" />
+          <p className="font-display text-lg font-bold">Owner Access Required</p>
+          <p className="text-sm text-muted-foreground">This command center is exclusively restricted to the Study Spark app owner.</p>
+          <Button asChild size="sm" className="mt-3">
+            <Link to="/you">Return to Profile</Link>
+          </Button>
         </div>
       </AppShell>
     );
+  }
+
+  const activeGroupDef = GROUPS.find((g) => g.key === group)!;
+  const activeTabDef = activeGroupDef.tabs.find((t) => t.key === tab) ?? activeGroupDef.tabs[0];
+  const s = statsQuery.data;
+
   return (
     <AppShell>
-      <div className="space-y-4 p-4">
-        <h1 className="font-display text-2xl">Owner dashboard 👑</h1>
-        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Owner sections">
-          {GROUPS.map((g) => (
-            <Button key={g.key} className="shrink-0" size="sm" variant={group === g.key ? "default" : "secondary"} onClick={() => { setGroup(g.key); setTab(g.tabs[0]); }}>
-              {g.label}
-            </Button>
-          ))}
-        </div>
-        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Owner tabs">
-          {GROUPS.find((g) => g.key === group)!.tabs.map((t) => (
-            <Button key={t} className="shrink-0" size="sm" variant={tab === t ? "default" : "ghost"} onClick={() => setTab(t)}>
-              {TAB_LABELS[t]}
-            </Button>
-          ))}
-        </div>
-        {tab === "users" && <Users />}
-        {tab === "circles" && <Circles />}
-        {tab === "ai" && <AIKnowledge />}
-        {tab === "layout" && <AppLayoutStudio />}
-        {tab === "control" && <ControlCenter />}
-        {tab === "exams" && <OwnerExams />}
-        {tab === "feedback" && <FeedbackInbox />}
-        {tab === "stats" && <OwnerStats />}
-        {tab === "freemium" && <FreemiumAdmin />}
-        {tab === "keys" && <KeysAdmin />}
-        {tab === "announcements" && <AnnouncementsAdmin />}
-        {tab === "donations" && <DonationsAdmin />}
-        {tab === "moderation" && <Moderation />}
-        {tab === "branding" && <StudioBranding />}
-        {tab === "pages" && <PageBuilder />}
-        {tab === "fields" && <FieldsAdmin />}
-      </div>
-    </AppShell>
-  );
-}
-
-function Users() {
-  const q = useQuery({
-    queryKey: ["owner-users"],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("admin_user_progress");
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
-  const rows = q.data ?? [];
-  return (
-    <section className={card}>
-      <p className="mb-3 text-sm text-muted-foreground">{rows.length} students</p>
-      {q.isLoading && <p className="text-sm">Loading…</p>}
-      <div className="space-y-2">
-        {rows.map((r) => (
-          <div key={r.user_id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-cream p-3">
-            <div className="min-w-0">
-              <p className="truncate font-bold">{r.display_name}</p>
-              <p className="text-xs text-muted-foreground">
-                {r.exam_choice} · {r.last_studied ? `studied ${timeAgo(r.last_studied)} ago` : "not studied yet"}
+      <div className="space-y-4 p-4 max-w-6xl mx-auto">
+        {/* Sovereign Header */}
+        <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-5 text-white shadow-lg border border-amber-500/20">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-amber-400 border border-amber-500/30 flex items-center gap-1">
+                  <Crown className="size-3" /> Sovereign Master
+                </span>
+                <span className="text-xs text-slate-400">Study Spark OS v1.2.0</span>
+              </div>
+              <h1 className="font-display text-2xl font-black mt-1 text-white">Owner Command Center</h1>
+              <p className="text-xs text-slate-300">
+                Complete unrestricted control over students, content, monetization, and system operations.
               </p>
             </div>
-            <div className="text-right text-xs tabular-nums">
-              <p className="font-extrabold">Today {formatDuration(Number(r.today_seconds))}</p>
-              <p>Week {formatDuration(Number(r.week_seconds))}</p>
-              <p className="text-muted-foreground">All {formatDuration(Number(r.total_seconds))} · {r.sparks}✨</p>
-            </div>
-            <RoleButtons userId={r.user_id} />
-            <BanButton userId={r.user_id} name={r.display_name} />
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
 
-function Circles() {
-  const qc = useQueryClient();
-  const q = useQuery({
-    queryKey: ["owner-circles"],
-    queryFn: async () => {
-      const [{ data: groups }, { data: members }] = await Promise.all([
-        supabase.from("groups").select("id,name,emoji,created_at,is_official,is_listed").order("created_at", { ascending: false }),
-        supabase.from("group_members").select("group_id"),
-      ]);
-      const counts = new Map<string, number>();
-      (members ?? []).forEach((m) => counts.set(m.group_id, (counts.get(m.group_id) ?? 0) + 1));
-      return (groups ?? []).map((g) => ({ ...g, members: counts.get(g.id) ?? 0 }));
-    },
-  });
-  async function publish(id: string, listed: boolean) {
-    const { error } = await supabase.from("groups").update({ is_listed: listed }).eq("id", id);
-    if (error) return void toast.error(error.message);
-    toast.success(listed ? "Circle approved for discovery" : "Circle is invitation-only");
-    void qc.invalidateQueries({ queryKey: ["owner-circles"] });
-    void qc.invalidateQueries({ queryKey: ["circles"] });
-  }
-  async function remove(id: string, name: string) {
-    if (!confirm(`Delete circle "${name}" for everyone?`)) return;
-    const { error } = await supabase.rpc("delete_circle_as_admin", { _circle_id: id });
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    toast.success("Circle deleted");
-    void qc.invalidateQueries({ queryKey: ["owner-circles"] });
-  }
-  return (
-    <section className={`${card} space-y-2`}>
-      {q.data?.length === 0 && <p className="text-sm text-muted-foreground">No circles yet.</p>}
-      {q.data?.map((g) => (
-        <div key={g.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-cream p-3">
-          <p className="truncate font-bold">
-            {g.emoji} {g.name} <span className="text-xs font-normal text-muted-foreground">· {g.members} members</span>
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {!g.is_official && <Button size="sm" variant="outline" onClick={() => publish(g.id, !g.is_listed)}>{g.is_listed ? "Make private" : "Approve public"}</Button>}
-            <Button asChild size="sm" variant="secondary">
-              <Link to="/circle-settings/$circleId" params={{ circleId: g.id }}>Edit</Link>
-            </Button>
-            <Button size="sm" variant="destructive" onClick={() => remove(g.id, g.name)}>Delete</Button>
+            {/* Quick Metrics Bar */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="rounded-2xl bg-white/5 border border-white/10 px-3.5 py-2 text-center min-w-[70px]">
+                <p className="text-[10px] uppercase font-bold text-slate-400">Students</p>
+                <p className="font-display text-lg font-black text-amber-400">{s?.users_total ?? "—"}</p>
+              </div>
+              <div className="rounded-2xl bg-white/5 border border-white/10 px-3.5 py-2 text-center min-w-[70px]">
+                <p className="text-[10px] uppercase font-bold text-slate-400">Today</p>
+                <p className="font-display text-lg font-black text-teal-400">{s?.active_today ?? "—"}</p>
+              </div>
+              <div className="rounded-2xl bg-white/5 border border-white/10 px-3.5 py-2 text-center min-w-[70px]">
+                <p className="text-[10px] uppercase font-bold text-slate-400">Reports</p>
+                <p className="font-display text-lg font-black text-rose-400">{reportsCountQuery.data ?? 0}</p>
+              </div>
+            </div>
           </div>
         </div>
-      ))}
-    </section>
-  );
-}
 
-function AIKnowledge() {
-  const [value, setValue] = useState("");
-  const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    void supabase
-      .from("app_settings")
-      .select("value")
-      .eq("key", "spark_ai_knowledge")
-      .maybeSingle()
-      .then(({ data }) => setValue(data?.value ?? ""));
-  }, []);
-  async function save() {
-    setSaving(true);
-    const { error } = await supabase
-      .from("app_settings")
-      .upsert({ key: "spark_ai_knowledge", value: value.slice(0, 6000), updated_at: new Date().toISOString() });
-    setSaving(false);
-    if (error) toast.error(error.message);
-    else toast.success("Spark AI knowledge saved");
-  }
-  return (
-    <section className={`${card} space-y-3`}>
-      <p className="text-sm text-muted-foreground">
-        Spark AI reads this before every answer — add app info, study tips, rules or announcements.
-      </p>
-      <textarea
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        maxLength={6000}
-        rows={10}
-        className="w-full rounded-2xl bg-cream p-3 text-sm outline-none ring-1 ring-border"
-        placeholder="e.g. Study Spark was made by Hara. Our Telegram bot shares free notes…"
-      />
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-muted-foreground">{value.length}/6000</span>
-        <Button onClick={save} disabled={saving}>{saving ? "Saving…" : "Save knowledge"}</Button>
+        {/* Primary Category Portals */}
+        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Owner sections">
+          {GROUPS.map((g) => {
+            const Icon = g.icon;
+            const isCurrent = group === g.key;
+            return (
+              <button
+                key={g.key}
+                type="button"
+                onClick={() => {
+                  setGroup(g.key);
+                  setTab(g.tabs[0].key);
+                }}
+                className={`flex shrink-0 items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold transition-all border ${
+                  isCurrent
+                    ? "bg-brand text-primary-foreground border-brand shadow-sm"
+                    : "bg-card text-foreground border-border hover:bg-cream"
+                }`}
+              >
+                <Icon className="size-4" />
+                <span>{g.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Sub-Tabs within Selected Category */}
+        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Category tabs">
+          {activeGroupDef.tabs.map((t) => {
+            const Icon = t.icon;
+            const isCurrent = tab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => setTab(t.key)}
+                className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
+                  isCurrent
+                    ? "bg-foreground text-background font-bold shadow-sm"
+                    : "bg-muted/60 text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                <Icon className="size-3.5" />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Active Tab View */}
+        <main className="space-y-4">
+          {tab === "students" && <StudentsPlus />}
+          {tab === "materials" && <MaterialsAdmin />}
+          {tab === "exams" && <OwnerExams />}
+          {tab === "ai" && <SparkAiStudio />}
+          {tab === "broadcast" && <BroadcastStudio />}
+          {tab === "layout" && <AppLayoutStudio />}
+          {tab === "control" && <ControlCenter />}
+          {tab === "branding" && <StudioBranding />}
+          {tab === "pages" && <PageBuilder />}
+          {tab === "fields" && <FieldsAdmin />}
+          {tab === "freemium" && <FreemiumAdmin />}
+          {tab === "keys" && <KeysAdmin />}
+          {tab === "donations" && <DonationsAdmin />}
+          {tab === "rewards" && <OwnerRewards />}
+          {tab === "moderation" && <Moderation />}
+          {tab === "feedback" && <FeedbackInbox />}
+          {tab === "stats" && <OwnerStats />}
+        </main>
       </div>
-    </section>
-  );
-}
-
-function BanButton({ userId, name }: { userId: string; name: string }) {
-  const act = useMutation({
-    mutationFn: async (action: "ban" | "clear") => {
-      const { error } = await supabase.rpc("moderate_user", { _user: userId, _action: action });
-      if (error) throw error;
-      return action;
-    },
-    onSuccess: (a) => toast.success(a === "ban" ? `${name} is banned` : `${name} is unbanned`),
-    onError: (e) => toast.error(e.message),
-  });
-  return (
-    <div className="flex w-full gap-2 sm:w-auto">
-      <Button size="sm" variant="destructive" className="flex-1" disabled={act.isPending}
-        onClick={() => { if (window.confirm(`Ban ${name} from Study Spark?`)) act.mutate("ban"); }}>Ban</Button>
-      <Button size="sm" variant="secondary" className="flex-1" disabled={act.isPending} onClick={() => act.mutate("clear")}>Unban</Button>
-    </div>
+    </AppShell>
   );
 }
