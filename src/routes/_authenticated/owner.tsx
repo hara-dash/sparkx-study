@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   Crown,
+  Wand2,
   Users,
   BookOpen,
   Palette,
@@ -18,6 +19,7 @@ import {
   FileText,
   Sliders,
   HelpCircle,
+  Zap,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -25,6 +27,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/lib/auth";
 
 // Owner Components
+import { CreativeModeStudio } from "@/components/owner/CreativeModeStudio";
 import { StudentsPlus } from "@/components/owner/StudentsPlus";
 import { MaterialsAdmin } from "@/components/owner/MaterialsAdmin";
 import { OwnerExams } from "@/components/owner/OwnerExams";
@@ -43,18 +46,17 @@ import { FeedbackInbox } from "@/components/FeedbackInbox";
 export const Route = createFileRoute("/_authenticated/owner")({
   head: () => ({
     meta: [
-      { title: "Owner Command Center — Study Spark" },
-      { name: "description", content: "Sovereign master control for Study Spark." },
+      { title: "Sovereign Command Center — Study Spark" },
+      { name: "description", content: "Unrestricted master controls for Study Spark." },
     ],
   }),
   component: OwnerDashboard,
 });
 
-const card = "rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/60";
-
-type GroupKey = "students" | "content" | "studio" | "monetise" | "security" | "system";
+type GroupKey = "godmode" | "content" | "studio" | "monetise" | "security" | "system";
 
 type TabKey =
+  | "creative"
   | "students"
   | "materials"
   | "exams"
@@ -82,11 +84,12 @@ interface TabDef {
 
 const GROUPS: { key: GroupKey; label: string; icon: any; tabs: TabDef[] }[] = [
   {
-    key: "students",
-    label: "Students & God Mode",
-    icon: Users,
+    key: "godmode",
+    label: "Creative Mode & Users",
+    icon: Wand2,
     tabs: [
-      { key: "students", label: "Student Master & VIP", icon: Crown, desc: "God Mode: Grant Lifetime VIP, gift sparks, restore streaks & moderate" },
+      { key: "creative", label: "Creative Mode Forge", icon: Wand2, desc: "Instant self-stat overwrites, inject study hours, unlock all badges & test rewards" },
+      { key: "students", label: "Student Master & Stats Editor", icon: Users, desc: "God Mode: Modify student stats, inject hours, grant Lifetime VIP, gift sparks & moderate" },
     ],
   },
   {
@@ -147,8 +150,8 @@ function OwnerDashboard() {
 
   // Search params support
   const searchTab = typeof window !== "undefined" ? (new URLSearchParams(window.location.search).get("tab") as TabKey | null) : null;
-  const initialGroup = GROUPS.find((g) => g.tabs.some((t) => t.key === searchTab))?.key ?? "students";
-  const initialTab = searchTab ?? "students";
+  const initialGroup = GROUPS.find((g) => g.tabs.some((t) => t.key === searchTab))?.key ?? "godmode";
+  const initialTab = searchTab ?? "creative";
 
   const [group, setGroup] = useState<GroupKey>(initialGroup);
   const [tab, setTab] = useState<TabKey>(initialTab);
@@ -181,11 +184,11 @@ function OwnerDashboard() {
   if (!isAdmin) {
     return (
       <AppShell>
-        <div className={`${card} m-4 text-center space-y-2`}>
-          <Crown className="size-8 text-amber-500 mx-auto" />
-          <p className="font-display text-lg font-bold">Owner Access Required</p>
-          <p className="text-sm text-muted-foreground">This command center is exclusively restricted to the Study Spark app owner.</p>
-          <Button asChild size="sm" className="mt-3">
+        <div className="rounded-3xl bg-slate-900 border border-slate-800 p-8 m-4 text-center space-y-3 text-white">
+          <Crown className="size-10 text-amber-500 mx-auto" />
+          <p className="font-display text-xl font-bold">Owner Access Required</p>
+          <p className="text-xs text-slate-400">This command center is exclusively restricted to the Study Spark app owner.</p>
+          <Button asChild size="sm" className="mt-3 bg-amber-500 text-slate-950 font-bold">
             <Link to="/you">Return to Profile</Link>
           </Button>
         </div>
@@ -194,48 +197,56 @@ function OwnerDashboard() {
   }
 
   const activeGroupDef = GROUPS.find((g) => g.key === group)!;
-  const activeTabDef = activeGroupDef.tabs.find((t) => t.key === tab) ?? activeGroupDef.tabs[0];
   const s = statsQuery.data;
 
   return (
     <AppShell>
-      <div className="space-y-4 p-4 max-w-6xl mx-auto">
-        {/* Sovereign Header */}
-        <div className="rounded-3xl bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-5 text-white shadow-lg border border-amber-500/20">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* CYBER-ROYALE WRAPPER WITH OBSIDIAN AMBIENT LIGHTING */}
+      <div className="min-h-screen bg-[#070A14] text-white -m-4 p-4 sm:p-6 space-y-6">
+        
+        {/* TOP SOVEREIGN COMMAND BANNER */}
+        <div className="rounded-3xl bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950 p-6 border border-amber-500/30 shadow-2xl relative overflow-hidden">
+          <div className="absolute -right-10 -top-10 size-48 rounded-full bg-amber-500/15 blur-3xl pointer-events-none" />
+          <div className="absolute -left-10 -bottom-10 size-48 rounded-full bg-indigo-500/15 blur-3xl pointer-events-none" />
+
+          <div className="flex flex-wrap items-center justify-between gap-4 relative z-10">
             <div>
               <div className="flex items-center gap-2">
-                <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-amber-400 border border-amber-500/30 flex items-center gap-1">
-                  <Crown className="size-3" /> Sovereign Master
+                <span className="rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 px-3 py-0.5 text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
+                  <Crown className="size-3.5" /> Creative Mode: Sovereign Operator
                 </span>
-                <span className="text-xs text-slate-400">Study Spark OS v1.2.0</span>
+                <span className="flex items-center gap-1 text-[11px] text-emerald-400 font-bold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+                  <span className="size-1.5 rounded-full bg-emerald-400 animate-ping" /> Live DB Sync
+                </span>
               </div>
-              <h1 className="font-display text-2xl font-black mt-1 text-white">Owner Command Center</h1>
-              <p className="text-xs text-slate-300">
-                Complete unrestricted control over students, content, monetization, and system operations.
+              <h1 className="font-display text-2xl sm:text-3xl font-black mt-2 text-white tracking-tight">
+                Owner Command Center 👑
+              </h1>
+              <p className="text-xs text-slate-300 max-w-xl mt-0.5">
+                Full-spectrum authority: inject study hours, test rewarding levels, modify student stats, broadcast live banners, and control platform monetization.
               </p>
             </div>
 
             {/* Quick Metrics Bar */}
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="rounded-2xl bg-white/5 border border-white/10 px-3.5 py-2 text-center min-w-[70px]">
-                <p className="text-[10px] uppercase font-bold text-slate-400">Students</p>
-                <p className="font-display text-lg font-black text-amber-400">{s?.users_total ?? "—"}</p>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="rounded-2xl bg-slate-950/80 border border-slate-800 px-4 py-2.5 text-center min-w-[80px] shadow-inner">
+                <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Students</p>
+                <p className="font-display text-xl font-black text-amber-400 tabular-nums">{s?.users_total ?? "—"}</p>
               </div>
-              <div className="rounded-2xl bg-white/5 border border-white/10 px-3.5 py-2 text-center min-w-[70px]">
-                <p className="text-[10px] uppercase font-bold text-slate-400">Today</p>
-                <p className="font-display text-lg font-black text-teal-400">{s?.active_today ?? "—"}</p>
+              <div className="rounded-2xl bg-slate-950/80 border border-slate-800 px-4 py-2.5 text-center min-w-[80px] shadow-inner">
+                <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Active Today</p>
+                <p className="font-display text-xl font-black text-teal-400 tabular-nums">{s?.active_today ?? "—"}</p>
               </div>
-              <div className="rounded-2xl bg-white/5 border border-white/10 px-3.5 py-2 text-center min-w-[70px]">
-                <p className="text-[10px] uppercase font-bold text-slate-400">Reports</p>
-                <p className="font-display text-lg font-black text-rose-400">{reportsCountQuery.data ?? 0}</p>
+              <div className="rounded-2xl bg-slate-950/80 border border-slate-800 px-4 py-2.5 text-center min-w-[80px] shadow-inner">
+                <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Reports</p>
+                <p className="font-display text-xl font-black text-rose-400 tabular-nums">{reportsCountQuery.data ?? 0}</p>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Primary Category Portals */}
-        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Owner sections">
+        {/* PRIMARY CATEGORY BUTTONS (GLOWING PILLS) */}
+        <div className="flex gap-2.5 overflow-x-auto pb-1 scrollbar-none" role="group" aria-label="Owner sections">
           {GROUPS.map((g) => {
             const Icon = g.icon;
             const isCurrent = group === g.key;
@@ -249,18 +260,18 @@ function OwnerDashboard() {
                 }}
                 className={`flex shrink-0 items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold transition-all border ${
                   isCurrent
-                    ? "bg-brand text-primary-foreground border-brand shadow-sm"
-                    : "bg-card text-foreground border-border hover:bg-cream"
+                    ? "bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 border-amber-400 shadow-lg shadow-amber-500/20 font-black scale-[1.02]"
+                    : "bg-slate-900/80 text-slate-300 border-slate-800 hover:border-slate-700 hover:text-white"
                 }`}
               >
-                <Icon className="size-4" />
+                <Icon className={`size-4 ${isCurrent ? "text-slate-950" : "text-amber-400"}`} />
                 <span>{g.label}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Sub-Tabs within Selected Category */}
+        {/* SUB-TABS WITHIN SELECTED CATEGORY */}
         <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Category tabs">
           {activeGroupDef.tabs.map((t) => {
             const Icon = t.icon;
@@ -270,10 +281,10 @@ function OwnerDashboard() {
                 key={t.key}
                 type="button"
                 onClick={() => setTab(t.key)}
-                className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all border ${
                   isCurrent
-                    ? "bg-foreground text-background font-bold shadow-sm"
-                    : "bg-muted/60 text-muted-foreground hover:bg-muted"
+                    ? "bg-slate-100 text-slate-950 border-white font-bold shadow-md"
+                    : "bg-slate-900/50 text-slate-400 border-slate-800/80 hover:bg-slate-800 hover:text-slate-200"
                 }`}
               >
                 <Icon className="size-3.5" />
@@ -283,8 +294,9 @@ function OwnerDashboard() {
           })}
         </div>
 
-        {/* Active Tab View */}
+        {/* ACTIVE PORTAL COMPONENT */}
         <main className="space-y-4">
+          {tab === "creative" && <CreativeModeStudio />}
           {tab === "students" && <StudentsPlus />}
           {tab === "materials" && <MaterialsAdmin />}
           {tab === "exams" && <OwnerExams />}
