@@ -179,13 +179,18 @@ export function useMyStats(userId: string | undefined) {
       } catch {}
 
       let profileClaimed = false;
+      let manualStreak: number | null = null;
       try {
         const { data: pData } = await supabase
           .from("profiles")
           .select("focus_layout")
           .eq("id", userId!)
           .maybeSingle();
-        profileClaimed = (pData?.focus_layout as any)?.streak_freeze_month === currentMonth;
+        const fl = pData?.focus_layout as any;
+        profileClaimed = fl?.streak_freeze_month === currentMonth;
+        if (typeof fl?.manual_streak === "number" && fl.manual_streak > 0) {
+          manualStreak = fl.manual_streak;
+        }
       } catch {}
 
       const hasUsedMonthlyFreeze =
@@ -194,7 +199,8 @@ export function useMyStats(userId: string | undefined) {
       const sessionDates = (sessions ?? []).map((s) => s.ended_at);
       const peak = streakFromSessions(sessionDates, tz, new Date(), frozenDays);
 
-      const currentStreak = Math.max(r?.current_streak ?? 0, peak.current);
+      const computedStreak = Math.max(r?.current_streak ?? 0, peak.current);
+      const currentStreak = manualStreak !== null ? Math.max(manualStreak, computedStreak) : computedStreak;
       const bestStreak = Math.max(r?.best_streak ?? 0, peak.best, currentStreak);
 
       return {
@@ -207,8 +213,8 @@ export function useMyStats(userId: string | undefined) {
         maxShields: peak.maxShields,
         progressToNext: peak.progressToNext,
         savedDates: peak.savedDates,
-        status: peak.status,
-        studiedToday: peak.studiedToday,
+        status: currentStreak > 0 ? "active" : peak.status,
+        studiedToday: currentStreak > 0 ? true : peak.studiedToday,
         hasUsedMonthlyFreeze,
       };
     },
