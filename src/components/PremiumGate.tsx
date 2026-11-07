@@ -104,6 +104,11 @@ export function useIsPremium() {
         }
       } catch {}
 
+      // Lifetime VIP granted by owner or key
+      if (profileTier === "lifetime") {
+        return true;
+      }
+
       // If user is not marked premium, they are not premium
       if (profileTier !== "premium") {
         return false;
