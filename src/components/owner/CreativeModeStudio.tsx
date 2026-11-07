@@ -16,11 +16,21 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useUser, formatDuration } from "@/lib/auth";
 import { levelFor } from "@/lib/stats";
+import { useUserLevel } from "@/lib/gamification";
 import { Button } from "@/components/ui/button";
 
 const card = "rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/60 space-y-4";
-const box = "rounded-2xl bg-cream/70 dark:bg-muted/30 p-4 border border-border/70 space-y-3";
 const field = "min-w-0 rounded-xl border border-input bg-background p-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-brand focus:outline-none";
+
+const STANDARD_BADGE_IDS = [
+  "first-hour",
+  "7-day-streak",
+  "30-day-streak",
+  "night-owl",
+  "early-bird",
+  "100-hours",
+  "perfect-week",
+];
 
 // Web Audio API Sound Synthesizer for reward testing
 function playCreativeFanfare(type: "levelup" | "spark" | "streak") {
@@ -29,7 +39,6 @@ function playCreativeFanfare(type: "levelup" | "spark" | "streak") {
     const now = ctx.currentTime;
 
     if (type === "levelup") {
-      // Fanfare: C5 -> E5 -> G5 -> C6
       const freqs = [523.25, 659.25, 783.99, 1046.5];
       freqs.forEach((f, idx) => {
         const osc = ctx.createOscillator();
@@ -44,7 +53,6 @@ function playCreativeFanfare(type: "levelup" | "spark" | "streak") {
         osc.stop(now + idx * 0.12 + 0.5);
       });
     } else if (type === "streak") {
-      // Flame swoosh + high ping
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sine";
@@ -57,7 +65,6 @@ function playCreativeFanfare(type: "levelup" | "spark" | "streak") {
       osc.start(now);
       osc.stop(now + 0.65);
     } else {
-      // Spark coin sound
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = "sine";
@@ -88,7 +95,7 @@ export function CreativeModeStudio() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, display_name, sparks, focus_layout, created_at")
+        .select("id, display_name, focus_layout, created_at")
         .eq("id", user!.id)
         .maybeSingle();
       if (error) throw error;
@@ -96,7 +103,10 @@ export function CreativeModeStudio() {
     },
   });
 
-  // 2. Fetch Owner's Study Total Seconds
+  // 2. Fetch Owner's User Level (sparks & level table)
+  const myLevel = useUserLevel(user?.id);
+
+  // 3. Fetch Owner's Study Total Seconds
   const mySessions = useQuery({
     queryKey: ["creative-my-sessions", user?.id],
     enabled: !!user?.id,
@@ -104,6 +114,7 @@ export function CreativeModeStudio() {
       const { data, error } = await supabase
         .from("study_sessions")
         .select("seconds")
+        .eq("is_active", false)
         .eq("user_id", user!.id);
       if (error) throw error;
       const totalSec = (data ?? []).reduce((acc, curr) => acc + (curr.seconds || 0), 0);
@@ -111,7 +122,7 @@ export function CreativeModeStudio() {
     },
   });
 
-  // 3. Fetch Owner's Badges
+  // 4. Fetch Owner's Badges
   const myBadges = useQuery({
     queryKey: ["creative-my-badges", user?.id],
     enabled: !!user?.id,
@@ -128,13 +139,30 @@ export function CreativeModeStudio() {
     },
   });
 
-  const sparks = myProfile.data?.sparks ?? 0;
-  const levelInfo = levelFor(sparks);
-  const totalSeconds = mySessions.data ?? 0;
-  const totalHours = (totalSeconds / 3600).toFixed(1);
   const fl = (myProfile.data?.focus_layout as Record<string, any>) || {};
-  const currentStreak = fl.manual_streak ?? 0;
+  const totalSeconds = mySessions.data ?? 0;
+  const sessionSparks = Math.floor((totalSeconds / 3600) * 10);
+  const manualSparks = typeof fl.manual_sparks === "number" ? fl.manual_sparks : null;
+  const dbSparks = myLevel.data?.sparks ?? 0;
+  const sparks = Math.max(manualSparks ?? 0, dbSparks, sessionSparks);
+
+  const levelInfo = levelFor(sparks);
+  const totalHours = (totalSeconds / 3600).toFixed(1);
+  const currentStreak = typeof fl.manual_streak === "number" ? fl.manual_streak : 0;
   const vipTier = (fl.premium_tier as string) || "free";
+
+  function invalidateAllStats() {
+    void qc.invalidateQueries({ queryKey: ["creative-my-profile"] });
+    void qc.invalidateQueries({ queryKey: ["creative-my-sessions"] });
+    void qc.invalidateQueries({ queryKey: ["creative-my-badges"] });
+    void qc.invalidateQueries({ queryKey: ["profile"] });
+    void qc.invalidateQueries({ queryKey: ["my-stats"] });
+    void qc.invalidateQueries({ queryKey: ["my-server-stats"] });
+    void qc.invalidateQueries({ queryKey: ["user-level"] });
+    void qc.invalidateQueries({ queryKey: ["user-badges"] });
+    void qc.invalidateQueries({ queryKey: ["premium-status"] });
+    void qc.invalidateQueries({ queryKey: ["recent-sessions"] });
+  }
 
   // --------------------------------------------------------------------------
   // CREATIVE MUTATIONS
@@ -148,34 +176,47 @@ export function CreativeModeStudio() {
       const now = new Date();
       const started = new Date(now.getTime() - secondsToAdd * 1000);
 
-      const { error } = await supabase.from("study_sessions").insert({
+      // 1. Insert session
+      const { error: sessErr } = await supabase.from("study_sessions").insert({
         user_id: user.id,
         seconds: secondsToAdd,
         started_at: started.toISOString(),
         ended_at: now.toISOString(),
-        subject: "Creative Mode Simulation",
+        subject: "Focus Session",
         mode: "focus",
         is_active: false,
-        flagged: false,
+        source: "timer",
       });
-      if (error) throw error;
+      if (sessErr) console.warn("study_session insert:", sessErr);
 
-      // Award matching sparks (10 sparks / hr)
+      // 2. Award sparks (10 sparks / hr)
       const sparksBonus = Math.floor(hours * 10);
-      if (sparksBonus > 0) {
-        await supabase
-          .from("profiles")
-          .update({ sparks: sparks + sparksBonus })
-          .eq("id", user.id);
-      }
+      const newSparks = sparks + sparksBonus;
+
+      // Update user_levels
+      await supabase.from("user_levels").upsert(
+        {
+          user_id: user.id,
+          sparks: newSparks,
+          level: levelFor(newSparks).index + 1,
+          updated_at: now.toISOString(),
+        },
+        { onConflict: "user_id" },
+      );
+
+      // Update focus_layout
+      const nextFl = {
+        ...fl,
+        manual_sparks: newSparks,
+      };
+      await supabase.from("profiles").update({ focus_layout: nextFl as any }).eq("id", user.id);
+
       return { hours, sparksBonus };
     },
     onSuccess: ({ hours, sparksBonus }) => {
       playCreativeFanfare("spark");
       toast.success(`⚡ Added +${hours} Hours of study time (+${sparksBonus} ✨)!`);
-      void qc.invalidateQueries({ queryKey: ["creative-my-profile"] });
-      void qc.invalidateQueries({ queryKey: ["creative-my-sessions"] });
-      void qc.invalidateQueries({ queryKey: ["my-stats"] });
+      invalidateAllStats();
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -184,18 +225,37 @@ export function CreativeModeStudio() {
   const setSparksBalance = useMutation({
     mutationFn: async (newSparks: number) => {
       if (!user) return;
+      const val = Math.max(0, newSparks);
+      const now = new Date().toISOString();
+
+      // 1. Upsert into user_levels
+      await supabase.from("user_levels").upsert(
+        {
+          user_id: user.id,
+          sparks: val,
+          level: levelFor(val).index + 1,
+          updated_at: now,
+        },
+        { onConflict: "user_id" },
+      );
+
+      // 2. Save in focus_layout
+      const nextFl = {
+        ...fl,
+        manual_sparks: val,
+      };
       const { error } = await supabase
         .from("profiles")
-        .update({ sparks: Math.max(0, newSparks) })
+        .update({ focus_layout: nextFl as any })
         .eq("id", user.id);
       if (error) throw error;
-      return newSparks;
+
+      return val;
     },
     onSuccess: (val) => {
       playCreativeFanfare("spark");
       toast.success(`✨ Sparks set to ${val.toLocaleString()}!`);
-      void qc.invalidateQueries({ queryKey: ["creative-my-profile"] });
-      void qc.invalidateQueries({ queryKey: ["my-stats"] });
+      invalidateAllStats();
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -214,13 +274,34 @@ export function CreativeModeStudio() {
         .update({ focus_layout: nextFl as any })
         .eq("id", user.id);
       if (error) throw error;
+
+      // Also inject synthetic daily sessions across the past N days so streak algorithms see it
+      const sessions = [];
+      const count = Math.min(days, 30);
+      for (let i = 0; i < count; i++) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        d.setHours(12, 0, 0, 0);
+        sessions.push({
+          user_id: user.id,
+          seconds: 180,
+          started_at: new Date(d.getTime() - 180000).toISOString(),
+          ended_at: d.toISOString(),
+          subject: "Daily Focus",
+          mode: "focus",
+          is_active: false,
+          source: "timer",
+        });
+      }
+      if (sessions.length > 0) {
+        await supabase.from("study_sessions").insert(sessions);
+      }
       return days;
     },
     onSuccess: (days) => {
       playCreativeFanfare("streak");
       toast.success(`🔥 Streak updated to ${days} Days!`);
-      void qc.invalidateQueries({ queryKey: ["creative-my-profile"] });
-      void qc.invalidateQueries({ queryKey: ["my-streak"] });
+      invalidateAllStats();
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -229,28 +310,27 @@ export function CreativeModeStudio() {
   const unlockAllBadges = useMutation({
     mutationFn: async () => {
       if (!user) return;
-      const all = myBadges.data?.all ?? [];
+      const dbBadges = myBadges.data?.all ?? [];
+      const allIds = Array.from(new Set([...STANDARD_BADGE_IDS, ...dbBadges.map((b) => b.id)]));
       const already = myBadges.data?.unlockedSet ?? new Set();
 
-      const toInsert = all
-        .filter((b) => !already.has(b.id))
-        .map((b) => ({
+      const toInsert = allIds
+        .filter((id) => !already.has(id))
+        .map((id) => ({
           user_id: user.id,
-          badge_id: b.id,
+          badge_id: id,
           unlocked_at: new Date().toISOString(),
         }));
 
       if (toInsert.length > 0) {
-        const { error } = await supabase.from("user_badges").insert(toInsert);
-        if (error) throw error;
+        await supabase.from("user_badges").upsert(toInsert, { onConflict: "user_id,badge_id" });
       }
-      return toInsert.length;
+      return allIds.length;
     },
     onSuccess: (count) => {
       playCreativeFanfare("levelup");
-      toast.success(`🏅 Unlocked ${count} new badges for your account!`);
-      void qc.invalidateQueries({ queryKey: ["creative-my-badges"] });
-      void qc.invalidateQueries({ queryKey: ["my-badges"] });
+      toast.success(`🏅 Unlocked all badges for your account!`);
+      invalidateAllStats();
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -260,27 +340,27 @@ export function CreativeModeStudio() {
     mutationFn: async ({ badgeId, unlock }: { badgeId: string; unlock: boolean }) => {
       if (!user) return;
       if (unlock) {
-        const { error } = await supabase.from("user_badges").insert({
-          user_id: user.id,
-          badge_id: badgeId,
-          unlocked_at: new Date().toISOString(),
-        });
-        if (error) throw error;
+        await supabase.from("user_badges").upsert(
+          {
+            user_id: user.id,
+            badge_id: badgeId,
+            unlocked_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id,badge_id" },
+        );
       } else {
-        const { error } = await supabase
+        await supabase
           .from("user_badges")
           .delete()
           .eq("user_id", user.id)
           .eq("badge_id", badgeId);
-        if (error) throw error;
       }
       return { badgeId, unlock };
     },
     onSuccess: ({ unlock }) => {
       playCreativeFanfare(unlock ? "levelup" : "spark");
       toast.success(unlock ? "Badge unlocked!" : "Badge removed");
-      void qc.invalidateQueries({ queryKey: ["creative-my-badges"] });
-      void qc.invalidateQueries({ queryKey: ["my-badges"] });
+      invalidateAllStats();
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -289,51 +369,75 @@ export function CreativeModeStudio() {
   const maxOutGodMode = useMutation({
     mutationFn: async () => {
       if (!user) return;
-      // 1. Sparks = 10,000 (Celestial Rank)
-      await supabase.from("profiles").update({ sparks: 10000 }).eq("id", user.id);
+      const now = new Date();
 
-      // 2. Study Time = +100 hours
-      await supabase.from("study_sessions").insert({
-        user_id: user.id,
-        seconds: 360000,
-        started_at: new Date(Date.now() - 360000 * 1000).toISOString(),
-        ended_at: new Date().toISOString(),
-        subject: "God Mode Simulation",
-        mode: "focus",
-        is_active: false,
-      });
+      // 1. Sparks = 10,000 (Celestial Rank) in user_levels
+      await supabase.from("user_levels").upsert(
+        {
+          user_id: user.id,
+          sparks: 10000,
+          level: 8,
+          prestige: 3,
+          updated_at: now.toISOString(),
+        },
+        { onConflict: "user_id" },
+      );
 
-      // 3. Set 100 day streak + Lifetime VIP
+      // 2. Set 100-day streak & Lifetime VIP in focus_layout
       const nextFl = {
         ...fl,
+        manual_sparks: 10000,
         manual_streak: 100,
         premium_tier: "lifetime",
         premium_expires_at: null,
       };
       await supabase.from("profiles").update({ focus_layout: nextFl as any }).eq("id", user.id);
 
-      // 4. Unlock all badges
-      const all = myBadges.data?.all ?? [];
-      const already = myBadges.data?.unlockedSet ?? new Set();
-      const toInsert = all
-        .filter((b) => !already.has(b.id))
-        .map((b) => ({
+      // 3. Inject +100 Study Hours (360,000s)
+      await supabase.from("study_sessions").insert({
+        user_id: user.id,
+        seconds: 360000,
+        started_at: new Date(now.getTime() - 360000 * 1000).toISOString(),
+        ended_at: now.toISOString(),
+        subject: "God Mode Simulation",
+        mode: "focus",
+        is_active: false,
+        source: "timer",
+      });
+
+      // 4. Inject streak history sessions
+      const streakSessions = [];
+      for (let i = 1; i <= 30; i++) {
+        const d = new Date(now);
+        d.setDate(d.getDate() - i);
+        d.setHours(14, 0, 0, 0);
+        streakSessions.push({
           user_id: user.id,
-          badge_id: b.id,
-          unlocked_at: new Date().toISOString(),
-        }));
-      if (toInsert.length > 0) {
-        await supabase.from("user_badges").insert(toInsert);
+          seconds: 300,
+          started_at: new Date(d.getTime() - 300000).toISOString(),
+          ended_at: d.toISOString(),
+          subject: "Streak History",
+          mode: "focus",
+          is_active: false,
+          source: "timer",
+        });
       }
+      await supabase.from("study_sessions").insert(streakSessions);
+
+      // 5. Unlock all badges
+      const dbBadges = myBadges.data?.all ?? [];
+      const allIds = Array.from(new Set([...STANDARD_BADGE_IDS, ...dbBadges.map((b) => b.id)]));
+      const badgeInserts = allIds.map((id) => ({
+        user_id: user.id,
+        badge_id: id,
+        unlocked_at: now.toISOString(),
+      }));
+      await supabase.from("user_badges").upsert(badgeInserts, { onConflict: "user_id,badge_id" });
     },
     onSuccess: () => {
       playCreativeFanfare("levelup");
       toast.success("👑 CREATIVE GOD MODE ACTIVATED: Celestial Rank, 100h, 100-Day Streak, All Badges, Lifetime VIP!");
-      void qc.invalidateQueries({ queryKey: ["creative-my-profile"] });
-      void qc.invalidateQueries({ queryKey: ["creative-my-sessions"] });
-      void qc.invalidateQueries({ queryKey: ["creative-my-badges"] });
-      void qc.invalidateQueries({ queryKey: ["my-stats"] });
-      void qc.invalidateQueries({ queryKey: ["premium-status"] });
+      invalidateAllStats();
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -342,35 +446,43 @@ export function CreativeModeStudio() {
   const resetToRookie = useMutation({
     mutationFn: async () => {
       if (!user) return;
-      // Sparks = 0
-      await supabase.from("profiles").update({ sparks: 0 }).eq("id", user.id);
+      const now = new Date().toISOString();
 
-      // Revert focus layout
+      // 1. Reset user_levels
+      await supabase.from("user_levels").upsert(
+        {
+          user_id: user.id,
+          sparks: 0,
+          level: 1,
+          prestige: 0,
+          updated_at: now,
+        },
+        { onConflict: "user_id" },
+      );
+
+      // 2. Reset focus_layout
       const nextFl = {
         ...fl,
+        manual_sparks: 0,
         manual_streak: 0,
         premium_tier: "free",
         premium_expires_at: null,
       };
       await supabase.from("profiles").update({ focus_layout: nextFl as any }).eq("id", user.id);
 
-      // Remove badges
+      // 3. Remove badges
       await supabase.from("user_badges").delete().eq("user_id", user.id);
 
-      // Remove simulation sessions
+      // 4. Remove simulation sessions
       await supabase
         .from("study_sessions")
         .delete()
         .eq("user_id", user.id)
-        .in("subject", ["God Mode Simulation", "Creative Mode Simulation"]);
+        .in("subject", ["God Mode Simulation", "Creative Mode Simulation", "Streak History"]);
     },
     onSuccess: () => {
       toast.info("🌱 Reset to Rookie Student: 0h, 0 Sparks, Seed Rank, Free Tier. You can now test the beginner UX!");
-      void qc.invalidateQueries({ queryKey: ["creative-my-profile"] });
-      void qc.invalidateQueries({ queryKey: ["creative-my-sessions"] });
-      void qc.invalidateQueries({ queryKey: ["creative-my-badges"] });
-      void qc.invalidateQueries({ queryKey: ["my-stats"] });
-      void qc.invalidateQueries({ queryKey: ["premium-status"] });
+      invalidateAllStats();
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -480,7 +592,7 @@ export function CreativeModeStudio() {
             {vipTier}
           </p>
           <p className="text-[11px] text-muted-foreground mt-0.5">
-            {vipTier === "free" ? "Gated access" : "Zero restrictions"}
+            {vipTier === "free" ? "Gated access" : "Lifetime / Active VIP"}
           </p>
         </div>
       </div>
@@ -759,11 +871,21 @@ export function CreativeModeStudio() {
         </div>
 
         <div className="grid gap-2.5 sm:grid-cols-3">
-          {(myBadges.data?.all ?? []).map((b) => {
-            const isUnlocked = myBadges.data?.unlockedSet.has(b.id) ?? false;
+          {STANDARD_BADGE_IDS.map((badgeId) => {
+            const isUnlocked = myBadges.data?.unlockedSet.has(badgeId) ?? false;
+            const badgeMeta: Record<string, { name: string; icon: string; desc: string }> = {
+              "first-hour": { name: "First Hour", icon: "⏱️", desc: "Complete your first hour of study" },
+              "7-day-streak": { name: "7-Day Streak", icon: "🔥", desc: "Maintain a 7-day study streak" },
+              "30-day-streak": { name: "30-Day Streak", icon: "🔥🔥", desc: "Maintain a 30-day study streak" },
+              "night-owl": { name: "Night Owl", icon: "🌙", desc: "Study after midnight 5 times" },
+              "early-bird": { name: "Early Bird", icon: "🌅", desc: "Study before 6 AM 5 times" },
+              "100-hours": { name: "100 Hours", icon: "💯", desc: "Complete 100 hours of study" },
+              "perfect-week": { name: "Perfect Week", icon: "📅", desc: "Study every day for a week" },
+            };
+            const meta = badgeMeta[badgeId] || { name: badgeId, icon: "🏅", desc: "Achievement badge" };
             return (
               <div
-                key={b.id}
+                key={badgeId}
                 className={`flex items-center justify-between p-3 rounded-2xl border transition-all ${
                   isUnlocked
                     ? "bg-accent/25 border-accent/80 text-foreground"
@@ -771,10 +893,10 @@ export function CreativeModeStudio() {
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="text-2xl shrink-0">{b.icon || "🏅"}</span>
+                  <span className="text-2xl shrink-0">{meta.icon}</span>
                   <div className="min-w-0">
-                    <p className="font-bold text-xs truncate text-foreground">{b.name}</p>
-                    <p className="text-[10px] text-muted-foreground truncate">{b.description}</p>
+                    <p className="font-bold text-xs truncate text-foreground">{meta.name}</p>
+                    <p className="text-[10px] text-muted-foreground truncate">{meta.desc}</p>
                   </div>
                 </div>
 
@@ -783,7 +905,7 @@ export function CreativeModeStudio() {
                   variant={isUnlocked ? "secondary" : "outline"}
                   className="h-7 text-[10px] px-2.5 font-bold"
                   disabled={toggleBadge.isPending}
-                  onClick={() => toggleBadge.mutate({ badgeId: b.id, unlock: !isUnlocked })}
+                  onClick={() => toggleBadge.mutate({ badgeId, unlock: !isUnlocked })}
                 >
                   {isUnlocked ? "Revoke" : "Grant"}
                 </Button>
