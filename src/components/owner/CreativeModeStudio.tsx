@@ -10,23 +10,17 @@ import {
   Crown,
   RotateCcw,
   Clock,
-  Play,
   Volume2,
   CheckCircle2,
-  Shield,
-  Layers,
-  ArrowUpRight,
-  TrendingUp,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser, formatDuration } from "@/lib/auth";
 import { levelFor } from "@/lib/stats";
 import { Button } from "@/components/ui/button";
 
-const cyberCard =
-  "rounded-3xl bg-slate-900/85 backdrop-blur-xl border border-slate-700/70 p-5 shadow-2xl space-y-4 text-white relative overflow-hidden";
-const field =
-  "min-w-0 rounded-xl border border-slate-700 bg-slate-950/80 p-2.5 text-xs text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none";
+const card = "rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/60 space-y-4";
+const box = "rounded-2xl bg-cream/70 dark:bg-muted/30 p-4 border border-border/70 space-y-3";
+const field = "min-w-0 rounded-xl border border-input bg-background p-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-brand focus:outline-none";
 
 // Web Audio API Sound Synthesizer for reward testing
 function playCreativeFanfare(type: "levelup" | "spark" | "streak") {
@@ -166,7 +160,7 @@ export function CreativeModeStudio() {
       });
       if (error) throw error;
 
-      // Also award matching sparks (10 sparks / hr)
+      // Award matching sparks (10 sparks / hr)
       const sparksBonus = Math.floor(hours * 10);
       if (sparksBonus > 0) {
         await supabase
@@ -254,20 +248,23 @@ export function CreativeModeStudio() {
     },
     onSuccess: (count) => {
       playCreativeFanfare("levelup");
-      toast.success(`🏆 All ${myBadges.data?.all.length ?? 0} Badges Unlocked (+${count} new)!`);
+      toast.success(`🏅 Unlocked ${count} new badges for your account!`);
       void qc.invalidateQueries({ queryKey: ["creative-my-badges"] });
+      void qc.invalidateQueries({ queryKey: ["my-badges"] });
     },
     onError: (e: any) => toast.error(e.message),
   });
 
-  // E. Toggle Specific Badge
+  // E. Toggle individual badge
   const toggleBadge = useMutation({
     mutationFn: async ({ badgeId, unlock }: { badgeId: string; unlock: boolean }) => {
       if (!user) return;
       if (unlock) {
-        const { error } = await supabase
-          .from("user_badges")
-          .insert({ user_id: user.id, badge_id: badgeId, unlocked_at: new Date().toISOString() });
+        const { error } = await supabase.from("user_badges").insert({
+          user_id: user.id,
+          badge_id: badgeId,
+          unlocked_at: new Date().toISOString(),
+        });
         if (error) throw error;
       } else {
         const { error } = await supabase
@@ -280,9 +277,10 @@ export function CreativeModeStudio() {
       return { badgeId, unlock };
     },
     onSuccess: ({ unlock }) => {
-      playCreativeFanfare("spark");
-      toast.success(unlock ? "Badge Granted!" : "Badge Revoked");
+      playCreativeFanfare(unlock ? "levelup" : "spark");
+      toast.success(unlock ? "Badge unlocked!" : "Badge removed");
       void qc.invalidateQueries({ queryKey: ["creative-my-badges"] });
+      void qc.invalidateQueries({ queryKey: ["my-badges"] });
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -291,10 +289,10 @@ export function CreativeModeStudio() {
   const maxOutGodMode = useMutation({
     mutationFn: async () => {
       if (!user) return;
-      // 1. Give 10,000 sparks (Celestial Level 8)
+      // 1. Sparks = 10,000 (Celestial Rank)
       await supabase.from("profiles").update({ sparks: 10000 }).eq("id", user.id);
 
-      // 2. Add 100 hours session
+      // 2. Study Time = +100 hours
       await supabase.from("study_sessions").insert({
         user_id: user.id,
         seconds: 360000,
@@ -378,113 +376,110 @@ export function CreativeModeStudio() {
   });
 
   return (
-    <div className="space-y-5">
-      {/* GLOWING GOD MODE HERO BANNER */}
-      <div className="rounded-3xl bg-gradient-to-r from-amber-500/20 via-purple-600/20 to-cyan-500/20 p-6 border border-amber-500/40 shadow-2xl backdrop-blur-2xl relative overflow-hidden">
-        <div className="absolute -right-8 -top-8 size-40 rounded-full bg-amber-500/20 blur-3xl pointer-events-none" />
-        <div className="absolute -left-8 -bottom-8 size-40 rounded-full bg-cyan-500/20 blur-3xl pointer-events-none" />
-
-        <div className="flex flex-wrap items-center justify-between gap-4 relative z-10">
+    <div className="space-y-4">
+      {/* GOD MODE HERO BANNER */}
+      <section className={`${card} bg-gradient-to-r from-amber-500/10 via-brand/10 to-accent/10 border-border/80`}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-amber-400 text-slate-950 px-3 py-0.5 text-xs font-black tracking-wider uppercase flex items-center gap-1 shadow-md">
+              <span className="rounded-full bg-brand/15 text-brand px-3 py-0.5 text-xs font-black tracking-wider uppercase flex items-center gap-1">
                 <Wand2 className="size-3.5" /> Creative Mode
               </span>
-              <span className="text-xs font-semibold text-amber-300">Minecraft-Style God Controls</span>
+              <span className="text-xs font-semibold text-muted-foreground">Minecraft-Style God Controls</span>
             </div>
-            <h2 className="font-display text-2xl font-black text-white mt-1.5 flex items-center gap-2">
-              Instant Rewards & Stats Forge
+            <h2 className="font-display text-xl sm:text-2xl font-black text-foreground mt-1.5 flex items-center gap-2">
+              Instant Rewards & Stats Forge ⚡
             </h2>
-            <p className="text-xs text-slate-300 max-w-xl">
+            <p className="text-xs text-muted-foreground max-w-xl mt-1">
               Freely overwrite your account stats, inject study time, test level-up fanfares, unlock all badges, or reset to rookie to experience the app at any progression stage.
             </p>
           </div>
 
           {/* Quick 1-Click Master Presets */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
               disabled={maxOutGodMode.isPending}
               onClick={() => maxOutGodMode.mutate()}
-              className="bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black shadow-lg hover:brightness-110 text-xs gap-1.5 h-9 px-4"
+              className="font-bold text-xs gap-1.5 shadow-sm"
             >
-              <Zap className="size-4 fill-slate-950" /> Max Out God Mode
+              <Zap className="size-3.5" /> Max Out God Mode
             </Button>
             <Button
               size="sm"
               variant="outline"
               disabled={resetToRookie.isPending}
               onClick={() => resetToRookie.mutate()}
-              className="border-slate-700 bg-slate-900/80 text-slate-300 hover:text-white text-xs gap-1.5 h-9"
+              className="text-xs gap-1.5"
             >
               <RotateCcw className="size-3.5" /> Reset to Rookie
             </Button>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* LIVE PROGRESS METRICS DIALS */}
       <div className="grid gap-3 sm:grid-cols-4">
         {/* Sparks & Level Dial */}
-        <div className="rounded-3xl bg-slate-900/80 border border-amber-500/30 p-4 relative overflow-hidden">
+        <div className={`${card} p-4`}>
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1">
-              <Sparkles className="size-3.5" /> Sparks Balance
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+              <Sparkles className="size-3.5 text-amber-500" /> Sparks Balance
             </span>
             <span className="text-xl">{levelInfo.current.name.includes("Celestial") ? "🌌" : "🌳"}</span>
           </div>
-          <p className="font-display text-2xl font-black text-white mt-2 tabular-nums">
-            {sparks.toLocaleString()} <span className="text-amber-400 text-sm">✨</span>
+          <p className="font-display text-2xl font-black text-foreground mt-2 tabular-nums">
+            {sparks.toLocaleString()} <span className="text-amber-500 text-sm">✨</span>
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">
-            Rank: <b className="text-amber-300">{levelInfo.current.name}</b> (Lvl {levelInfo.index + 1})
+          <p className="text-[11px] text-muted-foreground mt-0.5">
+            Rank: <b className="text-foreground">{levelInfo.current.name}</b> (Lvl {levelInfo.index + 1})
           </p>
         </div>
 
         {/* Study Time Dial */}
-        <div className="rounded-3xl bg-slate-900/80 border border-cyan-500/30 p-4 relative overflow-hidden">
+        <div className={`${card} p-4`}>
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1">
-              <Clock className="size-3.5" /> Total Study Time
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+              <Clock className="size-3.5 text-brand" /> Total Study Time
             </span>
             <span className="text-xl">⏱️</span>
           </div>
-          <p className="font-display text-2xl font-black text-white mt-2 tabular-nums">
-            {totalHours} <span className="text-cyan-400 text-sm">hrs</span>
+          <p className="font-display text-2xl font-black text-foreground mt-2 tabular-nums">
+            {totalHours} <span className="text-brand text-sm">hrs</span>
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">
+          <p className="text-[11px] text-muted-foreground mt-0.5">
             {formatDuration(totalSeconds)} recorded
           </p>
         </div>
 
         {/* Streak Dial */}
-        <div className="rounded-3xl bg-slate-900/80 border border-orange-500/30 p-4 relative overflow-hidden">
+        <div className={`${card} p-4`}>
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-orange-400 flex items-center gap-1">
-              <Flame className="size-3.5" /> Study Streak
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+              <Flame className="size-3.5 text-orange-500" /> Study Streak
             </span>
             <span className="text-xl">🔥</span>
           </div>
-          <p className="font-display text-2xl font-black text-white mt-2 tabular-nums">
-            {currentStreak} <span className="text-orange-400 text-sm">days</span>
+          <p className="font-display text-2xl font-black text-foreground mt-2 tabular-nums">
+            {currentStreak} <span className="text-orange-500 text-sm">days</span>
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">
+          <p className="text-[11px] text-muted-foreground mt-0.5">
             {currentStreak >= 30 ? "Titan Tier" : currentStreak >= 7 ? "Week Marathon" : "Rookie"}
           </p>
         </div>
 
         {/* VIP Status Dial */}
-        <div className="rounded-3xl bg-slate-900/80 border border-purple-500/30 p-4 relative overflow-hidden">
+        <div className={`${card} p-4`}>
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-purple-400 flex items-center gap-1">
-              <Crown className="size-3.5" /> Membership Tier
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+              <Crown className="size-3.5 text-purple-500" /> Membership Tier
             </span>
             <span className="text-xl">💎</span>
           </div>
-          <p className="font-display text-2xl font-black text-white mt-2 uppercase tracking-wide">
+          <p className="font-display text-2xl font-black text-foreground mt-2 uppercase tracking-wide">
             {vipTier}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">
+          <p className="text-[11px] text-muted-foreground mt-0.5">
             {vipTier === "free" ? "Gated access" : "Zero restrictions"}
           </p>
         </div>
@@ -493,16 +488,16 @@ export function CreativeModeStudio() {
       {/* CONTROLS GRID */}
       <div className="grid gap-4 sm:grid-cols-2">
         {/* 1. Fast Study Hours Generator */}
-        <div className={cyberCard}>
+        <section className={card}>
           <div className="flex items-center justify-between">
-            <h3 className="font-display text-sm font-bold text-cyan-300 flex items-center gap-2">
-              <Clock className="size-4" /> Instant Study Hours Injector
+            <h3 className="font-display text-sm font-bold text-foreground flex items-center gap-2">
+              <Clock className="size-4 text-brand" /> Instant Study Hours Injector
             </h3>
-            <span className="text-[10px] bg-cyan-500/10 text-cyan-400 px-2 py-0.5 rounded-full border border-cyan-500/20">
+            <span className="text-[10px] bg-brand/10 text-brand px-2 py-0.5 rounded-full font-bold">
               Live DB Session
             </span>
           </div>
-          <p className="text-xs text-slate-300">
+          <p className="text-xs text-muted-foreground">
             Inject study time straight into your profile to test garden tree growth, weekly summaries, and focus charts.
           </p>
 
@@ -512,7 +507,7 @@ export function CreativeModeStudio() {
               variant="outline"
               disabled={addStudyTime.isPending}
               onClick={() => addStudyTime.mutate(1)}
-              className="border-slate-700 bg-slate-950 text-xs hover:border-cyan-400 text-white"
+              className="text-xs"
             >
               +1 Hour
             </Button>
@@ -521,7 +516,7 @@ export function CreativeModeStudio() {
               variant="outline"
               disabled={addStudyTime.isPending}
               onClick={() => addStudyTime.mutate(5)}
-              className="border-slate-700 bg-slate-950 text-xs hover:border-cyan-400 text-white"
+              className="text-xs"
             >
               +5 Hours
             </Button>
@@ -530,7 +525,7 @@ export function CreativeModeStudio() {
               variant="outline"
               disabled={addStudyTime.isPending}
               onClick={() => addStudyTime.mutate(24)}
-              className="border-slate-700 bg-slate-950 text-xs hover:border-cyan-400 text-white"
+              className="text-xs"
             >
               +24 Hours (1 Day)
             </Button>
@@ -539,13 +534,13 @@ export function CreativeModeStudio() {
               variant="outline"
               disabled={addStudyTime.isPending}
               onClick={() => addStudyTime.mutate(100)}
-              className="border-slate-700 bg-slate-950 text-xs hover:border-cyan-400 text-white"
+              className="text-xs font-bold"
             >
               +100 Hours 🚀
             </Button>
           </div>
 
-          <div className="flex gap-2 pt-2 border-t border-slate-800">
+          <div className="flex gap-2 pt-2 border-t border-border">
             <input
               type="number"
               min={1}
@@ -559,24 +554,24 @@ export function CreativeModeStudio() {
               size="sm"
               disabled={addStudyTime.isPending || !customHours}
               onClick={() => addStudyTime.mutate(customHours)}
-              className="bg-cyan-500 hover:bg-cyan-600 text-slate-950 font-bold text-xs"
+              className="text-xs font-bold"
             >
               Inject {customHours} Hours
             </Button>
           </div>
-        </div>
+        </section>
 
         {/* 2. Sparks Balance Overwrite & Level Jump */}
-        <div className={cyberCard}>
+        <section className={card}>
           <div className="flex items-center justify-between">
-            <h3 className="font-display text-sm font-bold text-amber-300 flex items-center gap-2">
-              <Sparkles className="size-4" /> Sparks & Level Overwriter
+            <h3 className="font-display text-sm font-bold text-foreground flex items-center gap-2">
+              <Sparkles className="size-4 text-amber-500" /> Sparks & Level Overwriter
             </h3>
-            <span className="text-[10px] bg-amber-500/10 text-amber-400 px-2 py-0.5 rounded-full border border-amber-500/20">
+            <span className="text-[10px] bg-amber-500/10 text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded-full font-bold">
               Rank Leveler
             </span>
           </div>
-          <p className="text-xs text-slate-300">
+          <p className="text-xs text-muted-foreground">
             Instantly set your sparks to jump to any rank (Sprout, Blossom, Ancient Forest, Celestial).
           </p>
 
@@ -586,7 +581,7 @@ export function CreativeModeStudio() {
               variant="outline"
               disabled={setSparksBalance.isPending}
               onClick={() => setSparksBalance.mutate(300)}
-              className="border-slate-700 bg-slate-950 text-xs hover:border-amber-400 text-white"
+              className="text-xs"
             >
               🌱 300 (Sapling)
             </Button>
@@ -595,7 +590,7 @@ export function CreativeModeStudio() {
               variant="outline"
               disabled={setSparksBalance.isPending}
               onClick={() => setSparksBalance.mutate(1500)}
-              className="border-slate-700 bg-slate-950 text-xs hover:border-amber-400 text-white"
+              className="text-xs"
             >
               🌸 1,500 (Blossom)
             </Button>
@@ -604,7 +599,7 @@ export function CreativeModeStudio() {
               variant="outline"
               disabled={setSparksBalance.isPending}
               onClick={() => setSparksBalance.mutate(6000)}
-              className="border-slate-700 bg-slate-950 text-xs hover:border-amber-400 text-white"
+              className="text-xs"
             >
               🌳 6,000 (Forest)
             </Button>
@@ -613,13 +608,13 @@ export function CreativeModeStudio() {
               variant="outline"
               disabled={setSparksBalance.isPending}
               onClick={() => setSparksBalance.mutate(10000)}
-              className="border-slate-700 bg-slate-950 text-xs hover:border-amber-400 text-white"
+              className="text-xs font-bold"
             >
               🌌 10,000 (Celestial)
             </Button>
           </div>
 
-          <div className="flex gap-2 pt-2 border-t border-slate-800">
+          <div className="flex gap-2 pt-2 border-t border-border">
             <input
               type="number"
               min={0}
@@ -633,24 +628,24 @@ export function CreativeModeStudio() {
               size="sm"
               disabled={setSparksBalance.isPending}
               onClick={() => setSparksBalance.mutate(customSparks)}
-              className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs"
+              className="text-xs font-bold"
             >
               Set to {customSparks.toLocaleString()} ✨
             </Button>
           </div>
-        </div>
+        </section>
 
         {/* 3. Streak Forge */}
-        <div className={cyberCard}>
+        <section className={card}>
           <div className="flex items-center justify-between">
-            <h3 className="font-display text-sm font-bold text-orange-300 flex items-center gap-2">
-              <Flame className="size-4" /> Streak Forge & Milestones
+            <h3 className="font-display text-sm font-bold text-foreground flex items-center gap-2">
+              <Flame className="size-4 text-orange-500" /> Streak Forge & Milestones
             </h3>
-            <span className="text-[10px] bg-orange-500/10 text-orange-400 px-2 py-0.5 rounded-full border border-orange-500/20">
+            <span className="text-[10px] bg-orange-500/10 text-orange-600 dark:text-orange-400 px-2 py-0.5 rounded-full font-bold">
               Streak Control
             </span>
           </div>
-          <p className="text-xs text-slate-300">
+          <p className="text-xs text-muted-foreground">
             Set your study streak to test milestone notifications, streak badges, and at-risk shields.
           </p>
 
@@ -659,19 +654,17 @@ export function CreativeModeStudio() {
               <Button
                 key={d}
                 size="sm"
-                variant="outline"
+                variant={currentStreak === d ? "default" : "outline"}
                 disabled={setStreakValue.isPending}
                 onClick={() => setStreakValue.mutate(d)}
-                className={`border-slate-700 bg-slate-950 text-xs text-white hover:border-orange-400 ${
-                  currentStreak === d ? "ring-2 ring-orange-500 font-bold" : ""
-                }`}
+                className="text-xs"
               >
                 {d} Days 🔥
               </Button>
             ))}
           </div>
 
-          <div className="flex gap-2 pt-2 border-t border-slate-800">
+          <div className="flex gap-2 pt-2 border-t border-border">
             <input
               type="number"
               min={0}
@@ -685,24 +678,24 @@ export function CreativeModeStudio() {
               size="sm"
               disabled={setStreakValue.isPending}
               onClick={() => setStreakValue.mutate(customStreak)}
-              className="bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs"
+              className="text-xs font-bold"
             >
               Forge {customStreak}-Day Streak
             </Button>
           </div>
-        </div>
+        </section>
 
         {/* 4. Reward Sound & Celebration Simulator */}
-        <div className={cyberCard}>
+        <section className={card}>
           <div className="flex items-center justify-between">
-            <h3 className="font-display text-sm font-bold text-purple-300 flex items-center gap-2">
-              <Volume2 className="size-4" /> Reward Sound & FX Tester
+            <h3 className="font-display text-sm font-bold text-foreground flex items-center gap-2">
+              <Volume2 className="size-4 text-purple-500" /> Reward Sound & FX Tester
             </h3>
-            <span className="text-[10px] bg-purple-500/10 text-purple-400 px-2 py-0.5 rounded-full border border-purple-500/20">
+            <span className="text-[10px] bg-purple-500/10 text-purple-600 dark:text-purple-400 px-2 py-0.5 rounded-full font-bold">
               Audio Engine
             </span>
           </div>
-          <p className="text-xs text-slate-300">
+          <p className="text-xs text-muted-foreground">
             Audition audio chimes and milestone fanfares synthesized for students upon completing goals.
           </p>
 
@@ -714,7 +707,7 @@ export function CreativeModeStudio() {
                 playCreativeFanfare("levelup");
                 toast.success("🎉 LEVEL UP! Celestial Rank achieved!");
               }}
-              className="border-slate-700 bg-slate-950 text-xs text-white hover:border-purple-400"
+              className="text-xs"
             >
               🎵 Play Level-Up Fanfare
             </Button>
@@ -725,7 +718,7 @@ export function CreativeModeStudio() {
                 playCreativeFanfare("streak");
                 toast.success("🔥 30-Day Streak Milestone Unlocked!");
               }}
-              className="border-slate-700 bg-slate-950 text-xs text-white hover:border-purple-400"
+              className="text-xs"
             >
               🔥 Play Streak Fanfare
             </Button>
@@ -736,22 +729,22 @@ export function CreativeModeStudio() {
                 playCreativeFanfare("spark");
                 toast.success("✨ +100 Sparks Collected!");
               }}
-              className="border-slate-700 bg-slate-950 text-xs text-white hover:border-purple-400"
+              className="text-xs"
             >
               🪙 Play Spark Chime
             </Button>
           </div>
-        </div>
+        </section>
       </div>
 
       {/* BADGE VAULT */}
-      <div className={cyberCard}>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+      <section className={card}>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
           <div>
-            <h3 className="font-display text-base font-bold text-amber-300 flex items-center gap-2">
-              <Award className="size-5" /> Master Badge Vault
+            <h3 className="font-display text-base font-bold text-foreground flex items-center gap-2">
+              <Award className="size-5 text-amber-500" /> Master Badge Vault
             </h3>
-            <p className="text-xs text-slate-300">
+            <p className="text-xs text-muted-foreground">
               Toggle any badge on or off for your account to review how badges look on student profiles.
             </p>
           </div>
@@ -759,7 +752,7 @@ export function CreativeModeStudio() {
             size="sm"
             disabled={unlockAllBadges.isPending}
             onClick={() => unlockAllBadges.mutate()}
-            className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs gap-1.5"
+            className="text-xs font-bold gap-1.5"
           >
             <CheckCircle2 className="size-4" /> Unlock All Badges
           </Button>
@@ -773,15 +766,15 @@ export function CreativeModeStudio() {
                 key={b.id}
                 className={`flex items-center justify-between p-3 rounded-2xl border transition-all ${
                   isUnlocked
-                    ? "bg-amber-500/10 border-amber-500/40 text-white"
-                    : "bg-slate-950/60 border-slate-800 text-slate-400"
+                    ? "bg-accent/25 border-accent/80 text-foreground"
+                    : "bg-cream/40 dark:bg-muted/30 border-border/70 text-muted-foreground"
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="text-2xl shrink-0">{b.icon || "🏅"}</span>
                   <div className="min-w-0">
-                    <p className="font-bold text-xs truncate text-white">{b.name}</p>
-                    <p className="text-[10px] text-slate-400 truncate">{b.description}</p>
+                    <p className="font-bold text-xs truncate text-foreground">{b.name}</p>
+                    <p className="text-[10px] text-muted-foreground truncate">{b.description}</p>
                   </div>
                 </div>
 
@@ -798,7 +791,7 @@ export function CreativeModeStudio() {
             );
           })}
         </div>
-      </div>
+      </section>
     </div>
   );
 }
