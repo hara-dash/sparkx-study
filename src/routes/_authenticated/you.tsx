@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { useTheme } from "@/lib/theme";
 import { Award, Flame, Settings, Sparkles } from "lucide-react";
 import { GamificationPanel } from "@/components/GamificationPanel";
+import { useUserLevel } from "@/lib/gamification";
 import { SparkAIRestore } from "@/components/SparkAI";
 import { FocusLayoutSettings } from "@/components/FocusLayoutSettings";
 import { StudyInsights } from "@/components/StudyInsights";
@@ -96,7 +97,7 @@ function YouPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, display_name, color, avatar_url, daily_target_hours, weekly_target_hours")
+        .select("id, display_name, color, avatar_url, daily_target_hours, weekly_target_hours, focus_layout")
         .eq("id", user!.id)
         .maybeSingle();
       if (error) throw error;
@@ -155,16 +156,25 @@ function YouPage() {
   const global = useLeaderboard("all");
   const rank = (global.data?.findIndex((r) => r.userId === user?.id) ?? -1) + 1;
 
-  const sparks = sparksFromSeconds(stats.data?.total ?? 0);
+  const userLevel = useUserLevel(user?.id);
+  const fl = (profile.data?.focus_layout as Record<string, any>) || {};
+  const dbSparks = userLevel.data?.sparks;
+  const manualSparks = typeof fl.manual_sparks === "number" ? fl.manual_sparks : null;
+  const sessionSparks = sparksFromSeconds(stats.data?.total ?? 0);
+  const sparks = Math.max(manualSparks ?? 0, dbSparks ?? 0, sessionSparks);
+
   const periodSeconds = period === "daily" ? (stats.data?.today ?? 0) : (stats.data?.week ?? 0);
-  const periodSparks = sparksFromSeconds(periodSeconds);
+  const calculatedPeriodSparks = sparksFromSeconds(periodSeconds);
+  const periodSparks = calculatedPeriodSparks > 0 ? calculatedPeriodSparks : sparks;
   const dailyHours = Number(profile.data?.daily_target_hours ?? 10);
   const weeklyHours = Number(profile.data?.weekly_target_hours ?? 60);
   const targetHours = period === "daily" ? dailyHours : weeklyHours;
   const target = Math.max(1, Math.round(targetHours * 10));
   const lvl = levelFor(sparks);
   const myStats = useMyStats(user?.id);
-  const streak = myStats.data?.current ?? stats.data?.streak ?? 0;
+  const manualStreak = typeof fl.manual_streak === "number" && fl.manual_streak > 0 ? fl.manual_streak : null;
+  const computedStreak = myStats.data?.current ?? stats.data?.streak ?? 0;
+  const streak = manualStreak !== null ? Math.max(manualStreak, computedStreak) : computedStreak;
   const bestStreak = Math.max(myStats.data?.best ?? 0, streak);
   const saverReady = !!myStats.data?.saverReady;
   const savedDays = myStats.data?.savedDays ?? 0;
@@ -279,7 +289,7 @@ function YouPage() {
         <ProfileAction
           icon={<Sparkles className="size-6" />}
           label="Sparks"
-          value={`${periodSparks} ✦`}
+          value={`${sparks.toLocaleString()} ✦`}
           active={panel === "sparks"}
           onClick={() => setPanel(panel === "sparks" ? null : "sparks")}
         />
