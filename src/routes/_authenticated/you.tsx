@@ -40,6 +40,11 @@ import { Block, BlockGroup } from "@/lib/studio";
 import { shareCard } from "@/lib/share-card";
 import { useIsPremium } from "@/components/PremiumGate";
 import { useCommercialPricing, getEarlyBirdPrice } from "@/lib/razorpay";
+import { StudiconCustomizerModal } from "@/components/studicon/StudiconCustomizerModal";
+import { StudiconRenderer } from "@/components/studicon/StudiconRenderer";
+import { DEFAULT_STUDICON } from "@/components/studicon/StudiconTypes";
+import { SparkBazaarModal } from "@/components/bazaar/SparkBazaarModal";
+import { useSparkOrbs } from "@/lib/spark-orbs";
 
 export const Route = createFileRoute("/_authenticated/you")({
   validateSearch: (search: Record<string, unknown>): { settings?: boolean } =>
@@ -77,6 +82,9 @@ function YouPage() {
   const [tool, setTool] = useState<null | "goal">(null);
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameInput, setNameInput] = useState("");
+  const [studiconModalOpen, setStudiconModalOpen] = useState(false);
+  const [bazaarModalOpen, setBazaarModalOpen] = useState(false);
+  const { balance: orbBalance } = useSparkOrbs(user?.id);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -380,6 +388,63 @@ function YouPage() {
         </Block>
       </BlockGroup>
 
+      {/* ─── Studicon Avatar & Spark Orbs Beta Showcase ─── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        {/* Left: Studicon Desk Avatar */}
+        <div className="relative overflow-hidden rounded-3xl bg-card border border-border/70 p-4 shadow-sm flex items-center justify-between gap-3">
+          <div className="size-20 shrink-0">
+            <StudiconRenderer config={fl.studicon || DEFAULT_STUDICON} pose="studying" size="avatar" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1.5">
+              <Sparkles className="size-3.5 text-brand" />
+              <span className="font-display text-xs font-black uppercase tracking-wider text-foreground">
+                Study Desk Avatar
+              </span>
+            </div>
+            <p className="text-[11px] text-muted-foreground font-semibold mt-0.5 truncate">
+              Shown in Focus Rooms & Chats
+            </p>
+            <button
+              type="button"
+              onClick={() => setStudiconModalOpen(true)}
+              className="mt-2 inline-flex items-center gap-1 rounded-xl bg-brand/10 hover:bg-brand/20 text-brand px-3 py-1 text-xs font-bold transition active:scale-95"
+            >
+              👔 Customize Avatar
+            </button>
+          </div>
+        </div>
+
+        {/* Right: Spark Orbs & Bazaar */}
+        <div className="relative overflow-hidden rounded-3xl bg-card border border-border/70 p-4 shadow-sm flex items-center justify-between gap-3">
+          <div className="size-16 grid place-items-center rounded-2xl bg-purple-500/10 text-purple-500 shrink-0">
+            <span className="text-3xl">🔮</span>
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="font-display text-xs font-black uppercase tracking-wider text-purple-500">
+                Spark Orbs Vault
+              </span>
+              {isPremium && (
+                <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-500 border border-amber-400/30">
+                  2x
+                </span>
+              )}
+            </div>
+            <p className="font-display text-lg font-black text-foreground mt-0.5">
+              {orbBalance.toLocaleString()} <span className="text-xs font-bold text-muted-foreground">Orbs</span>
+            </p>
+            <button
+              type="button"
+              onClick={() => setBazaarModalOpen(true)}
+              className="mt-1 inline-flex items-center gap-1 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-purple-500 px-3 py-1 text-xs font-bold transition active:scale-95"
+            >
+              🛒 Open Bazaar
+            </button>
+          </div>
+        </div>
+      </div>
+
       {/* The 3 Iconic Action Buttons (Refined, Tactile & Aesthetic) */}
       <div className="grid grid-cols-3 gap-3 md:gap-4" role="group" aria-label="Profile sections">
         <ProfileAction
@@ -594,6 +659,19 @@ function YouPage() {
       )}
 
       <SendNotification />
+
+      <StudiconCustomizerModal
+        open={studiconModalOpen}
+        onOpenChange={setStudiconModalOpen}
+        userId={user?.id}
+        isPro={Boolean(isPremium)}
+      />
+      <SparkBazaarModal
+        open={bazaarModalOpen}
+        onOpenChange={setBazaarModalOpen}
+        userId={user?.id}
+        isPro={Boolean(isPremium)}
+      />
     </AppShell>
   );
 }
