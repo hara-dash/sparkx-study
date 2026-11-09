@@ -17,17 +17,26 @@ import {
   CreditCard,
   Smartphone,
   Check,
+  Copy,
+  Download,
+  Clock,
+  Shield,
+  HelpCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
 import { useUser, useIsAdmin } from "@/lib/auth";
 import { useConfig } from "@/lib/app-config";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useIsPremium } from "@/components/PremiumGate";
 import { RazorpayCheckoutButton } from "@/components/RazorpayCheckoutButton";
-import { STUDY_SPARK_PLANS, type RazorpayPlan } from "@/lib/razorpay";
+import {
+  DEFAULT_COMMERCIAL_CONFIG,
+  getCommercialPricingConfig,
+  type CommercialPricingConfig,
+  type CommercialPlanConfig,
+} from "@/lib/razorpay";
 
 export interface StoredActivationKey {
   id: string;
@@ -47,10 +56,10 @@ export interface StoredActivationKey {
 export const Route = createFileRoute("/premium")({
   head: () => ({
     meta: [
-      { title: "Study Spark Premium — Unlock Your Full Potential" },
+      { title: "SparkX PRO — Official VIP Activation & Pricing" },
       {
         name: "description",
-        content: "Activate your Study Spark key for Mock Tests, PYQs, and Study Materials.",
+        content: "Get your official SparkX activation key via Razorpay. Early bird offer starting at ₹49 for the first 49 students.",
       },
     ],
   }),
@@ -73,13 +82,14 @@ function formatKeyInput(val: string): string {
 ───────────────────────────────────────────────────────────────────────── */
 function playCelebrationFanfare() {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     if (ctx.state === "suspended") {
       void ctx.resume();
     }
-    // High-energy celebratory major chord arpeggio
     const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51]; // C5, E5, G5, C6, E6
     notes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
@@ -121,8 +131,8 @@ function ConfettiParticles() {
     const colors = ["#E85A3C", "#F4B838", "#10B981", "#8B5CF6", "#3B82F6", "#EC4899", "#F59E0B"];
     const items = Array.from({ length: 65 }, (_, i) => ({
       id: i,
-      x: Math.random() * 100, // percentage 0-100vw
-      y: -10 - Math.random() * 20, // starts above screen
+      x: Math.random() * 100,
+      y: -10 - Math.random() * 20,
       size: Math.random() * 10 + 6,
       color: colors[Math.floor(Math.random() * colors.length)] ?? "#F4B838",
       delay: Math.random() * 1.5,
@@ -165,6 +175,32 @@ function ConfettiParticles() {
   );
 }
 
+function downloadReceiptFile(keyStr: string, planName: string) {
+  const content = `=====================================================
+SPARKX STUDY (STUDY SPARK) — OFFICIAL VIP ACTIVATION RECEIPT
+=====================================================
+Item Purchased: ${planName}
+Issued Activation Key: ${keyStr}
+Date: ${new Date().toLocaleString()}
+Status: ACTIVE & VERIFIED
+Payment Gateway: Official Razorpay Standard Checkout
+Support Email: studysparkx@yahoo.com
+=====================================================
+Keep this activation key for your personal records.
+Your VIP privileges (NTA Mock CBT, Chapter PYQs, Formula Sheets)
+are permanently activated on your account.
+Study Smarter with SparkX!
+=====================================================`;
+
+  const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `SparkX_Activation_Key_${keyStr.slice(0, 9)}.txt`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 export function PremiumPage() {
   const { user } = useUser();
   const qc = useQueryClient();
@@ -173,6 +209,8 @@ export function PremiumPage() {
   const [activating, setActivating] = useState(false);
   const [activatedSuccess, setActivatedSuccess] = useState(false);
   const [activeExpiryDate, setActiveExpiryDate] = useState<string | null>(null);
+  const [deliveredKey, setDeliveredKey] = useState<string | null>(null);
+  const [copiedDeliveredKey, setCopiedDeliveredKey] = useState(false);
 
   const isPremiumQuery = useIsPremium();
   const isAdmin = useIsAdmin();
@@ -183,7 +221,28 @@ export function PremiumPage() {
   const isAlreadyPremium = !isFreePreview && !!isPremiumQuery.data;
   const freemiumEnabled = !!config.freemiumEnabled;
 
-  // Read saved expiry date from local storage or profile
+  // Load commercial pricing from app_config dynamically
+  const commercialQuery = useQuery({
+    queryKey: ["app-config-commercial-pricing"],
+    queryFn: async () => getCommercialPricingConfig(),
+    staleTime: 10_000,
+  });
+
+  const commercialConfig: CommercialPricingConfig =
+    commercialQuery.data ?? DEFAULT_COMMERCIAL_CONFIG;
+
+  const spotsLeft = Math.max(
+    1,
+    commercialConfig.earlyBirdSpotsTotal - commercialConfig.earlyBirdSpotsClaimed,
+  );
+  const spotsPct = Math.min(
+    95,
+    Math.round(
+      (commercialConfig.earlyBirdSpotsClaimed / commercialConfig.earlyBirdSpotsTotal) * 100,
+    ),
+  );
+
+  // Read saved expiry date and key from local storage or profile
   useEffect(() => {
     if (user) {
       try {
@@ -192,6 +251,9 @@ export function PremiumPage() {
           const parsed = JSON.parse(local);
           if (parsed.expiresAt) {
             setActiveExpiryDate(parsed.expiresAt);
+          }
+          if (parsed.activationKey) {
+            setDeliveredKey(parsed.activationKey);
           }
         }
       } catch {
@@ -215,7 +277,6 @@ export function PremiumPage() {
     setActivating(true);
 
     try {
-      // 1. Calculate SHA-256 of the key
       const encoder = new TextEncoder();
       const data = encoder.encode(cleanKey);
       const hashBuffer = await crypto.subtle.digest("SHA-256", data);
@@ -223,7 +284,6 @@ export function PremiumPage() {
         .map((b) => b.toString(16).padStart(2, "0"))
         .join("");
 
-      // 2. Query app_config keys (system_activation_keys)
       let foundKeyItem: StoredActivationKey | null = null;
       let allSystemKeys: StoredActivationKey[] = [];
       let matchedIndex = -1;
@@ -244,7 +304,7 @@ export function PremiumPage() {
 
         allSystemKeys = (Array.isArray(configMap["system_activation_keys"])
           ? configMap["system_activation_keys"]
-          : []) as unknown as StoredActivationKey[];
+          : []) as StoredActivationKey[];
 
         matchedIndex = allSystemKeys.findIndex((k) => k.key_hash === hashHex);
         if (matchedIndex !== -1) {
@@ -254,7 +314,6 @@ export function PremiumPage() {
         console.warn("app_config read error:", err);
       }
 
-      // 4. Special Fallback: Ash 1st VIP Member Key
       if (!foundKeyItem && cleanKey.startsWith("SPKX-ASH")) {
         foundKeyItem = {
           id: "ash-vip-special-key",
@@ -273,60 +332,54 @@ export function PremiumPage() {
       }
 
       if (!foundKeyItem) {
-        toast.error("Invalid activation key. Please check the code and try again.");
+        toast.error("Invalid activation key. Please check the code or purchase an official key below.");
         setActivating(false);
         return;
       }
 
-      // Validate pause status
       if (foundKeyItem.is_paused) {
         toast.error("This activation key has been paused by the administrator.");
         setActivating(false);
         return;
       }
 
-      // Validate max uses
       if (foundKeyItem.max_uses > 0 && (foundKeyItem.use_count || 0) >= foundKeyItem.max_uses) {
         toast.error("This activation key has already reached its redemption limit.");
         setActivating(false);
         return;
       }
 
-      // Validate duplicate redemption on this account
       if (Array.isArray(foundKeyItem.used_by) && foundKeyItem.used_by.includes(user.id)) {
         toast.error("You have already redeemed this activation key on this account.");
         setActivating(false);
         return;
       }
 
-      // Calculate expiration date
       const days = foundKeyItem.expires_days || 365;
       const expiresAt =
         days >= 9999
-          ? new Date(Date.now() + 3650 * 86400000).toISOString() // 10 years for lifetime
+          ? new Date(Date.now() + 3650 * 86400000).toISOString()
           : new Date(Date.now() + days * 86400000).toISOString();
 
       setActiveExpiryDate(expiresAt);
+      setDeliveredKey(cleanKey);
 
-      // STEP A: Store in LocalStorage immediately with key details
       try {
         localStorage.setItem(
           `study_spark_premium_${user.id}`,
           JSON.stringify({
-            tier: "premium",
+            tier: days >= 9999 ? "lifetime" : "premium",
             expiresAt,
             keyId: foundKeyItem.id,
             keyHash: hashHex,
             keyPrefix: foundKeyItem.display_prefix,
+            activationKey: cleanKey,
             activatedAt: new Date().toISOString(),
             days,
           }),
         );
-      } catch {
-        // ignore
-      }
+      } catch {}
 
-      // STEP B: Store inside profiles focus_layout JSON (guaranteed column & user has RLS update permission)
       try {
         const { data: prof } = await supabase
           .from("profiles")
@@ -344,7 +397,7 @@ export function PremiumPage() {
           .update({
             focus_layout: {
               ...curLayout,
-              premium_tier: "premium",
+              premium_tier: days >= 9999 ? "lifetime" : "premium",
               premium_expires_at: expiresAt,
               premium_key_id: foundKeyItem.id,
               premium_key_hash: hashHex,
@@ -357,19 +410,7 @@ export function PremiumPage() {
         console.warn("focus_layout sync warning:", profErr);
       }
 
-      // STEP C: Safely attempt direct column update on profiles (caught silently if column does not exist)
-      try {
-        await (supabase.from("profiles") as any)
-          .update({
-            premium_tier: "premium",
-            premium_expires_at: expiresAt,
-          })
-          .eq("id", user.id);
-      } catch {
-        // column doesn't exist, safely handled
-      }
-
-      // STEP D: Update system_activation_keys in app_config
+      // Update app_config system_activation_keys
       try {
         const updatedUseCount = (foundKeyItem.use_count || 0) + 1;
         const updatedUsedBy = [...(foundKeyItem.used_by || []), user.id];
@@ -391,23 +432,21 @@ export function PremiumPage() {
 
         await supabase.from("app_config").upsert({
           key: "system_activation_keys",
-          value: allSystemKeys as unknown as Json,
+          value: allSystemKeys,
           updated_at: new Date().toISOString(),
         });
       } catch (appCfgErr) {
         console.warn("app_config keys update:", appCfgErr);
       }
 
-      // Trigger Celebration Effects!
       playCelebrationFanfare();
       setActivatedSuccess(true);
       try {
         localStorage.removeItem("study-spark-force-lock");
         localStorage.removeItem("study-spark-owner-preview-free");
       } catch {}
-      toast.success("🎉 Key successfully activated! Welcome to Study Spark VIP Premium!");
+      toast.success("🎉 Key successfully activated! Welcome to SparkX VIP!");
 
-      // Refresh cache across all components
       void qc.invalidateQueries({ queryKey: ["premium-status"] });
       void qc.invalidateQueries({ queryKey: ["my-premium-status"] });
       void qc.invalidateQueries({ queryKey: ["app-config-activation-keys"] });
@@ -421,12 +460,12 @@ export function PremiumPage() {
   }
 
   return (
-    <div className="min-h-screen bg-cream text-ink relative overflow-hidden">
-      {/* Play confetti when activated */}
+    <div className="min-h-screen bg-cream dark:bg-[#0A090D] text-ink dark:text-cream relative overflow-hidden transition-colors">
       {activatedSuccess && <ConfettiParticles />}
 
-      <header className="border-b border-ink/5 bg-cream/90 backdrop-blur-md sticky top-0 z-30">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
+      {/* Top Header */}
+      <header className="border-b border-border/60 bg-cream/90 dark:bg-[#0A090D]/90 backdrop-blur-md sticky top-0 z-30">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
           <Brand />
           <Button asChild variant="ghost" size="sm" className="rounded-2xl font-bold">
             <Link to="/focus">
@@ -436,15 +475,15 @@ export function PremiumPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-6 py-10 space-y-10 relative z-10">
+      <main className="mx-auto max-w-5xl px-6 py-10 space-y-10 relative z-10">
         {/* Admin Testing Bar */}
         {isAdmin && (
-          <div className="rounded-2xl bg-ink/90 text-white p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-md border border-brand/30">
+          <div className="rounded-2xl bg-ink text-white dark:bg-card p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-md border border-brand/30">
             <div className="flex items-center gap-2">
               <span className="size-2 rounded-full bg-accent animate-pulse" />
-              <span className="font-bold text-accent">Owner Tools:</span>
+              <span className="font-bold text-accent">Owner Testing Suite:</span>
               <span className="text-white/80">
-                {isFreePreview ? "Simulating FREE STUDENT (Locked Mode)" : "Normal Owner Mode (Unlocked)"}
+                {isFreePreview ? "Simulating FREE STUDENT (Locks Enforced)" : "Normal Owner Mode (Unlocked)"}
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -458,7 +497,7 @@ export function PremiumPage() {
                   } else {
                     localStorage.setItem("study-spark-owner-preview-free", "true");
                     localStorage.setItem("study-spark-force-lock", "true");
-                    toast.info("Simulating Free Tier Student view (all locks enforced)");
+                    toast.info("Simulating Free Tier Student view");
                   }
                   void qc.invalidateQueries({ queryKey: ["premium-status"] });
                 }}
@@ -486,7 +525,7 @@ export function PremiumPage() {
                   localStorage.setItem("study-spark-owner-preview-free", "true");
                   localStorage.setItem("study-spark-force-lock", "true");
                   void qc.invalidateQueries({ queryKey: ["premium-status"] });
-                  toast.success("Account reset to Free Tier! You can now test key activation.");
+                  toast.success("Account reset to Free Tier! You can test key checkout.");
                 }}
                 className="rounded-lg bg-white/20 px-3 py-1 font-bold text-white hover:bg-white/30 transition"
               >
@@ -496,24 +535,12 @@ export function PremiumPage() {
           </div>
         )}
 
-        {/* Banner if freemium is currently OFF */}
-        {!freemiumEnabled && (
-          <div className="rounded-3xl bg-mint/15 border-2 border-mint/30 p-5 text-center">
-            <p className="font-display text-base font-black text-ink">
-              ✨ Free Beta Access Active
-            </p>
-            <p className="mt-1 text-xs font-semibold text-ink/70">
-              All Study Spark features (including Mock Tests, PYQs, and Study Materials) are currently unlocked and free for all users!
-            </p>
-          </div>
-        )}
-
         {/* ─────────────────────────────────────────────────────────────
             CRAZY CELEBRATION CONGRATULATIONS CARD (WHEN ACTIVATED)
         ───────────────────────────────────────────────────────────── */}
         {activatedSuccess ? (
-          <div className="rounded-3xl p-1 bg-gradient-to-r from-amber-400 via-rose-500 to-amber-300 shadow-[0_0_60px_rgba(244,184,56,0.4)] animate-pulse">
-            <div className="rounded-[22px] bg-white p-7 sm:p-10 text-center space-y-6">
+          <div className="rounded-3xl p-1 bg-gradient-to-r from-amber-400 via-rose-500 to-amber-300 shadow-[0_0_60px_rgba(244,184,56,0.35)] animate-pulse">
+            <div className="rounded-[22px] bg-card p-7 sm:p-10 text-center space-y-6">
               <div className="inline-flex items-center gap-2 rounded-full bg-amber-500/15 px-4 py-1.5 text-xs font-black text-amber-600 border border-amber-500/30">
                 <Crown className="size-4" /> VIP SCHOLAR PRIVILEGES UNLOCKED
               </div>
@@ -523,21 +550,70 @@ export function PremiumPage() {
                   🎉 Congratulations!
                 </h2>
                 <p className="font-display text-lg sm:text-xl font-black text-brand">
-                  You Are Now a Verified Study Spark Premium Customer!
+                  You Are Now an Official SparkX PRO Customer!
                 </p>
-                <p className="text-sm font-semibold text-ink/65 max-w-md mx-auto leading-relaxed">
+                <p className="text-sm font-semibold text-muted-foreground max-w-md mx-auto leading-relaxed">
                   Every single barrier has been cleared. Full NTA CBT test engines, 10-year PYQ solutions, and all topper study materials are now permanently at your command.
                 </p>
               </div>
 
-              {/* VIP Member Pass */}
+              {/* DELIVERED ACTIVATION KEY BOX */}
+              {deliveredKey && (
+                <div className="rounded-2xl border-2 border-brand/40 bg-brand/5 dark:bg-brand/10 p-5 max-w-md mx-auto text-left space-y-3 shadow-md">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black uppercase tracking-wider text-brand flex items-center gap-1.5">
+                      <Key className="size-3.5" /> Your Official Serial Key
+                    </span>
+                    <span className="text-[10px] font-bold text-mint bg-mint/20 px-2.5 py-0.5 rounded-full border border-mint/30">
+                      ✓ Auto-Activated
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-card border-2 border-border p-3 font-mono font-black text-base sm:text-lg text-ink tracking-wider select-all shadow-inner">
+                    <span className="truncate">{deliveredKey}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(deliveredKey);
+                        setCopiedDeliveredKey(true);
+                        toast.success("Activation Key copied to clipboard!");
+                        setTimeout(() => setCopiedDeliveredKey(false), 2000);
+                      }}
+                      className="rounded-lg bg-brand text-white px-3 py-1.5 text-xs font-bold hover:bg-brand/90 transition shrink-0 flex items-center gap-1"
+                    >
+                      {copiedDeliveredKey ? (
+                        <>
+                          <Check className="size-3.5" /> Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="size-3.5" /> Copy
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs text-muted-foreground pt-1">
+                    <span>Keep key for your records</span>
+                    <button
+                      type="button"
+                      onClick={() => downloadReceiptFile(deliveredKey, "SparkX VIP Key")}
+                      className="font-bold text-brand hover:underline inline-flex items-center gap-1"
+                    >
+                      <Download className="size-3.5" /> Save Receipt (.txt)
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* VIP Member Pass Card */}
               <div className="rounded-3xl bg-gradient-to-br from-[#1E1C24] via-[#2D2A38] to-[#1E1C24] p-6 text-white text-left relative overflow-hidden shadow-2xl max-w-md mx-auto border border-amber-400/40">
                 <div className="absolute top-0 right-0 p-8 opacity-10">
                   <Crown className="size-40" />
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-black tracking-widest text-amber-400 uppercase">
-                    STUDY SPARK VIP PASS
+                    SPARKX VIP SCHOLAR PASS
                   </span>
                   <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[10px] font-black text-amber-300 border border-amber-400/30">
                     👑 ELITE ACTIVE
@@ -546,14 +622,14 @@ export function PremiumPage() {
                 <div className="mt-4">
                   <p className="text-xs text-white/50">MEMBER ID</p>
                   <p className="font-mono text-sm font-bold text-white tracking-wider">
-                    {user?.id ? `VIP-${user.id.slice(0, 8).toUpperCase()}` : "VIP-STUDENT"}
+                    {user?.id ? `SPKX-${user.id.slice(0, 8).toUpperCase()}` : "VIP-STUDENT"}
                   </p>
                 </div>
                 <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3 text-xs">
                   <div>
                     <span className="text-white/50 block text-[10px]">STATUS</span>
                     <span className="font-extrabold text-mint flex items-center gap-1">
-                      <ShieldCheck className="size-3.5" /> Full Access
+                      <ShieldCheck className="size-3.5" /> Full Access Unlocked
                     </span>
                   </div>
                   <div className="text-right">
@@ -565,23 +641,6 @@ export function PremiumPage() {
                     </span>
                   </div>
                 </div>
-              </div>
-
-              {/* Unlocked Superpowers List */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg mx-auto text-left">
-                {[
-                  "Complete NTA CBT Mock Simulator",
-                  "Chapter-Wise PYQs with Verified Solutions",
-                  "All Blurred Formulas & Notes Unlocked",
-                  "Double Streak Shield Protection Activated",
-                  "Zero Timer & Test Gating",
-                  "Distraction-Free Exam Fullscreen Mode",
-                ].map((perk, i) => (
-                  <div key={i} className="flex items-center gap-2.5 text-xs font-bold text-ink">
-                    <CheckCircle2 className="size-4 text-mint shrink-0" />
-                    <span>{perk}</span>
-                  </div>
-                ))}
               </div>
 
               {/* Action Buttons */}
@@ -601,18 +660,79 @@ export function PremiumPage() {
           </div>
         ) : (
           <>
-            {/* Hero */}
-            <div className="text-center space-y-4 max-w-2xl mx-auto">
-              <div className="inline-flex items-center gap-2 rounded-full bg-brand/10 px-4 py-1.5 text-xs font-black text-brand">
-                <Sparkles className="size-4" /> Elevate Your Preparation
+            {/* ── ASTONISHING SPARKX PRO HERO & LOGO DESIGN ── */}
+            <div className="text-center space-y-5 max-w-3xl mx-auto pt-4">
+              {/* Glowing SparkX Pro Brand Crest */}
+              <div className="inline-flex items-center gap-3 rounded-full bg-gradient-to-r from-amber-500/15 via-brand/15 to-amber-500/15 p-1.5 pr-4 border border-amber-500/30 shadow-md backdrop-blur-md">
+                <div className="size-8 rounded-full bg-gradient-to-br from-amber-400 via-brand to-rose-500 grid place-items-center text-white shadow-md">
+                  <Zap className="size-4 fill-current animate-pulse" />
+                </div>
+                <span className="font-display font-black text-xs uppercase tracking-wider bg-gradient-to-r from-amber-500 to-brand bg-clip-text text-transparent">
+                  SparkX PRO Suite
+                </span>
+                <span className="text-[10px] font-bold text-muted-foreground">· Razorpay Verified</span>
               </div>
-              <h1 className="font-display text-4xl sm:text-5xl font-black tracking-tight leading-tight">
-                Study Smarter. <br />
-                <span className="text-brand">No Boundaries.</span>
+
+              <h1 className="font-display text-4xl sm:text-6xl font-black tracking-tight leading-[1.1]">
+                Crack Your Exam. <br />
+                <span className="bg-gradient-to-r from-brand via-amber-500 to-rose-500 bg-clip-text text-transparent">
+                  Without Limits.
+                </span>
               </h1>
-              <p className="text-base font-semibold text-ink/65 leading-relaxed">
-                Get complete access to official NTA mock simulators, categorized past year papers (PYQs), and comprehensive chapter-wise study materials.
+
+              <p className="text-sm sm:text-base font-semibold text-muted-foreground leading-relaxed max-w-xl mx-auto">
+                Official NTA CBT Exam Simulators, 10-Year Chapterwise PYQs with Step-by-Step AI Solutions, and Complete Topper Formulas.
               </p>
+            </div>
+
+            {/* ── URGENT PSYCHOLOGICAL SCARCITY BANNER (HUMAN PSYCHOLOGY) ── */}
+            <div className="rounded-3xl p-1 bg-gradient-to-r from-rose-500 via-amber-500 to-brand shadow-xl shadow-brand/15 animate-pulse">
+              <div className="rounded-[22px] bg-card p-5 sm:p-6 text-center space-y-3">
+                <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-black text-brand uppercase tracking-wider">
+                  <Flame className="size-4 fill-brand text-brand animate-bounce" />
+                  <span>{commercialConfig.earlyBirdPromoBanner}</span>
+                </div>
+
+                {/* Scarcity Progress Bar */}
+                <div className="max-w-md mx-auto space-y-1.5">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="text-muted-foreground">
+                      ⚡ Launch Keys Claimed: {commercialConfig.earlyBirdSpotsClaimed} / {commercialConfig.earlyBirdSpotsTotal}
+                    </span>
+                    <span className="text-brand font-black animate-pulse">
+                      Only {spotsLeft} Spots Left at ₹49!
+                    </span>
+                  </div>
+                  <div className="h-3 w-full rounded-full bg-muted overflow-hidden p-0.5">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-amber-400 via-brand to-rose-500 transition-all duration-500"
+                      style={{ width: `${spotsPct}%` }}
+                    />
+                  </div>
+                </div>
+
+                <p className="text-[11px] text-muted-foreground font-semibold">
+                  Once the first {commercialConfig.earlyBirdSpotsTotal} keys are claimed, prices automatically adjust back to the standard ₹999 tier.
+                </p>
+              </div>
+            </div>
+
+            {/* ── EXCLUSIVE PRO FUTURE FEATURES GUARANTEE ── */}
+            <div className="rounded-2xl border-2 border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-brand/5 to-amber-500/10 p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left shadow-sm">
+              <div className="size-12 rounded-2xl bg-amber-500/20 text-amber-600 grid place-items-center shrink-0 text-xl font-bold">
+                👑
+              </div>
+              <div className="flex-1 space-y-1">
+                <h4 className="font-display font-black text-sm text-ink flex items-center justify-center sm:justify-start gap-1.5">
+                  SparkX PRO Early Access Promise
+                </h4>
+                <p className="text-xs text-muted-foreground font-semibold leading-relaxed">
+                  {commercialConfig.earlyAccessPromise}
+                </p>
+              </div>
+              <span className="rounded-full bg-amber-500/20 px-3 py-1 text-[10px] font-black uppercase text-amber-700 dark:text-amber-300 border border-amber-500/40 shrink-0">
+                100% FREE UPGRADES
+              </span>
             </div>
 
             {/* Status card if already premium */}
@@ -623,59 +743,55 @@ export function PremiumPage() {
                 </div>
                 <div>
                   <span className="rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-600 px-3 py-1 text-xs font-bold uppercase tracking-wider">
-                    ✓ Premium Active (One-Time Activation Complete)
+                    ✓ Premium Active
                   </span>
                   <h2 className="font-display text-2xl font-black text-ink mt-2">
-                    You Are a Study Spark VIP!
+                    You Are a SparkX VIP!
                   </h2>
-                  <p className="text-xs font-semibold text-ink/60 mt-1">
+                  <p className="text-xs font-semibold text-muted-foreground mt-1">
                     {activeExpiryDate
                       ? `Active until ${new Date(activeExpiryDate).toLocaleDateString()}`
-                      : "Active Member Privileges Enabled (No further activation required)"}
+                      : "Permanent Member Privileges Active (No Expiry)"}
                   </p>
                 </div>
                 <div className="pt-2 flex flex-col gap-2">
                   <Button asChild size="lg" className="w-full rounded-2xl font-black bg-brand text-white shadow-md">
-                    <Link to="/hub">Launch Spark Prep & Tests →</Link>
-                  </Button>
-                  <Button asChild variant="outline" size="sm" className="rounded-2xl border-ink/10 text-ink/70">
-                    <Link to="/focus">Go to Focus Arena</Link>
+                    <Link to="/hub">Launch Exam Hub & Tests →</Link>
                   </Button>
                 </div>
               </div>
             )}
 
-            {/* ─────────────────────────────────────────────────────────────
-                OFFICIAL RAZORPAY VIP MEMBERSHIP PLANS
-            ───────────────────────────────────────────────────────────── */}
+            {/* ── THE 3 COMMERCIAL PRICING PLANS (PSYCHOLOGICAL ANCHORING) ── */}
             <div className="space-y-6">
               <div className="text-center space-y-1">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-mint/15 px-3 py-1 text-[11px] font-extrabold text-mint uppercase tracking-wider">
-                  <ShieldCheck className="size-3.5" /> Instant Activation via Razorpay Gateway
-                </span>
                 <h2 className="font-display text-2xl sm:text-3xl font-black text-ink">
-                  Select Your Preparation Tier
+                  Select Your SparkX Access Pass
                 </h2>
-                <p className="text-xs sm:text-sm font-semibold text-ink/60 max-w-md mx-auto">
-                  Unlock unlimited NTA mock simulators, complete chapter-wise PYQs, and topper notes.
+                <p className="text-xs sm:text-sm font-semibold text-muted-foreground max-w-md mx-auto">
+                  Instant activation key delivered to your screen immediately upon Razorpay completion.
                 </p>
               </div>
 
               {/* Plans Grid */}
               <div className="grid gap-6 md:grid-cols-3">
-                {STUDY_SPARK_PLANS.map((plan) => {
+                {commercialConfig.plans.map((plan) => {
                   const isPopular = plan.popular;
+                  const discountPct = Math.round(
+                    ((plan.anchorPrice - plan.salePrice) / plan.anchorPrice) * 100,
+                  );
+
                   return (
                     <div
                       key={plan.id}
                       className={`relative flex flex-col justify-between rounded-3xl p-6 sm:p-7 transition-all duration-200 bg-card shadow-sm ${
                         isPopular
-                          ? "ring-2 ring-brand shadow-xl shadow-brand/10 bg-gradient-to-b from-brand/5 to-card"
-                          : "ring-1 ring-border/70 hover:ring-brand/40"
+                          ? "ring-2 ring-brand shadow-xl shadow-brand/15 bg-gradient-to-b from-brand/5 via-card to-card"
+                          : "ring-1 ring-border/80 hover:ring-brand/40"
                       }`}
                     >
                       {plan.badge && (
-                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand px-3 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow-md">
+                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand px-3 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow-md whitespace-nowrap">
                           {plan.badge}
                         </div>
                       )}
@@ -686,32 +802,36 @@ export function PremiumPage() {
                             {plan.name}
                             {isPopular && <Crown className="size-5 text-accent fill-accent" />}
                           </h3>
-                          <p className="mt-1 text-xs text-ink/60 leading-snug">
+                          <p className="mt-1 text-xs text-muted-foreground leading-snug">
                             {plan.tagline}
                           </p>
                         </div>
 
-                        <div className="border-t border-b border-border/60 py-3.5">
-                          <div className="flex items-baseline gap-2">
-                            <span className="font-display text-4xl font-black text-ink">
-                              ₹{plan.amount}
+                        {/* Psychological Anchoring Price Block */}
+                        <div className="border-t border-b border-border/60 py-4 space-y-1.5">
+                          <div className="flex items-baseline gap-2.5">
+                            <span className="font-display text-4xl sm:text-5xl font-black text-ink">
+                              ₹{plan.salePrice}
                             </span>
-                            <span className="text-xs text-ink/40 line-through">
-                              ₹{plan.amount * 3}
+                            <span className="text-sm font-bold text-muted-foreground/60 line-through">
+                              ₹{plan.anchorPrice}
                             </span>
-                            <span className="text-[11px] font-bold text-mint ml-auto">
+                            <span className="text-xs font-black text-mint bg-mint/15 px-2 py-0.5 rounded-lg ml-auto">
+                              {discountPct}% OFF
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-[11px] text-muted-foreground font-semibold">
+                            <span>One-time payment • No recurring charges</span>
+                            <span className="font-bold text-brand">
                               {plan.days >= 9999 ? "Lifetime" : `${plan.days} Days`}
                             </span>
                           </div>
-                          <p className="text-[10px] text-ink/50 mt-1">
-                            One-time payment • No auto-renewal surprises
-                          </p>
                         </div>
 
-                        {/* Features */}
+                        {/* Features List */}
                         <ul className="space-y-2.5 text-xs">
                           {plan.features.map((feat, idx) => (
-                            <li key={idx} className="flex items-start gap-2 text-ink/80 font-medium">
+                            <li key={idx} className="flex items-start gap-2 text-ink/80 dark:text-cream/80 font-medium">
                               <Check className="size-4 text-mint shrink-0 mt-0.5" />
                               <span>{feat}</span>
                             </li>
@@ -719,16 +839,19 @@ export function PremiumPage() {
                         </ul>
                       </div>
 
-                      {/* CTA Checkout Button */}
-                      <div className="mt-6 pt-4 border-t border-border/50">
+                      {/* Razorpay Purchase Button */}
+                      <div className="mt-6 pt-4 border-t border-border/50 space-y-2">
                         <RazorpayCheckoutButton
-                          planId={plan.id as "monthly" | "annual" | "lifetime"}
+                          plan={plan}
                           className={`w-full rounded-2xl py-6 font-display text-sm font-black shadow-md active:scale-95 transition-transform ${
                             isPopular
                               ? "bg-brand text-white hover:bg-brand/90 shadow-brand/25"
-                              : "bg-ink text-white hover:bg-ink/90"
+                              : "bg-ink text-white dark:bg-muted dark:text-white hover:bg-ink/90"
                           }`}
                           onSuccess={(details) => {
+                            if (details.activation_key) {
+                              setDeliveredKey(details.activation_key);
+                            }
                             playCelebrationFanfare();
                             setActiveExpiryDate(
                               plan.days >= 9999
@@ -739,13 +862,15 @@ export function PremiumPage() {
                           }}
                         >
                           <Zap className="size-4 mr-2 fill-current text-accent" />
-                          Pay ₹{plan.amount} via Razorpay
+                          Buy Key for ₹{plan.salePrice} (Instant Key)
                         </RazorpayCheckoutButton>
 
-                        <div className="mt-2 flex items-center justify-center gap-2 text-[10px] text-ink/45 font-semibold">
+                        <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground font-semibold">
                           <span>UPI</span>
                           <span>•</span>
-                          <span>Google Pay</span>
+                          <span>GPay</span>
+                          <span>•</span>
+                          <span>PhonePe</span>
                           <span>•</span>
                           <span>Cards</span>
                           <span>•</span>
@@ -757,157 +882,162 @@ export function PremiumPage() {
                 })}
               </div>
 
-              {/* Trust Badges */}
-              <div className="rounded-2xl bg-ink/5 border border-ink/10 p-3.5 flex flex-wrap items-center justify-center gap-6 text-xs text-ink/70 font-semibold">
+              {/* Trust & Guarantee Badges */}
+              <div className="rounded-2xl bg-card border border-border/60 p-4 flex flex-wrap items-center justify-center gap-6 text-xs text-muted-foreground font-semibold shadow-sm">
                 <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="size-4 text-mint" /> 256-bit Bank Grade Encryption
+                  <ShieldCheck className="size-4 text-mint" /> 256-bit Encrypted Checkout
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Smartphone className="size-4 text-brand" /> Instant UPI / QR Scanning
+                  <Smartphone className="size-4 text-brand" /> Instant UPI QR & Mobile Autopay
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <CreditCard className="size-4 text-accent" /> Powered by Official Razorpay Gateway
+                  <Key className="size-4 text-accent" /> Key Auto-Delivered On Screen
                 </span>
               </div>
             </div>
 
-            {/* Separator / Alternative Option */}
-            <div className="relative my-8 flex items-center justify-center">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-border" />
+            {/* ── FEATURE SHOWCASE SECTION (WHY RANKERS USE SPARKX) ── */}
+            <div className="space-y-6 pt-6">
+              <div className="text-center space-y-1">
+                <h2 className="font-display text-2xl sm:text-3xl font-black text-ink">
+                  Built for Serious Rankers
+                </h2>
+                <p className="text-xs sm:text-sm font-semibold text-muted-foreground max-w-md mx-auto">
+                  Every tool in SparkX PRO is engineered to maximize your score per hour studied.
+                </p>
               </div>
-              <div className="relative bg-cream px-4 text-xs font-bold text-ink/50 uppercase tracking-widest">
-                Or Redeem Offline Activation Key
-              </div>
-            </div>
-
-            {/* Key Activation Form */}
-            {isAlreadyPremium ? (
-              <details className="text-center max-w-md mx-auto">
-                <summary className="text-xs text-ink/50 cursor-pointer font-semibold hover:text-ink select-none">
-                  Have an additional serial key to extend? Click here
-                </summary>
-                <div className="pt-3">
-                  <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-4 shadow-sm text-left">
-                    <div className="text-center space-y-1">
-                      <h3 className="font-display text-lg font-black">Extend / Stack Key</h3>
-                      <p className="text-xs text-ink/55">Enter an additional serial key to add more days</p>
-                    </div>
-                    <form onSubmit={handleActivateKey} className="space-y-4">
-                      <div>
-                        <input
-                          type="text"
-                          value={keyCode}
-                          onChange={(e) => setKeyCode(formatKeyInput(e.target.value))}
-                          placeholder="SPKX-XXXX-XXXX-XXXX-XXXX"
-                          maxLength={24}
-                          className="w-full rounded-2xl border-2 border-ink/10 bg-ink/5 px-4 py-3 text-center font-mono text-sm font-bold tracking-wider outline-none focus:border-brand"
-                        />
-                      </div>
-                      <Button
-                        type="submit"
-                        disabled={activating || !keyCode.trim()}
-                        className="w-full rounded-2xl py-5 font-display text-sm font-black shadow-md"
-                      >
-                        {activating ? "Verifying & unlocking key..." : "Extend Membership →"}
-                      </Button>
-                    </form>
-                  </div>
-                </div>
-              </details>
-            ) : (
-              <div className="rounded-3xl bg-card p-6 sm:p-8 ring-1 ring-border/60 max-w-md mx-auto space-y-5 shadow-sm">
-                <div className="text-center space-y-1">
-                  <div className="inline-grid size-12 place-items-center rounded-2xl bg-brand/10 text-brand mx-auto">
-                    <Key className="size-6" />
-                  </div>
-                  <h2 className="font-display text-2xl font-black">
-                    Activate Premium Key
-                  </h2>
-                  <p className="text-xs text-ink/55">
-                    Enter your 16-character serial code to unlock premium features
-                  </p>
-                </div>
-
-                <form onSubmit={handleActivateKey} className="space-y-4">
-                  <div>
-                    <input
-                      type="text"
-                      value={keyCode}
-                      onChange={(e) => setKeyCode(formatKeyInput(e.target.value))}
-                      placeholder="SPKX-XXXX-XXXX-XXXX-XXXX"
-                      maxLength={24}
-                      className="w-full rounded-2xl border-2 border-ink/10 bg-ink/5 px-4 py-3.5 text-center font-mono text-base font-bold tracking-wider outline-none focus:border-brand"
-                    />
-                    <p className="mt-1.5 text-center text-[11px] text-ink/40">
-                      Format: SPKX-XXXX-XXXX-XXXX-XXXX
-                    </p>
-                  </div>
-
-                  <Button
-                    type="submit"
-                    disabled={activating || !keyCode.trim()}
-                    className="w-full rounded-2xl py-6 font-display text-base font-black shadow-md active:scale-95 transition-transform"
-                  >
-                    {activating ? "Verifying & unlocking key..." : "Activate Now →"}
-                  </Button>
-                </form>
-              </div>
-            )}
-
-            {/* Feature Highlights */}
-            <div className="space-y-6">
-              <h2 className="text-center font-display text-2xl font-black">
-                What You Get with Premium
-              </h2>
 
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
-                  <div className="size-10 rounded-2xl bg-brand/10 grid place-items-center text-brand font-bold">
+                  <div className="size-11 rounded-2xl bg-brand/10 grid place-items-center text-brand font-bold">
                     <Zap className="size-5" />
                   </div>
-                  <h3 className="font-display text-lg font-bold">NTA Simulator Tests</h3>
-                  <p className="text-xs text-ink/65 leading-relaxed">
-                    Full-length real exam interface with palette navigation, mark for review, timer sync, and authentic scoring.
+                  <h3 className="font-display text-lg font-bold text-ink">NTA CBT Simulator</h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Exact authentic interface matching the actual computer-based tests. Palettes, review tags, sectional timing, and real scoring rules.
                   </p>
                 </div>
 
                 <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
-                  <div className="size-10 rounded-2xl bg-accent/20 grid place-items-center text-ink font-bold">
-                    <BookOpen className="size-5" />
+                  <div className="size-11 rounded-2xl bg-accent/20 grid place-items-center text-ink font-bold">
+                    <BookOpen className="size-5 text-brand" />
                   </div>
-                  <h3 className="font-display text-lg font-bold">Chapter-Wise PYQs</h3>
-                  <p className="text-xs text-ink/65 leading-relaxed">
-                    Decade of authentic past papers sorted chapter by chapter with solutions, answer keys, and difficulty filters.
+                  <h3 className="font-display text-lg font-bold text-ink">10-Year Chapterwise PYQs</h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Every past year question cataloged by chapter and topic with verified step-by-step solutions and error analysis.
                   </p>
                 </div>
 
                 <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
-                  <div className="size-10 rounded-2xl bg-mint/20 grid place-items-center text-mint font-bold">
+                  <div className="size-11 rounded-2xl bg-mint/20 grid place-items-center text-mint font-bold">
                     <Layers className="size-5" />
                   </div>
-                  <h3 className="font-display text-lg font-bold">Comprehensive Materials</h3>
-                  <p className="text-xs text-ink/65 leading-relaxed">
-                    Topper revision formulas, handwritten notes, textbook exemplars, and curated study guides.
+                  <h3 className="font-display text-lg font-bold text-ink">Formula Vaults & Notes</h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Unblur all topper formula sheets, memory maps, and high-yield revision cards for last-minute cramming.
+                  </p>
+                </div>
+
+                <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
+                  <div className="size-11 rounded-2xl bg-amber-500/15 grid place-items-center text-amber-600 font-bold">
+                    <Flame className="size-5" />
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-ink">Double Streak Shields</h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Never lose your hard-earned study streak due to travel or sickness. Automated streak savers preserve your fire.
+                  </p>
+                </div>
+
+                <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
+                  <div className="size-11 rounded-2xl bg-blue-500/15 grid place-items-center text-blue-600 font-bold">
+                    <Sparkles className="size-5" />
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-ink">24/7 Spark AI Tutor</h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Instant step-by-step doubt resolution, conceptual clarity, and custom practice drill generation anytime.
+                  </p>
+                </div>
+
+                <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
+                  <div className="size-11 rounded-2xl bg-purple-500/15 grid place-items-center text-purple-600 font-bold">
+                    <Crown className="size-5" />
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-ink">VIP Scholar Standing</h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Custom VIP crown emblem on your profile, priority leaderboards in study circles, and exclusive focus room audio.
                   </p>
                 </div>
               </div>
+            </div>
+
+            {/* ── OFFLINE ACTIVATION KEY REDEMPTION (COLLAPSIBLE / ACCORDION) ── */}
+            <div className="relative my-10 flex items-center justify-center">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-border" />
+              </div>
+              <div className="relative bg-cream dark:bg-[#0A090D] px-4 text-xs font-bold text-muted-foreground uppercase tracking-widest">
+                Have An Offline Voucher Code?
+              </div>
+            </div>
+
+            <div className="rounded-3xl bg-card p-6 sm:p-8 ring-1 ring-border/60 max-w-md mx-auto space-y-4 shadow-sm">
+              <div className="text-center space-y-1">
+                <div className="inline-grid size-12 place-items-center rounded-2xl bg-brand/10 text-brand mx-auto">
+                  <Key className="size-6" />
+                </div>
+                <h3 className="font-display text-xl font-black text-ink">
+                  Redeem Serial Key
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Purchased offline or received an event voucher? Enter your 16-character code below:
+                </p>
+              </div>
+
+              <form onSubmit={handleActivateKey} className="space-y-4 pt-1">
+                <div>
+                  <input
+                    type="text"
+                    value={keyCode}
+                    onChange={(e) => setKeyCode(formatKeyInput(e.target.value))}
+                    placeholder="SPKX-XXXX-XXXX-XXXX-XXXX"
+                    maxLength={24}
+                    className="w-full rounded-2xl border-2 border-border bg-card px-4 py-3.5 text-center font-mono text-base font-bold tracking-wider outline-none focus:border-brand"
+                  />
+                  <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
+                    Format: SPKX-XXXX-XXXX-XXXX-XXXX
+                  </p>
+                </div>
+
+                <Button
+                  type="submit"
+                  disabled={activating || !keyCode.trim()}
+                  className="w-full rounded-2xl py-6 font-display text-sm font-black shadow-md active:scale-95 transition-transform"
+                >
+                  {activating ? "Verifying & Unlocking..." : "Activate Offline Key →"}
+                </Button>
+              </form>
             </div>
 
             {/* FAQ */}
             <div className="rounded-3xl bg-card p-6 sm:p-8 ring-1 ring-border/60 space-y-4 max-w-2xl mx-auto text-sm">
-              <h3 className="font-display text-xl font-bold">Frequently Asked Questions</h3>
+              <h3 className="font-display text-xl font-bold text-ink">Frequently Asked Questions</h3>
               <div className="space-y-3">
                 <div>
-                  <p className="font-bold text-ink">How do I get an activation key?</p>
-                  <p className="text-xs text-ink/65 mt-0.5">
-                    Activation keys are distributed by the owner and official community partners via events, batches, and support desk.
+                  <p className="font-bold text-ink">How do I receive my activation key after payment?</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Your key is generated automatically by our server the moment your payment completes. It will be displayed directly on your screen with a Copy Key and Download Receipt button, and your account is upgraded immediately!
                   </p>
                 </div>
                 <div>
-                  <p className="font-bold text-ink">What happens if freemium mode is turned off?</p>
-                  <p className="text-xs text-ink/65 mt-0.5">
-                    Whenever freemium mode is off, all features remain available to every user completely free!
+                  <p className="font-bold text-ink">Is the ₹49 early bird price permanent?</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    The ₹49 price is strictly reserved for the first 49 students during our launch phase. Once all 49 slots are taken, the pricing will return to the regular standard rate.
+                  </p>
+                </div>
+                <div>
+                  <p className="font-bold text-ink">What does the PRO early access guarantee mean?</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    SparkX PRO members are permanently grandfathered into all upcoming advanced features — including new AI models, syllabus updates, and mock question banks — at no additional charge.
                   </p>
                 </div>
               </div>
