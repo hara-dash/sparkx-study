@@ -175,7 +175,13 @@ export function CommercialPricingStudio() {
       }
     }
     newPlans[idx] = target;
-    setFormConfig({ ...formConfig, plans: newPlans });
+
+    let banner = formConfig.earlyBirdPromoBanner;
+    if (target.id === "early_bird" && field === "salePrice" && !isNaN(num) && num >= 1 && banner.includes("₹")) {
+      banner = banner.replace(/₹\d+/, `₹${num}`);
+    }
+
+    setFormConfig({ ...formConfig, plans: newPlans, earlyBirdPromoBanner: banner });
   };
 
   const nudgePrice = (idx: number, delta: number) => {
@@ -190,7 +196,13 @@ export function CommercialPricingStudio() {
       amountPaise: newPrice * 100,
     };
     setRawInputs((prev) => ({ ...prev, [`${idx}_salePrice`]: String(newPrice) }));
-    setFormConfig({ ...formConfig, plans: newPlans });
+
+    let banner = formConfig.earlyBirdPromoBanner;
+    if (plan.id === "early_bird" && banner.includes("₹")) {
+      banner = banner.replace(/₹\d+/, `₹${newPrice}`);
+    }
+
+    setFormConfig({ ...formConfig, plans: newPlans, earlyBirdPromoBanner: banner });
   };
 
   const applyPreset = (idx: number, presetPrice: number) => {
@@ -204,7 +216,13 @@ export function CommercialPricingStudio() {
       amountPaise: presetPrice * 100,
     };
     setRawInputs((prev) => ({ ...prev, [`${idx}_salePrice`]: String(presetPrice) }));
-    setFormConfig({ ...formConfig, plans: newPlans });
+
+    let banner = formConfig.earlyBirdPromoBanner;
+    if (plan.id === "early_bird" && banner.includes("₹")) {
+      banner = banner.replace(/₹\d+/, `₹${presetPrice}`);
+    }
+
+    setFormConfig({ ...formConfig, plans: newPlans, earlyBirdPromoBanner: banner });
     toast.success(`Set ${plan.name} price to ₹${presetPrice}`);
   };
 
