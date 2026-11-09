@@ -12,6 +12,13 @@ const jsonResponse = (status: number, data: unknown) =>
     },
   });
 
+function generateSerialKey(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const group = () =>
+    Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+  return `SPKX-${group()}-${group()}-${group()}-${group()}`;
+}
+
 export const Route = createFileRoute("/api/verify-payment")({
   server: {
     handlers: {
@@ -27,13 +34,13 @@ export const Route = createFileRoute("/api/verify-payment")({
       },
       POST: async ({ request }) => {
         try {
-          const keySecret = process.env["RAZORPAY_KEY_SECRET"];
+          const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
           if (!keySecret) {
-            console.warn("[Razorpay] Missing RAZORPAY_KEY_SECRET on server");
-            return jsonResponse(503, {
+            console.error("[Razorpay] Missing RAZORPAY_KEY_SECRET on server");
+            return jsonResponse(500, {
               success: false,
-              error: "Payments aren't set up yet. Please try again later.",
+              error: "Razorpay secret key not configured on server",
             });
           }
 
@@ -45,6 +52,7 @@ export const Route = createFileRoute("/api/verify-payment")({
             plan_id?: string;
             plan_name?: string;
             days?: number;
+            amount?: number;
           } = {};
 
           try {
@@ -62,7 +70,9 @@ export const Route = createFileRoute("/api/verify-payment")({
             razorpay_signature,
             user_id,
             plan_id,
+            plan_name,
             days = 365,
+            amount,
           } = body;
 
           // Missing required fields
@@ -103,15 +113,91 @@ export const Route = createFileRoute("/api/verify-payment")({
             `[Razorpay] Payment verified successfully: order=${razorpay_order_id}, payment=${razorpay_payment_id}`,
           );
 
-          // If user_id is provided, optionally provision VIP access in Supabase profiles
+          // 1. Generate an official, unique SparkX Activation Key
+          const generatedKey = generateSerialKey();
+          const keyHash = crypto.createHash("sha256").update(generatedKey).digest("hex");
+          const keyPrefix = generatedKey.slice(0, 9) + "…";
+          const keyId = `key_rzp_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
+
+          const isLifetime = plan_id === "lifetime" || (days && days >= 9999);
+          const expiresAt = isLifetime
+            ? new Date(Date.now() + 3650 * 86400000).toISOString()
+            : new Date(Date.now() + (days || 365) * 86400000).toISOString();
+
+          // 2. Register key into app_config.system_activation_keys
+          try {
+            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+            const { data: configData } = await supabaseAdmin
+              .from("app_config")
+              .select("key,value")
+              .eq("key", "system_activation_keys")
+              .maybeSingle();
+
+            const existingKeys = (Array.isArray(configData?.value) ? configData.value : []) as any[];
+
+            const newKeyRecord = {
+              id: keyId,
+              key_hash: keyHash,
+              display_prefix: keyPrefix,
+              note: `Razorpay Purchase (${plan_name || plan_id || "VIP"}) • Ref: ${razorpay_payment_id}`,
+              expires_days: isLifetime ? 9999 : (days || 365),
+              is_used: true,
+              is_paused: false,
+              max_uses: 1,
+              use_count: 1,
+              used_by: user_id ? [user_id] : [],
+              used_at: new Date().toISOString(),
+              created_at: new Date().toISOString(),
+              commercial: {
+                payment_id: razorpay_payment_id,
+                order_id: razorpay_order_id,
+                plan_id: plan_id || "early_bird",
+                plan_name: plan_name || "SparkX VIP",
+                amount_rupees: amount ? amount / 100 : undefined,
+                buyer_user_id: user_id || null,
+              },
+            };
+
+            const updatedKeys = [newKeyRecord, ...existingKeys];
+
+            await supabaseAdmin.from("app_config").upsert({
+              key: "system_activation_keys",
+              value: updatedKeys,
+              updated_at: new Date().toISOString(),
+            });
+
+            // Also increment claimed count in commercial_pricing_config if early_bird
+            if (plan_id === "early_bird") {
+              const { data: pricingConfigRow } = await supabaseAdmin
+                .from("app_config")
+                .select("value")
+                .eq("key", "commercial_pricing_config")
+                .maybeSingle();
+
+              if (pricingConfigRow?.value && typeof pricingConfigRow.value === "object") {
+                const currentPricing = pricingConfigRow.value as any;
+                const newClaimed = (currentPricing.earlyBirdSpotsClaimed || 42) + 1;
+                await supabaseAdmin.from("app_config").upsert({
+                  key: "commercial_pricing_config",
+                  value: {
+                    ...currentPricing,
+                    earlyBirdSpotsClaimed: newClaimed,
+                    updatedAt: new Date().toISOString(),
+                  },
+                  updated_at: new Date().toISOString(),
+                });
+              }
+            }
+          } catch (keyStoreErr) {
+            console.warn("[Razorpay] Note: system_activation_keys registration warning:", keyStoreErr);
+          }
+
+          // 3. Automatically upgrade user profile if user_id is provided
           let profileUpdated = false;
           if (user_id) {
             try {
               const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-              const isLifetime = plan_id === "lifetime" || (days && days >= 9999);
-              const expiresAt = isLifetime
-                ? new Date(Date.now() + 3650 * 86400000).toISOString()
-                : new Date(Date.now() + (days || 365) * 86400000).toISOString();
 
               const { data: prof } = await supabaseAdmin
                 .from("profiles")
@@ -131,9 +217,12 @@ export const Route = createFileRoute("/api/verify-payment")({
                     ...currentLayout,
                     premium_tier: isLifetime ? "lifetime" : "premium",
                     premium_expires_at: expiresAt,
+                    premium_key_id: keyId,
+                    premium_key_hash: keyHash,
+                    premium_key_prefix: keyPrefix,
                     premium_payment_id: razorpay_payment_id,
                     premium_order_id: razorpay_order_id,
-                    premium_plan: plan_id || "vip-pass",
+                    premium_plan: plan_id || "early_bird",
                     premium_redeemed_at: new Date().toISOString(),
                   },
                 })
@@ -147,9 +236,13 @@ export const Route = createFileRoute("/api/verify-payment")({
 
           return jsonResponse(200, {
             success: true,
-            message: "Payment verified successfully",
+            message: "Payment verified and official SparkX Activation Key generated!",
             order_id: razorpay_order_id,
             payment_id: razorpay_payment_id,
+            activation_key: generatedKey,
+            expires_at: expiresAt,
+            plan_id,
+            plan_name,
             profile_updated: profileUpdated,
           });
         } catch (err: any) {
