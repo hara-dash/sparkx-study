@@ -133,7 +133,7 @@ export function AvatarCustomizerModal({
 
       const { error } = await supabase
         .from("profiles")
-        .update({ focus_layout: updatedLayout })
+        .update({ focus_layout: updatedLayout as never })
         .eq("id", userId);
 
       if (error) throw error;

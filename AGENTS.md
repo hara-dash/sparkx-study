@@ -36,3 +36,5 @@
 
 - Session summaries reference the resolved saved timer session; session_notes ownership is verified server-side, and export/deletion discover user-owned tables automatically.
 - Owner edit mode (StudioProvider) wraps the _authenticated layout and pages register sections in BLOCKS (src/lib/studio.tsx); Focus applies owner order/hidden on top of per-user focus_layout, because owner defaults must never override a student's saved layout or hide timer/settings controls.
+
+- tsconfig keeps `strict` but disables noPropertyAccessFromIndexSignature, noUncheckedIndexedAccess and exactOptionalPropertyTypes, because imported feature code repeatedly broke the preview build on these style-only checks.

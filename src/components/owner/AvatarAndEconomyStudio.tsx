@@ -30,7 +30,7 @@ import {
   AVATAR_CATALOG,
   DEFAULT_AVATAR,
   type AvatarConfig,
-  type AvatarPose,
+  type Pose as AvatarPose,
 } from "@/components/avatar/AvatarTypes";
 import {
   DEFAULT_ECONOMY_CONFIG,
@@ -688,8 +688,8 @@ export function AvatarAndEconomyStudio() {
                       className="flex items-center justify-between p-2 rounded-xl bg-muted/20 border border-border/40 text-xs"
                     >
                       <div className="flex items-center gap-2">
-                        <span className="text-base">{item.icon}</span>
-                        <span className="font-bold text-foreground">{item.name}</span>
+                        <span className="text-base">{item.emoji}</span>
+                        <span className="font-bold text-foreground">{item.label}</span>
                         <span className="text-[10px] text-muted-foreground capitalize">
                           ({item.category})
                         </span>
@@ -701,7 +701,7 @@ export function AvatarAndEconomyStudio() {
                           </span>
                         )}
                         <span className="font-mono font-bold text-purple-500">
-                          {item.price > 0 ? `${item.price} 🔮` : "Free"}
+                          {item.orbCost > 0 ? `${item.orbCost} 🔮` : "Free"}
                         </span>
                       </div>
                     </div>
