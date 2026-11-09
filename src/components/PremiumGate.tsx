@@ -6,7 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Crown, Key, Sparkles, CheckCircle2, Eye, ShieldAlert, ArrowRight, Lock, RotateCcw } from "lucide-react";
+import { Crown, Key, Sparkles, CheckCircle2, Eye, ShieldAlert, ArrowRight, Lock, RotateCcw, Zap } from "lucide-react";
+import { RazorpayCheckoutButton } from "@/components/RazorpayCheckoutButton";
 
 /**
  * Resilient, multi-source Premium status detector.
@@ -511,11 +512,33 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
             Unlock {featureName}
           </h3>
           <p className="mt-1 text-xs font-semibold text-muted-foreground">
-            Enter your 16-character activation key or upgrade to Study Spark Premium to lift the restriction immediately.
+            Upgrade with Razorpay for instant access or enter an activation key.
           </p>
 
+          {/* Quick Razorpay Checkout */}
+          <div className="mt-4 space-y-1.5">
+            <RazorpayCheckoutButton
+              planId="annual"
+              className="w-full rounded-2xl py-6 font-display text-sm font-black bg-brand hover:bg-brand/90 text-white shadow-lg shadow-brand/25 active:scale-95 transition-transform"
+            >
+              <Zap className="size-4 mr-2 fill-current text-accent" /> Unlock with Razorpay — ₹499/Year
+            </RazorpayCheckoutButton>
+            <p className="text-[10px] text-muted-foreground text-center">
+              Instant activation via UPI, GPay, PhonePe, Cards & NetBanking
+            </p>
+          </div>
+
+          <div className="relative my-3 flex items-center justify-center">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-border" />
+            </div>
+            <div className="relative bg-card px-3 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+              Or enter activation key
+            </div>
+          </div>
+
           {/* Inline Activation Form */}
-          <form onSubmit={handleInlineActivate} className="mt-4 space-y-2.5 text-left">
+          <form onSubmit={handleInlineActivate} className="mt-2 space-y-2.5 text-left">
             <label htmlFor="gate-key" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/75 block">
               Enter Activation Key:
             </label>
