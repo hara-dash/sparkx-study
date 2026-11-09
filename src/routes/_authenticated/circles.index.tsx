@@ -114,7 +114,24 @@ function CirclesPage() {
     } else if (tab === "official") {
       list = list.filter((c) => c.is_official);
     } else if (tab === "custom") {
-      list = list.filter((c) => !c.is_official);
+      list = list.filter(
+        (c) =>
+          !c.is_official &&
+          (c.is_listed ||
+            c.owner_id === user?.id ||
+            isAdmin ||
+            c.group_members.some((m) => m.user_id === user?.id)),
+      );
+    } else {
+      // 'all' tab: Show official circles, listed/approved custom circles, or circles the user belongs to/owns
+      list = list.filter(
+        (c) =>
+          c.is_official ||
+          c.is_listed ||
+          c.owner_id === user?.id ||
+          isAdmin ||
+          c.group_members.some((m) => m.user_id === user?.id),
+      );
     }
 
     if (search.trim()) {
@@ -126,7 +143,7 @@ function CirclesPage() {
       );
     }
     return list;
-  }, [circles.data, tab, search, user]);
+  }, [circles.data, tab, search, user, isAdmin]);
 
   const totalMembers = useMemo(() => {
     return (circles.data ?? []).reduce((acc, c) => acc + (c.group_members?.length || 0), 0);
