@@ -1,0 +1,153 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { useUser } from "@/lib/auth";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import {
+  initiateRazorpayCheckout,
+  STUDY_SPARK_PLANS,
+  type RazorpayPlan,
+} from "@/lib/razorpay";
+import { Zap, ShieldCheck, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+
+interface RazorpayCheckoutButtonProps {
+  planId?: "monthly" | "annual" | "lifetime";
+  className?: string;
+  size?: "sm" | "default" | "lg";
+  variant?: "default" | "outline" | "secondary";
+  children?: React.ReactNode;
+  onSuccess?: (details: { order_id: string; payment_id: string }) => void;
+}
+
+export function RazorpayCheckoutButton({
+  planId = "annual",
+  className,
+  size = "default",
+  variant = "default",
+  children,
+  onSuccess,
+}: RazorpayCheckoutButtonProps) {
+  const { user } = useUser();
+  const qc = useQueryClient();
+  const [loading, setLoading] = useState(false);
+
+  const selectedPlan: RazorpayPlan =
+    STUDY_SPARK_PLANS.find((p) => p.id === planId) || STUDY_SPARK_PLANS[1]!;
+
+  const handleCheckout = async () => {
+    if (!user) {
+      toast.info("Please sign in or create an account first to link your VIP subscription.");
+      if (typeof window !== "undefined") {
+        window.location.href = `/auth?redirect=/premium`;
+      }
+      return;
+    }
+
+    setLoading(true);
+
+    await initiateRazorpayCheckout({
+      plan: selectedPlan,
+      user: {
+        id: user.id,
+        email: user.email ?? undefined,
+        name: user.user_metadata?.name || user.email?.split("@")[0] || "Student",
+      },
+      onSuccess: async (res) => {
+        setLoading(false);
+        const expiresAt =
+          selectedPlan.days >= 9999
+            ? new Date(Date.now() + 3650 * 86400000).toISOString()
+            : new Date(Date.now() + selectedPlan.days * 86400000).toISOString();
+
+        // 1. Save locally for instant client responsiveness
+        try {
+          localStorage.setItem(
+            `study_spark_premium_${user.id}`,
+            JSON.stringify({
+              tier: selectedPlan.id === "lifetime" ? "lifetime" : "premium",
+              expiresAt,
+              paymentId: res.payment_id,
+              orderId: res.order_id,
+              plan: selectedPlan.id,
+              activatedAt: new Date().toISOString(),
+            }),
+          );
+          localStorage.removeItem("study-spark-force-lock");
+          localStorage.removeItem("study-spark-owner-preview-free");
+        } catch {}
+
+        // 2. Ensure Supabase profile has focus_layout updated
+        try {
+          const { data: prof } = await supabase
+            .from("profiles")
+            .select("focus_layout")
+            .eq("id", user.id)
+            .maybeSingle();
+
+          const curLayout =
+            prof?.focus_layout && typeof prof.focus_layout === "object"
+              ? (prof.focus_layout as Record<string, unknown>)
+              : {};
+
+          await supabase
+            .from("profiles")
+            .update({
+              focus_layout: {
+                ...curLayout,
+                premium_tier: selectedPlan.id === "lifetime" ? "lifetime" : "premium",
+                premium_expires_at: expiresAt,
+                premium_payment_id: res.payment_id,
+                premium_order_id: res.order_id,
+                premium_plan: selectedPlan.id,
+                premium_redeemed_at: new Date().toISOString(),
+              },
+            } as any)
+            .eq("id", user.id);
+        } catch (dbErr) {
+          console.warn("Profile update warning:", dbErr);
+        }
+
+        toast.success(
+          `🎉 Payment Confirmed! Welcome to Study Spark VIP (${selectedPlan.name}).`,
+        );
+
+        // 3. Refresh TanStack query cache
+        void qc.invalidateQueries({ queryKey: ["premium-status"] });
+        void qc.invalidateQueries({ queryKey: ["my-premium-status"] });
+        void qc.invalidateQueries({ queryKey: ["profile"] });
+
+        onSuccess?.(res);
+      },
+      onError: () => {
+        setLoading(false);
+      },
+      onDismiss: () => {
+        setLoading(false);
+      },
+    });
+  };
+
+  return (
+    <Button
+      type="button"
+      onClick={handleCheckout}
+      disabled={loading}
+      size={size}
+      variant={variant}
+      className={className}
+    >
+      {loading ? (
+        <>
+          <Loader2 className="size-4 animate-spin mr-2" /> Connecting Razorpay...
+        </>
+      ) : children ? (
+        children
+      ) : (
+        <>
+          <Zap className="size-4 mr-1.5 fill-current" /> Pay ₹{selectedPlan.amount} with Razorpay
+        </>
+      )}
+    </Button>
+  );
+}
