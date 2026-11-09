@@ -40,9 +40,9 @@ import { Block, BlockGroup } from "@/lib/studio";
 import { shareCard } from "@/lib/share-card";
 import { useIsPremium } from "@/components/PremiumGate";
 import { useCommercialPricing, getEarlyBirdPrice } from "@/lib/razorpay";
-import { StudiconCustomizerModal } from "@/components/studicon/StudiconCustomizerModal";
-import { StudiconRenderer } from "@/components/studicon/StudiconRenderer";
-import { DEFAULT_STUDICON } from "@/components/studicon/StudiconTypes";
+import { AvatarCustomizerModal } from "@/components/avatar/AvatarCustomizerModal";
+import { AvatarRenderer } from "@/components/avatar/AvatarRenderer";
+import { DEFAULT_AVATAR } from "@/components/avatar/AvatarTypes";
 import { SparkBazaarModal } from "@/components/bazaar/SparkBazaarModal";
 import { useSparkOrbs } from "@/lib/spark-orbs";
 
@@ -82,7 +82,7 @@ function YouPage() {
   const [tool, setTool] = useState<null | "goal">(null);
   const [isEditingName, setIsEditingName] = useState(false);
   const [nameInput, setNameInput] = useState("");
-  const [studiconModalOpen, setStudiconModalOpen] = useState(false);
+  const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [bazaarModalOpen, setBazaarModalOpen] = useState(false);
   const { balance: orbBalance } = useSparkOrbs(user?.id);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -388,29 +388,29 @@ function YouPage() {
         </Block>
       </BlockGroup>
 
-      {/* ─── Studicon Avatar & Spark Orbs Beta Showcase ─── */}
+      {/* ─── Spark Avatar & Spark Orbs Beta Showcase ─── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        {/* Left: Studicon Desk Avatar */}
+        {/* Left: Spark Study Avatar */}
         <div className="relative overflow-hidden rounded-3xl bg-card border border-border/70 p-4 shadow-sm flex items-center justify-between gap-3">
           <div className="size-20 shrink-0">
-            <StudiconRenderer config={fl.studicon || DEFAULT_STUDICON} pose="studying" size="avatar" />
+            <AvatarRenderer config={(fl as any).avatar_config || (fl as any).studicon || DEFAULT_AVATAR} pose="studying" size="avatar" />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5">
               <Sparkles className="size-3.5 text-brand" />
               <span className="font-display text-xs font-black uppercase tracking-wider text-foreground">
-                Study Desk Avatar
+                Spark Study Avatar
               </span>
             </div>
             <p className="text-[11px] text-muted-foreground font-semibold mt-0.5 truncate">
-              Shown in Focus Rooms & Chats
+              Shown in Study Hall & Chats
             </p>
             <button
               type="button"
-              onClick={() => setStudiconModalOpen(true)}
+              onClick={() => setAvatarModalOpen(true)}
               className="mt-2 inline-flex items-center gap-1 rounded-xl bg-brand/10 hover:bg-brand/20 text-brand px-3 py-1 text-xs font-bold transition active:scale-95"
             >
-              👔 Customize Avatar
+              ✨ Customize Avatar
             </button>
           </div>
         </div>
@@ -660,9 +660,9 @@ function YouPage() {
 
       <SendNotification />
 
-      <StudiconCustomizerModal
-        open={studiconModalOpen}
-        onOpenChange={setStudiconModalOpen}
+      <AvatarCustomizerModal
+        open={avatarModalOpen}
+        onOpenChange={setAvatarModalOpen}
         userId={user?.id}
         isPro={Boolean(isPremium)}
       />
