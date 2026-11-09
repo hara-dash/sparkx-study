@@ -23,7 +23,6 @@ import { ExamCountdown } from "@/components/ExamCountdown";
 import { FocusRoom } from "@/components/FocusRoom";
 import { DailyGoal, StudyInsights } from "@/components/StudyInsights";
 import { TodayPlan, useTodayTasks } from "@/components/TodayPlan";
-import { useSparkOrbs, calculateSessionOrbs } from "@/lib/spark-orbs";
 import { GhostStudyRival } from "@/components/pro/GhostStudyRival";
 import { AISmartDebrief } from "@/components/pro/AISmartDebrief";
 import { useIsPremium } from "@/components/PremiumGate";
@@ -124,7 +123,6 @@ function FocusPage() {
   const ghostRivalEnabled = useFlag("ghostRival");
   const isPremiumQuery = useIsPremium();
   const isPremium = !!isPremiumQuery.data;
-  const { awardOrbs } = useSparkOrbs(user?.id);
   const [summary, setSummary] = useState<SummaryData | null>(null);
   const distractRef = useRef(0);
   const savedSessionRef = useRef<string | null>(null);
@@ -357,14 +355,6 @@ function FocusPage() {
       if (summaryEnabled && id && shouldShowSummary(id, secs, autoStart, v.mode)) setSummary({ id, seconds: secs, subject: v.subject, distractions: distractRef.current });
       distractRef.current = 0;
       toast.success(`Logged ${formatDuration(secs)} of ${v.subject || "study"}.`);
-
-      // Award Spark Orbs
-      const focusMins = Math.floor(secs / 60);
-      const earnedOrbs = calculateSessionOrbs(focusMins, isPremium);
-      if (earnedOrbs > 0) {
-        void awardOrbs(earnedOrbs, `Logged ${formatDuration(secs)} of ${v.subject || "study"}`);
-        toast.success(`🔮 +${earnedOrbs} Spark Orbs earned!`);
-      }
 
       for (const key of ["today", "week", "my-stats", "leaderboard", "streak-badge", "my-streak", "my-server-stats"]) {
         queryClient.invalidateQueries({ queryKey: [key] });
