@@ -231,6 +231,11 @@ export function PremiumPage() {
   const commercialConfig: CommercialPricingConfig =
     commercialQuery.data ?? DEFAULT_COMMERCIAL_CONFIG;
 
+  const earlyBirdPlan =
+    commercialConfig.plans?.find((p) => p.id === "early_bird") || commercialConfig.plans?.[0];
+  const earlyBirdPrice = earlyBirdPlan?.salePrice ?? 49;
+  const earlyBirdAnchor = earlyBirdPlan?.anchorPrice ?? 999;
+
   const spotsLeft = Math.max(
     1,
     commercialConfig.earlyBirdSpotsTotal - commercialConfig.earlyBirdSpotsClaimed,
@@ -683,7 +688,7 @@ export function PremiumPage() {
                       ⚡ Launch Keys Claimed: {commercialConfig.earlyBirdSpotsClaimed} / {commercialConfig.earlyBirdSpotsTotal}
                     </span>
                     <span className="text-brand font-black animate-pulse">
-                      Only {spotsLeft} Spots Left at ₹49!
+                      Only {spotsLeft} Spots Left at ₹{earlyBirdPrice}!
                     </span>
                   </div>
                   <div className="h-3 w-full rounded-full bg-muted overflow-hidden p-0.5">
@@ -695,7 +700,7 @@ export function PremiumPage() {
                 </div>
 
                 <p className="text-[11px] text-muted-foreground font-semibold">
-                  Once the first {commercialConfig.earlyBirdSpotsTotal} keys are claimed, prices automatically adjust back to the standard ₹999 tier.
+                  Once the first {commercialConfig.earlyBirdSpotsTotal} keys are claimed, prices automatically adjust back to the standard ₹{earlyBirdAnchor} tier.
                 </p>
               </div>
             </div>
@@ -1020,9 +1025,9 @@ export function PremiumPage() {
                   </p>
                 </div>
                 <div>
-                  <p className="font-bold text-ink">Is the ₹49 early bird price permanent?</p>
+                  <p className="font-bold text-ink">Is the ₹{earlyBirdPrice} early bird price permanent?</p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    The ₹49 price is strictly reserved for the first 49 students during our launch phase. Once all 49 slots are taken, the pricing will return to the regular standard rate.
+                    The ₹{earlyBirdPrice} price is strictly reserved for the first {commercialConfig.earlyBirdSpotsTotal} students during our launch phase. Once all {commercialConfig.earlyBirdSpotsTotal} slots are taken, the pricing will return to the regular standard rate.
                   </p>
                 </div>
                 <div>
