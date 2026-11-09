@@ -20,6 +20,7 @@ import { PageBuilder } from "@/components/owner/PageBuilder";
 import { FieldsAdmin } from "@/components/owner/FieldsAdmin";
 import { FreemiumAdmin, KeysAdmin, DonationsAdmin } from "@/components/owner/OwnerNewTabs";
 import { CommercialPricingStudio } from "@/components/owner/CommercialPricingStudio";
+import { AvatarAndEconomyStudio } from "@/components/owner/AvatarAndEconomyStudio";
 import { OwnerRewards } from "@/components/owner/OwnerRewards";
 import { OwnerStats, Moderation } from "@/components/owner/OwnerExtras";
 import { FeedbackInbox } from "@/components/FeedbackInbox";
@@ -56,6 +57,7 @@ type TabKey =
   | "pages"
   | "fields"
   | "pricing"
+  | "avatars"
   | "freemium"
   | "keys"
   | "donations"
@@ -78,6 +80,7 @@ const TAB_LABELS: Record<TabKey, string> = {
   pages: "Pages",
   fields: "Fields",
   pricing: "Pricing & Offers ⚡",
+  avatars: "Avatars & Economy 🔮",
   freemium: "Freemium",
   keys: "Keys",
   donations: "Donations & Pay",
@@ -90,7 +93,7 @@ const GROUPS: { key: GroupKey; label: string; tabs: [TabKey, ...TabKey[]] }[] = 
   { key: "students", label: "Students", tabs: ["users", "circles", "feedback", "moderation"] },
   { key: "content", label: "Content", tabs: ["materials", "exams", "ai"] },
   { key: "studio", label: "Studio", tabs: ["layout", "announcements", "control", "branding", "pages", "fields"] },
-  { key: "monetise", label: "Monetise", tabs: ["pricing", "keys", "freemium", "donations", "rewards"] },
+  { key: "monetise", label: "Monetise", tabs: ["pricing", "avatars", "keys", "freemium", "donations", "rewards"] },
   { key: "system", label: "System", tabs: ["stats"] },
 ];
 
@@ -208,6 +211,7 @@ function OwnerDashboard() {
         {tab === "pages" && <PageBuilder />}
         {tab === "fields" && <FieldsAdmin />}
         {tab === "pricing" && <CommercialPricingStudio />}
+        {tab === "avatars" && <AvatarAndEconomyStudio />}
         {tab === "freemium" && <FreemiumAdmin />}
         {tab === "keys" && <KeysAdmin />}
         {tab === "donations" && <DonationsAdmin />}
