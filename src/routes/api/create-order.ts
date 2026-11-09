@@ -50,6 +50,7 @@ export const Route = createFileRoute("/api/create-order")({
 
           let body: {
             plan_id?: string;
+            amount?: number;
             currency?: string;
             receipt?: string;
             notes?: Record<string, string>;
@@ -63,33 +64,41 @@ export const Route = createFileRoute("/api/create-order")({
 
           // 1. Identify plan from request notes or body
           const rawPlanId = String(body.plan_id || body.notes?.plan_id || "early_bird").trim().toLowerCase();
+          const isDonation = rawPlanId === "donation" || rawPlanId === "support" || body.notes?.type === "donation";
+
           let amount = PLAN_PRICES_PAISE[rawPlanId];
 
-          // 2. Check server database for owner-configured price if valid
-          try {
-            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-            const { data: pricingRow } = await supabaseAdmin
-              .from("app_config")
-              .select("value")
-              .eq("key", "commercial_pricing_config")
-              .maybeSingle();
+          if (isDonation) {
+            // For voluntary student support/donations, allow the requested amount (min ₹1 = 100 paise)
+            const reqPaise = typeof body.amount === "number" ? body.amount : Number(body.notes?.amount_paise) || 9900;
+            amount = Math.max(100, Math.round(reqPaise));
+          } else {
+            // 2. Check server database for owner-configured price if valid for VIP plans
+            try {
+              const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+              const { data: pricingRow } = await supabaseAdmin
+                .from("app_config")
+                .select("value")
+                .eq("key", "commercial_pricing_config")
+                .maybeSingle();
 
-            if (pricingRow?.value && typeof pricingRow.value === "object") {
-              const plans = (pricingRow.value as any).plans;
-              if (Array.isArray(plans)) {
-                const matched = plans.find((p: any) => p.id === rawPlanId);
-                if (matched && typeof matched.salePrice === "number" && matched.salePrice >= 1) {
-                  amount = Math.round(matched.salePrice * 100);
+              if (pricingRow?.value && typeof pricingRow.value === "object") {
+                const plans = (pricingRow.value as any).plans;
+                if (Array.isArray(plans)) {
+                  const matched = plans.find((p: any) => p.id === rawPlanId);
+                  if (matched && typeof matched.salePrice === "number" && matched.salePrice >= 1) {
+                    amount = Math.round(matched.salePrice * 100);
+                  }
                 }
               }
+            } catch (configErr) {
+              console.warn("[Razorpay] Note: Server read fallback to immutable catalog:", configErr);
             }
-          } catch (configErr) {
-            console.warn("[Razorpay] Note: Server read fallback to immutable catalog:", configErr);
-          }
 
-          // Strict validation: Reject if price cannot be determined or is under 100 paise
-          if (!amount || amount < 100) {
-            amount = PLAN_PRICES_PAISE[rawPlanId] || PLAN_PRICES_PAISE["early_bird"] || 4900;
+            // Strict validation: Reject if price cannot be determined or is under 100 paise
+            if (!amount || amount < 100) {
+              amount = PLAN_PRICES_PAISE[rawPlanId] || PLAN_PRICES_PAISE["early_bird"] || 4900;
+            }
           }
 
           const currency = (body.currency || "INR").toUpperCase();
