@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   initiateRazorpayCheckout,
   STUDY_SPARK_PLANS,
+  useCommercialPricing,
   type RazorpayPlan,
   type CommercialPlanConfig,
   type VerificationSuccessData,
@@ -34,8 +35,13 @@ export function RazorpayCheckoutButton({
   const { user } = useUser();
   const qc = useQueryClient();
   const [loading, setLoading] = useState(false);
+  const { data: pricingConfig } = useCommercialPricing();
+
+  const targetPlanId = plan?.id || planId || "early_bird";
+  const dynamicPlan = pricingConfig?.plans?.find((p) => p.id === targetPlanId);
 
   const selectedPlan: RazorpayPlan | CommercialPlanConfig =
+    dynamicPlan ||
     plan ||
     (planId ? (STUDY_SPARK_PLANS.find((p) => p.id === planId) || STUDY_SPARK_PLANS[0]!) : STUDY_SPARK_PLANS[0]!);
 
