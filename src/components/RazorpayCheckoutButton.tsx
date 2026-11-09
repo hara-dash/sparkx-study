@@ -11,7 +11,6 @@ import {
   type VerificationSuccessData,
 } from "@/lib/razorpay";
 import { Zap, Loader2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 
 interface RazorpayCheckoutButtonProps {
   planId?: "early_bird" | "annual" | "lifetime" | "monthly";
@@ -57,8 +56,8 @@ export function RazorpayCheckoutButton({
       plan: selectedPlan,
       user: {
         id: user.id,
-        ...(user.email ? { email: user.email } : {}),
-        name: (user.user_metadata?.["name"] as string | undefined) || user.email?.split("@")[0] || "Student",
+        email: user.email ?? undefined,
+        name: user.user_metadata?.name || user.email?.split("@")[0] || "Student",
       },
       onSuccess: async (res) => {
         setLoading(false);
@@ -85,43 +84,11 @@ export function RazorpayCheckoutButton({
           localStorage.removeItem("study-spark-owner-preview-free");
         } catch {}
 
-        // 2. Ensure Supabase profile has focus_layout updated
-        try {
-          const { data: prof } = await supabase
-            .from("profiles")
-            .select("focus_layout")
-            .eq("id", user.id)
-            .maybeSingle();
-
-          const curLayout =
-            prof?.focus_layout && typeof prof.focus_layout === "object"
-              ? (prof.focus_layout as Record<string, unknown>)
-              : {};
-
-          await supabase
-            .from("profiles")
-            .update({
-              focus_layout: {
-                ...curLayout,
-                premium_tier: selectedPlan.id === "lifetime" ? "lifetime" : "premium",
-                premium_expires_at: expiresAt,
-                premium_payment_id: res.payment_id,
-                premium_order_id: res.order_id,
-                premium_plan: selectedPlan.id,
-                premium_key_prefix: res.activation_key ? res.activation_key.slice(0, 9) + "…" : undefined,
-                premium_redeemed_at: new Date().toISOString(),
-              },
-            } as any)
-            .eq("id", user.id);
-        } catch (dbErr) {
-          console.warn("Profile update warning:", dbErr);
-        }
-
         toast.success(
           `🎉 Payment Confirmed! Activation Key generated & applied (${selectedPlan.name}).`,
         );
 
-        // 3. Refresh TanStack query cache
+        // 2. Refresh TanStack query cache so updated server profile is loaded immediately
         void qc.invalidateQueries({ queryKey: ["premium-status"] });
         void qc.invalidateQueries({ queryKey: ["my-premium-status"] });
         void qc.invalidateQueries({ queryKey: ["profile"] });
