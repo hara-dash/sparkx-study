@@ -1,13 +1,19 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Crown, Shield, Sparkles, Lock, Zap, CheckCircle2, ShoppingCart, RefreshCw } from "lucide-react";
+import { Crown, Shield, Sparkles, Lock, Zap, CheckCircle2, ShoppingCart, RefreshCw, Check } from "lucide-react";
 import {
   useSparkOrbs,
   ORB_PACKAGES,
   type OrbPackage,
   initiateOrbPurchase,
 } from "@/lib/spark-orbs";
-import { AVATAR_CATALOG, type AvatarCatalogItem } from "@/components/avatar/AvatarTypes";
+import {
+  STUDYICON_MODELS,
+  type StudyiconModel,
+  type StudyiconModelId,
+  DEFAULT_STUDYICON_MODEL,
+} from "@/components/studyicon/StudyiconModels";
+import { StudyiconRenderer } from "@/components/studyicon/StudyiconRenderer";
 import {
   Dialog,
   DialogContent,
@@ -15,6 +21,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 // ─── Tab Definitions ────────────────────────────────────────────────
 interface BazaarTab {
@@ -25,10 +34,8 @@ interface BazaarTab {
 
 const TABS: BazaarTab[] = [
   { key: "buy", label: "Get Orbs (Packs)", emoji: "🔮" },
+  { key: "models", label: "Studyicon Models", emoji: "🎨" },
   { key: "survival", label: "Survival & Streaks", emoji: "🛡️" },
-  { key: "wardrobe", label: "Avatar Wardrobe", emoji: "👔" },
-  { key: "desk", label: "Desk & Pets", emoji: "🪵" },
-  { key: "accessories", label: "Accessories & Props", emoji: "🎧" },
   { key: "titles", label: "Titles & Badges", emoji: "🏷️" },
 ];
 
@@ -69,21 +76,6 @@ const TITLE_ITEMS: BazaarItem[] = [
   { id: "title_consistency_king", label: "Consistency King 👑", emoji: "👑", orbCost: 200, proOnly: true },
 ];
 
-// ─── Category filters for catalog tabs ──────────────────────────────
-const WARDROBE_CATEGORIES: AvatarCatalogItem["category"][] = ["outfit", "hair", "hairColor", "face"];
-const DESK_CATEGORIES: AvatarCatalogItem["category"][] = ["desk", "lamp", "pet"];
-const ACCESSORY_CATEGORIES: AvatarCatalogItem["category"][] = ["accessory", "prop"];
-
-function catalogToBazaarItem(item: AvatarCatalogItem): BazaarItem {
-  return {
-    id: item.id,
-    label: item.label,
-    emoji: item.emoji,
-    orbCost: item.orbCost,
-    proOnly: item.proOnly,
-  };
-}
-
 // ─── Component ──────────────────────────────────────────────────────
 interface SparkBazaarModalProps {
   open: boolean;
@@ -93,36 +85,74 @@ interface SparkBazaarModalProps {
 }
 
 export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBazaarModalProps) {
+  const qc = useQueryClient();
   const [activeTab, setActiveTab] = useState("buy");
   const { balance, spendOrbs, hasItem, isOwner, setUnlimitedOwnerOrbs } = useSparkOrbs(userId);
   const [purchasingPkgId, setPurchasingPkgId] = useState<string | null>(null);
+  const [isEquippingModelId, setIsEquippingModelId] = useState<string | null>(null);
 
-  // Resolve items for current catalog tab
-  const items: BazaarItem[] = (() => {
-    switch (activeTab) {
-      case "survival":
-        return SURVIVAL_ITEMS;
-      case "wardrobe":
-        return AVATAR_CATALOG
-          .filter((c) => WARDROBE_CATEGORIES.includes(c.category))
-          .map(catalogToBazaarItem);
-      case "desk":
-        return AVATAR_CATALOG
-          .filter((c) => DESK_CATEGORIES.includes(c.category))
-          .map(catalogToBazaarItem);
-      case "accessories":
-        return AVATAR_CATALOG
-          .filter((c) => ACCESSORY_CATEGORIES.includes(c.category))
-          .map(catalogToBazaarItem);
-      case "titles":
-        return TITLE_ITEMS;
-      default:
-        return [];
-    }
-  })();
+  // Fetch current equipped model
+  const profileQuery = useQuery({
+    queryKey: ["profile-equipped-model", userId],
+    queryFn: async () => {
+      if (!userId) return null;
+      const { data } = await supabase
+        .from("profiles")
+        .select("focus_layout")
+        .eq("id", userId)
+        .maybeSingle();
+      return data;
+    },
+    enabled: Boolean(userId),
+  });
 
-  const handleUnlock = async (item: BazaarItem) => {
+  const equippedModelId =
+    ((profileQuery.data?.focus_layout as any)?.studyicon_model as string) || DEFAULT_STUDYICON_MODEL;
+
+  const handleUnlockItem = async (item: BazaarItem) => {
     await spendOrbs(item.orbCost, item.label, item.id);
+  };
+
+  const handleUnlockModel = async (model: StudyiconModel) => {
+    if (model.proOnly && !isPro && !isOwner) {
+      toast.error("This model is exclusive to SparkX Pro members!");
+      return;
+    }
+    const success = await spendOrbs(model.orbCost, `Unlock ${model.name}`, `studyicon_${model.id}`);
+    if (success) {
+      // Auto-equip once unlocked!
+      await handleEquipModel(model.id, model.name);
+    }
+  };
+
+  const handleEquipModel = async (modelId: StudyiconModelId, modelName: string) => {
+    if (!userId) return;
+    setIsEquippingModelId(modelId);
+    try {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("focus_layout")
+        .eq("id", userId)
+        .single();
+
+      const currentLayout = (profile?.focus_layout ?? {}) as Record<string, unknown>;
+      const updatedLayout = { ...currentLayout, studyicon_model: modelId };
+
+      const { error } = await supabase
+        .from("profiles")
+        .update({ focus_layout: updatedLayout })
+        .eq("id", userId);
+
+      if (error) throw error;
+      toast.success(`Equipped ${modelName}! Active in circle focus rooms.`);
+      void qc.invalidateQueries({ queryKey: ["profile"] });
+      void qc.invalidateQueries({ queryKey: ["profile-equipped-model"] });
+      void qc.invalidateQueries({ queryKey: ["circle-live-study"] });
+    } catch (err: any) {
+      toast.error(err.message || "Failed to equip model");
+    } finally {
+      setIsEquippingModelId(null);
+    }
   };
 
   const handleBuyPackage = async (pkg: OrbPackage) => {
@@ -212,7 +242,7 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
             <div className="space-y-4 py-2">
               <div className="text-center space-y-1">
                 <p className="font-display text-sm font-black text-foreground">
-                  Get Spark Orbs to Rescue Streaks & Style Your Avatar
+                  Get Spark Orbs to Rescue Streaks & Style Your Studyicon
                 </p>
                 <p className="text-xs text-muted-foreground">
                   1 Streak Saver = 100 Orbs (just ₹20). Microtransaction-friendly, safe & instant via UPI / Cards.
@@ -283,13 +313,114 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
                 ))}
               </div>
             </div>
+          ) : activeTab === "models" ? (
+            /* TAB 2: STUDYICON MODELS */
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 py-2">
+              {STUDYICON_MODELS.map((model) => {
+                const isOwned =
+                  model.orbCost === 0 ||
+                  hasItem(`studyicon_${model.id}`) ||
+                  (model.proOnly && isPro) ||
+                  isOwner;
+                const isEquipped = equippedModelId === model.id;
+                const proLocked = model.proOnly && !isPro && !isOwner;
+                const canAfford = balance >= model.orbCost;
+
+                return (
+                  <div
+                    key={model.id}
+                    className={`rounded-2xl border p-3.5 flex flex-col justify-between gap-3 transition ${
+                      isEquipped
+                        ? "bg-brand/10 border-brand/60 ring-1 ring-brand/40"
+                        : "bg-card border-border/70 hover:border-purple-500/40"
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      {/* Live Render Preview */}
+                      <div className="size-20 shrink-0 rounded-2xl bg-muted/40 border border-border/60 flex items-center justify-center overflow-hidden p-1 shadow-inner">
+                        <StudyiconRenderer modelId={model.id} pose="studying" size="avatar" />
+                      </div>
+
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <h4 className="font-display text-sm font-black text-foreground truncate">
+                            {model.name}
+                          </h4>
+                          {isEquipped ? (
+                            <span className="shrink-0 px-2 py-0.5 rounded-full bg-brand/20 text-brand text-[10px] font-black">
+                              Equipped ⭐
+                            </span>
+                          ) : isOwned ? (
+                            <span className="shrink-0 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-black">
+                              Owned ✓
+                            </span>
+                          ) : model.proOnly ? (
+                            <span className="shrink-0 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 text-[10px] font-black flex items-center gap-0.5">
+                              <Crown className="size-2.5" /> VIP Pro
+                            </span>
+                          ) : (
+                            <span className="shrink-0 px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-500 text-[10px] font-black">
+                              🔮 {model.orbCost}
+                            </span>
+                          )}
+                        </div>
+
+                        <p className="text-[11px] font-semibold text-muted-foreground line-clamp-1">
+                          {model.tagline}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground/80 line-clamp-2 leading-tight">
+                          {model.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-border/50 text-[11px]">
+                      <span className="text-muted-foreground font-medium">
+                        🪵 {model.deskStyle}
+                      </span>
+
+                      {isEquipped ? (
+                        <span className="font-bold text-brand flex items-center gap-1">
+                          <Check className="size-3.5" /> Active in Room
+                        </span>
+                      ) : isOwned ? (
+                        <Button
+                          size="sm"
+                          disabled={isEquippingModelId === model.id}
+                          onClick={() => handleEquipModel(model.id, model.name)}
+                          className="h-7 rounded-xl bg-brand hover:bg-brand/90 text-brand-foreground text-xs font-bold"
+                        >
+                          {isEquippingModelId === model.id ? "Equipping..." : "Equip to Circle"}
+                        </Button>
+                      ) : proLocked ? (
+                        <Link
+                          to="/premium"
+                          className="font-bold text-amber-500 hover:underline flex items-center gap-1"
+                        >
+                          <Lock className="size-3" /> Get VIP Pro →
+                        </Link>
+                      ) : (
+                        <Button
+                          size="sm"
+                          disabled={!canAfford && !isOwner}
+                          onClick={() => handleUnlockModel(model)}
+                          className="h-7 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold disabled:opacity-40"
+                        >
+                          {isOwner ? "👑 Free Unlock" : `Unlock (🔮 ${model.orbCost})`}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           ) : (
-            /* TAB 2..N: ITEMS GRID (SURVIVAL, WARDROBE, DESKS, ACCESSORIES) */
+            /* TAB 3 & 4: SURVIVAL & TITLES */
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 py-2">
-              {items.map((item) => {
+              {(activeTab === "survival" ? SURVIVAL_ITEMS : TITLE_ITEMS).map((item) => {
                 const owned = hasItem(item.id);
                 const isFree = item.orbCost === 0;
-                const proLocked = item.proOnly && !isPro;
+                const proLocked = item.proOnly && !isPro && !isOwner;
                 const canAfford = balance >= item.orbCost;
 
                 return (
@@ -354,7 +485,7 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
                         <Button
                           size="sm"
                           disabled={!canAfford && !isOwner}
-                          onClick={() => handleUnlock(item)}
+                          onClick={() => handleUnlockItem(item)}
                           className="w-full rounded-xl bg-purple-600 text-white text-xs font-bold hover:bg-purple-700 disabled:opacity-40"
                         >
                           {isOwner ? "👑 Free Unlock" : "Unlock"}
