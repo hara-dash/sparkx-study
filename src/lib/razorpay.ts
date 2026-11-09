@@ -1,5 +1,6 @@
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { useQuery } from "@tanstack/react-query";
 
 export interface CommercialPlanConfig {
   id: "early_bird" | "annual" | "lifetime";
@@ -144,6 +145,40 @@ export async function getCommercialPricingConfig(): Promise<CommercialPricingCon
     console.warn("Could not fetch commercial pricing config, using defaults:", err);
   }
   return DEFAULT_COMMERCIAL_CONFIG;
+}
+
+/**
+ * React hook to subscribe to live commercial pricing everywhere in the app.
+ * Refetches frequently so Owner Tool price changes reflect instantly everywhere.
+ */
+export function useCommercialPricing() {
+  return useQuery({
+    queryKey: ["app-config-commercial-pricing"],
+    staleTime: 5_000,
+    refetchInterval: 15_000,
+    refetchOnWindowFocus: true,
+    queryFn: async () => {
+      return await getCommercialPricingConfig();
+    },
+  });
+}
+
+/**
+ * Returns the current live sale price for early_bird plan.
+ */
+export function getEarlyBirdPrice(config?: CommercialPricingConfig | null): number {
+  const plan = config?.plans?.find((p) => p.id === "early_bird");
+  return plan?.salePrice ?? DEFAULT_COMMERCIAL_CONFIG.plans[0]?.salePrice ?? 49;
+}
+
+/**
+ * Returns the current live sale price for any given plan ID.
+ */
+export function getPlanPrice(config: CommercialPricingConfig | null | undefined, planId: string): number {
+  const plan = config?.plans?.find((p) => p.id === planId);
+  if (plan) return plan.salePrice;
+  const def = DEFAULT_COMMERCIAL_CONFIG.plans.find((p) => p.id === planId);
+  return def?.salePrice ?? 49;
 }
 
 /**
