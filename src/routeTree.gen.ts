@@ -24,7 +24,9 @@ import { Route as AuthenticatedMaterialsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedOwnerRouteImport } from './routes/_authenticated/owner'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedYouRouteImport } from './routes/_authenticated/you'
+import { Route as ApiCreateOrderRouteImport } from './routes/api/create-order'
 import { Route as ApiSparkAiRouteImport } from './routes/api/spark-ai'
+import { Route as ApiVerifyPaymentRouteImport } from './routes/api/verify-payment'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AuthenticatedCircleSettingsCircleIdRouteImport } from './routes/_authenticated/circle-settings.$circleId'
 import { Route as AuthenticatedCirclesIndexRouteImport } from './routes/_authenticated/circles.index'
@@ -105,9 +107,19 @@ const AuthenticatedYouRoute = AuthenticatedYouRouteImport.update({
   path: '/you',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiCreateOrderRoute = ApiCreateOrderRouteImport.update({
+  id: '/api/create-order',
+  path: '/api/create-order',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSparkAiRoute = ApiSparkAiRouteImport.update({
   id: '/api/spark-ai',
   path: '/api/spark-ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiVerifyPaymentRoute = ApiVerifyPaymentRouteImport.update({
+  id: '/api/verify-payment',
+  path: '/api/verify-payment',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
@@ -154,7 +166,9 @@ export interface FileRoutesByFullPath {
   '/owner': typeof AuthenticatedOwnerRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/you': typeof AuthenticatedYouRoute
+  '/api/create-order': typeof ApiCreateOrderRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
+  '/api/verify-payment': typeof ApiVerifyPaymentRoute
   '/invite/$token': typeof InviteTokenRoute
   '/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
   '/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
@@ -176,7 +190,9 @@ export interface FileRoutesByTo {
   '/owner': typeof AuthenticatedOwnerRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/you': typeof AuthenticatedYouRoute
+  '/api/create-order': typeof ApiCreateOrderRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
+  '/api/verify-payment': typeof ApiVerifyPaymentRoute
   '/invite/$token': typeof InviteTokenRoute
   '/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
   '/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
@@ -200,7 +216,9 @@ export interface FileRoutesById {
   '/_authenticated/owner': typeof AuthenticatedOwnerRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/you': typeof AuthenticatedYouRoute
+  '/api/create-order': typeof ApiCreateOrderRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
+  '/api/verify-payment': typeof ApiVerifyPaymentRoute
   '/invite/$token': typeof InviteTokenRoute
   '/_authenticated/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
   '/_authenticated/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
@@ -224,7 +242,9 @@ export interface FileRouteTypes {
     | '/owner'
     | '/settings'
     | '/you'
+    | '/api/create-order'
     | '/api/spark-ai'
+    | '/api/verify-payment'
     | '/invite/$token'
     | '/circle-settings/$circleId'
     | '/circles/$circleId'
@@ -246,7 +266,9 @@ export interface FileRouteTypes {
     | '/owner'
     | '/settings'
     | '/you'
+    | '/api/create-order'
     | '/api/spark-ai'
+    | '/api/verify-payment'
     | '/invite/$token'
     | '/circle-settings/$circleId'
     | '/circles/$circleId'
@@ -269,7 +291,9 @@ export interface FileRouteTypes {
     | '/_authenticated/owner'
     | '/_authenticated/settings'
     | '/_authenticated/you'
+    | '/api/create-order'
     | '/api/spark-ai'
+    | '/api/verify-payment'
     | '/invite/$token'
     | '/_authenticated/circle-settings/$circleId'
     | '/_authenticated/circles/$circleId'
@@ -286,7 +310,9 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
+  ApiCreateOrderRoute: typeof ApiCreateOrderRoute
   ApiSparkAiRoute: typeof ApiSparkAiRoute
+  ApiVerifyPaymentRoute: typeof ApiVerifyPaymentRoute
   InviteTokenRoute: typeof InviteTokenRoute
 }
 
@@ -397,11 +423,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedYouRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/create-order': {
+      id: '/api/create-order'
+      path: '/api/create-order'
+      fullPath: '/api/create-order'
+      preLoaderRoute: typeof ApiCreateOrderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/spark-ai': {
       id: '/api/spark-ai'
       path: '/api/spark-ai'
       fullPath: '/api/spark-ai'
       preLoaderRoute: typeof ApiSparkAiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/verify-payment': {
+      id: '/api/verify-payment'
+      path: '/api/verify-payment'
+      fullPath: '/api/verify-payment'
+      preLoaderRoute: typeof ApiVerifyPaymentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invite/$token': {
@@ -483,7 +523,9 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
+  ApiCreateOrderRoute: ApiCreateOrderRoute,
   ApiSparkAiRoute: ApiSparkAiRoute,
+  ApiVerifyPaymentRoute: ApiVerifyPaymentRoute,
   InviteTokenRoute: InviteTokenRoute,
 }
 export const routeTree = rootRouteImport
