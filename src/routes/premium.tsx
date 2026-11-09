@@ -432,7 +432,7 @@ export function PremiumPage() {
 
         await supabase.from("app_config").upsert({
           key: "system_activation_keys",
-          value: allSystemKeys,
+          value: allSystemKeys as unknown as Json,
           updated_at: new Date().toISOString(),
         });
       } catch (appCfgErr) {
