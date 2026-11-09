@@ -199,7 +199,7 @@ export function useSparkOrbs(userId: string | undefined) {
       // 3. Save
       const { error } = await supabase
         .from("profiles")
-        .update({ focus_layout: updatedLayout as never })
+        .update({ focus_layout: updatedLayout })
         .eq("id", userId);
 
       if (error) throw error;
@@ -414,7 +414,7 @@ export async function adminAdjustStudentOrbs(
   const updatedLayout = { ...layout, spark_orbs: updated };
   const { error: saveErr } = await supabase
     .from("profiles")
-    .update({ focus_layout: updatedLayout as never })
+    .update({ focus_layout: updatedLayout })
     .eq("id", studentId);
 
   if (saveErr) throw saveErr;
@@ -436,7 +436,7 @@ export async function adminResetStudentOrbs(studentId: string): Promise<SparkOrb
 
   const { error: saveErr } = await supabase
     .from("profiles")
-    .update({ focus_layout: updatedLayout as never })
+    .update({ focus_layout: updatedLayout })
     .eq("id", studentId);
 
   if (saveErr) throw saveErr;
@@ -466,7 +466,7 @@ export async function adminUnlockItemForStudent(
   const updatedLayout = { ...layout, spark_orbs: updated };
   const { error: saveErr } = await supabase
     .from("profiles")
-    .update({ focus_layout: updatedLayout as never })
+    .update({ focus_layout: updatedLayout })
     .eq("id", studentId);
 
   if (saveErr) throw saveErr;
