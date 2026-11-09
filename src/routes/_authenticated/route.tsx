@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { SplashMessage, firstNameOf } from "@/components/SplashMessage";
-import { StudioProvider } from "@/lib/studio";
 
 let profileEnsuredFor: string | null = null;
 
@@ -40,9 +39,9 @@ function AuthedLayout() {
   }, []);
   const name = firstNameOf(user);
   return (
-    <StudioProvider>
+    <>
       <Outlet />
       {welcome && <SplashMessage text={`Welcome to Study Spark${name ? `, ${name}` : ""}`} />}
-    </StudioProvider>
+    </>
   );
 }
