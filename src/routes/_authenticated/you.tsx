@@ -39,6 +39,7 @@ import { uploadAvatar } from "@/lib/media";
 import { Block, BlockGroup } from "@/lib/studio";
 import { shareCard } from "@/lib/share-card";
 import { useIsPremium } from "@/components/PremiumGate";
+import { useCommercialPricing, getEarlyBirdPrice } from "@/lib/razorpay";
 
 export const Route = createFileRoute("/_authenticated/you")({
   validateSearch: (search: Record<string, unknown>): { settings?: boolean } =>
@@ -67,6 +68,9 @@ function YouPage() {
 
   const isPremiumQuery = useIsPremium();
   const isPremium = !!isPremiumQuery.data;
+
+  const { data: commercialPricing } = useCommercialPricing();
+  const earlyBirdPrice = getEarlyBirdPrice(commercialPricing);
 
   const [panel, setPanel] = useState<null | "sparks" | "streak" | "badges">("sparks");
   const [period, setPeriod] = useState<"daily" | "weekly">("daily");
@@ -362,7 +366,7 @@ function YouPage() {
                       to="/premium"
                       className="inline-flex items-center gap-1 rounded-full bg-brand/20 border border-brand/40 px-2.5 py-0.5 text-[10px] font-extrabold text-brand hover:bg-brand/30 transition"
                     >
-                      <Zap className="size-2.5" /> SparkX Pro · ₹49 →
+                      <Zap className="size-2.5" /> SparkX Pro · ₹{earlyBirdPrice} →
                     </Link>
                   )}
                 </div>
@@ -563,7 +567,7 @@ function YouPage() {
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-foreground">SparkX Pro Pass</span>
                 <span className="rounded-full bg-brand/15 px-2 py-0.2 text-[10px] font-extrabold text-brand">
-                  ₹49 Early Bird
+                  ₹{earlyBirdPrice} Early Bird
                 </span>
               </div>
               <p className="text-[11px] text-muted-foreground">Unlimited AI tutor, soundscapes & exclusive badges</p>
