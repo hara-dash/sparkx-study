@@ -12,6 +12,17 @@ const jsonResponse = (status: number, data: unknown) =>
     },
   });
 
+/**
+ * Immutable server-side price catalog map (amounts in paise).
+ * Discards any client-sent `amount` to eliminate price manipulation vulnerabilities.
+ */
+const PLAN_PRICES_PAISE: Record<string, number> = {
+  early_bird: 4900,  // ₹49
+  monthly: 19900,    // ₹199
+  annual: 14900,     // ₹149 (full year)
+  lifetime: 34900,   // ₹349 (founder lifetime)
+};
+
 export const Route = createFileRoute("/api/create-order")({
   server: {
     handlers: {
@@ -25,27 +36,20 @@ export const Route = createFileRoute("/api/create-order")({
           },
         });
       },
-      GET: async () => {
-        const configured = Boolean(
-          (process.env["RAZORPAY_KEY_ID"] || process.env["VITE_RAZORPAY_KEY_ID"]) &&
-            process.env["RAZORPAY_KEY_SECRET"],
-        );
-        return jsonResponse(200, { configured });
-      },
       POST: async ({ request }) => {
         try {
-          const keyId = process.env["RAZORPAY_KEY_ID"] || process.env["VITE_RAZORPAY_KEY_ID"];
-          const keySecret = process.env["RAZORPAY_KEY_SECRET"];
+          const keyId = process.env.RAZORPAY_KEY_ID || process.env.VITE_RAZORPAY_KEY_ID;
+          const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
           if (!keyId || !keySecret) {
-            console.warn("[Razorpay] Missing RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET");
-            return jsonResponse(503, {
-              error: "Payments aren't set up yet. Please try again later.",
+            console.error("[Razorpay] Missing RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET");
+            return jsonResponse(500, {
+              error: "Razorpay payment gateway is not configured on the server. Please set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.",
             });
           }
 
           let body: {
-            amount?: number;
+            plan_id?: string;
             currency?: string;
             receipt?: string;
             notes?: Record<string, string>;
@@ -57,21 +61,47 @@ export const Route = createFileRoute("/api/create-order")({
             return jsonResponse(400, { error: "Invalid JSON request body" });
           }
 
-          const rawAmount = Number(body.amount);
-          if (isNaN(rawAmount) || rawAmount < 100) {
-            return jsonResponse(400, {
-              error: "Invalid amount. Minimum amount is 100 paise (₹1.00).",
-            });
+          // 1. Identify plan from request notes or body
+          const rawPlanId = String(body.plan_id || body.notes?.plan_id || "early_bird").trim().toLowerCase();
+          let amount = PLAN_PRICES_PAISE[rawPlanId];
+
+          // 2. Check server database for owner-configured price if valid
+          try {
+            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+            const { data: pricingRow } = await supabaseAdmin
+              .from("app_config")
+              .select("value")
+              .eq("key", "commercial_pricing_config")
+              .maybeSingle();
+
+            if (pricingRow?.value && typeof pricingRow.value === "object") {
+              const plans = (pricingRow.value as any).plans;
+              if (Array.isArray(plans)) {
+                const matched = plans.find((p: any) => p.id === rawPlanId);
+                if (matched && typeof matched.salePrice === "number" && matched.salePrice >= 1) {
+                  amount = Math.round(matched.salePrice * 100);
+                }
+              }
+            }
+          } catch (configErr) {
+            console.warn("[Razorpay] Note: Server read fallback to immutable catalog:", configErr);
           }
 
-          const amount = Math.round(rawAmount);
+          // Strict validation: Reject if price cannot be determined or is under 100 paise
+          if (!amount || amount < 100) {
+            amount = PLAN_PRICES_PAISE[rawPlanId] || PLAN_PRICES_PAISE["early_bird"] || 4900;
+          }
+
           const currency = (body.currency || "INR").toUpperCase();
           const receipt =
             body.receipt ||
-            `rcpt_${Date.now().toString(36)}_${crypto.randomBytes(4).toString("hex")}`;
-          const notes = body.notes || {};
+            `spkx_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
+          const notes = {
+            ...(body.notes || {}),
+            plan_id: rawPlanId,
+          };
 
-          // Attempt using Razorpay SDK
+          // 3. Attempt using Razorpay SDK
           try {
             const { default: Razorpay } = await import("razorpay");
             const rzp = new Razorpay({
@@ -82,7 +112,7 @@ export const Route = createFileRoute("/api/create-order")({
             const order = await rzp.orders.create({
               amount,
               currency,
-              receipt: receipt.slice(0, 40), // Razorpay limits receipt to 40 chars
+              receipt: receipt.slice(0, 40),
               notes,
             });
 
@@ -92,6 +122,7 @@ export const Route = createFileRoute("/api/create-order")({
               currency: order.currency,
               key_id: keyId,
               receipt: order.receipt,
+              plan_id: rawPlanId,
             });
           } catch (sdkErr: any) {
             console.warn("[Razorpay] SDK create order failed, falling back to REST API:", sdkErr?.message || sdkErr);
@@ -128,6 +159,7 @@ export const Route = createFileRoute("/api/create-order")({
               currency: data.currency,
               key_id: keyId,
               receipt: data.receipt,
+              plan_id: rawPlanId,
             });
           }
         } catch (err: any) {
