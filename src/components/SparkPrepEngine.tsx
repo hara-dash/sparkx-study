@@ -414,7 +414,7 @@ function generateQuestionsForPaper(paper: PastPaperItem): Question[] {
   ];
 
   // Adjust answer for question 6 in Math
-  if (!isNeet && sampleBank[5]) {
+  if (!isNeet) {
     sampleBank[5].answer = 0;
   }
 
@@ -570,25 +570,7 @@ export function SparkPrepEngine({
 
       const allKeys = (Array.isArray(configMap["system_activation_keys"]) ? configMap["system_activation_keys"] : []) as any[];
       const matchedIdx = allKeys.findIndex((k) => k.key_hash === hashHex);
-      let item = matchedIdx !== -1 ? allKeys[matchedIdx]! : null;
-
-      // Special fallback for Ash 1st VIP Founding Member key
-      if (!item && clean.startsWith("SPKX-ASH")) {
-        item = {
-          id: "ash-vip-special-key",
-          key_hash: hashHex,
-          display_prefix: clean.slice(0, 9) + "…",
-          note: "Ash 1st VIP Founding Member (7 Days)",
-          expires_days: 7,
-          is_used: false,
-          is_paused: false,
-          max_uses: 1,
-          use_count: 0,
-          used_by: [],
-          used_at: null,
-          created_at: new Date().toISOString(),
-        };
-      }
+      const item = matchedIdx !== -1 ? allKeys[matchedIdx]! : null;
 
       if (item) {
         if (item.is_paused) {
@@ -745,7 +727,7 @@ export function SparkPrepEngine({
           correctAnswer: q.options[q.answer] || "Correct Option",
           explanation: q.explanation,
           subject: q.subject,
-          ...(q.chapter ? { chapter: q.chapter } : {}),
+          chapter: q.chapter,
           timestamp: new Date().toISOString(),
         });
       }
@@ -1503,7 +1485,7 @@ export function SparkPrepEngine({
                   {filteredPapers[0] && (
                     <Button
                       size="sm"
-                      onClick={() => startTestSession(filteredPapers[0]!.title, generateQuestionsForPaper(filteredPapers[0]!))}
+                      onClick={() => startTestSession(filteredPapers[0].title, generateQuestionsForPaper(filteredPapers[0]))}
                       className="w-full rounded-2xl bg-ink text-white font-bold text-xs"
                     >
                       <Play className="size-3.5 mr-1.5" /> Launch CBT Simulator
@@ -1529,7 +1511,7 @@ export function SparkPrepEngine({
                   {filteredChapterPYQs[0] && (
                     <Button
                       size="sm"
-                      onClick={() => startTestSession(filteredChapterPYQs[0]!.name, generateQuestionsForChapter(filteredChapterPYQs[0]!))}
+                      onClick={() => startTestSession(filteredChapterPYQs[0].name, generateQuestionsForChapter(filteredChapterPYQs[0]))}
                       className="w-full rounded-2xl bg-accent text-accent-foreground font-bold text-xs hover:bg-accent/90"
                     >
                       <Play className="size-3.5 mr-1.5" /> Practice Chapter Drill
