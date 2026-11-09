@@ -119,7 +119,7 @@ export function useChatRulesAccepted(overrideUserId?: string | null) {
 
         if (error || !data) return false;
         const fl = data.focus_layout as Record<string, unknown> | null;
-        if (fl?.chat_rules_agreed === true) {
+        if (fl?.["chat_rules_agreed"] === true) {
           acceptChatRules(userId);
           return true;
         }

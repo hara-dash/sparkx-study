@@ -275,7 +275,7 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
   });
 
   const fl = (profileQuery.data?.focus_layout as Record<string, any>) || {};
-  const currentTier = (fl.premium_tier as string) || "free";
+  const currentTier = (fl["premium_tier"] as string) || "free";
   const isVip = currentTier === "premium" || currentTier === "lifetime";
   const isBanned = detailQuery.data?.banned ?? false;
 

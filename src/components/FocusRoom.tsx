@@ -93,8 +93,8 @@ export function FocusRoom() {
                     const mySubj = localStorage.getItem("spark-subject") || "Study";
                     await channel.track({
                       user_id: user.id,
-                      display_name: user.user_metadata?.display_name || "Student",
-                      avatar_url: user.user_metadata?.avatar_url || null,
+                      display_name: user.user_metadata?.["display_name"] || "Student",
+                      avatar_url: user.user_metadata?.["avatar_url"] || null,
                       subject: mySubj,
                       started_at: parsed.runStart,
                     });

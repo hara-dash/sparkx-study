@@ -142,14 +142,14 @@ export function CreativeModeStudio() {
   const fl = (myProfile.data?.focus_layout as Record<string, any>) || {};
   const totalSeconds = mySessions.data ?? 0;
   const sessionSparks = Math.floor((totalSeconds / 3600) * 10);
-  const manualSparks = typeof fl.manual_sparks === "number" ? fl.manual_sparks : null;
+  const manualSparks = typeof fl["manual_sparks"] === "number" ? fl["manual_sparks"] : null;
   const dbSparks = myLevel.data?.sparks ?? 0;
   const sparks = Math.max(manualSparks ?? 0, dbSparks, sessionSparks);
 
   const levelInfo = levelFor(sparks);
   const totalHours = (totalSeconds / 3600).toFixed(1);
-  const currentStreak = typeof fl.manual_streak === "number" ? fl.manual_streak : 0;
-  const vipTier = (fl.premium_tier as string) || "free";
+  const currentStreak = typeof fl["manual_streak"] === "number" ? fl["manual_streak"] : 0;
+  const vipTier = (fl["premium_tier"] as string) || "free";
 
   function invalidateAllStats() {
     void qc.invalidateQueries({ queryKey: ["creative-my-profile"] });

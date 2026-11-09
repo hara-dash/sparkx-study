@@ -107,7 +107,7 @@ export function FreemiumAdmin() {
   const freemiumOn =
     freemiumRaw === true ||
     freemiumRaw === "true" ||
-    (typeof freemiumRaw === "object" && freemiumRaw !== null && (freemiumRaw as Record<string, unknown>).enabled === true);
+    (typeof freemiumRaw === "object" && freemiumRaw !== null && (freemiumRaw as Record<string, unknown>)["enabled"] === true);
 
   const toggle = useMutation({
     mutationFn: async (newVal: boolean) => {
@@ -521,10 +521,10 @@ export function KeysAdmin() {
 
     for (const p of allProfiles) {
       const fl = (p.focus_layout && typeof p.focus_layout === "object" ? p.focus_layout : {}) as Record<string, unknown>;
-      const kId = (fl.premium_key_id as string) || null;
-      const kHash = (fl.premium_key_hash as string) || null;
-      const tier = (fl.premium_tier as string) || null;
-      const redeemedAt = (fl.premium_redeemed_at as string) || (fl.premium_activated_at as string) || p.created_at;
+      const kId = (fl["premium_key_id"] as string) || null;
+      const kHash = (fl["premium_key_hash"] as string) || null;
+      const tier = (fl["premium_tier"] as string) || null;
+      const redeemedAt = (fl["premium_redeemed_at"] as string) || (fl["premium_activated_at"] as string) || p.created_at;
 
       if (tier === "premium" && (kId || kHash)) {
         uniqueIds.add(p.id);

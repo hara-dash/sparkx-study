@@ -161,7 +161,7 @@ function MentionListener() {
     const channel = supabase
       .channel(channelName)
       .on("broadcast", { event: "new-mention" }, (msg) => {
-        const payload = msg.payload as MentionData;
+        const payload = msg["payload"] as MentionData;
         if (!payload) return;
 
         playMentionChime();

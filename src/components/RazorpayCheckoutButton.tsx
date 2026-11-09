@@ -51,7 +51,7 @@ export function RazorpayCheckoutButton({
       user: {
         id: user.id,
         email: user.email ?? undefined,
-        name: user.user_metadata?.name || user.email?.split("@")[0] || "Student",
+        name: user.user_metadata?.["name"] || user.email?.split("@")[0] || "Student",
       },
       onSuccess: async (res) => {
         setLoading(false);
