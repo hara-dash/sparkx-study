@@ -364,3 +364,169 @@ export async function initiateRazorpayCheckout({
     onError?.(err);
   }
 }
+
+export interface DonationInitiateOptions {
+  amountRupees: number;
+  user?: {
+    id?: string;
+    email?: string;
+    name?: string;
+  } | null;
+  onSuccess?: (details: { order_id: string; payment_id: string; amount: number }) => void;
+  onError?: (err: unknown) => void;
+  onDismiss?: () => void;
+}
+
+/**
+ * Initiates Razorpay checkout specifically for student platform support & donations.
+ * Works seamlessly across mobile and desktop with UPI, Cards, NetBanking, and Wallets.
+ */
+export async function initiateRazorpayDonation({
+  amountRupees,
+  user,
+  onSuccess,
+  onError,
+  onDismiss,
+}: DonationInitiateOptions): Promise<void> {
+  const loaded = await loadRazorpayScript();
+  if (!loaded) {
+    toast.error("Unable to load Razorpay payment gateway. Please check your internet connection.");
+    onError?.(new Error("Razorpay script load failed"));
+    return;
+  }
+
+  const amtPaise = Math.max(100, Math.round(amountRupees * 100));
+  const toastId = toast.loading(`Preparing secure payment for ₹${amountRupees}...`);
+
+  try {
+    const createRes = await fetch("/api/create-order", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        plan_id: "donation",
+        amount: amtPaise,
+        currency: "INR",
+        receipt: `spkx_don_${Date.now().toString(36)}`,
+        notes: {
+          type: "donation",
+          amount_rupees: String(amountRupees),
+          user_id: user?.id || "guest",
+        },
+      }),
+    });
+
+    if (!createRes.ok) {
+      const err = await createRes.json().catch(() => ({}));
+      toast.dismiss(toastId);
+      toast.error(err.error || "Failed to initialize payment with Razorpay.");
+      onError?.(err);
+      return;
+    }
+
+    const orderData = await createRes.json();
+    toast.dismiss(toastId);
+
+    const keyId =
+      orderData.key_id ||
+      (typeof import.meta !== "undefined" && import.meta.env?.VITE_RAZORPAY_KEY_ID) ||
+      "rzp_live_Ty3TxZf4pqnBzP";
+
+    const options = {
+      key: keyId,
+      amount: orderData.amount,
+      currency: orderData.currency || "INR",
+      name: "Study Spark (SparkX)",
+      description: `Support & Contribution (₹${amountRupees})`,
+      image: "/favicon.ico",
+      order_id: orderData.order_id,
+      prefill: {
+        name: user?.name || "",
+        email: user?.email || "",
+      },
+      notes: {
+        type: "donation",
+        amount_rupees: String(amountRupees),
+        user_id: user?.id || "",
+      },
+      theme: {
+        color: "#E85A3C",
+      },
+      modal: {
+        backdropclose: false,
+        escape: true,
+        handleback: true,
+        confirm_close: true,
+        ondismiss: () => {
+          toast.info("Payment window closed.");
+          onDismiss?.();
+        },
+      },
+      handler: async (response: {
+        razorpay_payment_id: string;
+        razorpay_order_id: string;
+        razorpay_signature: string;
+      }) => {
+        const verifyToastId = toast.loading("Confirming your contribution with Razorpay...");
+        try {
+          const { data: sessionData } = await supabase.auth.getSession();
+          const accessToken = sessionData.session?.access_token;
+          const verifyHeaders: Record<string, string> = {
+            "Content-Type": "application/json",
+          };
+          if (accessToken) {
+            verifyHeaders["Authorization"] = `Bearer ${accessToken}`;
+          }
+
+          const verifyRes = await fetch("/api/verify-payment", {
+            method: "POST",
+            headers: verifyHeaders,
+            body: JSON.stringify({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              user_id: user?.id,
+              plan_id: "donation",
+              amount: amtPaise,
+            }),
+          });
+
+          const verifyData = await verifyRes.json();
+          toast.dismiss(verifyToastId);
+
+          if (!verifyRes.ok || !verifyData.success) {
+            toast.error(verifyData.error || "Contribution verification failed. Please contact support.");
+            onError?.(verifyData);
+            return;
+          }
+
+          toast.success(`🎉 Contribution of ₹${amountRupees} confirmed! Thank you for supporting Study Spark!`);
+          onSuccess?.({
+            order_id: response.razorpay_order_id,
+            payment_id: response.razorpay_payment_id,
+            amount: amountRupees,
+          });
+        } catch (vErr) {
+          toast.dismiss(verifyToastId);
+          toast.error("Network error during payment verification.");
+          onError?.(vErr);
+        }
+      },
+    };
+
+    const rzp = new (window as any).Razorpay(options);
+    rzp.on("payment.failed", (failedRes: any) => {
+      console.error("Razorpay Donation Failed:", failedRes);
+      toast.error(
+        failedRes.error?.description || "Payment could not be completed. Please try again.",
+      );
+      onError?.(failedRes.error);
+    });
+    rzp.open();
+  } catch (err: any) {
+    toast.dismiss(toastId);
+    toast.error(err?.message || "Failed to launch Razorpay checkout.");
+    onError?.(err);
+  }
+}
