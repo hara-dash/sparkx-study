@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Crown, Shield, Sparkles, Lock } from "lucide-react";
 import { useSparkOrbs } from "@/lib/spark-orbs";
-import { STUDICON_CATALOG, type CatalogItem } from "@/components/studicon/StudiconTypes";
+import { AVATAR_CATALOG, type AvatarCatalogItem } from "@/components/avatar/AvatarTypes";
 import {
   Dialog,
   DialogContent,
@@ -20,7 +20,7 @@ interface BazaarTab {
 
 const TABS: BazaarTab[] = [
   { key: "survival", label: "Survival & Streaks", emoji: "🛡️" },
-  { key: "wardrobe", label: "Studicon Wardrobe", emoji: "👔" },
+  { key: "wardrobe", label: "Avatar Wardrobe", emoji: "👔" },
   { key: "desk", label: "Desk & Pets", emoji: "🪵" },
   { key: "accessories", label: "Accessories & Props", emoji: "🎧" },
   { key: "titles", label: "Titles & Badges", emoji: "🏷️" },
@@ -62,11 +62,11 @@ const TITLE_ITEMS: BazaarItem[] = [
 ];
 
 // ─── Category filters for catalog tabs ──────────────────────────────
-const WARDROBE_CATEGORIES: CatalogItem["category"][] = ["outfit", "hair", "hairColor", "face"];
-const DESK_CATEGORIES: CatalogItem["category"][] = ["desk", "lamp", "pet"];
-const ACCESSORY_CATEGORIES: CatalogItem["category"][] = ["accessory", "prop"];
+const WARDROBE_CATEGORIES: AvatarCatalogItem["category"][] = ["outfit", "hair", "hairColor", "face"];
+const DESK_CATEGORIES: AvatarCatalogItem["category"][] = ["desk", "lamp", "pet"];
+const ACCESSORY_CATEGORIES: AvatarCatalogItem["category"][] = ["accessory", "prop"];
 
-function catalogToBazaarItem(item: CatalogItem): BazaarItem {
+function catalogToBazaarItem(item: AvatarCatalogItem): BazaarItem {
   return {
     id: item.id,
     label: item.label,
@@ -94,15 +94,15 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
       case "survival":
         return SURVIVAL_ITEMS;
       case "wardrobe":
-        return STUDICON_CATALOG
+        return AVATAR_CATALOG
           .filter((c) => WARDROBE_CATEGORIES.includes(c.category))
           .map(catalogToBazaarItem);
       case "desk":
-        return STUDICON_CATALOG
+        return AVATAR_CATALOG
           .filter((c) => DESK_CATEGORIES.includes(c.category))
           .map(catalogToBazaarItem);
       case "accessories":
-        return STUDICON_CATALOG
+        return AVATAR_CATALOG
           .filter((c) => ACCESSORY_CATEGORIES.includes(c.category))
           .map(catalogToBazaarItem);
       case "titles":
