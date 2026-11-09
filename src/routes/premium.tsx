@@ -22,6 +22,8 @@ import {
   Clock,
   Shield,
   HelpCircle,
+  Ghost,
+  Brain,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -961,6 +963,36 @@ export function PremiumPage() {
                   <h3 className="font-display text-lg font-bold text-foreground">VIP Scholar Standing</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     Custom VIP crown emblem on your profile, priority leaderboards in study circles, and exclusive focus room audio.
+                  </p>
+                </div>
+
+                <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
+                  <div className="size-11 rounded-2xl bg-purple-500/15 grid place-items-center text-purple-500 font-bold">
+                    <span className="text-xl">🔮</span>
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-foreground">2x Spark Orbs Multiplier</h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Earn virtual Spark Orbs twice as fast during every focus session. Redeem for streak savers, studicon wardrobe, and companion pets in the Bazaar.
+                  </p>
+                </div>
+
+                <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
+                  <div className="size-11 rounded-2xl bg-violet-500/15 grid place-items-center text-violet-400 font-bold">
+                    <Ghost className="size-5" />
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-foreground">Ghost Study Rival</h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Accountability study companion: a ghost desk sits beside you replaying yesterday's study rhythm to challenge your focus.
+                  </p>
+                </div>
+
+                <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
+                  <div className="size-11 rounded-2xl bg-pink-500/15 grid place-items-center text-pink-500 font-bold">
+                    <Brain className="size-5" />
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-foreground">Smart Study Debrief</h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    AI-powered daily analysis assessing your subject distribution, detecting potential burnout, and balancing your revision timetable.
                   </p>
                 </div>
               </div>
