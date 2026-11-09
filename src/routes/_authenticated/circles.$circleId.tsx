@@ -386,7 +386,7 @@ function HomeTab({ memberIds, description, goalHours, canManage, go }: { memberI
   );
 }
 
-function ChatTab({ circleId, isMember, userId, circleName }: { circleId: string; isMember: boolean; userId: string | undefined; circleName?: string }) {
+function ChatTab({ circleId, isMember, userId, circleName }: { circleId: string; isMember: boolean; userId: string | undefined; circleName?: string | undefined }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [draft, setDraft] = useState("");
@@ -525,7 +525,7 @@ function ChatTab({ circleId, isMember, userId, circleName }: { circleId: string;
       {moderation.warning && (
         <WarningOverlay
           strikeCount={moderation.warning.strikeCount}
-          restrictedUntil={moderation.warning.restrictedUntil}
+          restrictedUntil={moderation.warning.restrictedUntil ?? null}
           onDismiss={moderation.clearWarning}
         />
       )}

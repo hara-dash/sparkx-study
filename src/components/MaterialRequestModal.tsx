@@ -81,7 +81,7 @@ export function MaterialRequestModal({
           body: compiledBody,
           anonymous,
           page: "/materials",
-          user_id: user?.id,
+          ...(user?.id ? { user_id: user.id } : {}),
           status: "new",
         });
         if (insertErr) {

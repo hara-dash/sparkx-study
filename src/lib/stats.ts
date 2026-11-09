@@ -213,7 +213,7 @@ export function useMyStats(userId: string | undefined) {
         maxShields: peak.maxShields,
         progressToNext: peak.progressToNext,
         savedDates: peak.savedDates,
-        status: currentStreak > 0 ? "active" : peak.status,
+        status: currentStreak > 0 ? ("active_today" as StreakStatus) : peak.status,
         studiedToday: currentStreak > 0 ? true : peak.studiedToday,
         hasUsedMonthlyFreeze,
       };

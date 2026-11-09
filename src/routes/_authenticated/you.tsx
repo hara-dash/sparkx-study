@@ -159,7 +159,7 @@ function YouPage() {
   const userLevel = useUserLevel(user?.id);
   const fl = (profile.data?.focus_layout as Record<string, any>) || {};
   const dbSparks = userLevel.data?.sparks;
-  const manualSparks = typeof fl.manual_sparks === "number" ? fl.manual_sparks : null;
+  const manualSparks = typeof fl["manual_sparks"] === "number" ? fl["manual_sparks"] : null;
   const sessionSparks = sparksFromSeconds(stats.data?.total ?? 0);
   const sparks = Math.max(manualSparks ?? 0, dbSparks ?? 0, sessionSparks);
 
@@ -172,7 +172,7 @@ function YouPage() {
   const target = Math.max(1, Math.round(targetHours * 10));
   const lvl = levelFor(sparks);
   const myStats = useMyStats(user?.id);
-  const manualStreak = typeof fl.manual_streak === "number" && fl.manual_streak > 0 ? fl.manual_streak : null;
+  const manualStreak = typeof fl["manual_streak"] === "number" && fl["manual_streak"] > 0 ? fl["manual_streak"] : null;
   const computedStreak = myStats.data?.current ?? stats.data?.streak ?? 0;
   const streak = manualStreak !== null ? Math.max(manualStreak, computedStreak) : computedStreak;
   const bestStreak = Math.max(myStats.data?.best ?? 0, streak);

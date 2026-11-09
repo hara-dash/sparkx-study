@@ -63,7 +63,7 @@ function PostComments({
       void dispatchMentions({
         text: commentBody,
         senderId: user.id,
-        senderName: user.user_metadata?.display_name || "Community Student",
+        senderName: user.user_metadata?.["display_name"] || "Community Student",
         context: "Community Comment",
         url: "/board",
       });
@@ -246,7 +246,7 @@ export function CommunityFeed() {
       void dispatchMentions({
         text: postBody,
         senderId: user.id,
-        senderName: user.user_metadata?.display_name || "Community Student",
+        senderName: user.user_metadata?.["display_name"] || "Community Student",
         context: circleId ? "Circle Post" : "Community Post",
         url: circleId ? `/circles/${circleId}` : "/board",
       });

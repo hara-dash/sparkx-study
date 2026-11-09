@@ -39,6 +39,7 @@ export function TeamInbox({ variant }: { variant: "banner" | "list" }) {
       const t = setTimeout(() => read.mutate(unread.map((m) => m.id)), 2000);
       return () => clearTimeout(t);
     }
+    return undefined;
   }, [variant, unread.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (variant === "banner") {

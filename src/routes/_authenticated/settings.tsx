@@ -389,7 +389,7 @@ export function SettingsPage() {
         ───────────────────────────────────────────────────────────── */}
         {tab === "timer" && (
           <div className="space-y-4">
-            <FocusLayoutSettings />
+            {user && <FocusLayoutSettings userId={user.id} />}
           </div>
         )}
 
@@ -456,7 +456,7 @@ export function SettingsPage() {
         ───────────────────────────────────────────────────────────── */}
         {tab === "privacy" && (
           <div className="space-y-4">
-            <PrivacySettings />
+            {user && <PrivacySettings userId={user.id} />}
           </div>
         )}
       </div>

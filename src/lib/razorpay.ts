@@ -160,7 +160,7 @@ export async function initiateRazorpayCheckout({
 
     const keyId =
       orderData.key_id ||
-      (typeof import.meta !== "undefined" && import.meta.env?.VITE_RAZORPAY_KEY_ID) ||
+      (typeof import.meta !== "undefined" && import.meta.env?.["VITE_RAZORPAY_KEY_ID"]) ||
       "rzp_test_Ty2fN0W1ZT5CvF";
 
     // 2. Open Razorpay Standard Modal

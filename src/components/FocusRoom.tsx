@@ -19,7 +19,7 @@ type LiveMember = {
   user_id: string;
   subject: string;
   started_at: string | number;
-  profile?: { display_name?: string | null; color?: string | null; avatar_url?: string | null };
+  profile?: { display_name?: string | null; color?: string | null; avatar_url?: string | null } | undefined;
 };
 
 export function FocusRoom() {
@@ -93,8 +93,8 @@ export function FocusRoom() {
                     const mySubj = localStorage.getItem("spark-subject") || "Study";
                     await channel.track({
                       user_id: user.id,
-                      display_name: user.user_metadata?.display_name || "Student",
-                      avatar_url: user.user_metadata?.avatar_url || null,
+                      display_name: user.user_metadata?.["display_name"] || "Student",
+                      avatar_url: user.user_metadata?.["avatar_url"] || null,
                       subject: mySubj,
                       started_at: parsed.runStart,
                     });
@@ -139,7 +139,7 @@ export function FocusRoom() {
       const profiles = await fetchPublicProfiles(ids);
       const merged = raw.map((r) => ({
         ...r,
-        profile: profiles[r.user_id],
+        profile: profiles.get(r.user_id),
       }));
 
       // Cache fresh data and retain members seen within the last 12 minutes

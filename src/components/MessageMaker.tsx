@@ -61,7 +61,7 @@ export function MessageMaker() {
           body: text,
           anonymous: anon,
           page: window.location.pathname,
-          user_id: user?.id,
+          ...(user?.id ? { user_id: user.id } : {}),
           status: "new",
         });
         if (insertErr) throw insertErr;

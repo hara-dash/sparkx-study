@@ -414,7 +414,7 @@ function generateQuestionsForPaper(paper: PastPaperItem): Question[] {
   ];
 
   // Adjust answer for question 6 in Math
-  if (!isNeet) {
+  if (!isNeet && sampleBank[5]) {
     sampleBank[5].answer = 0;
   }
 
@@ -745,7 +745,7 @@ export function SparkPrepEngine({
           correctAnswer: q.options[q.answer] || "Correct Option",
           explanation: q.explanation,
           subject: q.subject,
-          chapter: q.chapter,
+          ...(q.chapter ? { chapter: q.chapter } : {}),
           timestamp: new Date().toISOString(),
         });
       }
@@ -1503,7 +1503,7 @@ export function SparkPrepEngine({
                   {filteredPapers[0] && (
                     <Button
                       size="sm"
-                      onClick={() => startTestSession(filteredPapers[0].title, generateQuestionsForPaper(filteredPapers[0]))}
+                      onClick={() => startTestSession(filteredPapers[0]!.title, generateQuestionsForPaper(filteredPapers[0]!))}
                       className="w-full rounded-2xl bg-ink text-white font-bold text-xs"
                     >
                       <Play className="size-3.5 mr-1.5" /> Launch CBT Simulator
@@ -1529,7 +1529,7 @@ export function SparkPrepEngine({
                   {filteredChapterPYQs[0] && (
                     <Button
                       size="sm"
-                      onClick={() => startTestSession(filteredChapterPYQs[0].name, generateQuestionsForChapter(filteredChapterPYQs[0]))}
+                      onClick={() => startTestSession(filteredChapterPYQs[0]!.name, generateQuestionsForChapter(filteredChapterPYQs[0]!))}
                       className="w-full rounded-2xl bg-accent text-accent-foreground font-bold text-xs hover:bg-accent/90"
                     >
                       <Play className="size-3.5 mr-1.5" /> Practice Chapter Drill

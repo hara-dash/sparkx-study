@@ -21,6 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import { useUser, useIsAdmin } from "@/lib/auth";
 import { useConfig } from "@/lib/app-config";
 import { useQueryClient } from "@tanstack/react-query";
@@ -243,7 +244,7 @@ export function PremiumPage() {
 
         allSystemKeys = (Array.isArray(configMap["system_activation_keys"])
           ? configMap["system_activation_keys"]
-          : []) as StoredActivationKey[];
+          : []) as unknown as StoredActivationKey[];
 
         matchedIndex = allSystemKeys.findIndex((k) => k.key_hash === hashHex);
         if (matchedIndex !== -1) {
@@ -251,36 +252,6 @@ export function PremiumPage() {
         }
       } catch (err) {
         console.warn("app_config read error:", err);
-      }
-
-      // 3. Fallback: Check activation_keys table if not found in app_config
-      if (!foundKeyItem) {
-        try {
-          const { data: keyRow } = await (supabase
-            .from("activation_keys") as any)
-            .select("id, is_used, expires_days, key_hash, display_prefix")
-            .eq("key_hash", hashHex)
-            .maybeSingle();
-
-          if (keyRow) {
-            foundKeyItem = {
-              id: keyRow.id,
-              key_hash: keyRow.key_hash,
-              display_prefix: keyRow.display_prefix || cleanKey.slice(0, 9) + "…",
-              note: null,
-              expires_days: keyRow.expires_days || 365,
-              is_used: !!keyRow.is_used,
-              is_paused: false,
-              max_uses: 1,
-              use_count: keyRow.is_used ? 1 : 0,
-              used_by: [],
-              used_at: null,
-              created_at: new Date().toISOString(),
-            };
-          }
-        } catch {
-          // table may not exist
-        }
       }
 
       // 4. Special Fallback: Ash 1st VIP Member Key
@@ -420,24 +391,11 @@ export function PremiumPage() {
 
         await supabase.from("app_config").upsert({
           key: "system_activation_keys",
-          value: allSystemKeys,
+          value: allSystemKeys as unknown as Json,
           updated_at: new Date().toISOString(),
         });
       } catch (appCfgErr) {
         console.warn("app_config keys update:", appCfgErr);
-      }
-
-      // STEP E: Attempt updating activation_keys table if present
-      try {
-        await (supabase.from("activation_keys") as any)
-          .update({
-            is_used: true,
-            used_by_user_id: user.id,
-            used_at: new Date().toISOString(),
-          })
-          .eq("key_hash", hashHex);
-      } catch {
-        // table missing, safely handled
       }
 
       // Trigger Celebration Effects!
@@ -678,7 +636,7 @@ export function PremiumPage() {
                 </div>
                 <div className="pt-2 flex flex-col gap-2">
                   <Button asChild size="lg" className="w-full rounded-2xl font-black bg-brand text-white shadow-md">
-                    <Link to="/prep">Launch Spark Prep & Tests →</Link>
+                    <Link to="/hub">Launch Spark Prep & Tests →</Link>
                   </Button>
                   <Button asChild variant="outline" size="sm" className="rounded-2xl border-ink/10 text-ink/70">
                     <Link to="/focus">Go to Focus Arena</Link>
