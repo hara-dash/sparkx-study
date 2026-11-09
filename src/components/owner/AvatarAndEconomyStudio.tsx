@@ -24,14 +24,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import {
-  AvatarRenderer,
-} from "@/components/avatar/AvatarRenderer";
-import {
-  AVATAR_CATALOG,
-  DEFAULT_AVATAR,
-  type AvatarConfig,
-  type Pose as AvatarPose,
-} from "@/components/avatar/AvatarTypes";
+  STUDYICON_MODELS,
+  type StudyiconModel,
+  type StudyiconModelId,
+  type StudyiconPose,
+  DEFAULT_STUDYICON_MODEL,
+  getStudyiconModel,
+} from "@/components/studyicon/StudyiconModels";
+import { StudyiconRenderer } from "@/components/studyicon/StudyiconRenderer";
 import {
   DEFAULT_ECONOMY_CONFIG,
   type SparkEconomyConfig,
@@ -99,9 +99,39 @@ export function AvatarAndEconomyStudio() {
     },
   });
 
-  // ─── Avatar Live Tester State ─────────────────────────────────────
-  const [testAvatar, setTestAvatar] = useState<AvatarConfig>({ ...DEFAULT_AVATAR });
-  const [testPose, setTestPose] = useState<AvatarPose>("studying");
+  // ─── Studyicon Live Tester State ─────────────────────────────────
+  const [testModelId, setTestModelId] = useState<StudyiconModelId>(DEFAULT_STUDYICON_MODEL);
+  const [testPose, setTestPose] = useState<StudyiconPose>("studying");
+  const [isEquippingToOwner, setIsEquippingToOwner] = useState(false);
+
+  const handleEquipToOwner = async (modelId: StudyiconModelId, modelName: string) => {
+    if (!user?.id) return;
+    setIsEquippingToOwner(true);
+    try {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("focus_layout")
+        .eq("id", user.id)
+        .single();
+
+      const currentLayout = (profile?.focus_layout ?? {}) as Record<string, unknown>;
+      const updatedLayout = { ...currentLayout, studyicon_model: modelId };
+
+      const { error } = await supabase
+        .from("profiles")
+        .update({ focus_layout: updatedLayout })
+        .eq("id", user.id);
+
+      if (error) throw error;
+      toast.success(`Equipped ${modelName} to your profile! Active in your circle study hall.`);
+      void qc.invalidateQueries({ queryKey: ["profile"] });
+      void qc.invalidateQueries({ queryKey: ["circle-live-study"] });
+    } catch (err: any) {
+      toast.error(err.message || "Failed to equip model");
+    } finally {
+      setIsEquippingToOwner(false);
+    }
+  };
 
   // ─── Student Balance Manager State ────────────────────────────────
   const [studentSearch, setStudentSearch] = useState("");
@@ -211,7 +241,7 @@ export function AvatarAndEconomyStudio() {
           {[
             { id: "features", label: "Feature Flags ⚡", icon: Zap },
             { id: "economy", label: "Spark Orbs Rates 🪙", icon: Coins },
-            { id: "avatar-tester", label: "Avatar Wardrobe Tester 🎨", icon: Palette },
+            { id: "avatar-tester", label: "Studyicon Mascots Studio 🎨", icon: Palette },
             { id: "students", label: "Student Balances & Grants 🎁", icon: Gift },
           ].map((t) => {
             const Icon = t.icon;
@@ -506,57 +536,76 @@ export function AvatarAndEconomyStudio() {
         </div>
       )}
 
-      {/* ─── TAB 3: Avatar Wardrobe Tester ────────────────────────── */}
+      {/* ─── TAB 3: Studyicon Mascots Studio ────────────────────────── */}
       {subTab === "avatar-tester" && (
         <div className="rounded-3xl border border-border/70 bg-card p-6 space-y-6 shadow-sm">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <h3 className="font-display text-base font-bold text-foreground">
-                Live Spark Avatar Studio & Catalog Inspector
+                Studyicon Mascot Studio & Live Room Inspector
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Inspect vector proportions, test animations and poses, and review all wardrobe items.
+                Inspect all 10 distinct character models, test interactive study/break/sleep poses, and verify circle focus room rendering.
               </p>
             </div>
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setTestAvatar({ ...DEFAULT_AVATAR })}
+                onClick={setUnlimitedOwnerOrbs}
+                className="font-bold gap-1 text-xs text-purple-500 border-purple-500/40 hover:bg-purple-500/10"
+              >
+                🔮 Refill Unlimited Orbs (999,999)
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setTestModelId(DEFAULT_STUDYICON_MODEL)}
                 className="font-bold gap-1 text-xs"
               >
                 <RotateCcw className="size-3.5" />
-                Reset Defaults
+                Reset Default
               </Button>
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Live Interactive Mirror (4 cols) */}
-            <div className="lg:col-span-4 rounded-3xl bg-muted/40 border border-border/70 p-5 flex flex-col items-center text-center space-y-4">
-              <span className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">
-                Interactive Mirror
-              </span>
+            {/* Live Interactive Mirror (5 cols) */}
+            <div className="lg:col-span-5 rounded-3xl bg-muted/40 border border-border/70 p-5 flex flex-col items-center text-center space-y-4">
+              <div className="flex items-center justify-between w-full">
+                <span className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">
+                  Interactive Mirror
+                </span>
+                <span className="text-xs font-black text-brand">
+                  {getStudyiconModel(testModelId).name}
+                </span>
+              </div>
 
-              {/* View Box Preview */}
-              <div className="size-48 rounded-2xl bg-background/80 shadow-inner flex items-center justify-center p-2">
-                <AvatarRenderer config={testAvatar} pose={testPose} size="desk" />
+              {/* View Box Preview (Desk View) */}
+              <div className="size-52 rounded-2xl bg-background/80 shadow-inner flex items-center justify-center p-2 border border-border/60">
+                <StudyiconRenderer modelId={testModelId} pose={testPose} size="desk" />
               </div>
 
               {/* Pose Switcher */}
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-background border border-border/60">
-                {(["studying", "break", "sleeping"] as AvatarPose[]).map((p) => (
+              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-background border border-border/60 w-full justify-center">
+                {(
+                  [
+                    { pose: "studying", label: "✍️ Studying" },
+                    { pose: "break", label: "☕ Break" },
+                    { pose: "sleeping", label: "💤 Slumped" },
+                  ] as { pose: StudyiconPose; label: string }[]
+                ).map((p) => (
                   <button
-                    key={p}
+                    key={p.pose}
                     type="button"
-                    onClick={() => setTestPose(p)}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold capitalize transition ${
-                      testPose === p
+                    onClick={() => setTestPose(p.pose)}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
+                      testPose === p.pose
                         ? "bg-brand text-brand-foreground shadow-sm"
                         : "text-muted-foreground hover:text-foreground"
                     }`}
                   >
-                    {p}
+                    {p.label}
                   </button>
                 ))}
               </div>
@@ -564,149 +613,94 @@ export function AvatarAndEconomyStudio() {
               {/* Mini and Avatar Preview Row */}
               <div className="flex items-center gap-4 pt-2 border-t border-border/50 w-full justify-around">
                 <div className="flex flex-col items-center gap-1">
-                  <div className="size-12 rounded-full border border-border bg-background flex items-center justify-center overflow-hidden">
-                    <AvatarRenderer config={testAvatar} pose={testPose} size="avatar" />
+                  <div className="size-14 rounded-full border border-border bg-background flex items-center justify-center overflow-hidden p-1 shadow-sm">
+                    <StudyiconRenderer modelId={testModelId} pose={testPose} size="avatar" />
                   </div>
-                  <span className="text-[10px] font-bold text-muted-foreground">Profile Size</span>
+                  <span className="text-[10px] font-bold text-muted-foreground">Profile Avatar</span>
                 </div>
                 <div className="flex flex-col items-center gap-1">
-                  <div className="size-8 rounded-full border border-border bg-background flex items-center justify-center overflow-hidden">
-                    <AvatarRenderer config={testAvatar} pose={testPose} size="mini" />
+                  <div className="size-10 rounded-full border border-border bg-background flex items-center justify-center overflow-hidden p-0.5 shadow-sm">
+                    <StudyiconRenderer modelId={testModelId} pose={testPose} size="mini" />
                   </div>
                   <span className="text-[10px] font-bold text-muted-foreground">Chat Mini</span>
                 </div>
               </div>
+
+              {/* Equip to Owner Button */}
+              <Button
+                size="sm"
+                disabled={isEquippingToOwner}
+                onClick={() =>
+                  handleEquipToOwner(testModelId, getStudyiconModel(testModelId).name)
+                }
+                className="w-full rounded-xl bg-foreground text-background font-bold text-xs hover:bg-foreground/90 gap-1.5"
+              >
+                <CheckCircle2 className="size-3.5 text-brand" />
+                {isEquippingToOwner ? "Equipping..." : "👑 Equip to My Owner Profile"}
+              </Button>
             </div>
 
-            {/* Quick Trait Switcher (8 cols) */}
-            <div className="lg:col-span-8 space-y-4">
-              <span className="text-xs font-bold text-foreground">Test Avatar Configurations</span>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {/* Hair */}
-                <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-muted-foreground">Hair Style</label>
-                  <select
-                    className="w-full h-8 rounded-xl bg-background border border-border px-2 text-xs font-semibold"
-                    value={testAvatar.hair}
-                    onChange={(e) => setTestAvatar({ ...testAvatar, hair: e.target.value as any })}
-                  >
-                    <option value="short">Short</option>
-                    <option value="curly">Curly</option>
-                    <option value="ponytail">Ponytail</option>
-                    <option value="spiky">Spiky</option>
-                    <option value="twintails">Twintails</option>
-                    <option value="undercut">Undercut</option>
-                  </select>
-                </div>
-
-                {/* Outfit */}
-                <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-muted-foreground">Outfit</label>
-                  <select
-                    className="w-full h-8 rounded-xl bg-background border border-border px-2 text-xs font-semibold"
-                    value={testAvatar.outfit}
-                    onChange={(e) => setTestAvatar({ ...testAvatar, outfit: e.target.value as any })}
-                  >
-                    <option value="hoodie">Hoodie</option>
-                    <option value="blazer">School Blazer</option>
-                    <option value="cardigan">Cardigan</option>
-                    <option value="techwear">Techwear</option>
-                    <option value="labcoat">Scientist Lab Coat</option>
-                  </select>
-                </div>
-
-                {/* Desk */}
-                <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-muted-foreground">Study Desk</label>
-                  <select
-                    className="w-full h-8 rounded-xl bg-background border border-border px-2 text-xs font-semibold"
-                    value={testAvatar.desk}
-                    onChange={(e) => setTestAvatar({ ...testAvatar, desk: e.target.value as any })}
-                  >
-                    <option value="oak">Warm Oak</option>
-                    <option value="minimalist">Minimalist White</option>
-                    <option value="glass">Futuristic Glass</option>
-                    <option value="cyber">Cyber Gaming</option>
-                  </select>
-                </div>
-
-                {/* Lamp */}
-                <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-muted-foreground">Desk Lamp</label>
-                  <select
-                    className="w-full h-8 rounded-xl bg-background border border-border px-2 text-xs font-semibold"
-                    value={testAvatar.lamp}
-                    onChange={(e) => setTestAvatar({ ...testAvatar, lamp: e.target.value as any })}
-                  >
-                    <option value="classic">Warm Classic</option>
-                    <option value="modern">Sleek Modern</option>
-                    <option value="candle">Ambient Candle</option>
-                    <option value="neon">Neon Glowbar</option>
-                  </select>
-                </div>
-
-                {/* Prop */}
-                <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-muted-foreground">Desk Prop</label>
-                  <select
-                    className="w-full h-8 rounded-xl bg-background border border-border px-2 text-xs font-semibold"
-                    value={testAvatar.prop}
-                    onChange={(e) => setTestAvatar({ ...testAvatar, prop: e.target.value as any })}
-                  >
-                    <option value="notebook">Open Notebook</option>
-                    <option value="laptop">MacBook Laptop</option>
-                    <option value="plant">Mini Succulent</option>
-                    <option value="coffee">Steaming Coffee</option>
-                  </select>
-                </div>
-
-                {/* Pet Companion */}
-                <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-muted-foreground">Study Pet</label>
-                  <select
-                    className="w-full h-8 rounded-xl bg-background border border-border px-2 text-xs font-semibold"
-                    value={testAvatar.pet}
-                    onChange={(e) => setTestAvatar({ ...testAvatar, pet: e.target.value as any })}
-                  >
-                    <option value="none">None</option>
-                    <option value="cat">Sleeping Orange Cat</option>
-                    <option value="dog">Golden Puppy</option>
-                    <option value="owl">Wise Owl</option>
-                  </select>
-                </div>
+            {/* Model Catalog Inspector (7 cols) */}
+            <div className="lg:col-span-7 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-black uppercase tracking-wider text-foreground">
+                  All 10 Character Models ({STUDYICON_MODELS.length})
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  Tap to preview in mirror
+                </span>
               </div>
 
-              {/* Catalog Items Quick Review */}
-              <div className="pt-4 border-t border-border/60">
-                <span className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">
-                  Wardrobe Catalog List ({AVATAR_CATALOG.length} items)
-                </span>
-                <div className="mt-2 max-h-48 overflow-y-auto space-y-1.5 pr-2">
-                  {AVATAR_CATALOG.map((item) => (
-                    <div
-                      key={`${item.category}_${item.id}`}
-                      className="flex items-center justify-between p-2 rounded-xl bg-muted/20 border border-border/40 text-xs"
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[520px] overflow-y-auto pr-1">
+                {STUDYICON_MODELS.map((model) => {
+                  const isSelected = testModelId === model.id;
+                  return (
+                    <button
+                      key={model.id}
+                      type="button"
+                      onClick={() => setTestModelId(model.id)}
+                      className={`text-left p-3 rounded-2xl border transition flex flex-col justify-between gap-2 ${
+                        isSelected
+                          ? "bg-brand/10 border-brand shadow-sm ring-1 ring-brand/40"
+                          : "bg-background border-border/70 hover:border-border hover:bg-muted/30"
+                      }`}
                     >
-                      <div className="flex items-center gap-2">
-                        <span className="text-base">{item.emoji}</span>
-                        <span className="font-bold text-foreground">{item.label}</span>
-                        <span className="text-[10px] text-muted-foreground capitalize">
-                          ({item.category})
-                        </span>
+                      <div className="flex items-start gap-2.5">
+                        <div className="size-12 shrink-0 rounded-xl bg-muted/40 border border-border/50 flex items-center justify-center overflow-hidden p-0.5">
+                          <StudyiconRenderer modelId={model.id} pose={testPose} size="avatar" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-display text-xs font-extrabold text-foreground truncate">
+                              {model.name}
+                            </span>
+                            {model.orbCost === 0 ? (
+                              <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[9px] font-black">
+                                Free
+                              </span>
+                            ) : model.proOnly ? (
+                              <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-500 text-[9px] font-black">
+                                VIP Pro
+                              </span>
+                            ) : (
+                              <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-purple-500/15 text-purple-500 text-[9px] font-black">
+                                🔮 {model.orbCost}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[10px] text-muted-foreground line-clamp-1 mt-0.5">
+                            {model.tagline}
+                          </p>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        {item.proOnly && (
-                          <span className="px-1.5 py-0.5 rounded-full bg-pink-500/15 text-[10px] font-black text-pink-500">
-                            PRO VIP
-                          </span>
-                        )}
-                        <span className="font-mono font-bold text-purple-500">
-                          {item.orbCost > 0 ? `${item.orbCost} 🔮` : "Free"}
-                        </span>
+
+                      <div className="pt-1.5 border-t border-border/40 flex items-center justify-between text-[10px] text-muted-foreground">
+                        <span>🪵 {model.deskStyle}</span>
+                        <span className="font-semibold text-foreground/80">{model.mascot}</span>
                       </div>
-                    </div>
-                  ))}
-                </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
