@@ -84,7 +84,7 @@ function YouPage() {
   const [nameInput, setNameInput] = useState("");
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [bazaarModalOpen, setBazaarModalOpen] = useState(false);
-  const { balance: orbBalance } = useSparkOrbs(user?.id);
+  const { balance: orbBalance, isOwner } = useSparkOrbs(user?.id);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -432,7 +432,10 @@ function YouPage() {
               )}
             </div>
             <p className="font-display text-lg font-black text-foreground mt-0.5">
-              {orbBalance.toLocaleString()} <span className="text-xs font-bold text-muted-foreground">Orbs</span>
+              {isOwner ? "999,999" : orbBalance.toLocaleString()}{" "}
+              <span className="text-xs font-bold text-muted-foreground">
+                {isOwner ? "Orbs (👑 Owner)" : "Orbs"}
+              </span>
             </p>
             <button
               type="button"
