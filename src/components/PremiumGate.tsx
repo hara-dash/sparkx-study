@@ -54,7 +54,7 @@ export function useIsPremium() {
         const configMap = Object.fromEntries((configData ?? []).map((r) => [r.key, r.value]));
         globalPaused = configMap["keys_global_paused"] === true;
         if (Array.isArray(configMap["system_activation_keys"])) {
-          systemKeys = configMap["system_activation_keys"] as unknown as typeof systemKeys;
+          systemKeys = configMap["system_activation_keys"];
         }
       } catch (err) {
         console.warn("useIsPremium app_config fetch:", err);
@@ -290,25 +290,7 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
         : []) as any[];
 
       const matchedIndex = allKeys.findIndex((k) => k.key_hash === hashHex);
-      let keyItem = matchedIndex !== -1 ? allKeys[matchedIndex]! : null;
-
-      // Special fallback for Ash 1st VIP Founding Member key
-      if (!keyItem && cleanKey.startsWith("SPKX-ASH")) {
-        keyItem = {
-          id: "ash-vip-special-key",
-          key_hash: hashHex,
-          display_prefix: cleanKey.slice(0, 9) + "…",
-          note: "Ash 1st VIP Founding Member (7 Days)",
-          expires_days: 7,
-          is_used: false,
-          is_paused: false,
-          max_uses: 1,
-          use_count: 0,
-          used_by: [],
-          used_at: null,
-          created_at: new Date().toISOString(),
-        };
-      }
+      const keyItem = matchedIndex !== -1 ? allKeys[matchedIndex]! : null;
 
       if (keyItem) {
         if (keyItem.is_paused) {
