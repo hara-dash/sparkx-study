@@ -83,7 +83,7 @@ export const useStudio = () => useContext(Ctx);
 
 export const EDIT_FAB_ID = "studio-edit";
 
-function EditAppFab({
+export function EditAppFab({
   editing,
   toggle,
   stop,
@@ -194,10 +194,20 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     >
       {children}
 
+      {admin && (
+        <EditAppFab
+          editing={editing}
+          toggle={() => setOn((v) => !v)}
+          stop={() => setOn(false)}
+        />
+      )}
+
       {editing && <DockedStudioToolbar onDone={() => setOn(false)} />}
     </Ctx.Provider>
   );
 }
+
+export const OwnerFloatingStudioFAB = EditAppFab;
 
 export function useLayout(): Layout {
   const raw = useConfigKey<Partial<Layout>>("layout", {});
