@@ -6,7 +6,7 @@ import { Bubble } from "@/components/AppShell";
 import { fetchPublicProfiles } from "@/lib/public-profiles";
 import { initials, useUser } from "@/lib/auth";
 import { useFlag } from "@/lib/app-config";
-import { YPTStudyHall } from "@/components/focus-room/YPTStudyHall";
+import { SparkStudyHall } from "@/components/focus-room/SparkStudyHall";
 
 function liveClock(startedAt: string | number, now: number) {
   const startMs = typeof startedAt === "number" ? startedAt : Date.parse(startedAt);
@@ -26,7 +26,9 @@ type LiveMember = {
 
 export function FocusRoom() {
   const { user } = useUser();
-  const yptFlag = useFlag("yptFocusRoom");
+  const legacyFlag = useFlag("yptFocusRoom");
+  const sparkHallFlag = useFlag("sparkStudyHall");
+  const studyHallEnabled = sparkHallFlag !== false && legacyFlag !== false;
   const [viewMode, setViewMode] = useState<"hall" | "compact">("hall");
   const [now, setNow] = useState(() => Date.now());
   const [presenceMembers, setPresenceMembers] = useState<Record<string, LiveMember>>({});
@@ -182,7 +184,7 @@ export function FocusRoom() {
   const list = Array.from(combinedMap.values());
   const activeCount = list.length;
 
-  if (yptFlag !== false && viewMode === "hall") {
+  if (studyHallEnabled && viewMode === "hall") {
     return (
       <div className="space-y-2">
         <div className="flex justify-end">
@@ -194,7 +196,7 @@ export function FocusRoom() {
             <List className="size-3.5" /> Compact View
           </button>
         </div>
-        <YPTStudyHall />
+        <SparkStudyHall />
       </div>
     );
   }
@@ -216,7 +218,7 @@ export function FocusRoom() {
           </span>
         </div>
         <div className="flex items-center gap-2">
-          {yptFlag !== false && (
+          {studyHallEnabled && (
             <button
               type="button"
               onClick={() => setViewMode("hall")}
