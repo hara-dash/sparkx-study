@@ -8,8 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
 import { Ghost, Play, Pause, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { StudiconRenderer } from "@/components/studicon/StudiconRenderer";
-import { DEFAULT_STUDICON } from "@/components/studicon/StudiconTypes";
+import { AvatarRenderer } from "@/components/avatar/AvatarRenderer";
+import { DEFAULT_AVATAR } from "@/components/avatar/AvatarTypes";
 
 interface GhostRivalProps {
   className?: string;
@@ -84,8 +84,8 @@ export function GhostStudyRival({ className }: GhostRivalProps) {
       <div className="flex items-center gap-3">
         {/* Ghost Avatar */}
         <div className="opacity-50 grayscale">
-          <StudiconRenderer
-            config={DEFAULT_STUDICON}
+          <AvatarRenderer
+            config={DEFAULT_AVATAR}
             pose={ghostPose}
             size="avatar"
           />
