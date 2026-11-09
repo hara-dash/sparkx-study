@@ -40,10 +40,14 @@ import {
   adminAdjustStudentOrbs,
   adminResetStudentOrbs,
   adminUnlockItemForStudent,
+  useSparkOrbs,
 } from "@/lib/spark-orbs";
+import { useUser } from "@/lib/auth";
 
 export function AvatarAndEconomyStudio() {
   const qc = useQueryClient();
+  const { user } = useUser();
+  const { setUnlimitedOwnerOrbs } = useSparkOrbs(user?.id);
   const [subTab, setSubTab] = useState<"features" | "economy" | "avatar-tester" | "students">(
     "features"
   );
@@ -182,14 +186,24 @@ export function AvatarAndEconomyStudio() {
             </div>
           </div>
 
-          <Button
-            onClick={() => saveConfig.mutate(formConfig)}
-            disabled={saveConfig.isPending}
-            className="font-bold gap-1.5 shadow-md"
-          >
-            <Save className="size-4" />
-            {saveConfig.isPending ? "Saving..." : "Save All Changes"}
-          </Button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={setUnlimitedOwnerOrbs}
+              className="font-bold gap-1 text-xs text-purple-600 dark:text-purple-400 border-purple-500/30 hover:bg-purple-500/10 shadow-sm"
+            >
+              👑 Refill My Orbs (999,999 🔮)
+            </Button>
+            <Button
+              onClick={() => saveConfig.mutate(formConfig)}
+              disabled={saveConfig.isPending}
+              className="font-bold gap-1.5 shadow-md"
+            >
+              <Save className="size-4" />
+              {saveConfig.isPending ? "Saving..." : "Save All Changes"}
+            </Button>
+          </div>
         </div>
 
         {/* Sub Navigation */}
@@ -369,61 +383,18 @@ export function AvatarAndEconomyStudio() {
         <div className="rounded-3xl border border-border/70 bg-card p-6 space-y-6 shadow-sm">
           <div>
             <h3 className="font-display text-base font-bold text-foreground">
-              Virtual Currency Economics & Minting Rules
+              Spark Orbs Microtransaction Economics & Store Rules
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Control the rate of inflation and rewards to make Orbs valuable yet motivating.
+              Spark Orbs are a purchased premium currency (not awarded automatically by studying). Standard conversion rate: 1 Streak Saver = 100 Orbs = ₹20.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
-            {/* Rate: Orbs per 2 min */}
-            <div className="space-y-2 p-4 rounded-2xl bg-muted/30 border border-border/50">
-              <label className="text-xs font-bold text-foreground flex items-center justify-between">
-                <span>Orbs per 2 min focus</span>
-                <span className="text-purple-500 font-mono text-sm">{formConfig.per_two_min} 🔮</span>
-              </label>
-              <Input
-                type="number"
-                min={1}
-                max={20}
-                className="font-bold text-sm"
-                value={formConfig.per_two_min}
-                onChange={(e) =>
-                  setFormConfig({ ...formConfig, per_two_min: Math.max(1, Number(e.target.value) || 1) })
-                }
-              />
-              <p className="text-[11px] text-muted-foreground">
-                Base reward awarded every 120 seconds of recorded focus timer.
-              </p>
-            </div>
-
-            {/* Pro Multiplier */}
-            <div className="space-y-2 p-4 rounded-2xl bg-muted/30 border border-border/50">
-              <label className="text-xs font-bold text-foreground flex items-center justify-between">
-                <span>Pro Member Multiplier</span>
-                <span className="text-brand font-mono text-sm">{formConfig.pro_multiplier}x ⚡</span>
-              </label>
-              <Input
-                type="number"
-                min={1}
-                max={5}
-                step={0.5}
-                className="font-bold text-sm"
-                value={formConfig.pro_multiplier}
-                onChange={(e) =>
-                  setFormConfig({ ...formConfig, pro_multiplier: Math.max(1, Number(e.target.value) || 2) })
-                }
-              />
-              <p className="text-[11px] text-muted-foreground">
-                Multiplies session Orbs for active Pro Pass holders.
-              </p>
-            </div>
-
             {/* Streak Saver Price */}
             <div className="space-y-2 p-4 rounded-2xl bg-muted/30 border border-border/50">
               <label className="text-xs font-bold text-foreground flex items-center justify-between">
-                <span>Streak Saver Price</span>
+                <span>Streak Saver Price (Bazaar)</span>
                 <span className="text-emerald-500 font-mono text-sm">{formConfig.streak_saver_price} 🔮</span>
               </label>
               <Input
@@ -433,11 +404,39 @@ export function AvatarAndEconomyStudio() {
                 className="font-bold text-sm"
                 value={formConfig.streak_saver_price}
                 onChange={(e) =>
-                  setFormConfig({ ...formConfig, streak_saver_price: Math.max(10, Number(e.target.value) || 120) })
+                  setFormConfig({ ...formConfig, streak_saver_price: Math.max(10, Number(e.target.value) || 100) })
                 }
               />
               <p className="text-[11px] text-muted-foreground">
-                Cost in Bazaar to rescue an accidental broken study streak.
+                Equivalent to ₹20. Microtransaction attractive so students can save broken study streaks immediately.
+              </p>
+            </div>
+
+            {/* Standard Pack Conversion */}
+            <div className="space-y-2 p-4 rounded-2xl bg-muted/30 border border-border/50">
+              <label className="text-xs font-bold text-foreground flex items-center justify-between">
+                <span>Base Micro-Pack (Pouch)</span>
+                <span className="text-purple-500 font-mono text-sm">₹20 = 100 🔮</span>
+              </label>
+              <div className="h-9 rounded-xl bg-background border border-border flex items-center px-3 text-xs font-mono font-bold text-foreground">
+                100 Orbs (1 Streak Saver value)
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Entry-level impulse purchase tier for students via UPI / QR.
+              </p>
+            </div>
+
+            {/* Value Pack */}
+            <div className="space-y-2 p-4 rounded-2xl bg-muted/30 border border-border/50">
+              <label className="text-xs font-bold text-foreground flex items-center justify-between">
+                <span>Chest of Orbs Pack</span>
+                <span className="text-brand font-mono text-sm">₹59 = 330 🔮</span>
+              </label>
+              <div className="h-9 rounded-xl bg-background border border-border flex items-center px-3 text-xs font-mono font-bold text-foreground">
+                330 Orbs (3 Streak Savers + 30 Bonus)
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Most popular bundle for avatars and streak reserves.
               </p>
             </div>
 
