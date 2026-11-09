@@ -54,7 +54,7 @@ export function useIsPremium() {
         const configMap = Object.fromEntries((configData ?? []).map((r) => [r.key, r.value]));
         globalPaused = configMap["keys_global_paused"] === true;
         if (Array.isArray(configMap["system_activation_keys"])) {
-          systemKeys = configMap["system_activation_keys"] as unknown as typeof systemKeys;
+          systemKeys = configMap["system_activation_keys"];
         }
       } catch (err) {
         console.warn("useIsPremium app_config fetch:", err);
@@ -518,10 +518,10 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
           {/* Quick Razorpay Checkout */}
           <div className="mt-4 space-y-1.5">
             <RazorpayCheckoutButton
-              planId="annual"
+              planId="early_bird"
               className="w-full rounded-2xl py-6 font-display text-sm font-black bg-brand hover:bg-brand/90 text-white shadow-lg shadow-brand/25 active:scale-95 transition-transform"
             >
-              <Zap className="size-4 mr-2 fill-current text-accent" /> Unlock with Razorpay — ₹499/Year
+              <Zap className="size-4 mr-2 fill-current text-accent" /> ⚡ Unlock with Razorpay — Only ₹49
             </RazorpayCheckoutButton>
             <p className="text-[10px] text-muted-foreground text-center">
               Instant activation via UPI, GPay, PhonePe, Cards & NetBanking
