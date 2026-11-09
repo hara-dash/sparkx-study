@@ -27,13 +27,13 @@ export const Route = createFileRoute("/api/verify-payment")({
       },
       POST: async ({ request }) => {
         try {
-          const keySecret = process.env.RAZORPAY_KEY_SECRET;
+          const keySecret = process.env["RAZORPAY_KEY_SECRET"];
 
           if (!keySecret) {
-            console.error("[Razorpay] Missing RAZORPAY_KEY_SECRET on server");
-            return jsonResponse(500, {
+            console.warn("[Razorpay] Missing RAZORPAY_KEY_SECRET on server");
+            return jsonResponse(503, {
               success: false,
-              error: "Razorpay secret key not configured on server",
+              error: "Payments aren't set up yet. Please try again later.",
             });
           }
 
