@@ -19,7 +19,7 @@ type LiveMember = {
   user_id: string;
   subject: string;
   started_at: string | number;
-  profile?: { display_name?: string | null; color?: string | null; avatar_url?: string | null };
+  profile?: { display_name?: string | null; color?: string | null; avatar_url?: string | null } | undefined;
 };
 
 export function FocusRoom() {

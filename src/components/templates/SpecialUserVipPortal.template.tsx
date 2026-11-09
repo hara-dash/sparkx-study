@@ -38,6 +38,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import { useUser } from "@/lib/auth";
 import { useQueryClient } from "@tanstack/react-query";
 import { useIsPremium } from "@/components/PremiumGate";
@@ -405,7 +406,7 @@ export function SpecialUserVipPortal({
               {/* Quick Launch Buttons */}
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <Button asChild size="lg" className="rounded-2xl bg-amber-400 hover:bg-amber-300 text-black font-extrabold shadow-[0_0_25px_rgba(245,158,11,0.35)]">
-                  <Link to="/prep">
+                  <Link to="/hub">
                     <Zap className="mr-1.5 size-4" /> Launch Spark Prep Mock Tests
                   </Link>
                 </Button>
