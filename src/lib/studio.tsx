@@ -14,7 +14,6 @@ import { useIsAdmin } from "@/lib/auth";
 import { useConfig, useConfigKey } from "@/lib/app-config";
 import { useSaveConfig } from "@/lib/save-config";
 import { Button } from "@/components/ui/button";
-import { useFloatingDrag, RemoveZone, setFabHidden } from "@/components/FloatingDrag";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Link } from "@tanstack/react-router";
 
@@ -83,49 +82,8 @@ export const useStudio = () => useContext(Ctx);
 
 export const EDIT_FAB_ID = "studio-edit";
 
-export function EditAppFab({
-  editing,
-  toggle,
-  stop,
-}: {
-  editing: boolean;
-  toggle: () => void;
-  stop: () => void;
-}) {
-  const f = useFloatingDrag(EDIT_FAB_ID, toggle, stop);
-
-  // If accidentally hidden in local storage, allow admin to still recover it
-  return (
-    <>
-      <Button
-        {...f.handlers}
-        style={f.style}
-        aria-pressed={editing}
-        title="Tap to toggle Edit App Mode · Drag to reposition"
-        className={`fixed z-50 touch-none rounded-full shadow-xl transition-all font-bold ${
-          f.dragging ? "scale-105" : ""
-        } ${
-          f.pos ? "" : "bottom-24 left-3 md:bottom-5 md:left-5"
-        } ${
-          editing
-            ? "bg-brand text-white ring-4 ring-brand/30 shadow-brand/40"
-            : "bg-ink text-cream hover:bg-ink/90 ring-2 ring-cream/20"
-        }`}
-        size="sm"
-      >
-        {editing ? (
-          <>
-            <Check className="mr-1.5 size-4" /> Done editing
-          </>
-        ) : (
-          <>
-            <Pencil className="mr-1.5 size-4 text-accent" /> Edit app
-          </>
-        )}
-      </Button>
-      <RemoveZone show={f.dragging} over={f.overZone} />
-    </>
-  );
+export function EditAppFab() {
+  return null;
 }
 
 /** Docked Studio Control Toolbar shown at the bottom of the screen while in Edit Mode */
@@ -193,14 +151,6 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-
-      {admin && (
-        <EditAppFab
-          editing={editing}
-          toggle={() => setOn((v) => !v)}
-          stop={() => setOn(false)}
-        />
-      )}
 
       {editing && <DockedStudioToolbar onDone={() => setOn(false)} />}
     </Ctx.Provider>
