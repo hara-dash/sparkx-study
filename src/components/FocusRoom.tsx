@@ -1,12 +1,10 @@
 import { useEffect, useState, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Radio, Flame, Sparkles, LayoutGrid, List } from "lucide-react";
+import { Radio, Flame, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Bubble } from "@/components/AppShell";
 import { fetchPublicProfiles } from "@/lib/public-profiles";
 import { initials, useUser } from "@/lib/auth";
-import { useFlag } from "@/lib/app-config";
-import { SparkStudyHall } from "@/components/focus-room/SparkStudyHall";
 
 function liveClock(startedAt: string | number, now: number) {
   const startMs = typeof startedAt === "number" ? startedAt : Date.parse(startedAt);
@@ -26,10 +24,6 @@ type LiveMember = {
 
 export function FocusRoom() {
   const { user } = useUser();
-  const legacyFlag = useFlag("yptFocusRoom");
-  const sparkHallFlag = useFlag("sparkStudyHall");
-  const studyHallEnabled = sparkHallFlag !== false && legacyFlag !== false;
-  const [viewMode, setViewMode] = useState<"hall" | "compact">("hall");
   const [now, setNow] = useState(() => Date.now());
   const [presenceMembers, setPresenceMembers] = useState<Record<string, LiveMember>>({});
   const presenceRef = useRef<Record<string, LiveMember>>({});
@@ -145,7 +139,7 @@ export function FocusRoom() {
       const profiles = await fetchPublicProfiles(ids);
       const merged = raw.map((r) => ({
         ...r,
-        profile: profiles.get(r.user_id),
+        profile: profiles[r.user_id],
       }));
 
       // Cache fresh data and retain members seen within the last 12 minutes
@@ -184,23 +178,6 @@ export function FocusRoom() {
   const list = Array.from(combinedMap.values());
   const activeCount = list.length;
 
-  if (studyHallEnabled && viewMode === "hall") {
-    return (
-      <div className="space-y-2">
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={() => setViewMode("compact")}
-            className="flex items-center gap-1 text-[11px] font-bold text-muted-foreground hover:text-foreground transition px-2 py-1 rounded-lg hover:bg-muted"
-          >
-            <List className="size-3.5" /> Compact View
-          </button>
-        </div>
-        <SparkStudyHall />
-      </div>
-    );
-  }
-
   return (
     <section aria-labelledby="focus-room-heading" className="rounded-3xl bg-card p-4 shadow-sm ring-1 ring-border/60">
       <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-3">
@@ -218,16 +195,7 @@ export function FocusRoom() {
           </span>
         </div>
         <div className="flex items-center gap-2">
-          {studyHallEnabled && (
-            <button
-              type="button"
-              onClick={() => setViewMode("hall")}
-              className="flex items-center gap-1 text-[11px] font-bold text-brand hover:underline px-2 py-0.5 rounded-lg bg-brand/10"
-            >
-              <LayoutGrid className="size-3" /> Study Hall Desks
-            </button>
-          )}
-          <span className="text-[11px] font-semibold text-muted-foreground hidden sm:flex items-center gap-1">
+          <span className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1">
             <Sparkles className="size-3 text-accent" /> Realtime synced
           </span>
         </div>
