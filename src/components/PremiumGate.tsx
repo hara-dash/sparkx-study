@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Crown, Key, Sparkles, CheckCircle2, Eye, ShieldAlert, ArrowRight, Lock, RotateCcw, Zap } from "lucide-react";
 import { RazorpayCheckoutButton } from "@/components/RazorpayCheckoutButton";
+import { useCommercialPricing, getEarlyBirdPrice } from "@/lib/razorpay";
 
 /**
  * Resilient, multi-source Premium status detector.
@@ -195,6 +196,8 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
   const isAdmin = useIsAdmin();
   const qc = useQueryClient();
   const isPremiumQuery = useIsPremium();
+  const { data: commercialPricing } = useCommercialPricing();
+  const earlyBirdPrice = getEarlyBirdPrice(commercialPricing);
 
   const [keyInput, setKeyInput] = useState("");
   const [activating, setActivating] = useState(false);
@@ -503,7 +506,7 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
               planId="early_bird"
               className="w-full rounded-2xl py-6 font-display text-sm font-black bg-brand hover:bg-brand/90 text-white shadow-lg shadow-brand/25 active:scale-95 transition-transform"
             >
-              <Zap className="size-4 mr-2 fill-current text-accent" /> ⚡ Unlock with Razorpay — Only ₹49
+              <Zap className="size-4 mr-2 fill-current text-accent" /> ⚡ Unlock with Razorpay — Only ₹{earlyBirdPrice}
             </RazorpayCheckoutButton>
             <p className="text-[10px] text-muted-foreground text-center">
               Instant activation via UPI, GPay, PhonePe, Cards & NetBanking
