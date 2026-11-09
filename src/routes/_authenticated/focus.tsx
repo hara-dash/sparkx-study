@@ -23,6 +23,10 @@ import { ExamCountdown } from "@/components/ExamCountdown";
 import { FocusRoom } from "@/components/FocusRoom";
 import { DailyGoal, StudyInsights } from "@/components/StudyInsights";
 import { TodayPlan, useTodayTasks } from "@/components/TodayPlan";
+import { useSparkOrbs, calculateSessionOrbs } from "@/lib/spark-orbs";
+import { GhostStudyRival } from "@/components/pro/GhostStudyRival";
+import { AISmartDebrief } from "@/components/pro/AISmartDebrief";
+import { useIsPremium } from "@/components/PremiumGate";
 import {
   Dialog,
   DialogContent,
@@ -117,6 +121,10 @@ function FocusPage() {
   const { user } = useUser();
   const cfg = useConfig();
   const summaryEnabled = useFlag("sessionSummary");
+  const ghostRivalEnabled = useFlag("ghostRival");
+  const isPremiumQuery = useIsPremium();
+  const isPremium = !!isPremiumQuery.data;
+  const { awardOrbs } = useSparkOrbs(user?.id);
   const [summary, setSummary] = useState<SummaryData | null>(null);
   const distractRef = useRef(0);
   const savedSessionRef = useRef<string | null>(null);
@@ -349,6 +357,15 @@ function FocusPage() {
       if (summaryEnabled && id && shouldShowSummary(id, secs, autoStart, v.mode)) setSummary({ id, seconds: secs, subject: v.subject, distractions: distractRef.current });
       distractRef.current = 0;
       toast.success(`Logged ${formatDuration(secs)} of ${v.subject || "study"}.`);
+
+      // Award Spark Orbs
+      const focusMins = Math.floor(secs / 60);
+      const earnedOrbs = calculateSessionOrbs(focusMins, isPremium);
+      if (earnedOrbs > 0) {
+        void awardOrbs(earnedOrbs, `Logged ${formatDuration(secs)} of ${v.subject || "study"}`);
+        toast.success(`🔮 +${earnedOrbs} Spark Orbs earned!`);
+      }
+
       for (const key of ["today", "week", "my-stats", "leaderboard", "streak-badge", "my-streak", "my-server-stats"]) {
         queryClient.invalidateQueries({ queryKey: [key] });
       }
@@ -1083,8 +1100,10 @@ function FocusPage() {
               {renderSection(section)}
             </div>
           ))}
+          {ghostRivalEnabled && <GhostStudyRival className="order-7 hidden lg:block mt-3" />}
         </div>
       </div>
+      {ghostRivalEnabled && <GhostStudyRival className="lg:hidden mb-4" />}
       <div className="grid items-start gap-4 lg:grid-cols-2">
         {layout.order.filter((section) => !layout.hidden.includes(section)).map((section) => (
           sideSections.includes(section) ? <div key={section} className={`min-w-0 lg:hidden ${studioEditing ? "rounded-3xl outline-2 outline-dashed outline-brand/70" : ""} ${layout.ownerHidden.includes(section) ? "opacity-40" : ""}`} data-focus-section={section}><BlockBar id={`focus.${section}`} page="focus" resizable={false} />{renderSection(section)}</div> : (
@@ -1100,6 +1119,7 @@ function FocusPage() {
             )}
             {section === "room" && <FocusRoom />}
             {section === "insights" && <>
+              <AISmartDebrief className="mb-3" />
 {user && (
         <Dialog>
           <DialogTrigger asChild>
