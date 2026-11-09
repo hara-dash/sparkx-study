@@ -7,21 +7,25 @@ import {
   initiateRazorpayCheckout,
   STUDY_SPARK_PLANS,
   type RazorpayPlan,
+  type CommercialPlanConfig,
+  type VerificationSuccessData,
 } from "@/lib/razorpay";
-import { Zap, ShieldCheck, Loader2 } from "lucide-react";
+import { Zap, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 interface RazorpayCheckoutButtonProps {
-  planId?: "monthly" | "annual" | "lifetime";
+  planId?: "early_bird" | "annual" | "lifetime" | "monthly";
+  plan?: CommercialPlanConfig | RazorpayPlan;
   className?: string;
   size?: "sm" | "default" | "lg";
   variant?: "default" | "outline" | "secondary";
   children?: React.ReactNode;
-  onSuccess?: (details: { order_id: string; payment_id: string }) => void;
+  onSuccess?: (details: VerificationSuccessData) => void;
 }
 
 export function RazorpayCheckoutButton({
-  planId = "annual",
+  planId,
+  plan,
   className,
   size = "default",
   variant = "default",
@@ -32,8 +36,11 @@ export function RazorpayCheckoutButton({
   const qc = useQueryClient();
   const [loading, setLoading] = useState(false);
 
-  const selectedPlan: RazorpayPlan =
-    STUDY_SPARK_PLANS.find((p) => p.id === planId) || STUDY_SPARK_PLANS[1]!;
+  const selectedPlan: RazorpayPlan | CommercialPlanConfig =
+    plan ||
+    (planId ? (STUDY_SPARK_PLANS.find((p) => p.id === planId) || STUDY_SPARK_PLANS[0]!) : STUDY_SPARK_PLANS[0]!);
+
+  const salePrice = (selectedPlan as any).salePrice ?? (selectedPlan as any).amount ?? 49;
 
   const handleCheckout = async () => {
     if (!user) {
@@ -50,8 +57,8 @@ export function RazorpayCheckoutButton({
       plan: selectedPlan,
       user: {
         id: user.id,
-        ...(user.email ? { email: user.email } : {}),
-        name: user.user_metadata?.["name"] || user.email?.split("@")[0] || "Student",
+        email: user.email ?? undefined,
+        name: user.user_metadata?.name || user.email?.split("@")[0] || "Student",
       },
       onSuccess: async (res) => {
         setLoading(false);
@@ -70,6 +77,7 @@ export function RazorpayCheckoutButton({
               paymentId: res.payment_id,
               orderId: res.order_id,
               plan: selectedPlan.id,
+              activationKey: res.activation_key,
               activatedAt: new Date().toISOString(),
             }),
           );
@@ -100,6 +108,7 @@ export function RazorpayCheckoutButton({
                 premium_payment_id: res.payment_id,
                 premium_order_id: res.order_id,
                 premium_plan: selectedPlan.id,
+                premium_key_prefix: res.activation_key ? res.activation_key.slice(0, 9) + "…" : undefined,
                 premium_redeemed_at: new Date().toISOString(),
               },
             } as any)
@@ -109,13 +118,14 @@ export function RazorpayCheckoutButton({
         }
 
         toast.success(
-          `🎉 Payment Confirmed! Welcome to Study Spark VIP (${selectedPlan.name}).`,
+          `🎉 Payment Confirmed! Activation Key generated & applied (${selectedPlan.name}).`,
         );
 
         // 3. Refresh TanStack query cache
         void qc.invalidateQueries({ queryKey: ["premium-status"] });
         void qc.invalidateQueries({ queryKey: ["my-premium-status"] });
         void qc.invalidateQueries({ queryKey: ["profile"] });
+        void qc.invalidateQueries({ queryKey: ["app-config-activation-keys"] });
 
         onSuccess?.(res);
       },
@@ -145,7 +155,7 @@ export function RazorpayCheckoutButton({
         children
       ) : (
         <>
-          <Zap className="size-4 mr-1.5 fill-current" /> Pay ₹{selectedPlan.amount} with Razorpay
+          <Zap className="size-4 mr-1.5 fill-current" /> Pay ₹{salePrice} via Razorpay
         </>
       )}
     </Button>
