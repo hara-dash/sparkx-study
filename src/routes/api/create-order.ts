@@ -21,6 +21,11 @@ const PLAN_PRICES_PAISE: Record<string, number> = {
   monthly: 19900,    // ₹199
   annual: 14900,     // ₹149 (full year)
   lifetime: 34900,   // ₹349 (founder lifetime)
+  // Spark Orbs Microtransaction Packs
+  pouch_100: 2000,      // ₹20 (1 Streak Saver value)
+  chest_330: 5900,      // ₹59
+  vault_750: 11900,     // ₹119
+  treasury_1800: 24900, // ₹249
 };
 
 export const Route = createFileRoute("/api/create-order")({
