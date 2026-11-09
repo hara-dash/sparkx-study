@@ -81,18 +81,43 @@
 }
 
 .dark {
-  --cream: oklch(0.19 0.02 303);
-  --ink: oklch(0.95 0.015 71);
-  --surface: oklch(0.25 0.025 303);
-  --mint: oklch(0.48 0.09 162);
-  --accent: oklch(0.62 0.13 75);
+  --background: oklch(0.14 0.02 303);
+  --foreground: oklch(0.96 0.015 71);
+  --surface: oklch(0.20 0.025 303);
+  --card: oklch(0.20 0.025 303);
+  --card-foreground: oklch(0.96 0.015 71);
+  --popover: oklch(0.20 0.025 303);
+  --popover-foreground: oklch(0.96 0.015 71);
+  --cream: oklch(0.14 0.02 303);
+  --ink: oklch(0.96 0.015 71);
+  --mint: oklch(0.78 0.12 162);
+  --accent: oklch(0.85 0.14 85);
   --brand-foreground: oklch(0.99 0.01 80);
-  --accent-foreground: oklch(0.19 0.02 303);
-  --muted: oklch(0.27 0.02 303);
-  --muted-foreground: oklch(0.72 0.02 303);
-  --border: oklch(0.32 0.02 303);
-  --input: oklch(0.32 0.02 303);
+  --accent-foreground: oklch(0.15 0.02 303);
+  --muted: oklch(0.24 0.02 303);
+  --muted-foreground: oklch(0.74 0.02 303);
+  --border: oklch(0.30 0.02 303);
+  --input: oklch(0.30 0.02 303);
   color-scheme: dark;
+}
+
+/* Guard against legacy ink/cream inversions and opacity utilities in dark mode */
+.dark .bg-ink,
+.dark.bg-ink,
+.dark [class*="bg-ink"] {
+  background-color: oklch(0.20 0.025 303) !important;
+  color: oklch(0.96 0.015 71);
+}
+
+.dark .text-ink,
+.dark.text-ink {
+  color: oklch(0.96 0.015 71) !important;
+}
+
+.dark .text-cream,
+.dark.text-cream,
+.dark [class*="text-cream"] {
+  color: oklch(0.96 0.015 71) !important;
 }
 
 @layer base {
