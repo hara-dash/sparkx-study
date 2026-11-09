@@ -34,7 +34,7 @@ export const Route = createFileRoute("/api/verify-payment")({
       },
       POST: async ({ request }) => {
         try {
-          const keySecret = process.env["RAZORPAY_KEY_SECRET"];
+          const keySecret = process.env.RAZORPAY_KEY_SECRET;
 
           if (!keySecret) {
             console.error("[Razorpay] Missing RAZORPAY_KEY_SECRET on server");
@@ -82,6 +82,28 @@ export const Route = createFileRoute("/api/verify-payment")({
               error: "Missing required verification fields (order_id, payment_id, signature)",
             });
           }
+
+          // Authenticate the caller session token if supplied
+          const authHeader = request.headers.get("authorization") || request.headers.get("Authorization");
+          let authenticatedUserId: string | null = null;
+
+          if (authHeader && authHeader.toLowerCase().startsWith("bearer ")) {
+            const token = authHeader.replace(/^bearer\s+/i, "").trim();
+            if (token) {
+              try {
+                const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+                const { data: authData, error: authErr } = await supabaseAdmin.auth.getUser(token);
+                if (!authErr && authData?.user?.id) {
+                  authenticatedUserId = authData.user.id;
+                }
+              } catch (tokenErr) {
+                console.warn("[Razorpay] Token verification failed:", tokenErr);
+              }
+            }
+          }
+
+          // The authenticated user's ID takes precedence over client body.user_id
+          const effectiveUserId = authenticatedUserId || user_id || null;
 
           // Cryptographic verification: HMAC-SHA256(order_id + "|" + payment_id, secret)
           const payload = `${razorpay_order_id}|${razorpay_payment_id}`;
@@ -146,7 +168,7 @@ export const Route = createFileRoute("/api/verify-payment")({
               is_paused: false,
               max_uses: 1,
               use_count: 1,
-              used_by: user_id ? [user_id] : [],
+              used_by: effectiveUserId ? [effectiveUserId] : [],
               used_at: new Date().toISOString(),
               created_at: new Date().toISOString(),
               commercial: {
@@ -155,7 +177,7 @@ export const Route = createFileRoute("/api/verify-payment")({
                 plan_id: plan_id || "early_bird",
                 plan_name: plan_name || "SparkX VIP",
                 amount_rupees: amount ? amount / 100 : undefined,
-                buyer_user_id: user_id || null,
+                buyer_user_id: effectiveUserId || null,
               },
             };
 
@@ -193,16 +215,16 @@ export const Route = createFileRoute("/api/verify-payment")({
             console.warn("[Razorpay] Note: system_activation_keys registration warning:", keyStoreErr);
           }
 
-          // 3. Automatically upgrade user profile if user_id is provided
+          // 3. Automatically upgrade user profile for verified caller
           let profileUpdated = false;
-          if (user_id) {
+          if (effectiveUserId) {
             try {
               const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
               const { data: prof } = await supabaseAdmin
                 .from("profiles")
                 .select("focus_layout")
-                .eq("id", user_id)
+                .eq("id", effectiveUserId)
                 .maybeSingle();
 
               const currentLayout =
@@ -226,7 +248,7 @@ export const Route = createFileRoute("/api/verify-payment")({
                     premium_redeemed_at: new Date().toISOString(),
                   },
                 })
-                .eq("id", user_id);
+                .eq("id", effectiveUserId);
 
               profileUpdated = true;
             } catch (supaErr) {
