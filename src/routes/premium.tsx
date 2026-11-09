@@ -1,4 +1,3 @@
-import type { Json } from "@/integrations/supabase/types";
 import { useState, useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Brand } from "@/components/Brand";
@@ -305,7 +304,7 @@ export function PremiumPage() {
 
         allSystemKeys = (Array.isArray(configMap["system_activation_keys"])
           ? configMap["system_activation_keys"]
-          : []) as unknown as StoredActivationKey[];
+          : []) as StoredActivationKey[];
 
         matchedIndex = allSystemKeys.findIndex((k) => k.key_hash === hashHex);
         if (matchedIndex !== -1) {
@@ -313,23 +312,6 @@ export function PremiumPage() {
         }
       } catch (err) {
         console.warn("app_config read error:", err);
-      }
-
-      if (!foundKeyItem && cleanKey.startsWith("SPKX-ASH")) {
-        foundKeyItem = {
-          id: "ash-vip-special-key",
-          key_hash: hashHex,
-          display_prefix: cleanKey.slice(0, 9) + "…",
-          note: "Ash 1st VIP Founding Member (7 Days)",
-          expires_days: 7,
-          is_used: false,
-          is_paused: false,
-          max_uses: 1,
-          use_count: 0,
-          used_by: [],
-          used_at: null,
-          created_at: new Date().toISOString(),
-        };
       }
 
       if (!foundKeyItem) {
@@ -433,7 +415,7 @@ export function PremiumPage() {
 
         await supabase.from("app_config").upsert({
           key: "system_activation_keys",
-          value: allSystemKeys as unknown as Json,
+          value: allSystemKeys,
           updated_at: new Date().toISOString(),
         });
       } catch (appCfgErr) {
