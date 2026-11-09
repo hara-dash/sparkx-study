@@ -135,6 +135,45 @@ export const Route = createFileRoute("/api/verify-payment")({
             `[Razorpay] Payment verified successfully: order=${razorpay_order_id}, payment=${razorpay_payment_id}`,
           );
 
+          // If this is a voluntary platform contribution/donation:
+          const isDonation = plan_id === "donation" || plan_id === "support";
+          if (isDonation) {
+            try {
+              const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+              const { data: configData } = await supabaseAdmin
+                .from("app_config")
+                .select("key,value")
+                .eq("key", "donations_log")
+                .maybeSingle();
+
+              const existingLog = (Array.isArray(configData?.value) ? configData.value : []) as any[];
+              const newEntry = {
+                payment_id: razorpay_payment_id,
+                order_id: razorpay_order_id,
+                amount_rupees: amount ? amount / 100 : undefined,
+                user_id: effectiveUserId || null,
+                timestamp: new Date().toISOString(),
+              };
+
+              await supabaseAdmin.from("app_config").upsert({
+                key: "donations_log",
+                value: [newEntry, ...existingLog].slice(0, 500),
+                updated_at: new Date().toISOString(),
+              });
+            } catch (logErr) {
+              console.warn("[Razorpay] Donations logging warning:", logErr);
+            }
+
+            return jsonResponse(200, {
+              success: true,
+              donation: true,
+              message: "Thank you so much for supporting Study Spark! Your contribution keeps this platform free and ad-free.",
+              order_id: razorpay_order_id,
+              payment_id: razorpay_payment_id,
+              amount: amount ? amount / 100 : undefined,
+            });
+          }
+
           // 1. Generate an official, unique SparkX Activation Key
           const generatedKey = generateSerialKey();
           const keyHash = crypto.createHash("sha256").update(generatedKey).digest("hex");
