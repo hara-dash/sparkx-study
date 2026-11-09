@@ -174,6 +174,72 @@ export const Route = createFileRoute("/api/verify-payment")({
             });
           }
 
+          // If this is a Spark Orbs virtual currency purchase:
+          const isOrbPack =
+            plan_id === "pouch_100" ||
+            plan_id === "chest_330" ||
+            plan_id === "vault_750" ||
+            plan_id === "treasury_1800" ||
+            (plan_id && plan_id.startsWith("orb_"));
+
+          if (isOrbPack) {
+            const ORB_PACK_AMOUNTS: Record<string, number> = {
+              pouch_100: 100,
+              chest_330: 330,
+              vault_750: 750,
+              treasury_1800: 1800,
+            };
+            const orbsToAdd = ORB_PACK_AMOUNTS[plan_id || ""] || 100;
+            if (effectiveUserId) {
+              try {
+                const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+                const { data: userProf } = await supabaseAdmin
+                  .from("profiles")
+                  .select("focus_layout")
+                  .eq("id", effectiveUserId)
+                  .single();
+
+                const curLayout = ((userProf?.focus_layout as any) || {}) as Record<string, unknown>;
+                const curOrbs = ((curLayout.spark_orbs as any) || {}) as {
+                  balance?: number;
+                  lifetime_earned?: number;
+                  unlocked_items?: string[];
+                  history?: any[];
+                };
+
+                const newTx = {
+                  id: `tx_${Date.now()}_${razorpay_payment_id}`,
+                  type: "earn",
+                  amount: orbsToAdd,
+                  reason: `Purchased ${plan_name || plan_id} (${razorpay_payment_id})`,
+                  timestamp: new Date().toISOString(),
+                };
+
+                const updatedOrbs = {
+                  balance: (curOrbs.balance || 0) + orbsToAdd,
+                  lifetime_earned: (curOrbs.lifetime_earned || 0) + orbsToAdd,
+                  unlocked_items: Array.isArray(curOrbs.unlocked_items) ? curOrbs.unlocked_items : [],
+                  history: [...(Array.isArray(curOrbs.history) ? curOrbs.history : []).slice(-49), newTx],
+                };
+
+                await supabaseAdmin
+                  .from("profiles")
+                  .update({ focus_layout: { ...curLayout, spark_orbs: updatedOrbs } })
+                  .eq("id", effectiveUserId);
+              } catch (orbErr) {
+                console.error("[Razorpay] Failed to credit orbs on verify:", orbErr);
+              }
+            }
+
+            return jsonResponse(200, {
+              success: true,
+              orbs_credited: orbsToAdd,
+              message: `Successfully credited ${orbsToAdd} Spark Orbs to your account!`,
+              order_id: razorpay_order_id,
+              payment_id: razorpay_payment_id,
+            });
+          }
+
           // 1. Generate an official, unique SparkX Activation Key
           const generatedKey = generateSerialKey();
           const keyHash = crypto.createHash("sha256").update(generatedKey).digest("hex");
