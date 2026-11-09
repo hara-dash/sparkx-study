@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -484,7 +485,7 @@ export function KeysAdmin() {
         .in("key", ["system_activation_keys", "keys_global_paused"]);
       if (error) throw error;
       const map = Object.fromEntries(data.map((r) => [r.key, r.value]));
-      const list = (Array.isArray(map["system_activation_keys"]) ? map["system_activation_keys"] : []) as StoredActivationKey[];
+      const list = (Array.isArray(map["system_activation_keys"]) ? map["system_activation_keys"] : []) as unknown as StoredActivationKey[];
       const globalPaused = map["keys_global_paused"] === true;
       return { list, globalPaused };
     },
@@ -562,7 +563,7 @@ export function KeysAdmin() {
             id: uid,
             display_name: prof?.display_name || "Student (" + uid.slice(0, 6) + ")",
             avatar_url: prof?.avatar_url || null,
-            redeemed_at: k.used_at || undefined,
+            ...(k.used_at ? { redeemed_at: k.used_at } : {}),
           });
         }
       });
@@ -601,7 +602,7 @@ export function KeysAdmin() {
 
       await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updatedKeys,
+        value: updatedKeys as unknown as Json,
         updated_at: new Date().toISOString(),
       });
     },
@@ -641,7 +642,7 @@ export function KeysAdmin() {
       if (changed) {
         await supabase.from("app_config").upsert({
           key: "system_activation_keys",
-          value: updatedKeys,
+          value: updatedKeys as unknown as Json,
           updated_at: new Date().toISOString(),
         });
       }
@@ -726,22 +727,10 @@ export function KeysAdmin() {
       // Save to app_config
       const { error: appConfigErr } = await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updated,
+        value: updated as unknown as Json,
         updated_at: new Date().toISOString(),
       });
       if (appConfigErr) throw appConfigErr;
-
-      // Also attempt writing to activation_keys table if it exists (dual write)
-      try {
-        await supabase.from("activation_keys").insert({
-          key_hash: hashHex,
-          display_prefix: key.slice(0, 9) + "…",
-          note: note.trim() || null,
-          expires_days: days,
-        });
-      } catch {
-        // Table might not exist yet; safe to ignore
-      }
 
       return key;
     },
@@ -761,7 +750,7 @@ export function KeysAdmin() {
       const updated = keysList.map((k) => (k.id === id ? { ...k, is_paused: paused } : k));
       const { error } = await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updated,
+        value: updated as unknown as Json,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;
@@ -779,7 +768,7 @@ export function KeysAdmin() {
       const updated = keysList.filter((k) => k.id !== id);
       const { error } = await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updated,
+        value: updated as unknown as Json,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;
