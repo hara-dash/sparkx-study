@@ -238,3 +238,141 @@ export function useSparkOrbs(userId: string | undefined) {
     hasItem,
   };
 }
+
+// ─── Owner / Admin Helpers ──────────────────────────────────────────
+export interface SparkEconomyConfig {
+  enabled: boolean;
+  avatar_enabled: boolean;
+  study_hall_enabled: boolean;
+  ghost_rival_enabled: boolean;
+  ai_debrief_enabled: boolean;
+  per_two_min: number;
+  pro_multiplier: number;
+  streak_bonus_base: number;
+  streak_bonus_7day: number;
+  streak_bonus_30day: number;
+  streak_saver_price: number;
+  study_hall_max_desks: number;
+}
+
+export const DEFAULT_ECONOMY_CONFIG: SparkEconomyConfig = {
+  enabled: true,
+  avatar_enabled: true,
+  study_hall_enabled: true,
+  ghost_rival_enabled: true,
+  ai_debrief_enabled: true,
+  per_two_min: 1,
+  pro_multiplier: 2,
+  streak_bonus_base: 25,
+  streak_bonus_7day: 50,
+  streak_bonus_30day: 100,
+  streak_saver_price: 120,
+  study_hall_max_desks: 24,
+};
+
+export async function adminFetchStudentOrbs(studentId: string): Promise<SparkOrbsState> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("focus_layout")
+    .eq("id", studentId)
+    .single();
+
+  if (error || !data) return { ...EMPTY_ORBS };
+  const layout = (data.focus_layout ?? {}) as Record<string, unknown>;
+  return parseOrbsState(layout.spark_orbs);
+}
+
+export async function adminAdjustStudentOrbs(
+  studentId: string,
+  deltaAmount: number,
+  reason: string
+): Promise<SparkOrbsState> {
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("focus_layout")
+    .eq("id", studentId)
+    .single();
+
+  if (error || !profile) throw new Error("Student profile not found");
+
+  const layout = (profile.focus_layout ?? {}) as Record<string, unknown>;
+  const current = parseOrbsState(layout.spark_orbs);
+
+  const tx: OrbTransaction = {
+    id: makeId(),
+    type: deltaAmount >= 0 ? "earn" : "spend",
+    amount: Math.abs(deltaAmount),
+    reason: `[Owner Action] ${reason}`,
+    timestamp: new Date().toISOString(),
+  };
+
+  const newBalance = Math.max(0, current.balance + deltaAmount);
+  const updated: SparkOrbsState = {
+    ...current,
+    balance: newBalance,
+    lifetime_earned: deltaAmount > 0 ? current.lifetime_earned + deltaAmount : current.lifetime_earned,
+    history: [...current.history.slice(-49), tx],
+  };
+
+  const updatedLayout = { ...layout, spark_orbs: updated };
+  const { error: saveErr } = await supabase
+    .from("profiles")
+    .update({ focus_layout: updatedLayout })
+    .eq("id", studentId);
+
+  if (saveErr) throw saveErr;
+  return updated;
+}
+
+export async function adminResetStudentOrbs(studentId: string): Promise<SparkOrbsState> {
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("focus_layout")
+    .eq("id", studentId)
+    .single();
+
+  if (error || !profile) throw new Error("Student profile not found");
+
+  const layout = (profile.focus_layout ?? {}) as Record<string, unknown>;
+  const resetState: SparkOrbsState = { ...EMPTY_ORBS };
+  const updatedLayout = { ...layout, spark_orbs: resetState };
+
+  const { error: saveErr } = await supabase
+    .from("profiles")
+    .update({ focus_layout: updatedLayout })
+    .eq("id", studentId);
+
+  if (saveErr) throw saveErr;
+  return resetState;
+}
+
+export async function adminUnlockItemForStudent(
+  studentId: string,
+  itemId: string
+): Promise<SparkOrbsState> {
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("focus_layout")
+    .eq("id", studentId)
+    .single();
+
+  if (error || !profile) throw new Error("Student profile not found");
+
+  const layout = (profile.focus_layout ?? {}) as Record<string, unknown>;
+  const current = parseOrbsState(layout.spark_orbs);
+
+  const updated: SparkOrbsState = {
+    ...current,
+    unlocked_items: [...new Set([...current.unlocked_items, itemId])],
+  };
+
+  const updatedLayout = { ...layout, spark_orbs: updated };
+  const { error: saveErr } = await supabase
+    .from("profiles")
+    .update({ focus_layout: updatedLayout })
+    .eq("id", studentId);
+
+  if (saveErr) throw saveErr;
+  return updated;
+}
+
