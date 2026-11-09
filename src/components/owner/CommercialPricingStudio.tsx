@@ -1,4 +1,3 @@
-import type { Json } from "@/integrations/supabase/types";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,10 +23,18 @@ import {
   RotateCcw,
   ExternalLink,
   Users,
+  Save,
+  AlertTriangle,
 } from "lucide-react";
 import { RazorpayCheckoutButton } from "@/components/RazorpayCheckoutButton";
 
 const card = "rounded-3xl bg-card p-5 sm:p-6 shadow-sm ring-1 ring-border/60";
+
+const PLAN_PRESETS: Record<string, number[]> = {
+  early_bird: [29, 49, 79, 99],
+  annual: [99, 149, 199, 249, 299],
+  lifetime: [199, 299, 349, 499, 999],
+};
 
 export function CommercialPricingStudio() {
   const qc = useQueryClient();
@@ -45,7 +52,7 @@ export function CommercialPricingStudio() {
 
       if (error) throw error;
       if (data?.value && typeof data.value === "object") {
-        return data.value as unknown as CommercialPricingConfig;
+        return data.value as CommercialPricingConfig;
       }
       return DEFAULT_COMMERCIAL_CONFIG;
     },
@@ -68,12 +75,26 @@ export function CommercialPricingStudio() {
   });
 
   const [formConfig, setFormConfig] = useState<CommercialPricingConfig>(DEFAULT_COMMERCIAL_CONFIG);
+  const [isDirty, setIsDirty] = useState(false);
+  const [rawInputs, setRawInputs] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    if (pricingQuery.data) {
+    if (pricingQuery.data && !isDirty) {
       setFormConfig(pricingQuery.data);
     }
-  }, [pricingQuery.data]);
+  }, [pricingQuery.data, isDirty]);
+
+  // Keyboard shortcut Ctrl+S / Cmd+S
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+        e.preventDefault();
+        saveMutation.mutate(formConfig);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [formConfig]);
 
   // Compute live analytics from sold keys
   const allKeys = keysQuery.data ?? [];
@@ -94,22 +115,39 @@ export function CommercialPricingStudio() {
   // Mutation to save settings
   const saveMutation = useMutation({
     mutationFn: async (updated: CommercialPricingConfig) => {
+      // Clean and sanitize all plan numbers before saving
+      const cleanPlans: CommercialPlanConfig[] = updated.plans.map((p) => {
+        const sale = Math.max(1, Math.round(Number(p.salePrice) || 49));
+        const anchor = Math.max(sale, Math.round(Number(p.anchorPrice) || sale * 2));
+        return {
+          ...p,
+          salePrice: sale,
+          anchorPrice: anchor,
+          amountPaise: sale * 100,
+          days: Number(p.days) || 30,
+        };
+      });
+
       const payload: CommercialPricingConfig = {
         ...updated,
+        plans: cleanPlans,
         updatedAt: new Date().toISOString(),
       };
 
       const { error } = await supabase.from("app_config").upsert({
         key: "commercial_pricing_config",
-        value: payload as unknown as Json,
+        value: payload,
         updated_at: new Date().toISOString(),
       });
 
       if (error) throw error;
       return payload;
     },
-    onSuccess: () => {
-      toast.success("🎉 Commercial Pricing & Offers saved successfully! Live on /premium.");
+    onSuccess: (saved) => {
+      setFormConfig(saved);
+      setIsDirty(false);
+      setRawInputs({});
+      toast.success("🎉 Commercial Pricing saved successfully! Live on /premium.");
       void qc.invalidateQueries({ queryKey: ["app-config-commercial-pricing"] });
       void qc.invalidateQueries({ queryKey: ["app-config"] });
     },
@@ -118,26 +156,56 @@ export function CommercialPricingStudio() {
     },
   });
 
-  const updatePlan = (
-    index: number,
-    field: keyof CommercialPlanConfig,
-    value: string | number | boolean,
-  ) => {
+  const getRawValue = (key: string, fallback: number) => {
+    return rawInputs[key] !== undefined ? rawInputs[key] : String(fallback);
+  };
+
+  const setPlanNumber = (idx: number, field: "salePrice" | "anchorPrice", rawVal: string) => {
+    setIsDirty(true);
+    const cacheKey = `${idx}_${field}`;
+    setRawInputs((prev) => ({ ...prev, [cacheKey]: rawVal }));
+
+    const num = parseFloat(rawVal);
     const newPlans = [...formConfig.plans];
-    const target = { ...newPlans[index]! };
-
-    if (field === "salePrice" || field === "anchorPrice" || field === "days") {
-      const num = Number(value);
-      (target as any)[field] = isNaN(num) ? 0 : num;
+    const target = { ...newPlans[idx]! };
+    if (!isNaN(num) && num >= 0) {
+      target[field] = num;
       if (field === "salePrice") {
-        target.amountPaise = (isNaN(num) ? 0 : num) * 100;
+        target.amountPaise = Math.round(num * 100);
       }
-    } else {
-      (target as any)[field] = value;
     }
-
-    newPlans[index] = target;
+    newPlans[idx] = target;
     setFormConfig({ ...formConfig, plans: newPlans });
+  };
+
+  const nudgePrice = (idx: number, delta: number) => {
+    setIsDirty(true);
+    const plan = formConfig.plans[idx];
+    if (!plan) return;
+    const newPrice = Math.max(1, Math.round(Number(plan.salePrice || 0) + delta));
+    const newPlans = [...formConfig.plans];
+    newPlans[idx] = {
+      ...plan,
+      salePrice: newPrice,
+      amountPaise: newPrice * 100,
+    };
+    setRawInputs((prev) => ({ ...prev, [`${idx}_salePrice`]: String(newPrice) }));
+    setFormConfig({ ...formConfig, plans: newPlans });
+  };
+
+  const applyPreset = (idx: number, presetPrice: number) => {
+    setIsDirty(true);
+    const plan = formConfig.plans[idx];
+    if (!plan) return;
+    const newPlans = [...formConfig.plans];
+    newPlans[idx] = {
+      ...plan,
+      salePrice: presetPrice,
+      amountPaise: presetPrice * 100,
+    };
+    setRawInputs((prev) => ({ ...prev, [`${idx}_salePrice`]: String(presetPrice) }));
+    setFormConfig({ ...formConfig, plans: newPlans });
+    toast.success(`Set ${plan.name} price to ₹${presetPrice}`);
   };
 
   const handleCopyKey = (keyString: string) => {
@@ -200,7 +268,10 @@ export function CommercialPricingStudio() {
             </div>
             <Switch
               checked={formConfig.enabled}
-              onCheckedChange={(val) => setFormConfig({ ...formConfig, enabled: val })}
+              onCheckedChange={(val) => {
+                setIsDirty(true);
+                setFormConfig({ ...formConfig, enabled: val });
+              }}
             />
           </div>
         </div>
@@ -221,30 +292,32 @@ export function CommercialPricingStudio() {
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label className="text-xs font-bold text-ink">Urgent Offer Headline Banner</label>
+            <label className="text-xs font-black text-ink block mb-1">Urgent Offer Headline Banner</label>
             <input
               type="text"
               value={formConfig.earlyBirdPromoBanner}
-              onChange={(e) =>
-                setFormConfig({ ...formConfig, earlyBirdPromoBanner: e.target.value })
-              }
+              onChange={(e) => {
+                setIsDirty(true);
+                setFormConfig({ ...formConfig, earlyBirdPromoBanner: e.target.value });
+              }}
               placeholder="e.g. 🔥 EARLY BIRD LAUNCH: ₹49 Special Offer Valid for First 49 Students Only!"
-              className="mt-1 w-full rounded-2xl border-2 border-border bg-card px-4 py-3 text-xs font-semibold outline-none focus:border-brand"
+              className="w-full rounded-2xl border-2 border-border bg-background px-4 py-3 text-xs font-bold outline-none focus:border-brand text-foreground"
             />
           </div>
 
           <div>
-            <label className="text-xs font-bold text-ink">Total Launch Offer Slots (Scarcity Cap)</label>
+            <label className="text-xs font-black text-ink block mb-1">Total Launch Offer Slots (Scarcity Cap)</label>
             <input
               type="number"
               value={formConfig.earlyBirdSpotsTotal}
-              onChange={(e) =>
+              onChange={(e) => {
+                setIsDirty(true);
                 setFormConfig({
                   ...formConfig,
                   earlyBirdSpotsTotal: Number(e.target.value) || 49,
-                })
-              }
-              className="mt-1 w-full rounded-2xl border-2 border-border bg-card px-4 py-3 text-xs font-semibold outline-none focus:border-brand font-mono"
+                });
+              }}
+              className="w-full rounded-2xl border-2 border-border bg-background px-4 py-3 text-sm font-black outline-none focus:border-brand font-mono text-foreground"
             />
             <p className="text-[10px] text-muted-foreground mt-1">
               e.g. 49 creates authentic limited-edition exclusivity.
@@ -252,35 +325,37 @@ export function CommercialPricingStudio() {
           </div>
 
           <div>
-            <label className="text-xs font-bold text-ink">Slots Claimed (Display Counter)</label>
+            <label className="text-xs font-black text-ink block mb-1">Slots Claimed (Display Counter)</label>
             <input
               type="number"
               value={formConfig.earlyBirdSpotsClaimed}
-              onChange={(e) =>
+              onChange={(e) => {
+                setIsDirty(true);
                 setFormConfig({
                   ...formConfig,
                   earlyBirdSpotsClaimed: Number(e.target.value) || 0,
-                })
-              }
-              className="mt-1 w-full rounded-2xl border-2 border-border bg-card px-4 py-3 text-xs font-semibold outline-none focus:border-brand font-mono"
+                });
+              }}
+              className="w-full rounded-2xl border-2 border-border bg-background px-4 py-3 text-sm font-black outline-none focus:border-brand font-mono text-foreground"
             />
-            <p className="text-[10px] text-brand font-bold mt-1">
+            <p className="text-[11px] text-brand font-black mt-1">
               Shows: Only {Math.max(0, formConfig.earlyBirdSpotsTotal - formConfig.earlyBirdSpotsClaimed)} spots left at ₹49!
             </p>
           </div>
 
           <div className="sm:col-span-2">
-            <label className="text-xs font-bold text-ink">
+            <label className="text-xs font-black text-ink block mb-1">
               SparkX PRO Future Features Promise (Early Access Guarantee)
             </label>
             <textarea
               rows={2}
               value={formConfig.earlyAccessPromise}
-              onChange={(e) =>
-                setFormConfig({ ...formConfig, earlyAccessPromise: e.target.value })
-              }
+              onChange={(e) => {
+                setIsDirty(true);
+                setFormConfig({ ...formConfig, earlyAccessPromise: e.target.value });
+              }}
               placeholder="Promise early access to upcoming advanced features for free..."
-              className="mt-1 w-full rounded-2xl border-2 border-border bg-card px-4 py-3 text-xs font-semibold outline-none focus:border-brand resize-none"
+              className="w-full rounded-2xl border-2 border-border bg-background px-4 py-3 text-xs font-semibold outline-none focus:border-brand resize-none text-foreground"
             />
           </div>
         </div>
@@ -288,148 +363,283 @@ export function CommercialPricingStudio() {
 
       {/* ── EDITABLE PLAN PRICING TIERS ── */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="font-display text-lg font-black text-ink flex items-center gap-2">
+            <h3 className="font-display text-xl font-black text-ink flex items-center gap-2">
               <Tag className="size-5 text-brand" /> Edit Pricing Tiers & Anchor Psychology
             </h3>
             <p className="text-xs text-muted-foreground">
-              Anchor prices are crossed out with high values, demonstrating immense discount value.
+              Directly type prices, click quick preset chips, or tap +/- buttons to set student pricing.
             </p>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setFormConfig(DEFAULT_COMMERCIAL_CONFIG)}
-            className="rounded-xl text-xs font-bold"
-          >
-            <RotateCcw className="size-3.5 mr-1" /> Reset Defaults
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setIsDirty(true);
+                setFormConfig(DEFAULT_COMMERCIAL_CONFIG);
+                setRawInputs({});
+                toast.info("Reset to default early bird pricing (₹49 / ₹149 / ₹349). Don't forget to save!");
+              }}
+              className="rounded-xl text-xs font-bold"
+            >
+              <RotateCcw className="size-3.5 mr-1" /> Reset Defaults
+            </Button>
+            <Button
+              type="button"
+              onClick={() => saveMutation.mutate(formConfig)}
+              disabled={saveMutation.isPending}
+              size="sm"
+              className="rounded-xl bg-brand text-white font-black text-xs px-4 shadow-md hover:bg-brand/90"
+            >
+              <Save className="size-3.5 mr-1" /> {saveMutation.isPending ? "Saving..." : "Save Prices Live"}
+            </Button>
+          </div>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {formConfig.plans.map((plan, idx) => {
-            const discountPct = Math.round(
-              ((plan.anchorPrice - plan.salePrice) / plan.anchorPrice) * 100,
-            );
+            const sale = Number(plan.salePrice) || 0;
+            const anchor = Number(plan.anchorPrice) || sale;
+            const discountPct = anchor > 0 ? Math.round(((anchor - sale) / anchor) * 100) : 0;
+            const presets = PLAN_PRESETS[plan.id] || [49, 99, 149, 199];
 
             return (
               <div
                 key={plan.id}
-                className={`rounded-3xl p-5 border-2 relative flex flex-col justify-between ${
+                className={`rounded-3xl p-5 sm:p-6 border-2 relative flex flex-col justify-between transition-all ${
                   plan.popular
                     ? "border-brand bg-brand/5 shadow-md"
-                    : "border-border bg-card"
+                    : "border-border bg-card shadow-sm"
                 }`}
               >
                 {plan.popular && (
-                  <span className="absolute -top-3 left-4 rounded-full bg-brand px-3 py-0.5 text-[9px] font-black uppercase text-white shadow-sm">
+                  <span className="absolute -top-3 left-6 rounded-full bg-brand px-3 py-0.5 text-[9px] font-black uppercase tracking-wider text-white shadow-sm">
                     MOST POPULAR
                   </span>
                 )}
 
-                <div className="space-y-3.5">
-                  <div>
-                    <label className="text-[10px] font-bold text-muted-foreground uppercase">
-                      Plan Name
-                    </label>
-                    <input
-                      type="text"
-                      value={plan.name}
-                      onChange={(e) => updatePlan(idx, "name", e.target.value)}
-                      className="w-full font-display font-black text-sm rounded-xl border border-border bg-card px-3 py-2 outline-none focus:border-brand"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-[10px] font-bold text-muted-foreground uppercase">
-                      Tagline
-                    </label>
-                    <input
-                      type="text"
-                      value={plan.tagline}
-                      onChange={(e) => updatePlan(idx, "tagline", e.target.value)}
-                      className="w-full text-xs font-semibold rounded-xl border border-border bg-card px-3 py-1.5 outline-none focus:border-brand"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 pt-1 border-t border-border/50">
+                <div className="space-y-4">
+                  {/* Plan Name & Tagline */}
+                  <div className="space-y-2">
                     <div>
-                      <label className="text-[10px] font-bold text-brand uppercase">
-                        Sale Price (₹)
+                      <label className="text-xs font-black text-ink uppercase tracking-wider block mb-1">
+                        Plan Title
                       </label>
                       <input
-                        type="number"
-                        value={plan.salePrice}
-                        onChange={(e) => updatePlan(idx, "salePrice", e.target.value)}
-                        className="w-full font-display font-black text-lg text-ink rounded-xl border-2 border-brand bg-card px-3 py-1.5 outline-none"
+                        type="text"
+                        value={plan.name}
+                        onChange={(e) => {
+                          setIsDirty(true);
+                          const newPlans = [...formConfig.plans];
+                          newPlans[idx] = { ...plan, name: e.target.value };
+                          setFormConfig({ ...formConfig, plans: newPlans });
+                        }}
+                        className="w-full font-display font-black text-base rounded-xl border-2 border-border bg-background px-3 py-2 outline-none focus:border-brand text-foreground"
                       />
                     </div>
+
                     <div>
-                      <label className="text-[10px] font-bold text-muted-foreground uppercase">
-                        Anchor Price (₹)
+                      <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">
+                        Tagline
                       </label>
                       <input
-                        type="number"
-                        value={plan.anchorPrice}
-                        onChange={(e) => updatePlan(idx, "anchorPrice", e.target.value)}
-                        className="w-full font-display font-bold text-lg text-muted-foreground rounded-xl border border-border bg-card px-3 py-1.5 outline-none line-through"
+                        type="text"
+                        value={plan.tagline}
+                        onChange={(e) => {
+                          setIsDirty(true);
+                          const newPlans = [...formConfig.plans];
+                          newPlans[idx] = { ...plan, tagline: e.target.value };
+                          setFormConfig({ ...formConfig, plans: newPlans });
+                        }}
+                        className="w-full text-xs font-semibold rounded-xl border border-border bg-background px-3 py-1.5 outline-none focus:border-brand text-foreground"
                       />
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs font-bold pt-1">
-                    <span className="text-mint bg-mint/15 px-2 py-0.5 rounded-lg text-[11px]">
-                      🔥 {discountPct}% OFF
-                    </span>
-                    <span className="text-muted-foreground font-mono text-[11px]">
-                      {plan.days >= 9999 ? "Lifetime" : `${plan.days} Days`}
-                    </span>
+                  {/* ── SALE PRICE (PRIMARY EDITABLE CONTROL) ── */}
+                  <div className="rounded-2xl bg-background border-2 border-brand/50 p-4 space-y-3 shadow-sm">
+                    <div className="flex items-center justify-between">
+                      <label className="text-xs font-black text-brand uppercase tracking-wider flex items-center gap-1.5">
+                        <Zap className="size-4 fill-brand text-brand" /> Sale Price (Students Pay)
+                      </label>
+                      <span className="text-[11px] font-black text-emerald-600 bg-emerald-500/15 px-2 py-0.5 rounded-lg border border-emerald-500/25">
+                        {discountPct}% OFF
+                      </span>
+                    </div>
+
+                    <div className="relative flex items-center">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-black text-brand text-2xl select-none">
+                        ₹
+                      </span>
+                      <input
+                        type="number"
+                        min={1}
+                        value={getRawValue(`${idx}_salePrice`, plan.salePrice)}
+                        onChange={(e) => setPlanNumber(idx, "salePrice", e.target.value)}
+                        className="w-full pl-9 pr-24 py-3 font-display font-black text-3xl text-foreground bg-card rounded-2xl border-2 border-brand focus:ring-4 focus:ring-brand/20 outline-none transition-all shadow-inner"
+                      />
+                      <div className="absolute right-2 flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => nudgePrice(idx, -10)}
+                          className="px-2.5 py-1.5 rounded-xl bg-muted hover:bg-muted/80 font-black text-xs text-foreground flex items-center justify-center transition active:scale-95 border border-border"
+                          title="Decrease by ₹10"
+                        >
+                          -10
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => nudgePrice(idx, 10)}
+                          className="px-2.5 py-1.5 rounded-xl bg-brand text-white hover:bg-brand/90 font-black text-xs flex items-center justify-center transition active:scale-95 shadow-sm"
+                          title="Increase by ₹10"
+                        >
+                          +10
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Quick Preset One-Click Chips */}
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <span className="text-[10px] font-bold text-muted-foreground mr-1">Quick Set:</span>
+                      {presets.map((amt) => (
+                        <button
+                          key={amt}
+                          type="button"
+                          onClick={() => applyPreset(idx, amt)}
+                          className={`px-3 py-1 rounded-xl text-xs font-black transition-all ${
+                            Number(plan.salePrice) === amt
+                              ? "bg-brand text-white shadow-sm ring-2 ring-brand/40 scale-105"
+                              : "bg-muted/60 hover:bg-muted text-foreground border border-border/60"
+                          }`}
+                        >
+                          ₹{amt}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
-                  <div>
-                    <label className="text-[10px] font-bold text-muted-foreground uppercase">
-                      Badge Text
+                  {/* ── ANCHOR ORIGINAL PRICE (HIGH CONTRAST, NO LINE-THROUGH ON INPUT) ── */}
+                  <div className="rounded-2xl bg-background border border-border p-3.5 space-y-2">
+                    <label className="text-xs font-black text-muted-foreground uppercase tracking-wider block">
+                      Anchor Original Price (Crossed-Out Comparison)
                     </label>
-                    <input
-                      type="text"
-                      value={plan.badge || ""}
-                      onChange={(e) => updatePlan(idx, "badge", e.target.value)}
-                      placeholder="e.g. ⚡ 95% OFF • FIRST 49"
-                      className="w-full text-xs font-bold rounded-xl border border-border bg-card px-3 py-1.5 outline-none focus:border-brand"
-                    />
+                    <div className="relative flex items-center">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-muted-foreground text-lg select-none">
+                        ₹
+                      </span>
+                      <input
+                        type="number"
+                        min={1}
+                        value={getRawValue(`${idx}_anchorPrice`, plan.anchorPrice)}
+                        onChange={(e) => setPlanNumber(idx, "anchorPrice", e.target.value)}
+                        className="w-full pl-8 pr-3 py-2 font-display font-bold text-xl text-foreground bg-card rounded-xl border-2 border-border focus:border-brand outline-none transition-all"
+                      />
+                    </div>
+                    <div className="text-[11px] font-semibold text-muted-foreground flex items-center justify-between pt-0.5">
+                      <span>Live Student Preview:</span>
+                      <span>
+                        <span className="line-through text-muted-foreground/75 font-bold">₹{plan.anchorPrice}</span>
+                        {" → "}
+                        <strong className="text-brand font-black text-xs">₹{plan.salePrice}</strong>
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Badge & Validity */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[10px] font-bold text-muted-foreground uppercase block mb-1">
+                        Badge Text
+                      </label>
+                      <input
+                        type="text"
+                        value={plan.badge || ""}
+                        onChange={(e) => {
+                          setIsDirty(true);
+                          const newPlans = [...formConfig.plans];
+                          newPlans[idx] = { ...plan, badge: e.target.value };
+                          setFormConfig({ ...formConfig, plans: newPlans });
+                        }}
+                        placeholder="e.g. ⚡ 95% OFF"
+                        className="w-full text-xs font-bold rounded-xl border border-border bg-background px-3 py-2 outline-none focus:border-brand text-foreground"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] font-bold text-muted-foreground uppercase block mb-1">
+                        Validity (Days)
+                      </label>
+                      <input
+                        type="number"
+                        value={plan.days}
+                        onChange={(e) => {
+                          setIsDirty(true);
+                          const newPlans = [...formConfig.plans];
+                          newPlans[idx] = { ...plan, days: Number(e.target.value) || 30 };
+                          setFormConfig({ ...formConfig, plans: newPlans });
+                        }}
+                        className="w-full text-xs font-bold rounded-xl border border-border bg-background px-3 py-2 outline-none focus:border-brand font-mono text-foreground"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-border/50">
-                  <p className="text-[11px] text-muted-foreground font-medium mb-2">
-                    Features: {plan.features.length} items configured
-                  </p>
-                  <RazorpayCheckoutButton
-                    plan={plan}
+                {/* Save This Plan Directly */}
+                <div className="mt-5 pt-3 border-t border-border/50 flex flex-col gap-2">
+                  <Button
+                    type="button"
+                    onClick={() => saveMutation.mutate(formConfig)}
+                    disabled={saveMutation.isPending}
                     size="sm"
-                    className="w-full rounded-xl text-xs font-extrabold"
+                    className="w-full rounded-xl bg-brand/10 hover:bg-brand/20 text-brand font-display font-black text-xs h-9 transition-all"
                   >
-                    <Zap className="size-3.5 mr-1" /> Test Pay ₹{plan.salePrice}
-                  </RazorpayCheckoutButton>
+                    <Save className="size-3.5 mr-1.5" /> Save {plan.name} (₹{plan.salePrice})
+                  </Button>
                 </div>
               </div>
             );
           })}
         </div>
 
-        {/* Save Bar */}
-        <div className="flex justify-end pt-2">
-          <Button
-            type="button"
-            onClick={() => saveMutation.mutate(formConfig)}
-            disabled={saveMutation.isPending}
-            className="rounded-2xl px-8 py-6 font-display font-black text-sm bg-brand hover:bg-brand/90 text-white shadow-lg shadow-brand/25"
-          >
-            {saveMutation.isPending ? "Saving..." : "Save Pricing & Offers to Live App →"}
-          </Button>
-        </div>
+        {/* ── STICKY SAVE BAR (ALWAYS ACCESSIBLE WHEN CHANGES EXIST) ── */}
+        {isDirty && (
+          <div className="sticky bottom-4 z-40 rounded-2xl bg-ink p-4 text-white shadow-2xl flex flex-wrap items-center justify-between gap-3 border-2 border-brand">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="size-5 text-amber-400 shrink-0" />
+              <div>
+                <p className="font-display font-black text-sm">You have unsaved pricing changes!</p>
+                <p className="text-xs text-white/70">Click Save to immediately publish the new prices to /premium.</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  if (pricingQuery.data) setFormConfig(pricingQuery.data);
+                  setIsDirty(false);
+                  setRawInputs({});
+                  toast.info("Pricing edits discarded.");
+                }}
+                className="rounded-xl text-xs font-bold text-white border-white/20 hover:bg-white/10"
+              >
+                Discard
+              </Button>
+              <Button
+                type="button"
+                onClick={() => saveMutation.mutate(formConfig)}
+                disabled={saveMutation.isPending}
+                size="sm"
+                className="rounded-xl bg-brand hover:bg-brand/90 text-white font-black text-xs px-5 shadow-lg shadow-brand/30"
+              >
+                <Save className="size-4 mr-1.5" /> {saveMutation.isPending ? "Saving..." : "Save All Prices (Ctrl+S)"}
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ── COMMERCIAL SALES & DELIVERED KEYS TABLE ── */}
@@ -458,7 +668,7 @@ export function CommercialPricingStudio() {
           <div className="text-center py-8 text-muted-foreground text-xs font-semibold">
             <p>No commercial keys purchased yet.</p>
             <p className="mt-1 text-[11px]">
-              Use the "Test Pay ₹49" button above or test on `/premium` to simulate an authentic student purchase!
+              Use the checkout button on `/premium` to simulate an authentic student purchase!
             </p>
           </div>
         ) : (
