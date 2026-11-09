@@ -757,7 +757,7 @@ export function PremiumPage() {
               </div>
 
               {/* Plans Grid */}
-              <div className="grid gap-6 md:grid-cols-3">
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {commercialConfig.plans.map((plan) => {
                   const isPopular = plan.popular;
                   const discountPct = Math.round(
@@ -767,45 +767,53 @@ export function PremiumPage() {
                   return (
                     <div
                       key={plan.id}
-                      className={`relative flex flex-col justify-between rounded-3xl p-6 sm:p-7 transition-all duration-200 bg-card shadow-sm ${
+                      className={`relative flex flex-col justify-between rounded-3xl p-5 sm:p-7 transition-all duration-200 bg-card shadow-sm ${
                         isPopular
                           ? "ring-2 ring-brand shadow-xl shadow-brand/15 bg-gradient-to-b from-brand/5 via-card to-card"
                           : "ring-1 ring-border/80 hover:ring-brand/40"
                       }`}
                     >
                       {plan.badge && (
-                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand px-3 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow-md whitespace-nowrap">
+                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand px-3 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow-md max-w-[90%] truncate text-center">
                           {plan.badge}
                         </div>
                       )}
 
-                      <div className="space-y-4">
+                      <div className="space-y-4 pt-1">
                         <div>
-                          <h3 className="font-display text-xl font-black text-ink flex items-center justify-between">
-                            {plan.name}
-                            {isPopular && <Crown className="size-5 text-accent fill-accent" />}
-                          </h3>
+                          <div className="flex items-start justify-between gap-2 pr-1">
+                            <h3 className="font-display text-xl font-black text-ink leading-tight">
+                              {plan.name}
+                            </h3>
+                            {isPopular && <Crown className="size-5 text-accent fill-accent shrink-0 mt-0.5" />}
+                          </div>
                           <p className="mt-1 text-xs text-muted-foreground leading-snug">
                             {plan.tagline}
                           </p>
                         </div>
 
                         {/* Psychological Anchoring Price Block */}
-                        <div className="border-t border-b border-border/60 py-4 space-y-1.5">
-                          <div className="flex items-baseline gap-2.5">
-                            <span className="font-display text-4xl sm:text-5xl font-black text-ink">
-                              ₹{plan.salePrice}
-                            </span>
-                            <span className="text-sm font-bold text-muted-foreground/60 line-through">
-                              ₹{plan.anchorPrice}
-                            </span>
-                            <span className="text-xs font-black text-mint bg-mint/15 px-2 py-0.5 rounded-lg ml-auto">
-                              {discountPct}% OFF
-                            </span>
+                        <div className="border-t border-b border-border/60 py-3.5 space-y-2">
+                          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                            <div className="flex items-baseline gap-2 min-w-0">
+                              <span className="font-display text-3xl sm:text-4xl font-black text-ink tracking-tight">
+                                ₹{plan.salePrice}
+                              </span>
+                              {plan.anchorPrice > plan.salePrice && (
+                                <span className="text-xs sm:text-sm font-bold text-muted-foreground/60 line-through shrink-0">
+                                  ₹{plan.anchorPrice}
+                                </span>
+                              )}
+                            </div>
+                            {discountPct > 0 && (
+                              <span className="inline-flex items-center rounded-lg bg-emerald-500/15 border border-emerald-500/25 px-2 py-0.5 text-xs font-black text-emerald-600 dark:text-emerald-400 shrink-0">
+                                {discountPct}% OFF
+                              </span>
+                            )}
                           </div>
-                          <div className="flex items-center justify-between text-[11px] text-muted-foreground font-semibold">
-                            <span>One-time payment • No recurring charges</span>
-                            <span className="font-bold text-brand">
+                          <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-muted-foreground font-semibold pt-0.5">
+                            <span className="truncate">One-time payment • No recurring charges</span>
+                            <span className="font-bold text-brand shrink-0">
                               {plan.days >= 9999 ? "Lifetime" : `${plan.days} Days`}
                             </span>
                           </div>
@@ -816,7 +824,7 @@ export function PremiumPage() {
                           {plan.features.map((feat, idx) => (
                             <li key={idx} className="flex items-start gap-2 text-ink/80 dark:text-cream/80 font-medium">
                               <Check className="size-4 text-mint shrink-0 mt-0.5" />
-                              <span>{feat}</span>
+                              <span className="leading-snug">{feat}</span>
                             </li>
                           ))}
                         </ul>
@@ -826,7 +834,7 @@ export function PremiumPage() {
                       <div className="mt-6 pt-4 border-t border-border/50 space-y-2">
                         <RazorpayCheckoutButton
                           plan={plan}
-                          className={`w-full rounded-2xl py-6 font-display text-sm font-black shadow-md active:scale-95 transition-transform ${
+                          className={`w-full rounded-2xl py-5 font-display text-sm font-black shadow-md active:scale-95 transition-transform ${
                             isPopular
                               ? "bg-brand text-white hover:bg-brand/90 shadow-brand/25"
                               : "bg-ink text-white dark:bg-muted dark:text-white hover:bg-ink/90"
@@ -844,11 +852,11 @@ export function PremiumPage() {
                             setActivatedSuccess(true);
                           }}
                         >
-                          <Zap className="size-4 mr-2 fill-current text-accent" />
-                          Buy Key for ₹{plan.salePrice} (Instant Key)
+                          <Zap className="size-4 mr-1.5 fill-current text-accent shrink-0" />
+                          <span className="truncate">Buy Key — ₹{plan.salePrice} (Instant Access)</span>
                         </RazorpayCheckoutButton>
 
-                        <div className="flex items-center justify-center gap-2 text-[10px] text-muted-foreground font-semibold">
+                        <div className="flex flex-wrap items-center justify-center gap-1.5 text-[10px] text-muted-foreground font-semibold">
                           <span>UPI</span>
                           <span>•</span>
                           <span>GPay</span>
