@@ -1,4 +1,95 @@
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+
+export interface CommercialPlanConfig {
+  id: "early_bird" | "annual" | "lifetime";
+  name: string;
+  tagline: string;
+  badge?: string;
+  anchorPrice: number; // Logical high original anchor price, e.g. 999
+  salePrice: number;   // Heavily discounted price, e.g. 49
+  amountPaise: number; // e.g. 4900
+  days: number;
+  features: string[];
+  popular?: boolean;
+}
+
+export interface CommercialPricingConfig {
+  enabled: boolean;
+  earlyBirdPromoBanner: string;
+  earlyBirdSpotsTotal: number;
+  earlyBirdSpotsClaimed: number;
+  earlyAccessPromise: string;
+  plans: CommercialPlanConfig[];
+  updatedAt?: string;
+}
+
+export const DEFAULT_COMMERCIAL_CONFIG: CommercialPricingConfig = {
+  enabled: true,
+  earlyBirdPromoBanner: "🔥 EARLY BIRD LAUNCH: ₹49 Special Offer Valid for First 49 Students Only!",
+  earlyBirdSpotsTotal: 49,
+  earlyBirdSpotsClaimed: 42,
+  earlyAccessPromise: "⚡ SparkX PRO Exclusive: Early access to ALL upcoming advanced AI tools, mock exam engines, and smart study features completely FREE forever.",
+  plans: [
+    {
+      id: "early_bird",
+      name: "SparkX Early Bird Sprint",
+      tagline: "Unbeatable launch price for focused exam preparation",
+      badge: "⚡ 95% OFF • FIRST 49 ONLY",
+      anchorPrice: 999,
+      salePrice: 49,
+      amountPaise: 4900,
+      days: 30,
+      features: [
+        "Full NTA CBT Mock Exam Simulator",
+        "10-Year Chapterwise PYQs & Verified Solutions",
+        "All Blurred Formula Sheets & Topper Notes",
+        "Personalized AI Question Explanations",
+        "Single Streak Saver Shield Protection",
+        "Instant Serial Activation Key Delivered",
+      ],
+    },
+    {
+      id: "annual",
+      name: "SparkX Pro Annual Pass",
+      tagline: "Complete preparation for the entire academic year",
+      badge: "👑 MOST POPULAR • VIP CHOICE",
+      popular: true,
+      anchorPrice: 2499,
+      salePrice: 149,
+      amountPaise: 14900,
+      days: 365,
+      features: [
+        "Everything in Early Bird Pass",
+        "Unlimited Mock Tests & Detailed Diagnostic Analytics",
+        "All Chapterwise PYQ Question Banks Unlocked",
+        "Double Streak Saver Shields (Never Lose Streak)",
+        "Priority Access to 24/7 Spark AI Tutor",
+        "VIP Scholar Profile Crown & Hall of Fame Badge",
+        "🔥 FREE early access to ALL future advanced features",
+      ],
+    },
+    {
+      id: "lifetime",
+      name: "SparkX Founder Lifetime VIP",
+      tagline: "Pay once, prepare forever across all competitive exams",
+      badge: "🌟 BEST VALUE • FOUNDER STATUS",
+      anchorPrice: 4999,
+      salePrice: 349,
+      amountPaise: 34900,
+      days: 9999,
+      features: [
+        "Permanent Lifetime VIP Access (No Expiry)",
+        "JEE Main + Advanced + NEET + Boards Combined Vaults",
+        "Triple Streak Saver Shields Protection",
+        "Unlimited AI Study Summaries & Instant Doubt Solver",
+        "Gold Founder Crest on Profile & Study Circles",
+        "Direct Priority Founder Support & Community Access",
+        "🚀 Every future SparkX upgrade unlocked for life",
+      ],
+    },
+  ],
+};
 
 export interface RazorpayPlan {
   id: string;
@@ -6,62 +97,54 @@ export interface RazorpayPlan {
   tagline: string;
   badge?: string;
   amount: number; // in INR rupees
-  amountPaise: number; // in paise (e.g. 19900)
+  amountPaise: number; // in paise (e.g. 4900)
+  anchorPrice?: number;
   days: number;
   features: string[];
   popular?: boolean;
 }
 
-export const STUDY_SPARK_PLANS: RazorpayPlan[] = [
-  {
-    id: "monthly",
-    name: "Monthly Prep Sprint",
-    tagline: "Ideal for quick revision & target exam month",
-    amount: 199,
-    amountPaise: 19900,
-    days: 30,
-    features: [
-      "Full NTA CBT Mock Simulator",
-      "Chapter-Wise PYQs & Solutions",
-      "All Blurred Notes & Formulas",
-      "Single Streak Saver Shield",
-    ],
-  },
-  {
-    id: "annual",
-    name: "Full Season Pass",
-    tagline: "Complete preparation for the entire academic year",
-    badge: "MOST POPULAR",
-    popular: true,
-    amount: 499,
-    amountPaise: 49900,
-    days: 365,
-    features: [
-      "Everything in Monthly Pass",
-      "Unlimited NTA Mock Tests & PYQs",
-      "Topper Formulas & Full Cheat Sheets",
-      "Double Streak Saver Shields",
-      "Exclusive Focus Arena Themes",
-      "VIP Profile Crown & Badge",
-    ],
-  },
-  {
-    id: "lifetime",
-    name: "Lifetime VIP Scholar",
-    tagline: "Pay once, prepare forever across all competitive exams",
-    badge: "BEST VALUE",
-    amount: 999,
-    amountPaise: 99900,
-    days: 9999,
-    features: [
-      "Lifetime Unlimited Access (All Future Updates)",
-      "JEE + NEET + Boards Combined Vaults",
-      "All AI-Generated Study Summaries",
-      "Triple Streak Shields & God Mode Preview",
-      "Gold VIP Scholar Badge & Priority Support",
-    ],
-  },
-];
+export const STUDY_SPARK_PLANS: RazorpayPlan[] = DEFAULT_COMMERCIAL_CONFIG.plans.map((p) => ({
+  id: p.id,
+  name: p.name,
+  tagline: p.tagline,
+  badge: p.badge,
+  amount: p.salePrice,
+  amountPaise: p.amountPaise,
+  anchorPrice: p.anchorPrice,
+  days: p.days,
+  features: p.features,
+  popular: p.popular,
+}));
+
+/**
+ * Fetch dynamic commercial pricing from app_config, falling back to psychological defaults
+ */
+export async function getCommercialPricingConfig(): Promise<CommercialPricingConfig> {
+  try {
+    const { data } = await supabase
+      .from("app_config")
+      .select("value")
+      .eq("key", "commercial_pricing_config")
+      .maybeSingle();
+
+    if (data?.value && typeof data.value === "object") {
+      const val = data.value as Partial<CommercialPricingConfig>;
+      return {
+        enabled: val.enabled ?? DEFAULT_COMMERCIAL_CONFIG.enabled,
+        earlyBirdPromoBanner: val.earlyBirdPromoBanner || DEFAULT_COMMERCIAL_CONFIG.earlyBirdPromoBanner,
+        earlyBirdSpotsTotal: val.earlyBirdSpotsTotal ?? DEFAULT_COMMERCIAL_CONFIG.earlyBirdSpotsTotal,
+        earlyBirdSpotsClaimed: val.earlyBirdSpotsClaimed ?? DEFAULT_COMMERCIAL_CONFIG.earlyBirdSpotsClaimed,
+        earlyAccessPromise: val.earlyAccessPromise || DEFAULT_COMMERCIAL_CONFIG.earlyAccessPromise,
+        plans: Array.isArray(val.plans) && val.plans.length > 0 ? val.plans : DEFAULT_COMMERCIAL_CONFIG.plans,
+        updatedAt: val.updatedAt,
+      };
+    }
+  } catch (err) {
+    console.warn("Could not fetch commercial pricing config, using defaults:", err);
+  }
+  return DEFAULT_COMMERCIAL_CONFIG;
+}
 
 /**
  * Dynamically loads the Razorpay checkout script if not already present.
@@ -94,14 +177,23 @@ export function loadRazorpayScript(): Promise<boolean> {
   });
 }
 
+export interface VerificationSuccessData {
+  order_id: string;
+  payment_id: string;
+  activation_key?: string;
+  plan_id?: string;
+  plan_name?: string;
+  expires_at?: string;
+}
+
 export interface CheckoutInitiateOptions {
-  plan: RazorpayPlan;
+  plan: RazorpayPlan | CommercialPlanConfig;
   user?: {
     id?: string;
     email?: string;
     name?: string;
   } | null;
-  onSuccess?: (verifyData: { order_id: string; payment_id: string }) => void;
+  onSuccess?: (verifyData: VerificationSuccessData) => void;
   onError?: (err: unknown) => void;
   onDismiss?: () => void;
 }
@@ -111,6 +203,7 @@ export interface CheckoutInitiateOptions {
  * 1. Creates order via /api/create-order
  * 2. Launches official Razorpay modal
  * 3. Verifies signature via /api/verify-payment
+ * 4. Returns newly issued activation code to the student!
  */
 export async function initiateRazorpayCheckout({
   plan,
@@ -127,6 +220,7 @@ export async function initiateRazorpayCheckout({
   }
 
   const toastId = toast.loading(`Preparing secure checkout for ${plan.name}...`);
+  const amountPaise = (plan as any).amountPaise || (plan as any).salePrice * 100 || (plan as any).amount * 100;
 
   try {
     // 1. Create order on backend
@@ -136,9 +230,9 @@ export async function initiateRazorpayCheckout({
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        amount: plan.amountPaise,
+        amount: amountPaise,
         currency: "INR",
-        receipt: `spk_${Date.now().toString(36)}`,
+        receipt: `spkx_${Date.now().toString(36)}`,
         notes: {
           plan_id: plan.id,
           plan_name: plan.name,
@@ -160,7 +254,7 @@ export async function initiateRazorpayCheckout({
 
     const keyId =
       orderData.key_id ||
-      (typeof import.meta !== "undefined" && import.meta.env?.["VITE_RAZORPAY_KEY_ID"]) ||
+      (typeof import.meta !== "undefined" && import.meta.env?.VITE_RAZORPAY_KEY_ID) ||
       "rzp_test_Ty2fN0W1ZT5CvF";
 
     // 2. Open Razorpay Standard Modal
@@ -168,8 +262,8 @@ export async function initiateRazorpayCheckout({
       key: keyId,
       amount: orderData.amount,
       currency: orderData.currency || "INR",
-      name: "Study Spark (SparkX)",
-      description: `${plan.name} — Full VIP Access`,
+      name: "SparkX (Study Spark)",
+      description: `${plan.name} — Instant Activation Key`,
       image: "/favicon.ico",
       order_id: orderData.order_id,
       prefill: {
@@ -178,6 +272,7 @@ export async function initiateRazorpayCheckout({
       },
       notes: {
         plan_id: plan.id,
+        plan_name: plan.name,
         user_id: user?.id || "",
       },
       theme: {
@@ -198,9 +293,9 @@ export async function initiateRazorpayCheckout({
         razorpay_order_id: string;
         razorpay_signature: string;
       }) => {
-        const verifyToastId = toast.loading("Verifying authentic payment with bank...");
+        const verifyToastId = toast.loading("Verifying authentic payment & generating your Activation Key...");
         try {
-          // 3. Verify payment signature on backend
+          // 3. Verify payment signature and generate serial key on backend
           const verifyRes = await fetch("/api/verify-payment", {
             method: "POST",
             headers: {
@@ -212,7 +307,9 @@ export async function initiateRazorpayCheckout({
               razorpay_signature: response.razorpay_signature,
               user_id: user?.id,
               plan_id: plan.id,
+              plan_name: plan.name,
               days: plan.days,
+              amount: amountPaise,
             }),
           });
 
@@ -229,6 +326,10 @@ export async function initiateRazorpayCheckout({
           onSuccess?.({
             order_id: response.razorpay_order_id,
             payment_id: response.razorpay_payment_id,
+            activation_key: verifyData.activation_key,
+            plan_id: plan.id,
+            plan_name: plan.name,
+            expires_at: verifyData.expires_at,
           });
         } catch (vErr) {
           toast.dismiss(verifyToastId);
