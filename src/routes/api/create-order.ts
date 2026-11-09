@@ -25,6 +25,13 @@ export const Route = createFileRoute("/api/create-order")({
           },
         });
       },
+      GET: async () => {
+        const configured = Boolean(
+          (process.env["RAZORPAY_KEY_ID"] || process.env["VITE_RAZORPAY_KEY_ID"]) &&
+            process.env["RAZORPAY_KEY_SECRET"],
+        );
+        return jsonResponse(200, { configured });
+      },
       POST: async ({ request }) => {
         try {
           const keyId = process.env["RAZORPAY_KEY_ID"] || process.env["VITE_RAZORPAY_KEY_ID"];

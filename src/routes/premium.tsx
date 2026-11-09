@@ -1,3 +1,4 @@
+import type { Json } from "@/integrations/supabase/types";
 import { useState, useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Brand } from "@/components/Brand";
@@ -304,7 +305,7 @@ export function PremiumPage() {
 
         allSystemKeys = (Array.isArray(configMap["system_activation_keys"])
           ? configMap["system_activation_keys"]
-          : []) as StoredActivationKey[];
+          : []) as unknown as StoredActivationKey[];
 
         matchedIndex = allSystemKeys.findIndex((k) => k.key_hash === hashHex);
         if (matchedIndex !== -1) {
@@ -432,7 +433,7 @@ export function PremiumPage() {
 
         await supabase.from("app_config").upsert({
           key: "system_activation_keys",
-          value: allSystemKeys,
+          value: allSystemKeys as unknown as Json,
           updated_at: new Date().toISOString(),
         });
       } catch (appCfgErr) {

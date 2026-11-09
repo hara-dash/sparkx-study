@@ -34,7 +34,7 @@ export const Route = createFileRoute("/api/verify-payment")({
       },
       POST: async ({ request }) => {
         try {
-          const keySecret = process.env.RAZORPAY_KEY_SECRET;
+          const keySecret = process.env["RAZORPAY_KEY_SECRET"];
 
           if (!keySecret) {
             console.error("[Razorpay] Missing RAZORPAY_KEY_SECRET on server");
