@@ -1,3 +1,4 @@
+import type { Json } from "@/integrations/supabase/types";
 import { useState, useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Brand } from "@/components/Brand";
