@@ -127,8 +127,8 @@ export function SupportPage() {
     : "";
 
   return (
-    <div className="min-h-screen bg-cream text-ink">
-      <header className="sticky top-0 z-30 border-b border-ink/5 bg-cream/90 backdrop-blur-md">
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="sticky top-0 z-30 border-b border-border/60 bg-background/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
           <Brand />
           <Button asChild variant="ghost" size="sm" className="rounded-2xl font-bold">
