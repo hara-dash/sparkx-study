@@ -86,8 +86,9 @@ export const Route = createFileRoute("/api/create-order")({
                 const plans = (pricingRow.value as any).plans;
                 if (Array.isArray(plans)) {
                   const matched = plans.find((p: any) => p.id === rawPlanId);
-                  if (matched && typeof matched.salePrice === "number" && matched.salePrice >= 1) {
-                    amount = Math.round(matched.salePrice * 100);
+                  const parsedSale = matched ? Number(matched.salePrice) : NaN;
+                  if (!isNaN(parsedSale) && parsedSale >= 1) {
+                    amount = Math.round(parsedSale * 100);
                   }
                 }
               }
