@@ -295,12 +295,20 @@ export async function initiateRazorpayCheckout({
       }) => {
         const verifyToastId = toast.loading("Verifying authentic payment & generating your Activation Key...");
         try {
+          const { data: sessionData } = await supabase.auth.getSession();
+          const accessToken = sessionData.session?.access_token;
+
+          const verifyHeaders: Record<string, string> = {
+            "Content-Type": "application/json",
+          };
+          if (accessToken) {
+            verifyHeaders["Authorization"] = `Bearer ${accessToken}`;
+          }
+
           // 3. Verify payment signature and generate serial key on backend
           const verifyRes = await fetch("/api/verify-payment", {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
+            headers: verifyHeaders,
             body: JSON.stringify({
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
