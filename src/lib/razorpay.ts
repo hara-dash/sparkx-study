@@ -21,7 +21,7 @@ export interface CommercialPricingConfig {
   earlyBirdSpotsClaimed: number;
   earlyAccessPromise: string;
   plans: CommercialPlanConfig[];
-  updatedAt?: string;
+  updatedAt?: string | undefined;
 }
 
 export const DEFAULT_COMMERCIAL_CONFIG: CommercialPricingConfig = {
@@ -95,13 +95,13 @@ export interface RazorpayPlan {
   id: string;
   name: string;
   tagline: string;
-  badge?: string;
+  badge?: string | undefined;
   amount: number; // in INR rupees
   amountPaise: number; // in paise (e.g. 4900)
-  anchorPrice?: number;
+  anchorPrice?: number | undefined;
   days: number;
   features: string[];
-  popular?: boolean;
+  popular?: boolean | undefined;
 }
 
 export const STUDY_SPARK_PLANS: RazorpayPlan[] = DEFAULT_COMMERCIAL_CONFIG.plans.map((p) => ({
