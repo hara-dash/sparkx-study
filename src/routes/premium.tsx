@@ -14,6 +14,9 @@ import {
   Flame,
   Award,
   ChevronRight,
+  CreditCard,
+  Smartphone,
+  Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -22,6 +25,8 @@ import { useUser, useIsAdmin } from "@/lib/auth";
 import { useConfig } from "@/lib/app-config";
 import { useQueryClient } from "@tanstack/react-query";
 import { useIsPremium } from "@/components/PremiumGate";
+import { RazorpayCheckoutButton } from "@/components/RazorpayCheckoutButton";
+import { STUDY_SPARK_PLANS, type RazorpayPlan } from "@/lib/razorpay";
 
 export interface StoredActivationKey {
   id: string;
@@ -681,6 +686,142 @@ export function PremiumPage() {
                 </div>
               </div>
             )}
+
+            {/* ─────────────────────────────────────────────────────────────
+                OFFICIAL RAZORPAY VIP MEMBERSHIP PLANS
+            ───────────────────────────────────────────────────────────── */}
+            <div className="space-y-6">
+              <div className="text-center space-y-1">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-mint/15 px-3 py-1 text-[11px] font-extrabold text-mint uppercase tracking-wider">
+                  <ShieldCheck className="size-3.5" /> Instant Activation via Razorpay Gateway
+                </span>
+                <h2 className="font-display text-2xl sm:text-3xl font-black text-ink">
+                  Select Your Preparation Tier
+                </h2>
+                <p className="text-xs sm:text-sm font-semibold text-ink/60 max-w-md mx-auto">
+                  Unlock unlimited NTA mock simulators, complete chapter-wise PYQs, and topper notes.
+                </p>
+              </div>
+
+              {/* Plans Grid */}
+              <div className="grid gap-6 md:grid-cols-3">
+                {STUDY_SPARK_PLANS.map((plan) => {
+                  const isPopular = plan.popular;
+                  return (
+                    <div
+                      key={plan.id}
+                      className={`relative flex flex-col justify-between rounded-3xl p-6 sm:p-7 transition-all duration-200 bg-card shadow-sm ${
+                        isPopular
+                          ? "ring-2 ring-brand shadow-xl shadow-brand/10 bg-gradient-to-b from-brand/5 to-card"
+                          : "ring-1 ring-border/70 hover:ring-brand/40"
+                      }`}
+                    >
+                      {plan.badge && (
+                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-brand px-3 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow-md">
+                          {plan.badge}
+                        </div>
+                      )}
+
+                      <div className="space-y-4">
+                        <div>
+                          <h3 className="font-display text-xl font-black text-ink flex items-center justify-between">
+                            {plan.name}
+                            {isPopular && <Crown className="size-5 text-accent fill-accent" />}
+                          </h3>
+                          <p className="mt-1 text-xs text-ink/60 leading-snug">
+                            {plan.tagline}
+                          </p>
+                        </div>
+
+                        <div className="border-t border-b border-border/60 py-3.5">
+                          <div className="flex items-baseline gap-2">
+                            <span className="font-display text-4xl font-black text-ink">
+                              ₹{plan.amount}
+                            </span>
+                            <span className="text-xs text-ink/40 line-through">
+                              ₹{plan.amount * 3}
+                            </span>
+                            <span className="text-[11px] font-bold text-mint ml-auto">
+                              {plan.days >= 9999 ? "Lifetime" : `${plan.days} Days`}
+                            </span>
+                          </div>
+                          <p className="text-[10px] text-ink/50 mt-1">
+                            One-time payment • No auto-renewal surprises
+                          </p>
+                        </div>
+
+                        {/* Features */}
+                        <ul className="space-y-2.5 text-xs">
+                          {plan.features.map((feat, idx) => (
+                            <li key={idx} className="flex items-start gap-2 text-ink/80 font-medium">
+                              <Check className="size-4 text-mint shrink-0 mt-0.5" />
+                              <span>{feat}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      {/* CTA Checkout Button */}
+                      <div className="mt-6 pt-4 border-t border-border/50">
+                        <RazorpayCheckoutButton
+                          planId={plan.id as "monthly" | "annual" | "lifetime"}
+                          className={`w-full rounded-2xl py-6 font-display text-sm font-black shadow-md active:scale-95 transition-transform ${
+                            isPopular
+                              ? "bg-brand text-white hover:bg-brand/90 shadow-brand/25"
+                              : "bg-ink text-white hover:bg-ink/90"
+                          }`}
+                          onSuccess={(details) => {
+                            playCelebrationFanfare();
+                            setActiveExpiryDate(
+                              plan.days >= 9999
+                                ? null
+                                : new Date(Date.now() + plan.days * 86400000).toISOString(),
+                            );
+                            setActivatedSuccess(true);
+                          }}
+                        >
+                          <Zap className="size-4 mr-2 fill-current text-accent" />
+                          Pay ₹{plan.amount} via Razorpay
+                        </RazorpayCheckoutButton>
+
+                        <div className="mt-2 flex items-center justify-center gap-2 text-[10px] text-ink/45 font-semibold">
+                          <span>UPI</span>
+                          <span>•</span>
+                          <span>Google Pay</span>
+                          <span>•</span>
+                          <span>Cards</span>
+                          <span>•</span>
+                          <span>NetBanking</span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Trust Badges */}
+              <div className="rounded-2xl bg-ink/5 border border-ink/10 p-3.5 flex flex-wrap items-center justify-center gap-6 text-xs text-ink/70 font-semibold">
+                <span className="flex items-center gap-1.5">
+                  <ShieldCheck className="size-4 text-mint" /> 256-bit Bank Grade Encryption
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Smartphone className="size-4 text-brand" /> Instant UPI / QR Scanning
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <CreditCard className="size-4 text-accent" /> Powered by Official Razorpay Gateway
+                </span>
+              </div>
+            </div>
+
+            {/* Separator / Alternative Option */}
+            <div className="relative my-8 flex items-center justify-center">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-border" />
+              </div>
+              <div className="relative bg-cream px-4 text-xs font-bold text-ink/50 uppercase tracking-widest">
+                Or Redeem Offline Activation Key
+              </div>
+            </div>
 
             {/* Key Activation Form */}
             {isAlreadyPremium ? (
