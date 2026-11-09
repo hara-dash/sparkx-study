@@ -19,6 +19,7 @@ import { StudioBranding } from "@/components/owner/StudioBranding";
 import { PageBuilder } from "@/components/owner/PageBuilder";
 import { FieldsAdmin } from "@/components/owner/FieldsAdmin";
 import { FreemiumAdmin, KeysAdmin, DonationsAdmin } from "@/components/owner/OwnerNewTabs";
+import { CommercialPricingStudio } from "@/components/owner/CommercialPricingStudio";
 import { OwnerRewards } from "@/components/owner/OwnerRewards";
 import { OwnerStats, Moderation } from "@/components/owner/OwnerExtras";
 import { FeedbackInbox } from "@/components/FeedbackInbox";
@@ -54,6 +55,7 @@ type TabKey =
   | "branding"
   | "pages"
   | "fields"
+  | "pricing"
   | "freemium"
   | "keys"
   | "donations"
@@ -75,6 +77,7 @@ const TAB_LABELS: Record<TabKey, string> = {
   branding: "Branding",
   pages: "Pages",
   fields: "Fields",
+  pricing: "Pricing & Offers ⚡",
   freemium: "Freemium",
   keys: "Keys",
   donations: "Donations & Pay",
@@ -87,7 +90,7 @@ const GROUPS: { key: GroupKey; label: string; tabs: [TabKey, ...TabKey[]] }[] = 
   { key: "students", label: "Students", tabs: ["users", "circles", "feedback", "moderation"] },
   { key: "content", label: "Content", tabs: ["materials", "exams", "ai"] },
   { key: "studio", label: "Studio", tabs: ["layout", "announcements", "control", "branding", "pages", "fields"] },
-  { key: "monetise", label: "Monetise", tabs: ["freemium", "keys", "donations", "rewards"] },
+  { key: "monetise", label: "Monetise", tabs: ["pricing", "keys", "freemium", "donations", "rewards"] },
   { key: "system", label: "System", tabs: ["stats"] },
 ];
 
@@ -204,6 +207,7 @@ function OwnerDashboard() {
         {tab === "branding" && <StudioBranding />}
         {tab === "pages" && <PageBuilder />}
         {tab === "fields" && <FieldsAdmin />}
+        {tab === "pricing" && <CommercialPricingStudio />}
         {tab === "freemium" && <FreemiumAdmin />}
         {tab === "keys" && <KeysAdmin />}
         {tab === "donations" && <DonationsAdmin />}
