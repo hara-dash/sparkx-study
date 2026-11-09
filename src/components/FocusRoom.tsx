@@ -1,10 +1,12 @@
 import { useEffect, useState, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Radio, Flame, Sparkles } from "lucide-react";
+import { Radio, Flame, Sparkles, LayoutGrid, List } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Bubble } from "@/components/AppShell";
 import { fetchPublicProfiles } from "@/lib/public-profiles";
 import { initials, useUser } from "@/lib/auth";
+import { useFlag } from "@/lib/app-config";
+import { YPTStudyHall } from "@/components/focus-room/YPTStudyHall";
 
 function liveClock(startedAt: string | number, now: number) {
   const startMs = typeof startedAt === "number" ? startedAt : Date.parse(startedAt);
@@ -19,11 +21,13 @@ type LiveMember = {
   user_id: string;
   subject: string;
   started_at: string | number;
-  profile?: { display_name?: string | null; color?: string | null; avatar_url?: string | null } | undefined;
+  profile?: { display_name?: string | null; color?: string | null; avatar_url?: string | null };
 };
 
 export function FocusRoom() {
   const { user } = useUser();
+  const yptFlag = useFlag("yptFocusRoom");
+  const [viewMode, setViewMode] = useState<"hall" | "compact">("hall");
   const [now, setNow] = useState(() => Date.now());
   const [presenceMembers, setPresenceMembers] = useState<Record<string, LiveMember>>({});
   const presenceRef = useRef<Record<string, LiveMember>>({});
@@ -93,8 +97,8 @@ export function FocusRoom() {
                     const mySubj = localStorage.getItem("spark-subject") || "Study";
                     await channel.track({
                       user_id: user.id,
-                      display_name: user.user_metadata?.["display_name"] || "Student",
-                      avatar_url: user.user_metadata?.["avatar_url"] || null,
+                      display_name: user.user_metadata?.display_name || "Student",
+                      avatar_url: user.user_metadata?.avatar_url || null,
                       subject: mySubj,
                       started_at: parsed.runStart,
                     });
@@ -139,7 +143,7 @@ export function FocusRoom() {
       const profiles = await fetchPublicProfiles(ids);
       const merged = raw.map((r) => ({
         ...r,
-        profile: profiles.get(r.user_id),
+        profile: profiles[r.user_id],
       }));
 
       // Cache fresh data and retain members seen within the last 12 minutes
@@ -178,6 +182,23 @@ export function FocusRoom() {
   const list = Array.from(combinedMap.values());
   const activeCount = list.length;
 
+  if (yptFlag !== false && viewMode === "hall") {
+    return (
+      <div className="space-y-2">
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => setViewMode("compact")}
+            className="flex items-center gap-1 text-[11px] font-bold text-muted-foreground hover:text-foreground transition px-2 py-1 rounded-lg hover:bg-muted"
+          >
+            <List className="size-3.5" /> Compact View
+          </button>
+        </div>
+        <YPTStudyHall />
+      </div>
+    );
+  }
+
   return (
     <section aria-labelledby="focus-room-heading" className="rounded-3xl bg-card p-4 shadow-sm ring-1 ring-border/60">
       <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-3">
@@ -186,7 +207,7 @@ export function FocusRoom() {
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand opacity-75" />
             <span className="relative inline-flex size-2.5 rounded-full bg-brand" />
           </span>
-          <h2 id="focus-room-heading" className="font-display text-base font-bold text-ink">
+          <h2 id="focus-room-heading" className="font-display text-base font-bold text-foreground">
             Live Study Room
           </h2>
           <span className="flex items-center gap-1 rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-extrabold text-brand">
@@ -194,9 +215,20 @@ export function FocusRoom() {
             {activeCount} studying now
           </span>
         </div>
-        <span className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1">
-          <Sparkles className="size-3 text-accent" /> Realtime synced
-        </span>
+        <div className="flex items-center gap-2">
+          {yptFlag !== false && (
+            <button
+              type="button"
+              onClick={() => setViewMode("hall")}
+              className="flex items-center gap-1 text-[11px] font-bold text-brand hover:underline px-2 py-0.5 rounded-lg bg-brand/10"
+            >
+              <LayoutGrid className="size-3" /> Study Hall Desks
+            </button>
+          )}
+          <span className="text-[11px] font-semibold text-muted-foreground hidden sm:flex items-center gap-1">
+            <Sparkles className="size-3 text-accent" /> Realtime synced
+          </span>
+        </div>
       </div>
 
       {activeCount === 0 ? (
@@ -210,7 +242,7 @@ export function FocusRoom() {
           {list.map((m) => (
             <div
               key={m.user_id}
-              className="flex shrink-0 items-center gap-2 rounded-2xl bg-cream/70 border border-border/60 px-3 py-2 transition hover:bg-cream"
+              className="flex shrink-0 items-center gap-2 rounded-2xl bg-muted/40 border border-border/60 px-3 py-2 transition hover:bg-muted/70"
             >
               <Bubble
                 label={initials(m.profile?.display_name)}
@@ -219,13 +251,13 @@ export function FocusRoom() {
                 size="sm"
               />
               <div className="min-w-0">
-                <p className="truncate text-xs font-bold text-ink max-w-[100px]">
+                <p className="truncate text-xs font-bold text-foreground max-w-[100px]">
                   {m.profile?.display_name || "Student"}
                 </p>
                 <p className="flex items-center gap-1 text-[10px] font-semibold text-muted-foreground">
                   <span className="truncate max-w-[70px] text-brand font-bold">{m.subject}</span>
                   <span>·</span>
-                  <span className="font-bold text-ink/80">{liveClock(m.started_at, now)}</span>
+                  <span className="font-bold text-foreground/80">{liveClock(m.started_at, now)}</span>
                 </p>
               </div>
             </div>
