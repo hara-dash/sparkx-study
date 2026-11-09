@@ -448,11 +448,11 @@ export function PremiumPage() {
   }
 
   return (
-    <div className="min-h-screen bg-cream dark:bg-[#0A090D] text-ink dark:text-cream relative overflow-hidden transition-colors">
+    <div className="min-h-screen bg-background text-foreground relative overflow-hidden transition-colors">
       {activatedSuccess && <ConfettiParticles />}
 
       {/* Top Header */}
-      <header className="border-b border-border/60 bg-cream/90 dark:bg-[#0A090D]/90 backdrop-blur-md sticky top-0 z-30">
+      <header className="border-b border-border/60 bg-background/90 backdrop-blur-md sticky top-0 z-30">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
           <Brand />
           <Button asChild variant="ghost" size="sm" className="rounded-2xl font-bold">
@@ -466,11 +466,11 @@ export function PremiumPage() {
       <main className="mx-auto max-w-5xl px-6 py-10 space-y-10 relative z-10">
         {/* Admin Testing Bar */}
         {isAdmin && (
-          <div className="rounded-2xl bg-ink text-white dark:bg-card p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-md border border-brand/30">
+          <div className="rounded-2xl bg-card text-card-foreground p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-md border border-brand/30">
             <div className="flex items-center gap-2">
               <span className="size-2 rounded-full bg-accent animate-pulse" />
               <span className="font-bold text-accent">Owner Testing Suite:</span>
-              <span className="text-white/80">
+              <span className="text-muted-foreground font-semibold">
                 {isFreePreview ? "Simulating FREE STUDENT (Locks Enforced)" : "Normal Owner Mode (Unlocked)"}
               </span>
             </div>
@@ -515,7 +515,7 @@ export function PremiumPage() {
                   void qc.invalidateQueries({ queryKey: ["premium-status"] });
                   toast.success("Account reset to Free Tier! You can test key checkout.");
                 }}
-                className="rounded-lg bg-white/20 px-3 py-1 font-bold text-white hover:bg-white/30 transition"
+                className="rounded-lg bg-muted px-3 py-1 font-bold text-foreground hover:bg-muted/80 border border-border/60 transition"
               >
                 Reset to Free Tier
               </button>
@@ -534,7 +534,7 @@ export function PremiumPage() {
               </div>
 
               <div className="space-y-2">
-                <h2 className="font-display text-3xl sm:text-5xl font-black text-ink tracking-tight">
+                <h2 className="font-display text-3xl sm:text-5xl font-black text-foreground tracking-tight">
                   🎉 Congratulations!
                 </h2>
                 <p className="font-display text-lg sm:text-xl font-black text-brand">
@@ -552,12 +552,12 @@ export function PremiumPage() {
                     <span className="text-xs font-black uppercase tracking-wider text-brand flex items-center gap-1.5">
                       <Key className="size-3.5" /> Your Official Serial Key
                     </span>
-                    <span className="text-[10px] font-bold text-mint bg-mint/20 px-2.5 py-0.5 rounded-full border border-mint/30">
+                    <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/15 px-2.5 py-0.5 rounded-full border border-emerald-500/30">
                       ✓ Auto-Activated
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 rounded-xl bg-card border-2 border-border p-3 font-mono font-black text-base sm:text-lg text-ink tracking-wider select-all shadow-inner">
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-card border-2 border-border p-3 font-mono font-black text-base sm:text-lg text-foreground tracking-wider select-all shadow-inner">
                     <span className="truncate">{deliveredKey}</span>
                     <button
                       type="button"
@@ -707,18 +707,18 @@ export function PremiumPage() {
 
             {/* ── EXCLUSIVE PRO FUTURE FEATURES GUARANTEE ── */}
             <div className="rounded-2xl border-2 border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-brand/5 to-amber-500/10 p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left shadow-sm">
-              <div className="size-12 rounded-2xl bg-amber-500/20 text-amber-600 grid place-items-center shrink-0 text-xl font-bold">
+              <div className="size-12 rounded-2xl bg-amber-500/20 text-amber-500 grid place-items-center shrink-0 text-xl font-bold">
                 👑
               </div>
               <div className="flex-1 space-y-1">
-                <h4 className="font-display font-black text-sm text-ink flex items-center justify-center sm:justify-start gap-1.5">
+                <h4 className="font-display font-black text-sm text-foreground flex items-center justify-center sm:justify-start gap-1.5">
                   SparkX PRO Early Access Promise
                 </h4>
                 <p className="text-xs text-muted-foreground font-semibold leading-relaxed">
                   {commercialConfig.earlyAccessPromise}
                 </p>
               </div>
-              <span className="rounded-full bg-amber-500/20 px-3 py-1 text-[10px] font-black uppercase text-amber-700 dark:text-amber-300 border border-amber-500/40 shrink-0">
+              <span className="rounded-full bg-amber-500/20 px-3 py-1 text-[10px] font-black uppercase text-amber-600 dark:text-amber-300 border border-amber-500/40 shrink-0">
                 100% FREE UPGRADES
               </span>
             </div>
@@ -726,14 +726,14 @@ export function PremiumPage() {
             {/* Status card if already premium */}
             {isAlreadyPremium && (
               <div className="rounded-3xl bg-amber-500/10 border-2 border-amber-500/30 p-6 text-center space-y-4 max-w-md mx-auto shadow-sm">
-                <div className="size-14 rounded-2xl bg-amber-500/20 text-amber-600 grid place-items-center mx-auto text-3xl">
+                <div className="size-14 rounded-2xl bg-amber-500/20 text-amber-500 grid place-items-center mx-auto text-3xl">
                   👑
                 </div>
                 <div>
-                  <span className="rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-600 px-3 py-1 text-xs font-bold uppercase tracking-wider">
+                  <span className="rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 px-3 py-1 text-xs font-bold uppercase tracking-wider">
                     ✓ Premium Active
                   </span>
-                  <h2 className="font-display text-2xl font-black text-ink mt-2">
+                  <h2 className="font-display text-2xl font-black text-foreground mt-2">
                     You Are a SparkX VIP!
                   </h2>
                   <p className="text-xs font-semibold text-muted-foreground mt-1">
@@ -753,7 +753,7 @@ export function PremiumPage() {
             {/* ── THE 3 COMMERCIAL PRICING PLANS (PSYCHOLOGICAL ANCHORING) ── */}
             <div className="space-y-6">
               <div className="text-center space-y-1">
-                <h2 className="font-display text-2xl sm:text-3xl font-black text-ink">
+                <h2 className="font-display text-2xl sm:text-3xl font-black text-foreground">
                   Select Your SparkX Access Pass
                 </h2>
                 <p className="text-xs sm:text-sm font-semibold text-muted-foreground max-w-md mx-auto">
@@ -787,10 +787,10 @@ export function PremiumPage() {
                       <div className="space-y-4 pt-1">
                         <div>
                           <div className="flex items-start justify-between gap-2 pr-1">
-                            <h3 className="font-display text-xl font-black text-ink leading-tight">
+                            <h3 className="font-display text-xl font-black text-foreground leading-tight">
                               {plan.name}
                             </h3>
-                            {isPopular && <Crown className="size-5 text-accent fill-accent shrink-0 mt-0.5" />}
+                            {isPopular && <Crown className="size-5 text-amber-400 fill-amber-400 shrink-0 mt-0.5" />}
                           </div>
                           <p className="mt-1 text-xs text-muted-foreground leading-snug">
                             {plan.tagline}
@@ -801,17 +801,17 @@ export function PremiumPage() {
                         <div className="border-t border-b border-border/60 py-3.5 space-y-2">
                           <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
                             <div className="flex items-baseline gap-2 min-w-0">
-                              <span className="font-display text-3xl sm:text-4xl font-black text-ink tracking-tight">
+                              <span className="font-display text-3xl sm:text-4xl font-black text-foreground tracking-tight">
                                 ₹{plan.salePrice}
                               </span>
                               {plan.anchorPrice > plan.salePrice && (
-                                <span className="text-xs sm:text-sm font-bold text-muted-foreground/60 line-through shrink-0">
+                                <span className="text-xs sm:text-sm font-bold text-muted-foreground line-through shrink-0 opacity-70">
                                   ₹{plan.anchorPrice}
                                 </span>
                               )}
                             </div>
                             {discountPct > 0 && (
-                              <span className="inline-flex items-center rounded-lg bg-emerald-500/15 border border-emerald-500/25 px-2 py-0.5 text-xs font-black text-emerald-600 dark:text-emerald-400 shrink-0">
+                              <span className="inline-flex items-center rounded-lg bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-xs font-black text-emerald-600 dark:text-emerald-400 shrink-0">
                                 {discountPct}% OFF
                               </span>
                             )}
@@ -827,8 +827,8 @@ export function PremiumPage() {
                         {/* Features List */}
                         <ul className="space-y-2.5 text-xs">
                           {plan.features.map((feat, idx) => (
-                            <li key={idx} className="flex items-start gap-2 text-ink/80 dark:text-cream/80 font-medium">
-                              <Check className="size-4 text-mint shrink-0 mt-0.5" />
+                            <li key={idx} className="flex items-start gap-2 text-foreground/90 font-medium">
+                              <Check className="size-4 text-emerald-500 dark:text-emerald-400 shrink-0 mt-0.5" />
                               <span className="leading-snug">{feat}</span>
                             </li>
                           ))}
@@ -842,7 +842,7 @@ export function PremiumPage() {
                           className={`w-full rounded-2xl py-5 font-display text-sm font-black shadow-md active:scale-95 transition-transform ${
                             isPopular
                               ? "bg-brand text-white hover:bg-brand/90 shadow-brand/25"
-                              : "bg-ink text-white dark:bg-muted dark:text-white hover:bg-ink/90"
+                              : "bg-card border-2 border-brand/40 text-foreground hover:bg-accent/20 dark:bg-muted dark:hover:bg-muted/80"
                           }`}
                           onSuccess={(details) => {
                             if (details.activation_key) {
@@ -895,7 +895,7 @@ export function PremiumPage() {
             {/* ── FEATURE SHOWCASE SECTION (WHY RANKERS USE SPARKX) ── */}
             <div className="space-y-6 pt-6">
               <div className="text-center space-y-1">
-                <h2 className="font-display text-2xl sm:text-3xl font-black text-ink">
+                <h2 className="font-display text-2xl sm:text-3xl font-black text-foreground">
                   Built for Serious Rankers
                 </h2>
                 <p className="text-xs sm:text-sm font-semibold text-muted-foreground max-w-md mx-auto">
@@ -908,57 +908,57 @@ export function PremiumPage() {
                   <div className="size-11 rounded-2xl bg-brand/10 grid place-items-center text-brand font-bold">
                     <Zap className="size-5" />
                   </div>
-                  <h3 className="font-display text-lg font-bold text-ink">NTA CBT Simulator</h3>
+                  <h3 className="font-display text-lg font-bold text-foreground">NTA CBT Simulator</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     Exact authentic interface matching the actual computer-based tests. Palettes, review tags, sectional timing, and real scoring rules.
                   </p>
                 </div>
 
                 <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
-                  <div className="size-11 rounded-2xl bg-accent/20 grid place-items-center text-ink font-bold">
+                  <div className="size-11 rounded-2xl bg-accent/20 grid place-items-center text-accent-foreground font-bold">
                     <BookOpen className="size-5 text-brand" />
                   </div>
-                  <h3 className="font-display text-lg font-bold text-ink">10-Year Chapterwise PYQs</h3>
+                  <h3 className="font-display text-lg font-bold text-foreground">10-Year Chapterwise PYQs</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     Every past year question cataloged by chapter and topic with verified step-by-step solutions and error analysis.
                   </p>
                 </div>
 
                 <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
-                  <div className="size-11 rounded-2xl bg-mint/20 grid place-items-center text-mint font-bold">
+                  <div className="size-11 rounded-2xl bg-emerald-500/15 grid place-items-center text-emerald-500 font-bold">
                     <Layers className="size-5" />
                   </div>
-                  <h3 className="font-display text-lg font-bold text-ink">Formula Vaults & Notes</h3>
+                  <h3 className="font-display text-lg font-bold text-foreground">Formula Vaults & Notes</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     Unblur all topper formula sheets, memory maps, and high-yield revision cards for last-minute cramming.
                   </p>
                 </div>
 
                 <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
-                  <div className="size-11 rounded-2xl bg-amber-500/15 grid place-items-center text-amber-600 font-bold">
+                  <div className="size-11 rounded-2xl bg-amber-500/15 grid place-items-center text-amber-500 font-bold">
                     <Flame className="size-5" />
                   </div>
-                  <h3 className="font-display text-lg font-bold text-ink">Double Streak Shields</h3>
+                  <h3 className="font-display text-lg font-bold text-foreground">Double Streak Shields</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     Never lose your hard-earned study streak due to travel or sickness. Automated streak savers preserve your fire.
                   </p>
                 </div>
 
                 <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
-                  <div className="size-11 rounded-2xl bg-blue-500/15 grid place-items-center text-blue-600 font-bold">
+                  <div className="size-11 rounded-2xl bg-blue-500/15 grid place-items-center text-blue-500 font-bold">
                     <Sparkles className="size-5" />
                   </div>
-                  <h3 className="font-display text-lg font-bold text-ink">24/7 Spark AI Tutor</h3>
+                  <h3 className="font-display text-lg font-bold text-foreground">24/7 Spark AI Tutor</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     Instant step-by-step doubt resolution, conceptual clarity, and custom practice drill generation anytime.
                   </p>
                 </div>
 
                 <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
-                  <div className="size-11 rounded-2xl bg-purple-500/15 grid place-items-center text-purple-600 font-bold">
+                  <div className="size-11 rounded-2xl bg-purple-500/15 grid place-items-center text-purple-500 font-bold">
                     <Crown className="size-5" />
                   </div>
-                  <h3 className="font-display text-lg font-bold text-ink">VIP Scholar Standing</h3>
+                  <h3 className="font-display text-lg font-bold text-foreground">VIP Scholar Standing</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     Custom VIP crown emblem on your profile, priority leaderboards in study circles, and exclusive focus room audio.
                   </p>
@@ -971,7 +971,7 @@ export function PremiumPage() {
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-border" />
               </div>
-              <div className="relative bg-cream dark:bg-[#0A090D] px-4 text-xs font-bold text-muted-foreground uppercase tracking-widest">
+              <div className="relative bg-background px-4 text-xs font-bold text-muted-foreground uppercase tracking-widest">
                 Have An Offline Voucher Code?
               </div>
             </div>
@@ -981,7 +981,7 @@ export function PremiumPage() {
                 <div className="inline-grid size-12 place-items-center rounded-2xl bg-brand/10 text-brand mx-auto">
                   <Key className="size-6" />
                 </div>
-                <h3 className="font-display text-xl font-black text-ink">
+                <h3 className="font-display text-xl font-black text-foreground">
                   Redeem Serial Key
                 </h3>
                 <p className="text-xs text-muted-foreground">
@@ -997,7 +997,7 @@ export function PremiumPage() {
                     onChange={(e) => setKeyCode(formatKeyInput(e.target.value))}
                     placeholder="SPKX-XXXX-XXXX-XXXX-XXXX"
                     maxLength={24}
-                    className="w-full rounded-2xl border-2 border-border bg-card px-4 py-3.5 text-center font-mono text-base font-bold tracking-wider outline-none focus:border-brand"
+                    className="w-full rounded-2xl border-2 border-border bg-card px-4 py-3.5 text-center font-mono text-base font-bold tracking-wider outline-none focus:border-brand text-foreground"
                   />
                   <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
                     Format: SPKX-XXXX-XXXX-XXXX-XXXX
@@ -1016,22 +1016,22 @@ export function PremiumPage() {
 
             {/* FAQ */}
             <div className="rounded-3xl bg-card p-6 sm:p-8 ring-1 ring-border/60 space-y-4 max-w-2xl mx-auto text-sm">
-              <h3 className="font-display text-xl font-bold text-ink">Frequently Asked Questions</h3>
+              <h3 className="font-display text-xl font-bold text-foreground">Frequently Asked Questions</h3>
               <div className="space-y-3">
                 <div>
-                  <p className="font-bold text-ink">How do I receive my activation key after payment?</p>
+                  <p className="font-bold text-foreground">How do I receive my activation key after payment?</p>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     Your key is generated automatically by our server the moment your payment completes. It will be displayed directly on your screen with a Copy Key and Download Receipt button, and your account is upgraded immediately!
                   </p>
                 </div>
                 <div>
-                  <p className="font-bold text-ink">Is the ₹{earlyBirdPrice} early bird price permanent?</p>
+                  <p className="font-bold text-foreground">Is the ₹{earlyBirdPrice} early bird price permanent?</p>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     The ₹{earlyBirdPrice} price is strictly reserved for the first {commercialConfig.earlyBirdSpotsTotal} students during our launch phase. Once all {commercialConfig.earlyBirdSpotsTotal} slots are taken, the pricing will return to the regular standard rate.
                   </p>
                 </div>
                 <div>
-                  <p className="font-bold text-ink">What does the PRO early access guarantee mean?</p>
+                  <p className="font-bold text-foreground">What does the PRO early access guarantee mean?</p>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     SparkX PRO members are permanently grandfathered into all upcoming advanced features — including new AI models, syllabus updates, and mock question banks — at no additional charge.
                   </p>
