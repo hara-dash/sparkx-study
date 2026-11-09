@@ -21,7 +21,7 @@ export interface CommercialPricingConfig {
   earlyBirdSpotsClaimed: number;
   earlyAccessPromise: string;
   plans: CommercialPlanConfig[];
-  updatedAt?: string | undefined;
+  updatedAt?: string;
 }
 
 export const DEFAULT_COMMERCIAL_CONFIG: CommercialPricingConfig = {
@@ -95,13 +95,13 @@ export interface RazorpayPlan {
   id: string;
   name: string;
   tagline: string;
-  badge?: string | undefined;
+  badge?: string;
   amount: number; // in INR rupees
   amountPaise: number; // in paise (e.g. 4900)
-  anchorPrice?: number | undefined;
+  anchorPrice?: number;
   days: number;
   features: string[];
-  popular?: boolean | undefined;
+  popular?: boolean;
 }
 
 export const STUDY_SPARK_PLANS: RazorpayPlan[] = DEFAULT_COMMERCIAL_CONFIG.plans.map((p) => ({
@@ -212,21 +212,6 @@ export async function initiateRazorpayCheckout({
   onError,
   onDismiss,
 }: CheckoutInitiateOptions): Promise<void> {
-  // Check payment setup first so an unconfigured gateway never triggers a failing order request.
-  try {
-    const statusRes = await fetch("/api/create-order", { method: "GET" });
-    const status = (await statusRes.json().catch(() => ({}))) as { configured?: boolean };
-    if (!statusRes.ok || !status.configured) {
-      toast.info("Online payments are coming soon. Please check back later.");
-      onError?.(new Error("Payments not configured"));
-      return;
-    }
-  } catch {
-    toast.error("Couldn't reach the payment service. Please check your internet connection.");
-    onError?.(new Error("Payment status check failed"));
-    return;
-  }
-
   const loaded = await loadRazorpayScript();
   if (!loaded) {
     toast.error("Unable to load Razorpay payment gateway. Please check your internet connection.");
@@ -269,8 +254,8 @@ export async function initiateRazorpayCheckout({
 
     const keyId =
       orderData.key_id ||
-      (typeof import.meta !== "undefined" && import.meta.env?.["VITE_RAZORPAY_KEY_ID"]) ||
-      "rzp_test_Ty2fN0W1ZT5CvF";
+      (typeof import.meta !== "undefined" && import.meta.env?.VITE_RAZORPAY_KEY_ID) ||
+      "rzp_live_Ty3TxZf4pqnBzP";
 
     // 2. Open Razorpay Standard Modal
     const options = {
