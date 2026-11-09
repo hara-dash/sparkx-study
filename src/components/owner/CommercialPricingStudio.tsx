@@ -52,7 +52,7 @@ export function CommercialPricingStudio() {
 
       if (error) throw error;
       if (data?.value && typeof data.value === "object") {
-        return data.value as CommercialPricingConfig;
+        return data.value as unknown as CommercialPricingConfig;
       }
       return DEFAULT_COMMERCIAL_CONFIG;
     },
@@ -136,7 +136,7 @@ export function CommercialPricingStudio() {
 
       const { error } = await supabase.from("app_config").upsert({
         key: "commercial_pricing_config",
-        value: payload,
+        value: payload as never,
         updated_at: new Date().toISOString(),
       });
 

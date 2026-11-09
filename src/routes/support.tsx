@@ -107,9 +107,10 @@ export function SupportPage() {
     setSending(true);
 
     try {
-      await supabase.from("feedback_inbox").insert({
-        user_id: user?.id ?? null,
-        message: `[SUPPORT: ${subject}] Contact: ${email}\n\n${message}`,
+      await supabase.rpc("send_feedback", {
+        _kind: "other",
+        _body: `[SUPPORT: ${subject}] Contact: ${email}\n\n${message}`,
+        _page: "/support",
       });
     } catch {
       // safe fallback

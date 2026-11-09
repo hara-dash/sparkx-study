@@ -311,7 +311,7 @@ export function PremiumPage() {
 
         allSystemKeys = (Array.isArray(configMap["system_activation_keys"])
           ? configMap["system_activation_keys"]
-          : []) as StoredActivationKey[];
+          : []) as unknown as StoredActivationKey[];
 
         matchedIndex = allSystemKeys.findIndex((k) => k.key_hash === hashHex);
         if (matchedIndex !== -1) {
@@ -422,7 +422,7 @@ export function PremiumPage() {
 
         await supabase.from("app_config").upsert({
           key: "system_activation_keys",
-          value: allSystemKeys,
+          value: allSystemKeys as never,
           updated_at: new Date().toISOString(),
         });
       } catch (appCfgErr) {
