@@ -40,9 +40,8 @@ import { Block, BlockGroup } from "@/lib/studio";
 import { shareCard } from "@/lib/share-card";
 import { useIsPremium } from "@/components/PremiumGate";
 import { useCommercialPricing, getEarlyBirdPrice } from "@/lib/razorpay";
-import { AvatarCustomizerModal } from "@/components/avatar/AvatarCustomizerModal";
-import { AvatarRenderer } from "@/components/avatar/AvatarRenderer";
-import { DEFAULT_AVATAR } from "@/components/avatar/AvatarTypes";
+import { StudyiconPickerModal } from "@/components/studyicon/StudyiconPickerModal";
+import { StudyiconRenderer } from "@/components/studyicon/StudyiconRenderer";
 import { SparkBazaarModal } from "@/components/bazaar/SparkBazaarModal";
 import { useSparkOrbs } from "@/lib/spark-orbs";
 
@@ -388,29 +387,33 @@ function YouPage() {
         </Block>
       </BlockGroup>
 
-      {/* ─── Spark Avatar & Spark Orbs Beta Showcase ─── */}
+      {/* ─── YPT-Style Studyicon & Spark Orbs Showcase ─── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        {/* Left: Spark Study Avatar */}
+        {/* Left: Studyicon Model */}
         <div className="relative overflow-hidden rounded-3xl bg-card border border-border/70 p-4 shadow-sm flex items-center justify-between gap-3">
-          <div className="size-20 shrink-0">
-            <AvatarRenderer config={(fl as any).avatar_config || (fl as any).studicon || DEFAULT_AVATAR} pose="studying" size="avatar" />
+          <div className="size-20 shrink-0 flex items-center justify-center">
+            <StudyiconRenderer
+              modelId={(fl as any).studyicon_model || (fl as any).avatar_config?.model || "mochi_cat"}
+              pose="studying"
+              size="avatar"
+            />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5">
               <Sparkles className="size-3.5 text-brand" />
               <span className="font-display text-xs font-black uppercase tracking-wider text-foreground">
-                Spark Study Avatar
+                Studyicon Model
               </span>
             </div>
             <p className="text-[11px] text-muted-foreground font-semibold mt-0.5 truncate">
-              Shown in Study Hall & Chats
+              Shown in Circle Study Hall & Desks
             </p>
             <button
               type="button"
               onClick={() => setAvatarModalOpen(true)}
               className="mt-2 inline-flex items-center gap-1 rounded-xl bg-brand/10 hover:bg-brand/20 text-brand px-3 py-1 text-xs font-bold transition active:scale-95"
             >
-              ✨ Customize Avatar
+              ✨ Choose Model
             </button>
           </div>
         </div>
@@ -663,11 +666,12 @@ function YouPage() {
 
       <SendNotification />
 
-      <AvatarCustomizerModal
+      <StudyiconPickerModal
         open={avatarModalOpen}
         onOpenChange={setAvatarModalOpen}
         userId={user?.id}
         isPro={Boolean(isPremium)}
+        currentModelId={(fl as any).studyicon_model}
       />
       <SparkBazaarModal
         open={bazaarModalOpen}
