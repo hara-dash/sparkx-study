@@ -27,13 +27,13 @@ export const Route = createFileRoute("/api/create-order")({
       },
       POST: async ({ request }) => {
         try {
-          const keyId = process.env.RAZORPAY_KEY_ID || process.env.VITE_RAZORPAY_KEY_ID;
-          const keySecret = process.env.RAZORPAY_KEY_SECRET;
+          const keyId = process.env["RAZORPAY_KEY_ID"] || process.env["VITE_RAZORPAY_KEY_ID"];
+          const keySecret = process.env["RAZORPAY_KEY_SECRET"];
 
           if (!keyId || !keySecret) {
-            console.error("[Razorpay] Missing RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET");
-            return jsonResponse(500, {
-              error: "Razorpay payment gateway is not configured on the server. Please set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.",
+            console.warn("[Razorpay] Missing RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET");
+            return jsonResponse(503, {
+              error: "Payments aren't set up yet. Please try again later.",
             });
           }
 
