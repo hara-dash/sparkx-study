@@ -21,6 +21,7 @@ import { themeInitScript } from "@/lib/theme";
 import { ThemeApplier } from "@/lib/branding";
 import { ConfirmProvider } from "@/lib/confirm-action";
 import { migrateSettings } from "@/lib/settings-migration";
+import { StudioProvider } from "@/lib/studio";
 
 function NotFoundComponent() {
   return (
@@ -167,7 +168,11 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <ThemeApplier />
-      <ConfirmProvider><Outlet /></ConfirmProvider>
+      <ConfirmProvider>
+        <StudioProvider>
+          <Outlet />
+        </StudioProvider>
+      </ConfirmProvider>
       <Toaster position="top-center" />
     </QueryClientProvider>
   );
