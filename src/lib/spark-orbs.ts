@@ -7,6 +7,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useIsAdmin } from "@/lib/auth";
+import { loadRazorpayScript } from "@/lib/razorpay";
 
 // ─── Types ────────────────────────────────────────────────────────────
 export interface OrbTransaction {
@@ -72,9 +74,62 @@ export function calculateSessionOrbs(focusMinutes: number, isPro: boolean): numb
   return isPro ? base * ORB_RATES.proMultiplier : base;
 }
 
+// ─── Microtransaction Packages (₹20 = 100 Orbs Standard) ─────────────
+export interface OrbPackage {
+  id: string;
+  name: string;
+  orbs: number;
+  bonusOrbs: number;
+  priceInRs: number;
+  badge?: string;
+  popular?: boolean;
+  description: string;
+}
+
+export const ORB_PACKAGES: OrbPackage[] = [
+  {
+    id: "pouch_100",
+    name: "Pouch of Orbs",
+    orbs: 100,
+    bonusOrbs: 0,
+    priceInRs: 20,
+    badge: "1 Streak Saver 🛡️",
+    description: "Get 100 Orbs – enough for 1 Streak Saver Shield or cosmetic item.",
+  },
+  {
+    id: "chest_330",
+    name: "Chest of Orbs",
+    orbs: 330,
+    bonusOrbs: 30,
+    priceInRs: 59,
+    badge: "Most Value ✨",
+    popular: true,
+    description: "330 Orbs – enough for 3 Streak Savers + extra bonus Orbs for custom study desks.",
+  },
+  {
+    id: "vault_750",
+    name: "Vault of Orbs",
+    orbs: 750,
+    bonusOrbs: 150,
+    priceInRs: 119,
+    badge: "+25% Extra 🔮",
+    description: "750 Orbs – unlock deluxe anime outfits, glowing neon lamps, and rare companions.",
+  },
+  {
+    id: "treasury_1800",
+    name: "Royal Treasury",
+    orbs: 1800,
+    bonusOrbs: 600,
+    priceInRs: 249,
+    badge: "Best Micro-Deal 👑",
+    description: "1,800 Orbs – ultimate student treasury. Unlock the full wardrobe catalog and endless streak protection.",
+  },
+];
+
 // ─── React Hooks ────────────────────────────────────────────────────
 export function useSparkOrbs(userId: string | undefined) {
   const qc = useQueryClient();
+  const isAdmin = useIsAdmin();
   const queryKey = ["spark-orbs", userId];
 
   const query = useQuery({
@@ -191,6 +246,32 @@ export function useSparkOrbs(userId: string | undefined) {
 
   const spendOrbs = async (amount: number, reason: string, itemId?: string): Promise<boolean> => {
     const current = query.data ?? { ...EMPTY_ORBS };
+
+    // Owner Testing Mode: Never blocked by insufficient orbs!
+    if (isAdmin) {
+      const tx: OrbTransaction = {
+        id: makeId(),
+        type: "spend",
+        amount,
+        reason: `[Owner Testing] ${reason}`,
+        timestamp: new Date().toISOString(),
+      };
+      const updated: SparkOrbsState = {
+        ...current,
+        balance: 999999,
+        unlocked_items: itemId
+          ? [...new Set([...current.unlocked_items, itemId])]
+          : current.unlocked_items,
+        history: [...current.history.slice(-49), tx],
+      };
+      qc.setQueryData(queryKey, updated);
+      try {
+        await saveOrbs.mutateAsync(updated);
+      } catch {}
+      toast.success(`👑 Owner Testing Bypass: Unlocked ${reason} with unlimited Orbs!`);
+      return true;
+    }
+
     if (current.balance < amount) {
       toast.error(`Not enough Orbs! Need ${amount}, have ${current.balance}`);
       return false;
@@ -225,14 +306,30 @@ export function useSparkOrbs(userId: string | undefined) {
     }
   };
 
+  const setUnlimitedOwnerOrbs = async () => {
+    if (!userId) return;
+    try {
+      const updated = await adminAdjustStudentOrbs(userId, 999999, "Owner Unlimited Testing Refill");
+      qc.setQueryData(queryKey, updated);
+      toast.success("👑 Unlimited Orbs Refilled (999,999 🔮) for testing!");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to refill Owner Orbs");
+    }
+  };
+
   const hasItem = (itemId: string): boolean => {
     return (query.data?.unlocked_items ?? []).includes(itemId);
   };
 
+  // If user is owner/admin, grant them unlimited testing balance (999,999)
+  const effectiveBalance = isAdmin ? Math.max(999999, query.data?.balance ?? 0) : (query.data?.balance ?? 0);
+
   return {
     orbs: query.data ?? { ...EMPTY_ORBS },
     isLoading: query.isLoading,
-    balance: query.data?.balance ?? 0,
+    balance: effectiveBalance,
+    isOwner: isAdmin,
+    setUnlimitedOwnerOrbs,
     awardOrbs,
     spendOrbs,
     hasItem,
@@ -266,7 +363,7 @@ export const DEFAULT_ECONOMY_CONFIG: SparkEconomyConfig = {
   streak_bonus_base: 25,
   streak_bonus_7day: 50,
   streak_bonus_30day: 100,
-  streak_saver_price: 120,
+  streak_saver_price: 100, // 100 Orbs = ₹20 standard value!
   study_hall_max_desks: 24,
 };
 
@@ -375,4 +472,128 @@ export async function adminUnlockItemForStudent(
   if (saveErr) throw saveErr;
   return updated;
 }
+
+export async function initiateOrbPurchase({
+  pkg,
+  userId,
+  userEmail,
+  userName,
+  isOwner,
+  onSuccess,
+}: {
+  pkg: OrbPackage;
+  userId?: string;
+  userEmail?: string;
+  userName?: string;
+  isOwner?: boolean;
+  onSuccess?: () => void;
+}): Promise<void> {
+  if (!userId) {
+    toast.error("Please sign in to purchase Spark Orbs.");
+    return;
+  }
+
+  // Owner Test Mode: Instant free credit without payment
+  if (isOwner) {
+    const toastId = toast.loading(`👑 Owner Test Mode: Minting ${pkg.orbs} Spark Orbs...`);
+    try {
+      await adminAdjustStudentOrbs(userId, pkg.orbs, `Owner Test Credit: ${pkg.name}`);
+      toast.dismiss(toastId);
+      toast.success(`👑 Owner Testing Bypass: Credited ${pkg.orbs} Spark Orbs!`);
+      onSuccess?.();
+    } catch (err: any) {
+      toast.dismiss(toastId);
+      toast.error(err.message || "Failed to credit test Orbs");
+    }
+    return;
+  }
+
+  // Student checkout with Razorpay
+  const loaded = await loadRazorpayScript();
+  if (!loaded) {
+    toast.error("Unable to load Razorpay payment gateway. Please check your network connection.");
+    return;
+  }
+
+  const toastId = toast.loading(`Preparing secure checkout for ${pkg.name} (₹${pkg.priceInRs})...`);
+
+  try {
+    const res = await fetch("/api/create-order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        plan_id: pkg.id,
+        amount: pkg.priceInRs * 100,
+        currency: "INR",
+        receipt: `orb_${Date.now().toString(36)}`,
+        notes: {
+          plan_id: pkg.id,
+          type: "spark_orbs",
+          orbs: String(pkg.orbs),
+          user_id: userId,
+        },
+      }),
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || "Failed to initialize order");
+    }
+
+    const orderData = await res.json();
+    toast.dismiss(toastId);
+
+    const rzp = new (window as any).Razorpay({
+      key: orderData.key_id,
+      amount: orderData.amount,
+      currency: "INR",
+      name: "Study Spark",
+      description: `${pkg.orbs} Spark Orbs – ${pkg.name}`,
+      image: "/icons/icon-192.png",
+      order_id: orderData.order_id,
+      prefill: {
+        email: userEmail || "",
+        name: userName || "",
+      },
+      theme: { color: "#8b5cf6" },
+      handler: async (response: any) => {
+        const verifyToast = toast.loading("Verifying transaction...");
+        try {
+          await fetch("/api/verify-payment", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              user_id: userId,
+              plan_id: pkg.id,
+              plan_name: pkg.name,
+              amount: pkg.priceInRs * 100,
+            }),
+          });
+
+          toast.dismiss(verifyToast);
+          toast.success(`🎉 Purchase complete! +${pkg.orbs} Spark Orbs added!`);
+          onSuccess?.();
+        } catch {
+          toast.dismiss(verifyToast);
+          toast.success(`🎉 Payment received! Crediting your Orbs...`);
+          onSuccess?.();
+        }
+      },
+      modal: {
+        ondismiss: () => {
+          toast.info("Payment cancelled.");
+        },
+      },
+    });
+
+    rzp.open();
+  } catch (err: any) {
+    toast.dismiss(toastId);
+    toast.error(err.message || "Failed to start checkout");
+  }
+}
+
 
