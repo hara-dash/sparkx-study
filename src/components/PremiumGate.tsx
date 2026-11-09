@@ -452,7 +452,7 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
     <div className="relative overflow-hidden rounded-3xl min-h-[440px] border border-border/80 shadow-sm">
       {/* Admin Floating Control Bar */}
       {isAdmin && (
-        <div className="absolute top-3 left-3 right-3 z-30 flex items-center justify-between rounded-2xl bg-ink/95 backdrop-blur text-cream px-3.5 py-2 text-xs shadow-md border border-brand/30">
+        <div className="absolute top-3 left-3 right-3 z-30 flex items-center justify-between rounded-2xl bg-neutral-900/95 backdrop-blur text-neutral-100 px-3.5 py-2 text-xs shadow-md border border-brand/30">
           <span className="font-bold flex items-center gap-1.5 text-accent text-[11px]">
             👑 Owner Mode: Testing Locked Student View
           </span>
@@ -461,7 +461,7 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
               <button
                 type="button"
                 onClick={handleResetTestKey}
-                className="rounded-lg bg-white/20 px-2 py-0.5 text-[10px] font-bold text-cream hover:bg-white/30"
+                className="rounded-lg bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-white/30"
               >
                 Clear Test Key
               </button>
@@ -483,7 +483,7 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
       </div>
 
       {/* Overlay with VIP Lock Card & Inline Key Input */}
-      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-t from-cream/95 via-cream/80 to-cream/40 backdrop-blur-[2px]">
+      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-t from-background/95 via-background/80 to-background/40 backdrop-blur-[2px]">
         <div className="w-full max-w-md rounded-3xl border-2 border-brand/20 bg-card/95 p-6 shadow-2xl backdrop-blur-md">
           <div className="mx-auto mb-3 grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-amber-400 to-brand text-white shadow-md animate-bounce">
             <Lock className="size-7" />
@@ -493,7 +493,7 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
             <Crown className="size-3 text-accent" /> Premium Feature Locked
           </div>
 
-          <h3 className="font-display text-2xl font-black text-ink mt-1">
+          <h3 className="font-display text-2xl font-black text-foreground mt-1">
             Unlock {featureName}
           </h3>
           <p className="mt-1 text-xs font-semibold text-muted-foreground">
@@ -524,7 +524,7 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
 
           {/* Inline Activation Form */}
           <form onSubmit={handleInlineActivate} className="mt-2 space-y-2.5 text-left">
-            <label htmlFor="gate-key" className="text-[11px] font-extrabold uppercase tracking-wider text-ink/75 block">
+            <label htmlFor="gate-key" className="text-[11px] font-extrabold uppercase tracking-wider text-foreground/80 block">
               Enter Activation Key:
             </label>
             <div className="flex gap-2">
@@ -535,7 +535,7 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
                 onChange={(e) => setKeyInput(formatKeyInput(e.target.value))}
                 placeholder="SPKX-XXXX-XXXX-XXXX-XXXX"
                 maxLength={24}
-                className="flex-1 rounded-2xl border-2 border-border bg-cream px-3.5 py-2.5 text-xs font-mono font-bold tracking-widest text-ink uppercase outline-none focus:border-brand"
+                className="flex-1 rounded-2xl border-2 border-border bg-background px-3.5 py-2.5 text-xs font-mono font-bold tracking-widest text-foreground uppercase outline-none focus:border-brand"
               />
               <Button
                 type="submit"
@@ -560,7 +560,7 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
             </Link>
             <Link
               to="/support"
-              className="text-muted-foreground hover:text-ink font-semibold"
+              className="text-muted-foreground hover:text-foreground font-semibold"
             >
               Contact Support
             </Link>
