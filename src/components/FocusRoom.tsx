@@ -139,7 +139,7 @@ export function FocusRoom() {
       const profiles = await fetchPublicProfiles(ids);
       const merged = raw.map((r) => ({
         ...r,
-        profile: profiles[r.user_id],
+        profile: profiles.get(r.user_id),
       }));
 
       // Cache fresh data and retain members seen within the last 12 minutes

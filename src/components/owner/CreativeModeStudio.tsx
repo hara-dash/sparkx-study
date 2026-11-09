@@ -171,7 +171,7 @@ export function CreativeModeStudio() {
   // A. Add Study Hours directly
   const addStudyTime = useMutation({
     mutationFn: async (hours: number) => {
-      if (!user) return;
+      if (!user) throw new Error("Please sign in again");
       const secondsToAdd = Math.round(hours * 3600);
       const now = new Date();
       const started = new Date(now.getTime() - secondsToAdd * 1000);
@@ -224,7 +224,7 @@ export function CreativeModeStudio() {
   // B. Overwrite Sparks Balance
   const setSparksBalance = useMutation({
     mutationFn: async (newSparks: number) => {
-      if (!user) return;
+      if (!user) throw new Error("Please sign in again");
       const val = Math.max(0, newSparks);
       const now = new Date().toISOString();
 
@@ -263,7 +263,7 @@ export function CreativeModeStudio() {
   // C. Set Streak Count
   const setStreakValue = useMutation({
     mutationFn: async (days: number) => {
-      if (!user) return;
+      if (!user) throw new Error("Please sign in again");
       const nextFl = {
         ...fl,
         manual_streak: days,
@@ -309,7 +309,7 @@ export function CreativeModeStudio() {
   // D. Unlock All Badges
   const unlockAllBadges = useMutation({
     mutationFn: async () => {
-      if (!user) return;
+      if (!user) throw new Error("Please sign in again");
       const dbBadges = myBadges.data?.all ?? [];
       const allIds = Array.from(new Set([...STANDARD_BADGE_IDS, ...dbBadges.map((b) => b.id)]));
       const already = myBadges.data?.unlockedSet ?? new Set();
@@ -338,7 +338,7 @@ export function CreativeModeStudio() {
   // E. Toggle individual badge
   const toggleBadge = useMutation({
     mutationFn: async ({ badgeId, unlock }: { badgeId: string; unlock: boolean }) => {
-      if (!user) return;
+      if (!user) throw new Error("Please sign in again");
       if (unlock) {
         await supabase.from("user_badges").upsert(
           {
@@ -368,7 +368,7 @@ export function CreativeModeStudio() {
   // F. 1-CLICK MASTER PRESET: "MAX OUT GOD MODE"
   const maxOutGodMode = useMutation({
     mutationFn: async () => {
-      if (!user) return;
+      if (!user) throw new Error("Please sign in again");
       const now = new Date();
 
       // 1. Sparks = 10,000 (Celestial Rank) in user_levels
@@ -445,7 +445,7 @@ export function CreativeModeStudio() {
   // G. 1-CLICK MASTER PRESET: "RESET TO ROOKIE"
   const resetToRookie = useMutation({
     mutationFn: async () => {
-      if (!user) return;
+      if (!user) throw new Error("Please sign in again");
       const now = new Date().toISOString();
 
       // 1. Reset user_levels

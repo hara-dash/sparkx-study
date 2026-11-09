@@ -171,7 +171,7 @@ export function SpecialUserVipPortal({
         const { data } = await supabase
           .from("profiles")
           .select("focus_layout")
-          .eq("id", user?.id)
+          .eq("id", user?.id ?? "")
           .maybeSingle();
 
         if (data?.focus_layout && typeof data.focus_layout === "object") {
@@ -278,7 +278,7 @@ export function SpecialUserVipPortal({
 
       const { error: updateError } = await supabase
         .from("profiles")
-        .update({ focus_layout: fl })
+        .update({ focus_layout: fl as Json })
         .eq("id", user.id);
 
       if (updateError) throw updateError;
