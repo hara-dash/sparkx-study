@@ -11,6 +11,10 @@ export const FLAGS = {
   forest: "Focus forest",
   quiz: "AI quiz",
   sessionSummary: "Post-session summary",
+  yptFocusRoom: "YPT Study Hall (Desks & Studicons)",
+  studiconAvatar: "Studicon Avatar Engine",
+  sparkOrbs: "Spark Orbs & Store Bazaar",
+  ghostRival: "Ghost Study Rival (Pro)",
 } as const;
 export type FlagKey = keyof typeof FLAGS;
 
