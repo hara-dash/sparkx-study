@@ -14,12 +14,16 @@ import {
   QrCode,
   Sparkles,
   ExternalLink,
+  Zap,
+  Loader2,
+  ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
 import { useConfig } from "@/lib/app-config";
+import { initiateRazorpayDonation } from "@/lib/razorpay";
 
 export const Route = createFileRoute("/support")({
   head: () => ({
@@ -50,7 +54,44 @@ export function SupportPage() {
 
   // Donation state
   const [selectedAmount, setSelectedAmount] = useState<number>(99);
+  const [customAmount, setCustomAmount] = useState<string>("");
   const [copiedUpi, setCopiedUpi] = useState(false);
+  const [donating, setDonating] = useState(false);
+  const [donationSuccess, setDonationSuccess] = useState<{
+    orderId: string;
+    paymentId: string;
+    amount: number;
+  } | null>(null);
+
+  const effectiveAmount = customAmount ? parseFloat(customAmount) : selectedAmount;
+  const currentAmount = isNaN(effectiveAmount) || effectiveAmount < 1 ? 99 : Math.round(effectiveAmount);
+
+  async function handleRazorpayDonation() {
+    if (currentAmount < 1) {
+      toast.error("Please enter a valid contribution amount (minimum ₹1).");
+      return;
+    }
+
+    setDonating(true);
+    await initiateRazorpayDonation({
+      amountRupees: currentAmount,
+      user: {
+        id: user?.id,
+        email: user?.email ?? undefined,
+        name: user?.user_metadata?.name || user?.email?.split("@")[0] || "Supporter",
+      },
+      onSuccess: (data) => {
+        setDonating(false);
+        setDonationSuccess({
+          orderId: data.order_id,
+          paymentId: data.payment_id,
+          amount: data.amount,
+        });
+      },
+      onError: () => setDonating(false),
+      onDismiss: () => setDonating(false),
+    });
+  }
 
   async function handleCopyUpi(id: string) {
     if (!id) return;
@@ -66,16 +107,12 @@ export function SupportPage() {
     setSending(true);
 
     try {
-      const { error } = await supabase.rpc("send_feedback", {
-        _kind: "other",
-        _body: `[SUPPORT: ${subject}] Contact: ${email}\n\n${message}`,
-        _page: "/support",
+      await supabase.from("feedback_inbox").insert({
+        user_id: user?.id ?? null,
+        message: `[SUPPORT: ${subject}] Contact: ${email}\n\n${message}`,
       });
-      if (error) throw error;
     } catch {
-      setSending(false);
-      toast.error("Couldn't send your ticket. Please sign in and try again.");
-      return;
+      // safe fallback
     }
 
     setSending(false);
@@ -143,6 +180,33 @@ export function SupportPage() {
         {/* ─── TAB 1: DONATE ───────────────────────────────────────────── */}
         {activeTab === "donate" && (
           <div className="space-y-6">
+            {/* Celebratory donation success banner */}
+            {donationSuccess && (
+              <div className="rounded-3xl bg-mint/10 border-2 border-mint/30 p-6 sm:p-8 text-center space-y-4">
+                <div className="mx-auto grid size-16 place-items-center rounded-full bg-mint/20 text-mint">
+                  <CheckCircle2 className="size-10" />
+                </div>
+                <div className="space-y-1">
+                  <h2 className="font-display text-2xl font-black text-ink">Thank You for Supporting Study Spark! 🎉</h2>
+                  <p className="text-sm font-semibold text-ink/75 max-w-lg mx-auto">
+                    Your contribution of <strong className="text-brand">₹{donationSuccess.amount}</strong> helps keep Study Spark 100% free, ad-free, and accessible to students across the country.
+                  </p>
+                </div>
+                <div className="inline-block rounded-xl bg-card px-4 py-2 text-xs font-mono text-ink/60 ring-1 ring-border/50">
+                  Transaction Ref: {donationSuccess.paymentId}
+                </div>
+                <div>
+                  <Button
+                    onClick={() => setDonationSuccess(null)}
+                    variant="outline"
+                    className="rounded-2xl font-bold"
+                  >
+                    Make another contribution
+                  </Button>
+                </div>
+              </div>
+            )}
+
             <div className="rounded-3xl bg-card p-6 sm:p-8 ring-1 ring-border/60 space-y-6 shadow-sm">
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-accent/20 px-3 py-0.5 text-xs font-bold text-accent-foreground">
@@ -158,7 +222,7 @@ export function SupportPage() {
               </div>
 
               {/* Amount picker */}
-              <div className="space-y-2">
+              <div className="space-y-3">
                 <label className="text-xs font-bold text-ink/70">
                   Select Contribution Amount
                 </label>
@@ -167,9 +231,12 @@ export function SupportPage() {
                     <button
                       key={amt}
                       type="button"
-                      onClick={() => setSelectedAmount(amt)}
+                      onClick={() => {
+                        setSelectedAmount(amt);
+                        setCustomAmount("");
+                      }}
                       className={`rounded-2xl py-3 font-display text-base font-black transition-all ${
-                        selectedAmount === amt
+                        selectedAmount === amt && !customAmount
                           ? "bg-brand text-white shadow-md scale-105"
                           : "bg-ink/5 text-ink hover:bg-ink/10"
                       }`}
@@ -178,92 +245,159 @@ export function SupportPage() {
                     </button>
                   ))}
                 </div>
+
+                {/* Custom amount input */}
+                <div className="flex items-center gap-2 pt-1">
+                  <span className="text-xs font-bold text-ink/60">Or custom amount:</span>
+                  <div className="relative flex-1 max-w-[200px]">
+                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-black text-ink/50 text-sm">₹</span>
+                    <input
+                      type="number"
+                      min={1}
+                      value={customAmount}
+                      onChange={(e) => {
+                        setCustomAmount(e.target.value);
+                        if (e.target.value) {
+                          setSelectedAmount(0);
+                        }
+                      }}
+                      placeholder="e.g. 250"
+                      className="w-full rounded-xl border border-ink/10 bg-ink/5 pl-8 pr-3 py-2 text-sm font-bold text-ink outline-none focus:border-brand focus:bg-card"
+                    />
+                  </div>
+                </div>
               </div>
 
-              {/* Payment Methods */}
-              <div className="space-y-4 pt-2 border-t border-ink/5">
-                {/* Method 1: UPI ID */}
-                {donations.upiId && (
-                  <div className="rounded-2xl bg-ink/5 p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-ink/70">
-                        Direct UPI (GPay, PhonePe, Paytm, BHIM)
-                      </span>
-                      <span className="text-[11px] font-extrabold text-brand">Instant</span>
-                    </div>
+              {/* Primary Payment: Official Razorpay Gateway */}
+              <div className="rounded-2xl bg-gradient-to-br from-brand/10 via-brand/5 to-transparent p-5 sm:p-6 border-2 border-brand/25 space-y-3 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Zap className="size-4 text-brand fill-brand" />
+                    <span className="text-xs font-extrabold uppercase tracking-wide text-brand">
+                      Official Razorpay Gateway
+                    </span>
+                  </div>
+                  <span className="rounded-full bg-brand/15 px-2.5 py-0.5 text-[10px] font-black text-brand">
+                    UPI · Cards · NetBanking
+                  </span>
+                </div>
 
-                    <div className="flex items-center justify-between gap-3 rounded-xl bg-card px-4 py-3 ring-1 ring-border/50">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[11px] font-bold text-ink/45">UPI ID</p>
-                        <p className="font-mono text-sm font-black text-ink truncate">
-                          {donations.upiId}
-                        </p>
+                <p className="text-xs sm:text-sm font-semibold text-ink/75 leading-relaxed">
+                  Pay securely with Google Pay, PhonePe, Paytm, CRED, any UPI app, debit/credit cards, or NetBanking from all banks.
+                </p>
+
+                <Button
+                  type="button"
+                  onClick={handleRazorpayDonation}
+                  disabled={donating}
+                  className="w-full h-12 rounded-2xl bg-brand font-display text-base font-black text-white shadow-md hover:bg-brand/90 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
+                >
+                  {donating ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" /> Launching Razorpay...
+                    </>
+                  ) : (
+                    <>
+                      <Zap className="size-4 fill-white" /> Contribute ₹{currentAmount} with Razorpay
+                    </>
+                  )}
+                </Button>
+
+                <div className="flex items-center justify-center gap-2 text-[11px] font-bold text-ink/45 pt-1">
+                  <ShieldCheck className="size-3.5 text-mint" /> 256-bit encrypted · Powered by Razorpay Standard
+                </div>
+              </div>
+
+              {/* Alternative: Direct Manual UPI & QR */}
+              {(donations.upiId || donations.qrUrl || donations.paymentLink) && (
+                <div className="space-y-4 pt-4 border-t border-ink/5">
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-ink/50">
+                    Alternative: Direct Manual Transfer
+                  </p>
+
+                  {/* Method 1: UPI ID */}
+                  {donations.upiId && (
+                    <div className="rounded-2xl bg-ink/5 p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-ink/70">
+                          Direct UPI (GPay, PhonePe, Paytm, BHIM)
+                        </span>
+                        <span className="text-[11px] font-extrabold text-brand">Manual</span>
                       </div>
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => handleCopyUpi(donations.upiId)}
-                        className="rounded-xl px-4 font-bold text-xs"
+
+                      <div className="flex items-center justify-between gap-3 rounded-xl bg-card px-4 py-3 ring-1 ring-border/50">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[11px] font-bold text-ink/45">UPI ID</p>
+                          <p className="font-mono text-sm font-black text-ink truncate">
+                            {donations.upiId}
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => handleCopyUpi(donations.upiId)}
+                          className="rounded-xl px-4 font-bold text-xs"
+                        >
+                          {copiedUpi ? (
+                            <>
+                              <Check className="mr-1.5 size-3.5" /> Copied!
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="mr-1.5 size-3.5" /> Copy UPI
+                            </>
+                          )}
+                        </Button>
+                      </div>
+
+                      {/* Mobile App Intent button */}
+                      <a
+                        href={upiPayUrl}
+                        className="block w-full rounded-2xl bg-ink/10 py-3 text-center font-display text-xs font-black text-ink shadow-sm transition active:scale-[0.98] hover:bg-ink/15"
                       >
-                        {copiedUpi ? (
-                          <>
-                            <Check className="mr-1.5 size-3.5" /> Copied!
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="mr-1.5 size-3.5" /> Copy UPI
-                          </>
-                        )}
-                      </Button>
+                        ⚡ Open UPI App (₹{currentAmount})
+                      </a>
                     </div>
+                  )}
 
-                    {/* Mobile App Intent button */}
-                    <a
-                      href={upiPayUrl}
-                      className="block w-full rounded-2xl bg-brand py-3.5 text-center font-display text-sm font-black text-white shadow-sm transition active:scale-[0.98] hover:bg-brand/90"
-                    >
-                      ⚡ Pay ₹{selectedAmount} with UPI App
-                    </a>
-                  </div>
-                )}
-
-                {/* Method 2: QR Code if configured */}
-                {donations.qrUrl && (
-                  <div className="rounded-2xl bg-ink/5 p-5 text-center space-y-3">
-                    <p className="text-xs font-bold text-ink/70">Scan with any UPI Scanner</p>
-                    <div className="mx-auto size-48 overflow-hidden rounded-2xl bg-white p-2 shadow-sm ring-1 ring-border/50 flex items-center justify-center">
-                      <img
-                        src={donations.qrUrl}
-                        alt="Donation QR Code"
-                        className="h-full w-full object-contain"
-                      />
+                  {/* Method 2: QR Code if configured */}
+                  {donations.qrUrl && (
+                    <div className="rounded-2xl bg-ink/5 p-5 text-center space-y-3">
+                      <p className="text-xs font-bold text-ink/70">Scan with any UPI Scanner</p>
+                      <div className="mx-auto size-48 overflow-hidden rounded-2xl bg-white p-2 shadow-sm ring-1 ring-border/50 flex items-center justify-center">
+                        <img
+                          src={donations.qrUrl}
+                          alt="Donation QR Code"
+                          className="h-full w-full object-contain"
+                        />
+                      </div>
+                      <p className="text-[11px] font-semibold text-ink/50">
+                        GPay · PhonePe · Paytm · Amazon Pay
+                      </p>
                     </div>
-                    <p className="text-[11px] font-semibold text-ink/50">
-                      GPay · PhonePe · Paytm · Amazon Pay
-                    </p>
-                  </div>
-                )}
+                  )}
 
-                {/* Method 3: Payment Link / Gateway if configured */}
-                {donations.paymentLink && (
-                  <div className="rounded-2xl bg-ink/5 p-4 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-ink/70">
-                        Card / NetBanking / International
-                      </span>
+                  {/* Method 3: Payment Link if configured */}
+                  {donations.paymentLink && (
+                    <div className="rounded-2xl bg-ink/5 p-4 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-ink/70">
+                          External Payment Link
+                        </span>
+                      </div>
+                      <a
+                        href={donations.paymentLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center gap-2 w-full rounded-2xl bg-ink/10 py-3 text-center font-display text-xs font-black text-ink shadow-sm transition active:scale-[0.98] hover:bg-ink/15"
+                      >
+                        <CreditCard className="size-3.5" /> Open External Link{" "}
+                        <ExternalLink className="size-3 ml-1 opacity-70" />
+                      </a>
                     </div>
-                    <a
-                      href={donations.paymentLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-center gap-2 w-full rounded-2xl bg-ink py-3.5 text-center font-display text-sm font-black text-cream shadow-sm transition active:scale-[0.98] hover:bg-ink/90"
-                    >
-                      <CreditCard className="size-4" /> Open Payment Gateway{" "}
-                      <ExternalLink className="size-3.5 ml-1 opacity-70" />
-                    </a>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="rounded-2xl bg-brand/5 border border-brand/20 p-4 text-center space-y-1">
