@@ -468,6 +468,60 @@ function StillPaws({
   );
 }
 
+/** Shared study-hour expression accents: Tier 2 intense brows + sweat drop, Tier 3 blazing eyes & stars */
+function TierStudyFaceAccents({
+  tier,
+  eyeY = 74,
+  leftX = 89,
+  rightX = 111,
+  browColor = "#1e293b",
+}: {
+  tier: StudyiconTier;
+  eyeY?: number;
+  leftX?: number;
+  rightX?: number;
+  browColor?: string;
+}) {
+  if (tier === 2) {
+    return (
+      <g>
+        {/* Determined angled-inward focus brows */}
+        <line x1={leftX - 6} y1={eyeY - 10} x2={leftX + 4} y2={eyeY - 7} stroke={browColor} strokeWidth="2.3" strokeLinecap="round" />
+        <line x1={rightX + 6} y1={eyeY - 10} x2={rightX - 4} y2={eyeY - 7} stroke={browColor} strokeWidth="2.3" strokeLinecap="round" />
+        {/* Hustle sweat drop on temple */}
+        <path
+          d={`M ${rightX + 14} ${eyeY - 12} C ${rightX + 18} ${eyeY - 5} ${rightX + 17} ${eyeY - 1} ${rightX + 14} ${eyeY - 1} C ${rightX + 11} ${eyeY - 1} ${rightX + 10} ${eyeY - 5} ${rightX + 14} ${eyeY - 12} Z`}
+          fill="#38bdf8"
+          stroke="#ffffff"
+          strokeWidth="0.8"
+        />
+      </g>
+    );
+  }
+  if (tier === 3) {
+    return (
+      <g>
+        {/* Fierce blazing brows */}
+        <path d={`M ${leftX - 7} ${eyeY - 11} L ${leftX + 5} ${eyeY - 6}`} stroke="#f59e0b" strokeWidth="2.6" strokeLinecap="round" />
+        <path d={`M ${rightX + 7} ${eyeY - 11} L ${rightX - 5} ${eyeY - 6}`} stroke="#f59e0b" strokeWidth="2.6" strokeLinecap="round" />
+        {/* Radiant golden eye sparkles */}
+        <polygon
+          points={`${leftX},${eyeY - 3} ${leftX + 1.2},${eyeY - 0.8} ${leftX + 3.4},${eyeY} ${leftX + 1.2},${eyeY + 0.8} ${leftX},${eyeY + 3} ${leftX - 1.2},${eyeY + 0.8} ${leftX - 3.4},${eyeY} ${leftX - 1.2},${eyeY - 0.8}`}
+          fill="#fef08a"
+        />
+        <polygon
+          points={`${rightX},${eyeY - 3} ${rightX + 1.2},${eyeY - 0.8} ${rightX + 3.4},${eyeY} ${rightX + 1.2},${eyeY + 0.8} ${rightX},${eyeY + 3} ${rightX - 1.2},${eyeY + 0.8} ${rightX - 3.4},${eyeY} ${rightX - 1.2},${eyeY - 0.8}`}
+          fill="#fef08a"
+        />
+        {/* Floating Limit-Break Aura Sparks */}
+        <polygon points={`${leftX - 18},${eyeY - 12} ${leftX - 16},${eyeY - 9} ${leftX - 13},${eyeY - 8} ${leftX - 16},${eyeY - 7} ${leftX - 18},${eyeY - 4} ${leftX - 20},${eyeY - 7} ${leftX - 23},${eyeY - 8} ${leftX - 20},${eyeY - 9}`} fill="#fde047" />
+        <polygon points={`${rightX + 18},${eyeY - 14} ${rightX + 20},${eyeY - 11} ${rightX + 23},${eyeY - 10} ${rightX + 20},${eyeY - 9} ${rightX + 18},${eyeY - 6} ${rightX + 16},${eyeY - 9} ${rightX + 13},${eyeY - 10} ${rightX + 16},${eyeY - 11}`} fill="#fde047" />
+      </g>
+    );
+  }
+  return null;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 1. MOCHI CAT MODEL 🐱
 // ─────────────────────────────────────────────────────────────────────────────
@@ -503,12 +557,19 @@ function MochiCatModel({ pose, tier, size }: ModelProps) {
           </>
         ) : (
           <>
-            <ellipse cx="89" cy="74" rx="4.5" ry="5.5" fill={tier === 3 ? "#b45309" : "#78350f"} />
-            <circle cx="87.5" cy="72" r="1.8" fill="#ffffff" />
-            <ellipse cx="111" cy="74" rx="4.5" ry="5.5" fill={tier === 3 ? "#b45309" : "#78350f"} />
-            <circle cx="109.5" cy="72" r="1.8" fill="#ffffff" />
+            <ellipse cx="89" cy="74" rx="4.5" ry={tier === 2 ? 3.8 : 5.5} fill={tier === 3 ? "#d97706" : "#78350f"} />
+            {tier < 3 && <circle cx="87.5" cy="72.5" r="1.7" fill="#ffffff" />}
+            <ellipse cx="111" cy="74" rx="4.5" ry={tier === 2 ? 3.8 : 5.5} fill={tier === 3 ? "#d97706" : "#78350f"} />
+            {tier < 3 && <circle cx="109.5" cy="72.5" r="1.7" fill="#ffffff" />}
             <polygon points="98,81 102,81 100,84" fill="#f43f5e" />
-            <path d="M 97 85 Q 100 87 103 85" stroke="#78350f" strokeWidth="1.8" fill="none" />
+            {tier === 3 ? (
+              <path d="M 95 85 Q 100 90 105 85" stroke="#78350f" strokeWidth="2" fill="none" strokeLinecap="round" />
+            ) : tier === 2 ? (
+              <line x1="96" y1="86" x2="104" y2="85" stroke="#78350f" strokeWidth="1.9" strokeLinecap="round" />
+            ) : (
+              <path d="M 97 85 Q 100 87 103 85" stroke="#78350f" strokeWidth="1.8" fill="none" />
+            )}
+            <TierStudyFaceAccents tier={tier} eyeY={74} leftX={89} rightX={111} browColor="#78350f" />
           </>
         )}
 
@@ -584,12 +645,19 @@ function LofiBunnyModel({ pose, tier, size }: ModelProps) {
           </>
         ) : (
           <>
-            <ellipse cx="91" cy="74" rx="4" ry="5" fill="#1e293b" />
-            <circle cx="90" cy="72" r="1.5" fill="#ffffff" />
-            <ellipse cx="109" cy="74" rx="4" ry="5" fill="#1e293b" />
-            <circle cx="108" cy="72" r="1.5" fill="#ffffff" />
+            <ellipse cx="91" cy="74" rx="4" ry={tier === 2 ? 3.5 : 5} fill={tier === 3 ? "#7e22ce" : "#1e293b"} />
+            {tier < 3 && <circle cx="90" cy="72" r="1.5" fill="#ffffff" />}
+            <ellipse cx="109" cy="74" rx="4" ry={tier === 2 ? 3.5 : 5} fill={tier === 3 ? "#7e22ce" : "#1e293b"} />
+            {tier < 3 && <circle cx="108" cy="72" r="1.5" fill="#ffffff" />}
             <polygon points="98,80 102,80 100,83" fill="#f472b6" />
-            <path d="M 97 84 Q 100 86 103 84" stroke="#475569" strokeWidth="1.6" fill="none" />
+            {tier === 3 ? (
+              <path d="M 96 84 Q 100 89 104 84" stroke="#475569" strokeWidth="1.9" fill="none" strokeLinecap="round" />
+            ) : tier === 2 ? (
+              <line x1="97" y1="85" x2="103" y2="84" stroke="#475569" strokeWidth="1.7" strokeLinecap="round" />
+            ) : (
+              <path d="M 97 84 Q 100 86 103 84" stroke="#475569" strokeWidth="1.6" fill="none" />
+            )}
+            <TierStudyFaceAccents tier={tier} eyeY={74} leftX={91} rightX={109} browColor="#6b21a8" />
           </>
         )}
         <circle cx="82" cy="80" r="4.5" fill="#fda4af" opacity="0.7" />
@@ -657,12 +725,19 @@ function ShibaScholarModel({ pose, tier, size }: ModelProps) {
           </>
         ) : (
           <>
-            <circle cx="89" cy="74" r="4.5" fill="#1c1917" />
-            <circle cx="87.5" cy="72.5" r="1.5" fill="#ffffff" />
-            <circle cx="111" cy="74" r="4.5" fill="#1c1917" />
-            <circle cx="109.5" cy="72.5" r="1.5" fill="#ffffff" />
+            <ellipse cx="89" cy="74" rx="4.5" ry={tier === 2 ? 3.5 : 4.5} fill={tier === 3 ? "#f59e0b" : "#1c1917"} />
+            {tier < 3 && <circle cx="87.5" cy="72.5" r="1.5" fill="#ffffff" />}
+            <ellipse cx="111" cy="74" rx="4.5" ry={tier === 2 ? 3.5 : 4.5} fill={tier === 3 ? "#f59e0b" : "#1c1917"} />
+            {tier < 3 && <circle cx="109.5" cy="72.5" r="1.5" fill="#ffffff" />}
             <ellipse cx="100" cy="80" rx="4" ry="3" fill="#1c1917" />
-            <path d="M 97 84 Q 100 86 103 84" stroke="#451a03" strokeWidth="1.8" fill="none" />
+            {tier === 3 ? (
+              <path d="M 95 84 Q 100 89 105 84 Q 104 91 100 91 Q 96 91 95 84 Z" fill="#f43f5e" />
+            ) : tier === 2 ? (
+              <line x1="96" y1="86" x2="104" y2="85" stroke="#451a03" strokeWidth="2" strokeLinecap="round" />
+            ) : (
+              <path d="M 97 84 Q 100 86 103 84" stroke="#451a03" strokeWidth="1.8" fill="none" />
+            )}
+            <TierStudyFaceAccents tier={tier} eyeY={74} leftX={89} rightX={111} browColor="#451a03" />
           </>
         )}
       </g>
@@ -723,10 +798,11 @@ function CozyFoxModel({ pose, tier, size }: ModelProps) {
           </>
         ) : (
           <>
-            <ellipse cx="88" cy="72" rx="4" ry="4.5" fill="#1c1917" />
-            <circle cx="87" cy="71" r="1.5" fill="#ffffff" />
-            <ellipse cx="112" cy="72" rx="4" ry="4.5" fill="#1c1917" />
-            <circle cx="111" cy="71" r="1.5" fill="#ffffff" />
+            <ellipse cx="88" cy="72" rx="4" ry={tier === 2 ? 3.2 : 4.5} fill={tier === 3 ? "#f59e0b" : "#1c1917"} />
+            {tier < 3 && <circle cx="87" cy="71" r="1.5" fill="#ffffff" />}
+            <ellipse cx="112" cy="72" rx="4" ry={tier === 2 ? 3.2 : 4.5} fill={tier === 3 ? "#f59e0b" : "#1c1917"} />
+            {tier < 3 && <circle cx="111" cy="71" r="1.5" fill="#ffffff" />}
+            <TierStudyFaceAccents tier={tier} eyeY={72} leftX={88} rightX={112} browColor="#7c2d12" />
           </>
         )}
       </g>
@@ -780,11 +856,15 @@ function ZenPandaModel({ pose, tier, size }: ModelProps) {
           </>
         ) : (
           <>
-            <circle cx="86" cy="72" r="3" fill="#ffffff" />
-            <circle cx="114" cy="72" r="3" fill="#ffffff" />
+            <circle cx="86" cy="72" r={tier === 2 ? 2.6 : 3.2} fill={tier === 3 ? "#facc15" : "#ffffff"} />
+            <circle cx="114" cy="72" r={tier === 2 ? 2.6 : 3.2} fill={tier === 3 ? "#facc15" : "#ffffff"} />
+            <TierStudyFaceAccents tier={tier} eyeY={72} leftX={86} rightX={114} browColor="#334155" />
           </>
         )}
         <ellipse cx="100" cy="82" rx="4.5" ry="3.5" fill="#1e293b" />
+        {!isSleep && !isBreak && tier === 3 && (
+          <path d="M 95 88 Q 100 92 105 88" stroke="#1e293b" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+        )}
       </g>
 
       {size === "desk" && (
@@ -858,8 +938,23 @@ function FlamePhoenixModel({ pose, tier, size }: ModelProps) {
             </>
           ) : (
             <>
-              <polygon points="84,70 95,74 86,78" fill="#fef08a" />
-              <polygon points="116,70 105,74 114,78" fill="#fef08a" />
+              {tier === 3 ? (
+                <>
+                  <polygon points="82,69 96,74 84,80" fill="#ffffff" stroke="#fde047" strokeWidth="1" />
+                  <polygon points="118,69 104,74 116,80" fill="#ffffff" stroke="#fde047" strokeWidth="1" />
+                </>
+              ) : tier === 2 ? (
+                <>
+                  <polygon points="83,68 96,74 85,78" fill="#fef08a" />
+                  <polygon points="117,68 104,74 115,78" fill="#fef08a" />
+                </>
+              ) : (
+                <>
+                  <circle cx="89" cy="73" r="3.8" fill="#fef08a" />
+                  <circle cx="111" cy="73" r="3.8" fill="#fef08a" />
+                </>
+              )}
+              <TierStudyFaceAccents tier={tier} eyeY={73} leftX={89} rightX={111} browColor="#fef08a" />
             </>
           )}
           <polygon points="96,79 104,79 100,88" fill="#facc15" />
@@ -884,7 +979,7 @@ function FlamePhoenixModel({ pose, tier, size }: ModelProps) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 7. SHADOW NINJA MODEL 🥷 (YPT-Inspired Shinobi)
+// 7. SHADOW NINJA MODEL 🥷 (YPT-Inspired Chibi Shinobi — Zero Robot Look!)
 // ─────────────────────────────────────────────────────────────────────────────
 function ShadowNinjaModel({ pose, tier, size }: ModelProps) {
   const isSleep = pose === "sleeping";
@@ -895,41 +990,63 @@ function ShadowNinjaModel({ pose, tier, size }: ModelProps) {
       {/* Katana strapped diagonally behind back */}
       {!isSleep && (
         <g>
-          <line x1="136" y1="42" x2="72" y2="128" stroke="#312e81" strokeWidth="6" strokeLinecap="round" />
-          <rect x="132" y="38" width="10" height="5" rx="1" fill="#eab308" transform="rotate(-50 136 42)" />
+          <line x1="138" y1="38" x2="72" y2="128" stroke="#312e81" strokeWidth="6" strokeLinecap="round" />
+          <rect x="133" y="34" width="11" height="5" rx="1.5" fill="#facc15" transform="rotate(-50 138 38)" />
         </g>
       )}
 
       <g transform={getPoseTransform(pose)}>
-        {/* Midnight Shinobi Garb + Flowing Violet Scarf */}
-        <path d="M 118 98 Q 146 92 148 112 Q 134 114 118 110 Z" fill="#9333ea" />
+        {/* Midnight Shinobi Tunic + Flowing Crimson Scarf Tails */}
+        <path d="M 118 96 Q 148 86 154 104 Q 140 108 122 104 Z" fill="#dc2626" />
+        <path d="M 116 102 Q 142 104 146 118 Q 130 116 116 108 Z" fill="#b91c1c" />
         <ellipse cx="100" cy="126" rx="34" ry="30" fill="#1e1b4b" stroke="#6366f1" strokeWidth="1.5" />
-        <polygon points="88,108 100,122 112,108" fill="#7e22ce" />
+        <polygon points="88,108 100,122 112,108" fill="#dc2626" />
 
-        {/* Masked Head + Metal Headband */}
-        <circle cx="100" cy="72" r="27" fill="#0f172a" stroke="#6366f1" strokeWidth="1.5" />
-        <rect x="73" y="54" width="54" height="8" rx="2" fill="#475569" />
-        <rect x="90" y="55" width="20" height="6" rx="1" fill="#cbd5e1" />
+        {/* Shinobi Cloth Headband Knot & Fluttering Ties */}
+        <path d="M 124 52 Q 142 42 146 54 Q 135 58 124 56 Z" fill="#dc2626" />
+        <path d="M 124 56 Q 140 58 142 68 Q 132 66 122 59 Z" fill="#991b1b" />
 
-        {/* Eye slit across face mask */}
-        <rect x="79" y="65" width="42" height="14" rx="5" fill="#ffedd5" />
+        {/* Sculpted Shinobi Hood & Spiky Hair Tuft + Warm Face Inside */}
+        <path d="M 73 74 Q 73 42 100 42 Q 127 42 127 74 L 127 92 Q 100 100 73 92 Z" fill="#1e1b4b" stroke="#6366f1" strokeWidth="1.5" />
+        {/* Warm skin upper-face window curved naturally (not boxy) */}
+        <path d="M 79 68 Q 100 62 121 68 L 120 82 Q 100 86 80 82 Z" fill="#ffedd5" />
+        {/* Crimson/Indigo Lower Cloth Mask Wrap */}
+        <path d="M 75 78 Q 100 84 125 78 Q 124 98 100 98 Q 76 98 75 78 Z" fill="#312e81" stroke="#4f46e5" strokeWidth="1.2" />
+        {/* Spiky black shinobi hair bangs + cloth crimson headband + glowing gold star crest */}
+        <polygon points="84,56 90,67 95,56" fill="#0f172a" />
+        <polygon points="105,56 110,67 116,56" fill="#0f172a" />
+        <path d="M 73 56 Q 100 50 127 56 L 126 63 Q 100 57 74 63 Z" fill="#dc2626" />
+        <polygon points="100,52 102,55 105,56 102,57 100,60 98,57 95,56 98,55" fill="#fde047" />
 
         {isSleep ? (
           <>
-            <path d="M 85 73 Q 90 77 95 73" stroke="#0f172a" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-            <path d="M 105 73 Q 110 77 115 73" stroke="#0f172a" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+            <path d="M 85 73 Q 90 77 95 73" stroke="#1e293b" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+            <path d="M 105 73 Q 110 77 115 73" stroke="#1e293b" strokeWidth="2.2" fill="none" strokeLinecap="round" />
           </>
         ) : isBreak ? (
           <>
-            <path d="M 85 72 Q 90 66 95 72" stroke="#0f172a" strokeWidth="2.4" fill="none" strokeLinecap="round" />
-            <path d="M 105 72 Q 110 66 115 72" stroke="#0f172a" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+            <path d="M 85 72 Q 90 66 95 72" stroke="#1e293b" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+            <path d="M 105 72 Q 110 66 115 72" stroke="#1e293b" strokeWidth="2.4" fill="none" strokeLinecap="round" />
           </>
         ) : (
           <>
-            <circle cx="90" cy="72" r="3.5" fill="#9333ea" />
-            <circle cx="89" cy="71" r="1.2" fill="#ffffff" />
-            <circle cx="110" cy="72" r="3.5" fill="#9333ea" />
-            <circle cx="109" cy="71" r="1.2" fill="#ffffff" />
+            <ellipse
+              cx="89.5"
+              cy="72"
+              rx="4.2"
+              ry={tier === 2 ? 3.2 : 4.5}
+              fill={tier === 3 ? "#ef4444" : "#312e81"}
+            />
+            {tier < 3 && <circle cx="88.5" cy="70.8" r="1.4" fill="#ffffff" />}
+            <ellipse
+              cx="110.5"
+              cy="72"
+              rx="4.2"
+              ry={tier === 2 ? 3.2 : 4.5}
+              fill={tier === 3 ? "#ef4444" : "#312e81"}
+            />
+            {tier < 3 && <circle cx="109.5" cy="70.8" r="1.4" fill="#ffffff" />}
+            <TierStudyFaceAccents tier={tier} eyeY={72} leftX={89.5} rightX={110.5} browColor="#0f172a" />
           </>
         )}
       </g>
@@ -940,14 +1057,13 @@ function ShadowNinjaModel({ pose, tier, size }: ModelProps) {
           <rect x="20" y="140" width="160" height="8" rx="4" fill="#c084fc" opacity="0.35" />
           {pose === "studying" && (
             <>
-              {/* Secret Ninja Scroll + Glowing Kunai */}
               <rect x="76" y="145" width="44" height="22" rx="2" fill="#fef3c7" stroke="#9333ea" strokeWidth="1" />
               <line x1="82" y1="151" x2="114" y2="151" stroke="#6b21a8" strokeWidth="1.5" />
               <line x1="82" y1="157" x2="108" y2="157" stroke="#6b21a8" strokeWidth="1.5" />
               <polygon points="130,152 142,140 138,154" fill="#c084fc" stroke="#ffffff" strokeWidth="0.8" />
             </>
           )}
-          <StillPaws pose={pose} fill="#1e1b4b" stroke="#a855f7" />
+          <StillPaws pose={pose} fill="#ffedd5" stroke="#6366f1" />
         </>
       )}
     </g>
@@ -964,14 +1080,9 @@ function ArcaneWizardModel({ pose, tier, size }: ModelProps) {
   return (
     <g id="arcane-wizard-model">
       <g transform={getPoseTransform(pose)}>
-        {/* Celestial Indigo Robes */}
         <ellipse cx="100" cy="126" rx="36" ry="30" fill="#1d4ed8" stroke="#60a5fa" strokeWidth="1.5" />
         <polygon points="92,108 100,130 108,108" fill="#facc15" />
-
-        {/* Head */}
         <circle cx="100" cy="74" r="24" fill="#ffedd5" />
-
-        {/* Tall Pointed Starry Wizard Hat */}
         <polygon points="68,58 100,14 132,58" fill="#1e3a8a" stroke="#facc15" strokeWidth="1.5" />
         <ellipse cx="100" cy="58" rx="34" ry="7" fill="#1e40af" stroke="#facc15" strokeWidth="1.5" />
         <polygon points="100,34 102,40 108,40 103,44 105,50 100,46 95,50 97,44 92,40 98,40" fill="#fde047" />
@@ -985,13 +1096,20 @@ function ArcaneWizardModel({ pose, tier, size }: ModelProps) {
           <>
             <path d="M 87 74 Q 91 69 95 74" stroke="#1e293b" strokeWidth="2.2" fill="none" strokeLinecap="round" />
             <path d="M 105 74 Q 109 69 113 74" stroke="#1e293b" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+            <path d="M 96 84 Q 100 88 104 84" stroke="#b45309" strokeWidth="1.6" fill="none" />
           </>
         ) : (
           <>
-            <circle cx="90" cy="74" r="3.5" fill="#06b6d4" />
-            <circle cx="89" cy="73" r="1.2" fill="#ffffff" />
-            <circle cx="110" cy="74" r="3.5" fill="#06b6d4" />
-            <circle cx="109" cy="73" r="1.2" fill="#ffffff" />
+            <circle cx="90" cy="74" r={tier === 2 ? 3 : 3.6} fill={tier === 3 ? "#facc15" : "#06b6d4"} />
+            {tier < 3 && <circle cx="89" cy="73" r="1.2" fill="#ffffff" />}
+            <circle cx="110" cy="74" r={tier === 2 ? 3 : 3.6} fill={tier === 3 ? "#facc15" : "#06b6d4"} />
+            {tier < 3 && <circle cx="109" cy="73" r="1.2" fill="#ffffff" />}
+            {tier === 3 ? (
+              <path d="M 95 84 Q 100 89 105 84" stroke="#b45309" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+            ) : (
+              <line x1="97" y1="84" x2="103" y2="84" stroke="#b45309" strokeWidth="1.6" strokeLinecap="round" />
+            )}
+            <TierStudyFaceAccents tier={tier} eyeY={74} leftX={90} rightX={110} browColor="#1e3a8a" />
           </>
         )}
       </g>
@@ -1003,7 +1121,6 @@ function ArcaneWizardModel({ pose, tier, size }: ModelProps) {
             <>
               <rect x="76" y="145" width="46" height="23" rx="3" fill="#e0f2fe" stroke="#38bdf8" strokeWidth="1" />
               <line x1="99" y1="145" x2="99" y2="168" stroke="#0284c7" strokeWidth="1" />
-              {/* Glowing Crystal Wand leaning over tome */}
               <line x1="120" y1="158" x2="144" y2="124" stroke="#b45309" strokeWidth="3.5" strokeLinecap="round" />
               <polygon points="144,124 148,116 154,122 146,128" fill="#22d3ee" stroke="#ffffff" strokeWidth="0.8" />
             </>
@@ -1056,10 +1173,16 @@ function AnimeBoyModel({ pose, tier, size }: ModelProps) {
           </>
         ) : (
           <>
-            <circle cx="90" cy="67" r="3" fill={tier === 3 ? "#eab308" : "#1e3a8a"} />
-            <circle cx="89" cy="66" r="1" fill="#ffffff" />
-            <circle cx="109" cy="67" r="3" fill={tier === 3 ? "#eab308" : "#1e3a8a"} />
-            <circle cx="108" cy="66" r="1" fill="#ffffff" />
+            <circle cx="90.5" cy="67" r={tier === 2 ? 2.5 : 3.1} fill={tier === 3 ? "#eab308" : "#1e3a8a"} />
+            {tier < 3 && <circle cx="89.5" cy="66" r="1" fill="#ffffff" />}
+            <circle cx="109.5" cy="67" r={tier === 2 ? 2.5 : 3.1} fill={tier === 3 ? "#eab308" : "#1e3a8a"} />
+            {tier < 3 && <circle cx="108.5" cy="66" r="1" fill="#ffffff" />}
+            {tier === 3 ? (
+              <path d="M 95 77 Q 100 82 105 77" stroke="#b45309" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+            ) : tier === 2 ? (
+              <line x1="96" y1="78" x2="104" y2="77" stroke="#b45309" strokeWidth="1.6" strokeLinecap="round" />
+            ) : null}
+            <TierStudyFaceAccents tier={tier} eyeY={67} leftX={90.5} rightX={109.5} browColor="#0f172a" />
           </>
         )}
       </g>
@@ -1114,10 +1237,16 @@ function AnimeGirlModel({ pose, tier, size }: ModelProps) {
           </>
         ) : (
           <>
-            <ellipse cx="92" cy="68" rx="4" ry="5.5" fill="#be185d" />
-            <circle cx="91" cy="66" r="1.6" fill="#ffffff" />
-            <ellipse cx="108" cy="68" rx="4" ry="5.5" fill="#be185d" />
-            <circle cx="107" cy="66" r="1.6" fill="#ffffff" />
+            <ellipse cx="92" cy="68" rx="4" ry={tier === 2 ? 3.8 : 5.2} fill={tier === 3 ? "#f59e0b" : "#be185d"} />
+            {tier < 3 && <circle cx="91" cy="66" r="1.6" fill="#ffffff" />}
+            <ellipse cx="108" cy="68" rx="4" ry={tier === 2 ? 3.8 : 5.2} fill={tier === 3 ? "#f59e0b" : "#be185d"} />
+            {tier < 3 && <circle cx="107" cy="66" r="1.6" fill="#ffffff" />}
+            {tier === 3 ? (
+              <path d="M 96 78 Q 100 82 104 78" stroke="#be185d" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+            ) : tier === 2 ? (
+              <line x1="97" y1="79" x2="103" y2="78.5" stroke="#be185d" strokeWidth="1.6" strokeLinecap="round" />
+            ) : null}
+            <TierStudyFaceAccents tier={tier} eyeY={68} leftX={92} rightX={108} browColor="#78350f" />
           </>
         )}
         <circle cx="85" cy="74" r="4.5" fill="#f472b6" opacity="0.65" />
@@ -1144,45 +1273,71 @@ function AnimeGirlModel({ pose, tier, size }: ModelProps) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 11. EXCALIBUR KNIGHT MODEL ⚔️ (Draws Sword Higher with Hours Studied!)
+// 11. EXCALIBUR KNIGHT MODEL ⚔️ (Chibi Winged Paladin — Zero Robot Look!)
 // ─────────────────────────────────────────────────────────────────────────────
 function ExcaliburKnightModel({ pose, tier, size }: ModelProps) {
   const isSleep = pose === "sleeping";
   const isBreak = pose === "break";
   // Sword lifts progressively from buried (sleep/0m) -> gleaming upright (Tier 2/3)
-  const swordOffsetY = isSleep ? 18 : tier >= 2 ? -10 : 4;
+  const swordOffsetY = isSleep ? 18 : tier >= 2 ? -12 : 4;
 
   return (
     <g id="excalibur-knight-model">
       <g transform={getPoseTransform(pose)}>
-        {/* Silver Knight Armor & Blue Cape */}
-        <path d="M 62 118 L 100 100 L 138 118 L 142 146 L 58 146 Z" fill="#1e40af" />
-        <rect x="70" y="102" width="60" height="42" rx="10" fill="#cbd5e1" stroke="#eab308" strokeWidth="1.8" />
-        <circle cx="72" cy="112" r="10" fill="#94a3b8" stroke="#eab308" strokeWidth="1.5" />
-        <circle cx="128" cy="112" r="10" fill="#94a3b8" stroke="#eab308" strokeWidth="1.5" />
+        {/* Royal Blue Paladin Mantle & Silver-Gold Breastplate */}
+        <path d="M 60 116 L 100 98 L 140 116 L 144 146 L 56 146 Z" fill="#1e40af" />
+        <ellipse cx="100" cy="124" rx="30" ry="22" fill="#e2e8f0" stroke="#eab308" strokeWidth="1.8" />
+        <polygon points="100,108 104,118 100,128 96,118" fill="#eab308" />
+        <circle cx="72" cy="112" r="9.5" fill="#cbd5e1" stroke="#eab308" strokeWidth="1.5" />
+        <circle cx="128" cy="112" r="9.5" fill="#cbd5e1" stroke="#eab308" strokeWidth="1.5" />
 
-        {/* Silver Plumed Knight Helmet */}
-        <path d="M 96 34 Q 100 18 116 32 Q 108 42 100 44 Z" fill="#ef4444" />
-        <rect x="76" y="44" width="48" height="46" rx="16" fill="#cbd5e1" stroke="#64748b" strokeWidth="2" />
-        {/* Open visor window */}
-        <rect x="82" y="60" width="36" height="16" rx="4" fill="#1e293b" />
+        {/* Silver Winged Paladin Helm framing a real Chibi Hero Face */}
+        {/* Golden Side Helm Wings */}
+        <polygon points="74,60 58,44 66,64" fill="#fde047" stroke="#b45309" strokeWidth="1" />
+        <polygon points="126,60 142,44 134,64" fill="#fde047" stroke="#b45309" strokeWidth="1" />
+        {/* Red Helm Plume Crest */}
+        <path d="M 94 40 Q 100 20 118 32 Q 108 42 100 44 Z" fill="#ef4444" />
+        {/* Round Chibi Face + Golden Bangs */}
+        <circle cx="100" cy="70" r="24" fill="#ffedd5" />
+        {/* Helm Dome & Cheek Guards (curved open face, NOT a dark box visor!) */}
+        <path d="M 72 68 Q 74 38 100 38 Q 126 38 128 68 Q 116 54 100 54 Q 84 54 72 68 Z" fill="#cbd5e1" stroke="#64748b" strokeWidth="1.5" />
+        <path d="M 74 66 L 78 88 Q 84 88 84 74 Z" fill="#94a3b8" stroke="#64748b" strokeWidth="1" />
+        <path d="M 126 66 L 122 88 Q 116 88 116 74 Z" fill="#94a3b8" stroke="#64748b" strokeWidth="1" />
+        {/* Blonde hero bangs peeking under helm brim */}
+        <polygon points="84,54 92,66 98,55" fill="#facc15" />
+        <polygon points="102,55 108,66 116,54" fill="#facc15" />
+        {/* Golden nose-guard jewel */}
+        <polygon points="100,48 103,56 100,62 97,56" fill="#eab308" />
 
         {isSleep ? (
           <>
-            <line x1="86" y1="68" x2="94" y2="68" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" />
-            <line x1="106" y1="68" x2="114" y2="68" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" />
+            <path d="M 86 72 Q 90 76 94 72" stroke="#1e293b" strokeWidth="2" fill="none" strokeLinecap="round" />
+            <path d="M 106 72 Q 110 76 114 72" stroke="#1e293b" strokeWidth="2" fill="none" strokeLinecap="round" />
           </>
         ) : isBreak ? (
           <>
-            <path d="M 86 69 Q 90 64 94 69" stroke="#fde047" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-            <path d="M 106 69 Q 110 64 114 69" stroke="#fde047" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+            <path d="M 86 71 Q 90 66 94 71" stroke="#1e3a8a" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+            <path d="M 106 71 Q 110 66 114 71" stroke="#1e3a8a" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+            <path d="M 96 81 Q 100 85 104 81" stroke="#b45309" strokeWidth="1.6" fill="none" />
           </>
         ) : (
           <>
-            <circle cx="90" cy="68" r="3" fill="#38bdf8" />
-            <circle cx="110" cy="68" r="3" fill="#38bdf8" />
+            <ellipse cx="90" cy="72" rx="3.8" ry={tier === 2 ? 3.2 : 4.2} fill={tier === 3 ? "#f59e0b" : "#2563eb"} />
+            {tier < 3 && <circle cx="89" cy="70.8" r="1.3" fill="#ffffff" />}
+            <ellipse cx="110" cy="72" rx="3.8" ry={tier === 2 ? 3.2 : 4.2} fill={tier === 3 ? "#f59e0b" : "#2563eb"} />
+            {tier < 3 && <circle cx="109" cy="70.8" r="1.3" fill="#ffffff" />}
+            {tier === 3 ? (
+              <path d="M 95 81 Q 100 86 105 81" stroke="#92400e" strokeWidth="1.9" fill="none" strokeLinecap="round" />
+            ) : tier === 2 ? (
+              <line x1="96" y1="82" x2="104" y2="81" stroke="#92400e" strokeWidth="1.8" strokeLinecap="round" />
+            ) : (
+              <path d="M 97 82 Q 100 83.5 103 82" stroke="#92400e" strokeWidth="1.5" fill="none" />
+            )}
+            <TierStudyFaceAccents tier={tier} eyeY={72} leftX={90} rightX={110} browColor="#1e3a8a" />
           </>
         )}
+        <circle cx="84" cy="78" r="3" fill="#fda4af" opacity="0.55" />
+        <circle cx="116" cy="78" r="3" fill="#fda4af" opacity="0.55" />
       </g>
 
       {size === "desk" && (
@@ -1191,7 +1346,7 @@ function ExcaliburKnightModel({ pose, tier, size }: ModelProps) {
           {/* The Sacred Sword Excalibur on Right Altar Side */}
           <g transform={`translate(0, ${swordOffsetY})`}>
             <polygon
-              points="132,140 138,140 137,104 135,98 133,104"
+              points="132,140 138,140 137,104 135,96 133,104"
               fill={tier >= 2 ? "#fef08a" : "#e2e8f0"}
               stroke={tier >= 2 ? "#eab308" : "#64748b"}
               strokeWidth="1"
@@ -1202,7 +1357,7 @@ function ExcaliburKnightModel({ pose, tier, size }: ModelProps) {
           {pose === "studying" && (
             <rect x="74" y="145" width="44" height="22" rx="2" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
           )}
-          <StillPaws pose={pose} fill="#cbd5e1" stroke="#eab308" />
+          <StillPaws pose={pose} fill="#ffedd5" stroke="#eab308" />
         </>
       )}
     </g>
@@ -1210,7 +1365,7 @@ function ExcaliburKnightModel({ pose, tier, size }: ModelProps) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 12. CRIMSON WARRIOR MODEL 🛡️ (Armored Battle Champion)
+// 12. CRIMSON WARRIOR MODEL 🛡️ (Fierce Chibi Warlord — Zero Robot Look!)
 // ─────────────────────────────────────────────────────────────────────────────
 function CrimsonWarriorModel({ pose, tier, size }: ModelProps) {
   const isSleep = pose === "sleeping";
@@ -1219,30 +1374,49 @@ function CrimsonWarriorModel({ pose, tier, size }: ModelProps) {
   return (
     <g id="crimson-warrior-model">
       <g transform={getPoseTransform(pose)}>
-        {/* Flowing Crimson Cape & Gunmetal Plate */}
+        {/* Flowing Crimson Cape & Battle Cuirass */}
         <path d="M 60 114 L 100 100 L 140 114 L 146 146 L 54 146 Z" fill="#991b1b" />
-        <rect x="72" y="104" width="56" height="40" rx="10" fill="#3f3f46" stroke="#ef4444" strokeWidth="1.8" />
+        <ellipse cx="100" cy="124" rx="30" ry="22" fill="#450a0a" stroke="#ef4444" strokeWidth="1.8" />
         <polygon points="94,108 100,122 106,108" fill="#facc15" />
 
-        {/* Crested Battle Helmet */}
-        <path d="M 88 42 Q 100 22 112 42 Z" fill="#ef4444" />
-        <rect x="76" y="46" width="48" height="44" rx="14" fill="#52525b" stroke="#facc15" strokeWidth="1.5" />
-        <rect x="82" y="60" width="36" height="16" rx="4" fill="#18181b" />
+        {/* Golden Twin Samurai/Spartan Horns & Crimson Plume */}
+        <path d="M 78 52 Q 64 32 72 22 Q 78 36 86 48 Z" fill="#facc15" stroke="#b45309" strokeWidth="1" />
+        <path d="M 122 52 Q 136 32 128 22 Q 122 36 114 48 Z" fill="#facc15" stroke="#b45309" strokeWidth="1" />
+        <path d="M 90 42 Q 100 22 110 42 Z" fill="#ef4444" />
+
+        {/* Warm Warrior Face inside Crimson-Bronze Open Battle Helm */}
+        <circle cx="100" cy="71" r="24" fill="#ffedd5" />
+        <path d="M 73 68 Q 75 40 100 40 Q 125 40 127 68 Q 116 55 100 55 Q 84 55 73 68 Z" fill="#7f1d1d" stroke="#facc15" strokeWidth="1.5" />
+        <path d="M 75 68 L 79 88 Q 84 86 84 74 Z" fill="#52525b" />
+        <path d="M 125 68 L 121 88 Q 116 86 116 74 Z" fill="#52525b" />
+        {/* Cool little warrior cheek scar */}
+        <line x1="112" y1="77" x2="117" y2="81" stroke="#dc2626" strokeWidth="1.5" strokeLinecap="round" />
 
         {isSleep ? (
           <>
-            <line x1="86" y1="68" x2="94" y2="68" stroke="#a1a1aa" strokeWidth="2" strokeLinecap="round" />
-            <line x1="106" y1="68" x2="114" y2="68" stroke="#a1a1aa" strokeWidth="2" strokeLinecap="round" />
+            <path d="M 86 72 Q 90 76 94 72" stroke="#18181b" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+            <path d="M 106 72 Q 110 76 114 72" stroke="#18181b" strokeWidth="2.2" fill="none" strokeLinecap="round" />
           </>
         ) : isBreak ? (
           <>
-            <path d="M 86 69 Q 90 64 94 69" stroke="#fbbf24" strokeWidth="2.2" fill="none" strokeLinecap="round" />
-            <path d="M 106 69 Q 110 64 114 69" stroke="#fbbf24" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+            <path d="M 86 71 Q 90 65 94 71" stroke="#991b1b" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+            <path d="M 106 71 Q 110 65 114 71" stroke="#991b1b" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+            <path d="M 96 81 Q 100 85 104 81" stroke="#991b1b" strokeWidth="1.7" fill="none" />
           </>
         ) : (
           <>
-            <polygon points="85,65 95,68 87,72" fill="#fb923c" />
-            <polygon points="115,65 105,68 113,72" fill="#fb923c" />
+            <ellipse cx="90" cy="71" rx="3.8" ry={tier === 2 ? 3 : 4.2} fill={tier === 3 ? "#f59e0b" : "#dc2626"} />
+            {tier < 3 && <circle cx="89" cy="69.8" r="1.3" fill="#ffffff" />}
+            <ellipse cx="110" cy="71" rx="3.8" ry={tier === 2 ? 3 : 4.2} fill={tier === 3 ? "#f59e0b" : "#dc2626"} />
+            {tier < 3 && <circle cx="109" cy="69.8" r="1.3" fill="#ffffff" />}
+            {tier === 3 ? (
+              <path d="M 95 81 Q 100 87 105 81" stroke="#7f1d1d" strokeWidth="2" fill="none" strokeLinecap="round" />
+            ) : tier === 2 ? (
+              <line x1="95" y1="82" x2="105" y2="80" stroke="#7f1d1d" strokeWidth="1.8" strokeLinecap="round" />
+            ) : (
+              <line x1="97" y1="82" x2="103" y2="82" stroke="#7f1d1d" strokeWidth="1.6" strokeLinecap="round" />
+            )}
+            <TierStudyFaceAccents tier={tier} eyeY={71} leftX={90} rightX={110} browColor="#450a0a" />
           </>
         )}
       </g>
@@ -1253,12 +1427,11 @@ function CrimsonWarriorModel({ pose, tier, size }: ModelProps) {
           {pose === "studying" && (
             <>
               <rect x="75" y="145" width="46" height="22" rx="2" fill="#fef3c7" stroke="#b91c1c" strokeWidth="1" />
-              {/* Battle Spear Tip */}
               <line x1="138" y1="158" x2="148" y2="112" stroke="#78350f" strokeWidth="3.5" />
               <polygon points="148,112 152,96 154,114" fill="#fde047" stroke="#ef4444" strokeWidth="1" />
             </>
           )}
-          <StillPaws pose={pose} fill="#52525b" stroke="#facc15" />
+          <StillPaws pose={pose} fill="#ffedd5" stroke="#facc15" />
         </>
       )}
     </g>
@@ -1291,13 +1464,17 @@ function CyberBotModel({ pose, tier, size }: ModelProps) {
           <>
             <polygon points="90,64 94,68 90,72 86,68" fill="#facc15" />
             <polygon points="110,64 114,68 110,72 106,68" fill="#facc15" />
-            <line x1="88" y1="77" x2="112" y2="77" stroke="#facc15" strokeWidth="2" />
+            <path d="M 92 75 Q 100 81 108 75" stroke="#facc15" strokeWidth="2" fill="none" strokeLinecap="round" />
+          </>
+        ) : tier === 2 ? (
+          <>
+            <text x="84" y="73" fontSize="10.5" fontFamily="monospace" fontWeight="bold" fill="#fb923c">&gt;_&lt;</text>
           </>
         ) : (
           <>
-            <rect x="84" y="65" width="12" height="4" fill={tier === 2 ? "#fb923c" : "#22d3ee"} />
-            <rect x="104" y="65" width="12" height="4" fill={tier === 2 ? "#fb923c" : "#22d3ee"} />
-            <line x1="88" y1="76" x2="112" y2="76" stroke="#22d3ee" strokeWidth="2" strokeDasharray="3,2" />
+            <rect x="85" y="65" width="10" height="5" rx="1" fill="#22d3ee" />
+            <rect x="105" y="65" width="10" height="5" rx="1" fill="#22d3ee" />
+            <line x1="90" y1="76" x2="110" y2="76" stroke="#22d3ee" strokeWidth="2" strokeDasharray="3,2" />
           </>
         )}
       </g>
@@ -1349,10 +1526,11 @@ function MidnightOwlModel({ pose, tier, size }: ModelProps) {
           </>
         ) : (
           <>
-            <circle cx="86" cy="72" r="6" fill="#1e1b4b" />
-            <circle cx="84" cy="70" r="2" fill="#ffffff" />
-            <circle cx="114" cy="72" r="6" fill="#1e1b4b" />
-            <circle cx="112" cy="70" r="2" fill="#ffffff" />
+            <circle cx="86" cy="72" r={tier === 2 ? 4.5 : 6} fill={tier === 3 ? "#f59e0b" : "#1e1b4b"} />
+            {tier < 3 && <circle cx="84" cy="70" r="2" fill="#ffffff" />}
+            <circle cx="114" cy="72" r={tier === 2 ? 4.5 : 6} fill={tier === 3 ? "#f59e0b" : "#1e1b4b"} />
+            {tier < 3 && <circle cx="112" cy="70" r="2" fill="#ffffff" />}
+            <TierStudyFaceAccents tier={tier} eyeY={72} leftX={86} rightX={114} browColor="#fef08a" />
           </>
         )}
 
@@ -1393,9 +1571,7 @@ function ObsidianReaperModel({ pose, tier, size }: ModelProps) {
   return (
     <g id="obsidian-reaper-model">
       <g transform={getPoseTransform(pose)}>
-        {/* Tattered Shadow Cloak */}
         <path d="M 62 146 L 74 96 L 126 96 L 138 146 Z" fill="#0f172a" stroke="#6366f1" strokeWidth="1.5" />
-        {/* Deep Shadow Hood */}
         <path d="M 68 86 Q 100 32 132 86 Q 116 98 100 98 Q 84 98 68 86 Z" fill="#020617" stroke="#6366f1" strokeWidth="2" />
 
         {isSleep ? (
@@ -1410,8 +1586,23 @@ function ObsidianReaperModel({ pose, tier, size }: ModelProps) {
           </>
         ) : (
           <>
-            <polygon points="82,70 94,74 84,78" fill="#38bdf8" />
-            <polygon points="118,70 106,74 116,78" fill="#38bdf8" />
+            {tier === 3 ? (
+              <>
+                <polygon points="81,69 96,74 83,79" fill="#facc15" />
+                <polygon points="119,69 104,74 117,79" fill="#facc15" />
+              </>
+            ) : tier === 2 ? (
+              <>
+                <polygon points="82,70 94,74 84,78" fill="#22d3ee" />
+                <polygon points="118,70 106,74 116,78" fill="#22d3ee" />
+              </>
+            ) : (
+              <>
+                <circle cx="88" cy="74" r="3.8" fill="#38bdf8" />
+                <circle cx="112" cy="74" r="3.8" fill="#38bdf8" />
+              </>
+            )}
+            <TierStudyFaceAccents tier={tier} eyeY={74} leftX={88} rightX={112} browColor="#38bdf8" />
           </>
         )}
       </g>
@@ -1422,7 +1613,6 @@ function ObsidianReaperModel({ pose, tier, size }: ModelProps) {
           {pose === "studying" && (
             <>
               <rect x="74" y="145" width="44" height="22" rx="2" fill="#e0e7ff" stroke="#6366f1" strokeWidth="1" />
-              {/* Miniature Cobalt Soul Scythe beside desk */}
               <line x1="138" y1="158" x2="146" y2="108" stroke="#6366f1" strokeWidth="3.5" />
               <path d="M 146 108 Q 124 102 118 120 Q 130 112 146 116 Z" fill="#38bdf8" stroke="#a855f7" strokeWidth="1" />
             </>
@@ -1472,8 +1662,12 @@ function GhostBuddyModel({ pose, tier, size }: ModelProps) {
           </>
         ) : (
           <>
-            <ellipse cx="88" cy="72" rx="3" ry="3.5" fill="#0f172a" />
-            <ellipse cx="112" cy="72" rx="3" ry="3.5" fill="#0f172a" />
+            <ellipse cx="88" cy="72" rx="3" ry={tier === 2 ? 2.5 : 3.5} fill={tier === 3 ? "#eab308" : "#0f172a"} />
+            <ellipse cx="112" cy="72" rx="3" ry={tier === 2 ? 2.5 : 3.5} fill={tier === 3 ? "#eab308" : "#0f172a"} />
+            {tier === 3 && (
+              <path d="M 96 81 Q 100 85 104 81" stroke="#f43f5e" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+            )}
+            <TierStudyFaceAccents tier={tier} eyeY={72} leftX={88} rightX={112} browColor="#334155" />
           </>
         )}
         <circle cx="79" cy="78" r="4" fill="#f43f5e" opacity="0.5" />
