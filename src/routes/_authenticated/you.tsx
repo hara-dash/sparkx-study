@@ -394,7 +394,7 @@ function YouPage() {
           <div className="size-20 shrink-0 flex items-center justify-center">
             <StudyiconRenderer
               modelId={(fl as any).studyicon_model || (fl as any).avatar_config?.model || "lumen_scholar"}
-              pose="studying"
+              pose={(stats.data?.today ?? 0) > 0 ? "studying" : "sleeping"}
               todaySeconds={stats.data?.today ?? 0}
               size="avatar"
             />
