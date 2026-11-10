@@ -5,6 +5,7 @@
  * requiring zero schema migrations.
  */
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useIsAdmin } from "@/lib/auth";
@@ -263,7 +264,7 @@ export function useSparkOrbs(userId: string | undefined) {
       // 3. Save
       const { error } = await supabase
         .from("profiles")
-        .update({ focus_layout: updatedLayout })
+        .update({ focus_layout: updatedLayout as unknown as Json })
         .eq("id", userId);
 
       if (error) throw error;
@@ -494,7 +495,7 @@ export async function adminAdjustStudentOrbs(
   const updatedLayout = { ...layout, spark_orbs: updated };
   const { error: saveErr } = await supabase
     .from("profiles")
-    .update({ focus_layout: updatedLayout })
+    .update({ focus_layout: updatedLayout as unknown as Json })
     .eq("id", studentId);
 
   if (saveErr) throw saveErr;
@@ -516,7 +517,7 @@ export async function adminResetStudentOrbs(studentId: string): Promise<SparkOrb
 
   const { error: saveErr } = await supabase
     .from("profiles")
-    .update({ focus_layout: updatedLayout })
+    .update({ focus_layout: updatedLayout as unknown as Json })
     .eq("id", studentId);
 
   if (saveErr) throw saveErr;
@@ -546,7 +547,7 @@ export async function adminUnlockItemForStudent(
   const updatedLayout = { ...layout, spark_orbs: updated };
   const { error: saveErr } = await supabase
     .from("profiles")
-    .update({ focus_layout: updatedLayout })
+    .update({ focus_layout: updatedLayout as unknown as Json })
     .eq("id", studentId);
 
   if (saveErr) throw saveErr;
