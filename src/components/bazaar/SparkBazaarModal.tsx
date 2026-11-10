@@ -338,9 +338,9 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
                     }`}
                   >
                     <div className="flex items-start gap-3">
-                      {/* Animated Card Portrait Preview */}
-                      <div className="size-22 shrink-0 relative">
-                        <StudyiconRenderer modelId={model.id} pose="studying" size="avatar" />
+                      {/* Animated Final Form Portrait Preview */}
+                      <div className="size-20 shrink-0 relative">
+                        <StudyiconRenderer modelId={model.id} pose="studying" forceStage={4} size="avatar" />
                       </div>
 
                       <div className="flex-1 min-w-0 space-y-1">
@@ -379,18 +379,29 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
                           </span>
                         </div>
 
-                        {/* Uniqueness & Effects Justification */}
-                        <div className="flex flex-wrap gap-1 pt-0.5">
-                          {model.unlockPerks.slice(0, 2).map((perk) => (
-                            <span
-                              key={perk}
-                              className="text-[9px] font-semibold text-foreground/80 bg-muted/60 px-1.5 py-0.5 rounded-md border border-border/40"
-                            >
-                              ✦ {perk}
-                            </span>
-                          ))}
-                        </div>
+                        <p className="text-[10px] text-muted-foreground/85 line-clamp-2 leading-tight">
+                          {model.description}
+                        </p>
                       </div>
+                    </div>
+
+                    {/* 4-Stage Evolution Preview Strip */}
+                    <div className="grid grid-cols-4 gap-1.5 pt-1">
+                      {model.stages.map((st) => (
+                        <div key={st.stage} className="flex flex-col items-center gap-0.5">
+                          <div className="w-full aspect-square relative">
+                            <StudyiconRenderer
+                              modelId={model.id}
+                              pose={st.stage === 1 ? "sleeping" : "studying"}
+                              forceStage={st.stage}
+                              size="avatar"
+                            />
+                          </div>
+                          <span className="text-[8px] font-bold text-muted-foreground leading-none">
+                            {st.hoursLabel.split("·")[0]?.trim()}
+                          </span>
+                        </div>
+                      ))}
                     </div>
 
                     <div className="flex items-center justify-between pt-2 border-t border-border/50 text-[11px]">
