@@ -14,6 +14,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { useUser } from "@/lib/auth";
+import { captureReferralFromUrl } from "@/lib/referrals";
 import { ThemeToggle } from "@/components/AppShell";
 import { Brand } from "@/components/Brand";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,6 @@ import { CardBody, CardContainer, CardItem } from "@/components/ui/3d-card";
 import { EncryptedText } from "@/components/ui/encrypted-text";
 
 export const Route = createFileRoute("/")({
-  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Study Spark — focus, plan and grow together" },
@@ -83,6 +83,10 @@ function Landing() {
   const [running, setRunning] = useState(false);
 
   useEffect(() => {
+    captureReferralFromUrl();
+  }, []);
+
+  useEffect(() => {
     if (!loading && user) navigate({ to: "/focus", replace: true });
   }, [user, loading, navigate]);
 
@@ -129,7 +133,7 @@ function Landing() {
             />
           </div>
           <h1 className="font-display text-4xl font-extrabold leading-[1.04] sm:text-6xl lg:text-7xl">
-            Study Spark: the study timer that makes focus <span className="text-brand">rewarding.</span>
+            Make focus feel <span className="text-brand">rewarding.</span>
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-base font-semibold leading-relaxed text-ink/65 sm:text-lg lg:mx-0">
             Plan the chapter. Start the timer. Build your streak. Study Spark turns every focused
