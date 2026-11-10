@@ -1,5 +1,6 @@
 import { isOffline, queueOfflineSession } from "@/lib/offline-queue";
 import { notifyStudyStateChanged } from "@/lib/live-study-presence";
+import { triggerPostSessionReferralCheck } from "@/lib/referrals";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -376,6 +377,10 @@ function FocusPage() {
       queryClient.invalidateQueries({ queryKey: ["study-calendar"] });
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
       queryClient.invalidateQueries({ queryKey: ["chapter-study"] });
+
+      void triggerPostSessionReferralCheck(queryClient, user?.id).then((msg) => {
+        if (msg) toast.success(msg);
+      });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Could not save session"),
   });
