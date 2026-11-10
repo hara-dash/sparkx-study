@@ -5,10 +5,17 @@ import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchPublicProfiles } from "@/lib/public-profiles";
-import { formatDuration, initials } from "@/lib/auth";
+import { formatDuration, initials, useUser } from "@/lib/auth";
 import { Bubble } from "@/components/AppShell";
 import { CircleDeskCard, type CircleDeskMember } from "./CircleDeskCard";
+import { StudyiconRenderer } from "./StudyiconRenderer";
+import { resolveStudyiconState } from "./StudyiconModels";
 import { useSparkEconomyConfig } from "@/lib/spark-orbs";
+import {
+  useLiveStudyPeers,
+  readLocalRunningStudy,
+  readCachedStudyiconModel,
+} from "@/lib/live-study-presence";
 
 type Member = {
   user_id: string;
@@ -29,7 +36,9 @@ export function CircleStudyHall({
   members: Member[];
   todayLeaderboard: Array<{ userId: string; seconds: number; name: string }>;
 }) {
+  const { user } = useUser();
   const { config: economyConfig } = useSparkEconomyConfig();
+  const livePeers = useLiveStudyPeers();
   const [viewMode, setViewMode] = useState<"desks" | "list">("desks");
   const [now, setNow] = useState(() => Date.now());
 
@@ -38,7 +47,49 @@ export function CircleStudyHall({
     return () => clearInterval(id);
   }, []);
 
-  // Fetch live active sessions for circle members
+  // Fetch equipped Spark Avatars for circle members (via RPC if present + profiles table fallback)
+  const studyiconModelsQuery = useQuery({
+    queryKey: ["circle-studyicon-models", memberIds.join(","), user?.id],
+    enabled: memberIds.length > 0 && economyConfig.avatar_enabled,
+    staleTime: 20_000,
+    queryFn: async () => {
+      const modelMap = new Map<string, string>();
+
+      // 1. Safe SECURITY DEFINER RPC (reads only studyicon_model across members if deployed)
+      try {
+        const { data: rpcRows } = await supabase.rpc("get_circle_studyicons" as any, {
+          _user_ids: memberIds,
+        });
+        if (Array.isArray(rpcRows)) {
+          for (const row of rpcRows as Array<{ user_id?: string; studyicon_model?: string }>) {
+            if (row.user_id && row.studyicon_model) {
+              modelMap.set(row.user_id, row.studyicon_model);
+            }
+          }
+        }
+      } catch {}
+
+      // 2. Fallback / supplement via profiles table (returns own row + any RLS-visible rows)
+      try {
+        const { data: profRows } = await supabase
+          .from("profiles")
+          .select("id, focus_layout")
+          .in("id", memberIds);
+        for (const row of profRows ?? []) {
+          if (!row?.id || modelMap.has(row.id)) continue;
+          const layout = row.focus_layout as Record<string, any> | null;
+          const equipped =
+            (layout?.["studyicon_model"] as string | undefined) ||
+            (layout?.["avatar_config"]?.["model"] as string | undefined);
+          if (equipped) modelMap.set(row.id, equipped);
+        }
+      } catch {}
+
+      return modelMap;
+    },
+  });
+
+  // Fetch live active sessions for circle members from database
   const liveQuery = useQuery({
     queryKey: ["circle-live-study", memberIds.join(",")],
     enabled: memberIds.length > 0,
@@ -57,22 +108,41 @@ export function CircleStudyHall({
 
   const liveMap = new Map((liveQuery.data ?? []).map((r) => [r.user_id, r]));
   const todayMap = new Map((todayLeaderboard ?? []).map((r) => [r.userId, r.seconds]));
+  const localRunning = readLocalRunningStudy();
 
   // Build list of circle desk members
   const deskMembers: CircleDeskMember[] = members.map((m) => {
-    const liveSession = liveMap.get(m.user_id);
-    const todaySec = todayMap.get(m.user_id) ?? 0;
-    const isStudying = Boolean(liveSession);
-    const elapsedMin = liveSession
-      ? Math.max(0, Math.floor((now - Date.parse(liveSession.started_at)) / 60000))
-      : 0;
+    const dbLive = liveMap.get(m.user_id);
+    const realtimePeer = livePeers[m.user_id];
+    const isSelfRunning = Boolean(user?.id && m.user_id === user.id && localRunning?.running);
+    const isStudying = Boolean(dbLive || realtimePeer || isSelfRunning);
 
-    // Resolve equipped studyicon model from profile
+    const startedMs = realtimePeer?.started_at
+      ? realtimePeer.started_at
+      : dbLive
+      ? Date.parse(dbLive.started_at)
+      : isSelfRunning && localRunning
+      ? localRunning.started_at
+      : now;
+
+    const todaySec = todayMap.get(m.user_id) ?? 0;
+    const elapsedMin = isStudying ? Math.max(0, Math.floor((now - startedMs) / 60000)) : 0;
+
+    // Resolve equipped Spark Avatar from: Realtime peer -> RPC/profiles query -> member layout -> self local cache -> default
     const layout = (m.profiles as any)?.focus_layout;
+    const selfCached = user?.id && m.user_id === user.id ? readCachedStudyiconModel(user.id) : undefined;
     const equippedModel =
+      realtimePeer?.studyicon_model ||
+      studyiconModelsQuery.data?.get(m.user_id) ||
       layout?.studyicon_model ||
       layout?.avatar_config?.model ||
+      selfCached ||
       "mochi_cat";
+
+    const subjectLabel =
+      realtimePeer?.subject ||
+      (isSelfRunning && localRunning ? localRunning.subject : undefined) ||
+      dbLive?.subject;
 
     return {
       user_id: m.user_id,
@@ -81,7 +151,7 @@ export function CircleStudyHall({
       color: m.profiles?.color,
       studyicon_model: equippedModel,
       isStudying,
-      subject: liveSession?.subject,
+      subject: subjectLabel,
       sessionMinutes: elapsedMin,
       todaySeconds: todaySec,
     };
@@ -197,12 +267,31 @@ export function CircleStudyHall({
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="relative shrink-0">
-                    <Bubble
-                      label={initials(member.display_name)}
-                      color={member.color ?? "brand"}
-                      src={member.avatar_url}
-                      size="sm"
-                    />
+                    {avatarEnabled ? (
+                      <div className="size-10 rounded-xl bg-muted/40 border border-border/60 flex items-center justify-center overflow-hidden">
+                        {(() => {
+                          const totalSec =
+                            (member.todaySeconds ?? 0) +
+                            (member.isStudying ? (member.sessionMinutes ?? 0) * 60 : 0);
+                          return (
+                            <StudyiconRenderer
+                              modelId={member.studyicon_model}
+                              pose={resolveStudyiconState(member.isStudying, totalSec).pose}
+                              todaySeconds={totalSec}
+                              size="mini"
+                              className="w-full h-full"
+                            />
+                          );
+                        })()}
+                      </div>
+                    ) : (
+                      <Bubble
+                        label={initials(member.display_name)}
+                        color={member.color ?? "brand"}
+                        src={member.avatar_url}
+                        size="sm"
+                      />
+                    )}
                     {member.isStudying && (
                       <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-emerald-500 ring-2 ring-card animate-pulse" />
                     )}
