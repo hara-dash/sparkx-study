@@ -14,6 +14,7 @@ import { CircleAvatar } from "@/components/CircleAvatar";
 import { CircleInvite } from "@/components/CircleInvite";
 import { CircleMembership } from "@/components/CircleMembership";
 import { CircleStudyHall } from "@/components/studyicon/CircleStudyHall";
+import { useSparkEconomyConfig } from "@/lib/spark-orbs";
 import { useChatRulesAccepted, ChatRulesModal, useChatModeration, WarningOverlay } from "@/components/CommunityModeration";
 import { Button } from "@/components/ui/button";
 
@@ -124,6 +125,7 @@ function HomeTab({ memberIds, members, description, goalHours, canManage, go }: 
   const today = useLeaderboard("today", memberIds);
   const week = useLeaderboard("week", memberIds);
   const live = useCircleLive(memberIds);
+  const { config: economyConfig } = useSparkEconomyConfig();
   const todaySecs = (today.data ?? []).reduce((n, r) => n + r.seconds, 0);
   const weekSecs = (week.data ?? []).reduce((n, r) => n + r.seconds, 0);
   const pct = goalHours ? Math.min(100, Math.round((weekSecs / (goalHours * 3600)) * 100)) : 0;
@@ -148,12 +150,14 @@ function HomeTab({ memberIds, members, description, goalHours, canManage, go }: 
         )}
       </section>
 
-      {/* Circle Study Hall Desks with Student Studyicon Models */}
-      <CircleStudyHall
-        memberIds={memberIds}
-        members={members}
-        todayLeaderboard={today.data ?? []}
-      />
+      {/* Circle Study Hall Desks with Student Avatar Models */}
+      {economyConfig.study_hall_enabled && (
+        <CircleStudyHall
+          memberIds={memberIds}
+          members={members}
+          todayLeaderboard={today.data ?? []}
+        />
+      )}
 
       <section className={card}>
         <div className="flex items-center justify-between"><h2 className="font-display text-base">Top today</h2><button className="text-xs font-extrabold text-brand" onClick={() => go("ranking")}>Full ranking →</button></div>
