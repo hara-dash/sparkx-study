@@ -25,9 +25,10 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import {
   STUDYICON_MODELS,
+  STUDYICON_SITUATIONS,
   type StudyiconModel,
   type StudyiconModelId,
-  type StudyiconPose,
+  type StudyiconSituation,
   DEFAULT_STUDYICON_MODEL,
   getStudyiconModel,
 } from "@/components/studyicon/StudyiconModels";
@@ -101,8 +102,11 @@ export function AvatarAndEconomyStudio() {
 
   // ─── Studyicon Live Tester State ─────────────────────────────────
   const [testModelId, setTestModelId] = useState<StudyiconModelId>(DEFAULT_STUDYICON_MODEL);
-  const [testPose, setTestPose] = useState<StudyiconPose>("studying");
+  const [testSituationId, setTestSituationId] = useState<StudyiconSituation["id"]>("studying_2");
   const [isEquippingToOwner, setIsEquippingToOwner] = useState(false);
+
+  const testSituation =
+    STUDYICON_SITUATIONS.find((s) => s.id === testSituationId) ?? STUDYICON_SITUATIONS[2];
 
   const handleEquipToOwner = async (modelId: StudyiconModelId, modelName: string) => {
     if (!user?.id) return;
@@ -583,44 +587,58 @@ export function AvatarAndEconomyStudio() {
 
               {/* View Box Preview (Desk View) */}
               <div className="size-52 rounded-2xl bg-background/80 shadow-inner flex items-center justify-center p-2 border border-border/60">
-                <StudyiconRenderer modelId={testModelId} pose={testPose} size="desk" />
+                <StudyiconRenderer
+                  modelId={testModelId}
+                  pose={testSituation.pose}
+                  forceTier={testSituation.tier > 0 ? testSituation.tier : undefined}
+                  size="desk"
+                />
               </div>
 
-              {/* Pose Switcher */}
-              <div className="flex items-center gap-1.5 p-1 rounded-xl bg-background border border-border/60 w-full justify-center">
-                {(
-                  [
-                    { pose: "studying", label: "✍️ Studying" },
-                    { pose: "break", label: "☕ Break" },
-                    { pose: "sleeping", label: "💤 Slumped" },
-                  ] as { pose: StudyiconPose; label: string }[]
-                ).map((p) => (
-                  <button
-                    key={p.pose}
-                    type="button"
-                    onClick={() => setTestPose(p.pose)}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
-                      testPose === p.pose
-                        ? "bg-brand text-brand-foreground shadow-sm"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
+              {/* Situation & Hours Milestone Switcher */}
+              <div className="space-y-1.5 w-full">
+                <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-background border border-border/60 w-full justify-center">
+                  {STUDYICON_SITUATIONS.map((sit) => (
+                    <button
+                      key={sit.id}
+                      type="button"
+                      onClick={() => setTestSituationId(sit.id)}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-bold transition ${
+                        testSituationId === sit.id
+                          ? "bg-brand text-brand-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {sit.emoji} {sit.shortLabel}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[11px] text-muted-foreground font-medium">
+                  {testSituation.description}
+                </p>
               </div>
 
               {/* Mini and Avatar Preview Row */}
               <div className="flex items-center gap-4 pt-2 border-t border-border/50 w-full justify-around">
                 <div className="flex flex-col items-center gap-1">
                   <div className="size-14 rounded-full border border-border bg-background flex items-center justify-center overflow-hidden p-1 shadow-sm">
-                    <StudyiconRenderer modelId={testModelId} pose={testPose} size="avatar" />
+                    <StudyiconRenderer
+                      modelId={testModelId}
+                      pose={testSituation.pose}
+                      forceTier={testSituation.tier > 0 ? testSituation.tier : undefined}
+                      size="avatar"
+                    />
                   </div>
                   <span className="text-[10px] font-bold text-muted-foreground">Profile Avatar</span>
                 </div>
                 <div className="flex flex-col items-center gap-1">
                   <div className="size-10 rounded-full border border-border bg-background flex items-center justify-center overflow-hidden p-0.5 shadow-sm">
-                    <StudyiconRenderer modelId={testModelId} pose={testPose} size="mini" />
+                    <StudyiconRenderer
+                      modelId={testModelId}
+                      pose={testSituation.pose}
+                      forceTier={testSituation.tier > 0 ? testSituation.tier : undefined}
+                      size="mini"
+                    />
                   </div>
                   <span className="text-[10px] font-bold text-muted-foreground">Chat Mini</span>
                 </div>
@@ -667,7 +685,12 @@ export function AvatarAndEconomyStudio() {
                     >
                       <div className="flex items-start gap-2.5">
                         <div className="size-12 shrink-0 rounded-xl bg-muted/40 border border-border/50 flex items-center justify-center overflow-hidden p-0.5">
-                          <StudyiconRenderer modelId={model.id} pose={testPose} size="avatar" />
+                          <StudyiconRenderer
+                            modelId={model.id}
+                            pose={testSituation.pose}
+                            forceTier={testSituation.tier > 0 ? testSituation.tier : undefined}
+                            size="avatar"
+                          />
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1">
