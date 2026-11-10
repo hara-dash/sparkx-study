@@ -27,11 +27,11 @@ const COLOR_MAP: Record<
   NonNullable<CustomCard["color"]>,
   { bg: string; text: string; btn: string }
 > = {
-  brand: { bg: "bg-brand", text: "text-brand-foreground", btn: "bg-white text-ink hover:bg-white/90" },
+  brand: { bg: "bg-brand", text: "text-brand-foreground", btn: "bg-white text-neutral-900 hover:bg-white/90" },
   ink: { bg: "bg-ink", text: "text-cream", btn: "bg-brand text-brand-foreground hover:bg-brand/90" },
-  accent: { bg: "bg-accent", text: "text-accent-foreground", btn: "bg-ink text-cream hover:bg-ink/90" },
-  mint: { bg: "bg-mint", text: "text-white", btn: "bg-white text-mint hover:bg-white/90" },
-  card: { bg: "bg-card", text: "text-ink", btn: "bg-ink text-cream hover:bg-ink/90" },
+  accent: { bg: "bg-accent", text: "text-accent-foreground", btn: "bg-neutral-900 text-white hover:bg-neutral-800" },
+  mint: { bg: "bg-mint", text: "text-neutral-900", btn: "bg-neutral-900 text-white hover:bg-neutral-800" },
+  card: { bg: "bg-card", text: "text-card-foreground", btn: "bg-brand text-brand-foreground hover:bg-brand/90" },
 };
 
 export function CustomCards({
