@@ -4,7 +4,11 @@ import { Crown, Shield, Sparkles, Lock, Zap, CheckCircle2, ShoppingCart, Refresh
 import {
   useSparkOrbs,
   useSparkEconomyConfig,
-  ORB_PACKAGES,
+  SURVIVAL_ITEMS,
+  TITLE_ITEMS,
+  getEffectiveBazaarPrice,
+  getEffectiveOrbPackages,
+  type BazaarItem,
   type OrbPackage,
   initiateOrbPurchase,
 } from "@/lib/spark-orbs";
@@ -39,43 +43,6 @@ const TABS: BazaarTab[] = [
   { key: "models", label: "Spark Avatars", emoji: "🎨" },
   { key: "survival", label: "Survival & Streaks", emoji: "🛡️" },
   { key: "titles", label: "Titles & Badges", emoji: "🏷️" },
-];
-
-// ─── Static Items ───────────────────────────────────────────────────
-interface BazaarItem {
-  id: string;
-  label: string;
-  emoji: string;
-  orbCost: number;
-  proOnly: boolean;
-  comingSoon?: boolean;
-  badge?: string;
-}
-
-const SURVIVAL_ITEMS: BazaarItem[] = [
-  {
-    id: "streak_saver_shield",
-    label: "Streak Saver Shield",
-    emoji: "🛡️",
-    orbCost: 100, // ₹20 standard value!
-    proOnly: false,
-    badge: "₹20 Value",
-  },
-  {
-    id: "double_orb_booster_3h",
-    label: "Double Orb Booster 3h",
-    emoji: "⚡",
-    orbCost: 100,
-    proOnly: false,
-    comingSoon: true,
-  },
-];
-
-const TITLE_ITEMS: BazaarItem[] = [
-  { id: "title_focus_beast", label: "Focus Beast 🦁", emoji: "🦁", orbCost: 100, proOnly: false },
-  { id: "title_rank1_manifested", label: "Rank 1 Manifested 🎯", emoji: "🎯", orbCost: 150, proOnly: false },
-  { id: "title_night_owl", label: "Night Owl Scholar 🌙", emoji: "🌙", orbCost: 80, proOnly: false },
-  { id: "title_consistency_king", label: "Consistency King 👑", emoji: "👑", orbCost: 200, proOnly: true },
 ];
 
 // ─── Component ──────────────────────────────────────────────────────
@@ -121,7 +88,8 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
     ((profileQuery.data?.focus_layout as any)?.studyicon_model as string) || DEFAULT_STUDYICON_MODEL;
 
   const handleUnlockItem = async (item: BazaarItem) => {
-    await spendOrbs(item.orbCost, item.label, item.id);
+    const cost = getEffectiveBazaarPrice(item.id, item.orbCost, economyConfig);
+    await spendOrbs(cost, item.label, item.id);
   };
 
   const handleUnlockModel = async (model: StudyiconModel) => {
@@ -129,7 +97,8 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
       toast.error("This model is exclusive to SparkX Pro members!");
       return;
     }
-    const success = await spendOrbs(model.orbCost, `Unlock ${model.name}`, `studyicon_${model.id}`);
+    const cost = getEffectiveBazaarPrice(`studyicon_${model.id}`, model.orbCost, economyConfig);
+    const success = await spendOrbs(cost, `Unlock ${model.name}`, `studyicon_${model.id}`);
     if (success) {
       // Auto-equip once unlocked!
       await handleEquipModel(model.id, model.name);
@@ -157,13 +126,15 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
         ...(userId ? { userId } : {}),
         isOwner,
         onSuccess: () => {
-          // Stay on modal so student sees their updated balance!
+          void qc.invalidateQueries({ queryKey: ["spark-orbs", userId] });
         },
       });
     } finally {
       setPurchasingPkgId(null);
     }
   };
+
+  const orbPackages = getEffectiveOrbPackages(economyConfig);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -241,12 +212,12 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
                     : "Get Spark Orbs to Rescue Streaks & Unlock Rewards"}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  1 Streak Saver = 100 Orbs (just ₹20). Microtransaction-friendly, safe & instant via UPI / Cards.
+                  1 Streak Saver = {getEffectiveBazaarPrice("streak_saver_shield", 100, economyConfig)} Orbs. Microtransaction-friendly, safe & instant via UPI / Cards.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {ORB_PACKAGES.map((pkg) => (
+                {orbPackages.map((pkg) => (
                   <div
                     key={pkg.id}
                     className={`relative rounded-2xl border p-4 flex flex-col justify-between gap-3 transition hover:shadow-md ${
@@ -313,14 +284,19 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
             /* TAB 2: STUDYICON MODELS */
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 py-2">
               {STUDYICON_MODELS.map((model) => {
+                const effectiveCost = getEffectiveBazaarPrice(
+                  `studyicon_${model.id}`,
+                  model.orbCost,
+                  economyConfig
+                );
                 const isOwned =
-                  model.orbCost === 0 ||
+                  effectiveCost === 0 ||
                   hasItem(`studyicon_${model.id}`) ||
                   (model.proOnly && isPro) ||
                   isOwner;
                 const isEquipped = equippedModelId === model.id;
                 const proLocked = model.proOnly && !isPro && !isOwner;
-                const canAfford = balance >= model.orbCost;
+                const canAfford = balance >= effectiveCost;
 
                 return (
                   <div
@@ -356,7 +332,7 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
                             </span>
                           ) : (
                             <span className="shrink-0 px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-500 text-[10px] font-black">
-                              🔮 {model.orbCost}
+                              🔮 {effectiveCost}
                             </span>
                           )}
                         </div>
@@ -402,7 +378,7 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
                           onClick={() => handleUnlockModel(model)}
                           className="h-7 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold disabled:opacity-40"
                         >
-                          {isOwner ? "👑 Free Unlock" : `Unlock (🔮 ${model.orbCost})`}
+                          {isOwner ? "👑 Free Unlock" : `Unlock (🔮 ${effectiveCost})`}
                         </Button>
                       )}
                     </div>
@@ -414,10 +390,11 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
             /* TAB 3 & 4: SURVIVAL & TITLES */
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 py-2">
               {(resolvedTab === "survival" ? SURVIVAL_ITEMS : TITLE_ITEMS).map((item) => {
+                const effectiveCost = getEffectiveBazaarPrice(item.id, item.orbCost, economyConfig);
                 const owned = hasItem(item.id);
-                const isFree = item.orbCost === 0;
+                const isFree = effectiveCost === 0;
                 const proLocked = item.proOnly && !isPro && !isOwner;
-                const canAfford = balance >= item.orbCost;
+                const canAfford = balance >= effectiveCost;
 
                 return (
                   <div
@@ -463,7 +440,7 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
                     ) : item.comingSoon ? (
                       <div className="flex flex-col items-center gap-1.5">
                         <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/15 px-2.5 py-0.5 text-xs font-bold text-purple-500">
-                          🔮 {item.orbCost}
+                          🔮 {effectiveCost}
                         </span>
                         <Button
                           size="sm"
@@ -476,7 +453,7 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
                     ) : (
                       <div className="flex flex-col items-center gap-1.5 w-full">
                         <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/15 px-2.5 py-0.5 text-xs font-bold text-purple-500">
-                          🔮 {item.orbCost}
+                          🔮 {effectiveCost}
                         </span>
                         <Button
                           size="sm"
