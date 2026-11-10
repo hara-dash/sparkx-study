@@ -20,7 +20,6 @@ function generateSerialKey(): string {
 }
 
 export const Route = createFileRoute("/api/verify-payment")({
-  staticData: { sitemap: false },
   server: {
     handlers: {
       OPTIONS: async () => {
@@ -190,7 +189,19 @@ export const Route = createFileRoute("/api/verify-payment")({
               vault_750: 750,
               treasury_1800: 1800,
             };
-            const orbsToAdd = ORB_PACK_AMOUNTS[plan_id || ""] || 100;
+            let orbsToAdd = ORB_PACK_AMOUNTS[plan_id || ""] || 100;
+            try {
+              const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+              const { data: ecoRow } = await supabaseAdmin
+                .from("app_config")
+                .select("value")
+                .eq("key", "spark_economy_config")
+                .maybeSingle();
+              const ov = (ecoRow?.value as any)?.orb_pack_overrides?.[plan_id || ""];
+              if (ov && typeof ov.orbs === "number" && ov.orbs > 0) {
+                orbsToAdd = Math.round(ov.orbs);
+              }
+            } catch {}
             if (effectiveUserId) {
               try {
                 const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
