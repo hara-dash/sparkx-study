@@ -65,12 +65,12 @@ export function CircleStudyHall({
       ? Math.max(0, Math.floor((now - Date.parse(liveSession.started_at)) / 60000))
       : 0;
 
-    // Resolve equipped studyicon model from profile
+    // Resolve equipped Spark Avatar card from profile
     const layout = (m.profiles as any)?.focus_layout;
     const equippedModel =
       layout?.studyicon_model ||
       layout?.avatar_config?.model ||
-      "mochi_cat";
+      "lumen_scholar";
 
     return {
       user_id: m.user_id,
@@ -104,14 +104,14 @@ export function CircleStudyHall({
               <Flame className="size-4 text-brand animate-pulse" />
             </span>
             <h2 className="font-display text-base font-black text-foreground">
-              Circle Study Hall Desks
+              Circle Focus Hall
             </h2>
             <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-black text-brand">
-              {activeCount} Studying Now
+              {activeCount} Focusing Now
             </span>
           </div>
           <p className="text-[11px] font-semibold text-muted-foreground mt-0.5">
-            Realtime study desks & studyicons for members of this circle
+            Live animated Spark Avatar collector cards for members of this circle
           </p>
         </div>
 
