@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Crown, Shield, Sparkles, Lock, Zap, CheckCircle2, ShoppingCart, RefreshCw, Check } from "lucide-react";
 import {
   useSparkOrbs,
+  useSparkEconomyConfig,
   ORB_PACKAGES,
   type OrbPackage,
   initiateOrbPurchase,
@@ -88,6 +89,7 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
   const qc = useQueryClient();
   const [activeTab, setActiveTab] = useState("buy");
   const { balance, spendOrbs, hasItem, isOwner, setUnlimitedOwnerOrbs } = useSparkOrbs(userId);
+  const { config: economyConfig } = useSparkEconomyConfig();
   const [purchasingPkgId, setPurchasingPkgId] = useState<string | null>(null);
   const [isEquippingModelId, setIsEquippingModelId] = useState<string | null>(null);
 
@@ -103,8 +105,16 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
         .maybeSingle();
       return data;
     },
-    enabled: Boolean(userId),
+    enabled: Boolean(userId) && economyConfig.enabled,
   });
+
+  if (!economyConfig.enabled) return null;
+
+  const visibleTabs = economyConfig.avatar_enabled
+    ? TABS
+    : TABS.filter((t) => t.key !== "models");
+  const resolvedTab =
+    !economyConfig.avatar_enabled && activeTab === "models" ? "buy" : activeTab;
 
   const equippedModelId =
     ((profileQuery.data?.focus_layout as any)?.studyicon_model as string) || DEFAULT_STUDYICON_MODEL;
@@ -216,14 +226,14 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
         {/* ── Category Tabs ──────────────────────────────── */}
         <div className="shrink-0 -mx-1 overflow-x-auto scrollbar-none">
           <div className="flex gap-1.5 px-1 py-1.5">
-            {TABS.map((tab) => (
+            {visibleTabs.map((tab) => (
               <button
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key)}
                 className={`
                   shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-all
                   ${
-                    activeTab === tab.key
+                    resolvedTab === tab.key
                       ? "bg-purple-600 text-white shadow-md"
                       : "bg-card text-muted-foreground hover:bg-purple-500/10 hover:text-purple-500 border border-border/60"
                   }
@@ -238,11 +248,13 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
         {/* ── Content Panes ──────────────────────────────── */}
         <div className="flex-1 overflow-y-auto min-h-0 pr-1">
           {/* TAB 1: BUY ORB PACKS */}
-          {activeTab === "buy" ? (
+          {resolvedTab === "buy" ? (
             <div className="space-y-4 py-2">
               <div className="text-center space-y-1">
                 <p className="font-display text-sm font-black text-foreground">
-                  Get Spark Orbs to Rescue Streaks & Style Your Spark Avatar
+                  {economyConfig.avatar_enabled
+                    ? "Get Spark Orbs to Rescue Streaks & Style Your Spark Avatar"
+                    : "Get Spark Orbs to Rescue Streaks & Unlock Rewards"}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   1 Streak Saver = 100 Orbs (just ₹20). Microtransaction-friendly, safe & instant via UPI / Cards.
@@ -313,7 +325,7 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
                 ))}
               </div>
             </div>
-          ) : activeTab === "models" ? (
+          ) : resolvedTab === "models" ? (
             /* TAB 2: STUDYICON MODELS */
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 py-2">
               {STUDYICON_MODELS.map((model) => {
@@ -417,7 +429,7 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
           ) : (
             /* TAB 3 & 4: SURVIVAL & TITLES */
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 py-2">
-              {(activeTab === "survival" ? SURVIVAL_ITEMS : TITLE_ITEMS).map((item) => {
+              {(resolvedTab === "survival" ? SURVIVAL_ITEMS : TITLE_ITEMS).map((item) => {
                 const owned = hasItem(item.id);
                 const isFree = item.orbCost === 0;
                 const proLocked = item.proOnly && !isPro && !isOwner;
@@ -502,7 +514,7 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
         {/* ── Footer ─────────────────────────────────────── */}
         <div className="shrink-0 border-t border-border pt-2.5 pb-1 flex items-center justify-between text-xs text-muted-foreground flex-wrap gap-2">
           <span>🔮 Safe UPI Microtransactions • 100 Orbs = ₹20</span>
-          {activeTab !== "buy" && (
+          {resolvedTab !== "buy" && (
             <button
               type="button"
               onClick={() => setActiveTab("buy")}
