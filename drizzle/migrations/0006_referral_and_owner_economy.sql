@@ -1,4 +1,4 @@
--- Migration 0006: Refer & Earn (Beta) + Bazaar Overrides
+-- Migration 0006: Refer & Earn (Beta) + Milestones + Bazaar Overrides
 -- Adds referrals tracking table, profile referral_code column, and default app_config seeds.
 
 ALTER TABLE profiles
@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS referrals (
   referee_focus_seconds INT NOT NULL DEFAULT 0,
   referrer_gift JSONB,
   referee_gift JSONB,
+  milestones_claimed TEXT[] NOT NULL DEFAULT '{}',
+  milestone_rewards JSONB NOT NULL DEFAULT '{}'::jsonb,
   qualified_at TIMESTAMPTZ,
   rewarded_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -45,12 +47,19 @@ VALUES (
   '{
     "enabled": true,
     "beta_badge": true,
-    "headline": "Refer a Study Partner, Both Get Rewarded",
-    "description": "Share your invite link. Once your friend signs up and finishes their first focus session, both of you unlock rewards automatically!",
+    "headline": "Refer a Study Partner, Unlock Tiered Rewards",
+    "description": "Share your invite link. Earn rewards when your friend finishes their first session, stays active for 7 days, or upgrades to SparkX Pro!",
     "min_focus_minutes": 5,
     "max_rewards_per_user": 50,
     "referrer_gift": { "orbs": 50, "pro_days": 0, "item_id": "", "custom_label": "" },
-    "referee_gift": { "orbs": 50, "pro_days": 0, "item_id": "", "custom_label": "" }
+    "referee_gift": { "orbs": 50, "pro_days": 0, "item_id": "", "custom_label": "" },
+    "active_days_enabled": true,
+    "active_days_target": 7,
+    "active_days_gift": { "orbs": 50, "pro_days": 0, "item_id": "", "custom_label": "" },
+    "active_days_referee_gift": { "orbs": 0, "pro_days": 0, "item_id": "", "custom_label": "" },
+    "pro_upgrade_enabled": true,
+    "pro_upgrade_gift": { "orbs": 250, "pro_days": 0, "item_id": "", "custom_label": "" },
+    "pro_upgrade_referee_gift": { "orbs": 0, "pro_days": 0, "item_id": "", "custom_label": "" }
   }'::jsonb,
   NOW()
 )
