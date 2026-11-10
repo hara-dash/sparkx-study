@@ -43,7 +43,7 @@ import { useCommercialPricing, getEarlyBirdPrice } from "@/lib/razorpay";
 import { StudyiconPickerModal } from "@/components/studyicon/StudyiconPickerModal";
 import { StudyiconRenderer } from "@/components/studyicon/StudyiconRenderer";
 import { SparkBazaarModal } from "@/components/bazaar/SparkBazaarModal";
-import { useSparkOrbs } from "@/lib/spark-orbs";
+import { useSparkOrbs, useSparkEconomyConfig } from "@/lib/spark-orbs";
 
 export const Route = createFileRoute("/_authenticated/you")({
   validateSearch: (search: Record<string, unknown>): { settings?: boolean } =>
@@ -84,6 +84,9 @@ function YouPage() {
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [bazaarModalOpen, setBazaarModalOpen] = useState(false);
   const { balance: orbBalance, isOwner } = useSparkOrbs(user?.id);
+  const { config: economyConfig } = useSparkEconomyConfig();
+  const avatarEnabled = economyConfig.avatar_enabled;
+  const orbsEnabled = economyConfig.enabled;
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -387,70 +390,76 @@ function YouPage() {
         </Block>
       </BlockGroup>
 
-      {/* ─── YPT-Style Studyicon & Spark Orbs Showcase ─── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        {/* Left: Studyicon Model */}
-        <div className="relative overflow-hidden rounded-3xl bg-card border border-border/70 p-4 shadow-sm flex items-center justify-between gap-3">
-          <div className="size-20 shrink-0 flex items-center justify-center">
-            <StudyiconRenderer
-              modelId={(fl as any).studyicon_model || (fl as any).avatar_config?.model || "mochi_cat"}
-              pose="studying"
-              todaySeconds={stats.data?.today ?? 0}
-              size="avatar"
-            />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5">
-              <Sparkles className="size-3.5 text-brand" />
-              <span className="font-display text-xs font-black uppercase tracking-wider text-foreground">
-                Spark Avatar
-              </span>
+      {/* ─── Spark Avatar & Spark Orbs Showcase ─── */}
+      {(avatarEnabled || orbsEnabled) && (
+        <div className={`grid grid-cols-1 ${avatarEnabled && orbsEnabled ? "sm:grid-cols-2" : ""} gap-3.5`}>
+          {/* Left: Studyicon Model */}
+          {avatarEnabled && (
+            <div className="relative overflow-hidden rounded-3xl bg-card border border-border/70 p-4 shadow-sm flex items-center justify-between gap-3">
+              <div className="size-20 shrink-0 flex items-center justify-center">
+                <StudyiconRenderer
+                  modelId={(fl as any).studyicon_model || (fl as any).avatar_config?.model || "mochi_cat"}
+                  pose="studying"
+                  todaySeconds={stats.data?.today ?? 0}
+                  size="avatar"
+                />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <Sparkles className="size-3.5 text-brand" />
+                  <span className="font-display text-xs font-black uppercase tracking-wider text-foreground">
+                    Spark Avatar
+                  </span>
+                </div>
+                <p className="text-[11px] text-muted-foreground font-semibold mt-0.5 truncate">
+                  Shown in Circle Study Hall & Desks
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setAvatarModalOpen(true)}
+                  className="mt-2 inline-flex items-center gap-1 rounded-xl bg-brand/10 hover:bg-brand/20 text-brand px-3 py-1 text-xs font-bold transition active:scale-95"
+                >
+                  ✨ Choose Model
+                </button>
+              </div>
             </div>
-            <p className="text-[11px] text-muted-foreground font-semibold mt-0.5 truncate">
-              Shown in Circle Study Hall & Desks
-            </p>
-            <button
-              type="button"
-              onClick={() => setAvatarModalOpen(true)}
-              className="mt-2 inline-flex items-center gap-1 rounded-xl bg-brand/10 hover:bg-brand/20 text-brand px-3 py-1 text-xs font-bold transition active:scale-95"
-            >
-              ✨ Choose Model
-            </button>
-          </div>
-        </div>
+          )}
 
-        {/* Right: Spark Orbs & Bazaar */}
-        <div className="relative overflow-hidden rounded-3xl bg-card border border-border/70 p-4 shadow-sm flex items-center justify-between gap-3">
-          <div className="size-16 grid place-items-center rounded-2xl bg-purple-500/10 text-purple-500 shrink-0">
-            <span className="text-3xl">🔮</span>
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="font-display text-xs font-black uppercase tracking-wider text-purple-500">
-                Spark Orbs Vault
-              </span>
-              {isPremium && (
-                <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-500 border border-amber-400/30">
-                  2x
-                </span>
-              )}
+          {/* Right: Spark Orbs & Bazaar */}
+          {orbsEnabled && (
+            <div className="relative overflow-hidden rounded-3xl bg-card border border-border/70 p-4 shadow-sm flex items-center justify-between gap-3">
+              <div className="size-16 grid place-items-center rounded-2xl bg-purple-500/10 text-purple-500 shrink-0">
+                <span className="text-3xl">🔮</span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-display text-xs font-black uppercase tracking-wider text-purple-500">
+                    Spark Orbs Vault
+                  </span>
+                  {isPremium && (
+                    <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-500 border border-amber-400/30">
+                      2x
+                    </span>
+                  )}
+                </div>
+                <p className="font-display text-lg font-black text-foreground mt-0.5">
+                  {isOwner ? "999,999" : orbBalance.toLocaleString()}{" "}
+                  <span className="text-xs font-bold text-muted-foreground">
+                    {isOwner ? "Orbs (👑 Owner)" : "Orbs"}
+                  </span>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setBazaarModalOpen(true)}
+                  className="mt-1 inline-flex items-center gap-1 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-purple-500 px-3 py-1 text-xs font-bold transition active:scale-95"
+                >
+                  🛒 Open Bazaar
+                </button>
+              </div>
             </div>
-            <p className="font-display text-lg font-black text-foreground mt-0.5">
-              {isOwner ? "999,999" : orbBalance.toLocaleString()}{" "}
-              <span className="text-xs font-bold text-muted-foreground">
-                {isOwner ? "Orbs (👑 Owner)" : "Orbs"}
-              </span>
-            </p>
-            <button
-              type="button"
-              onClick={() => setBazaarModalOpen(true)}
-              className="mt-1 inline-flex items-center gap-1 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-purple-500 px-3 py-1 text-xs font-bold transition active:scale-95"
-            >
-              🛒 Open Bazaar
-            </button>
-          </div>
+          )}
         </div>
-      </div>
+      )}
 
       {/* The 3 Iconic Action Buttons (Refined, Tactile & Aesthetic) */}
       <div className="grid grid-cols-3 gap-3 md:gap-4" role="group" aria-label="Profile sections">
@@ -667,19 +676,23 @@ function YouPage() {
 
       <SendNotification />
 
-      <StudyiconPickerModal
-        open={avatarModalOpen}
-        onOpenChange={setAvatarModalOpen}
-        userId={user?.id}
-        isPro={Boolean(isPremium)}
-        currentModelId={(fl as any).studyicon_model}
-      />
-      <SparkBazaarModal
-        open={bazaarModalOpen}
-        onOpenChange={setBazaarModalOpen}
-        userId={user?.id}
-        isPro={Boolean(isPremium)}
-      />
+      {avatarEnabled && (
+        <StudyiconPickerModal
+          open={avatarModalOpen}
+          onOpenChange={setAvatarModalOpen}
+          userId={user?.id}
+          isPro={Boolean(isPremium)}
+          currentModelId={(fl as any).studyicon_model}
+        />
+      )}
+      {orbsEnabled && (
+        <SparkBazaarModal
+          open={bazaarModalOpen}
+          onOpenChange={setBazaarModalOpen}
+          userId={user?.id}
+          isPro={Boolean(isPremium)}
+        />
+      )}
     </AppShell>
   );
 }
