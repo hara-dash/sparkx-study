@@ -229,5 +229,5 @@ export const STUDYICON_MODELS: StudyiconModel[] = [
 export const DEFAULT_STUDYICON_MODEL: StudyiconModelId = "mochi_cat";
 
 export function getStudyiconModel(id: string | undefined): StudyiconModel {
-  return STUDYICON_MODELS.find((m) => m.id === id) ?? STUDYICON_MODELS[0];
+  return STUDYICON_MODELS.find((m) => m.id === id) ?? STUDYICON_MODELS[0]!;
 }
