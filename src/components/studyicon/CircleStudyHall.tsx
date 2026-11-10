@@ -8,6 +8,7 @@ import { fetchPublicProfiles } from "@/lib/public-profiles";
 import { formatDuration, initials } from "@/lib/auth";
 import { Bubble } from "@/components/AppShell";
 import { CircleDeskCard, type CircleDeskMember } from "./CircleDeskCard";
+import { useSparkEconomyConfig } from "@/lib/spark-orbs";
 
 type Member = {
   user_id: string;
@@ -28,6 +29,7 @@ export function CircleStudyHall({
   members: Member[];
   todayLeaderboard: Array<{ userId: string; seconds: number; name: string }>;
 }) {
+  const { config: economyConfig } = useSparkEconomyConfig();
   const [viewMode, setViewMode] = useState<"desks" | "list">("desks");
   const [now, setNow] = useState(() => Date.now());
 
@@ -93,6 +95,12 @@ export function CircleStudyHall({
   });
 
   const activeCount = deskMembers.filter((m) => m.isStudying).length;
+  const avatarEnabled = economyConfig.avatar_enabled;
+  const effectiveViewMode = avatarEnabled ? viewMode : "list";
+
+  if (!economyConfig.study_hall_enabled) {
+    return null;
+  }
 
   return (
     <section className="overflow-hidden rounded-3xl bg-card p-4 sm:p-5 shadow-sm ring-1 ring-border/60 space-y-4">
@@ -104,43 +112,47 @@ export function CircleStudyHall({
               <Flame className="size-4 text-brand animate-pulse" />
             </span>
             <h2 className="font-display text-base font-black text-foreground">
-              Circle Study Hall Desks
+              {avatarEnabled ? "Circle Study Hall Desks" : "Circle Live Study Hall"}
             </h2>
             <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-black text-brand">
               {activeCount} Studying Now
             </span>
           </div>
           <p className="text-[11px] font-semibold text-muted-foreground mt-0.5">
-            Realtime study desks & animated Spark Avatars for members of this circle
+            {avatarEnabled
+              ? "Realtime study desks & Spark Avatars for members of this circle"
+              : "Realtime study activity for members of this circle"}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          {/* View Mode Toggle: Desks vs List */}
-          <div className="flex items-center p-0.5 rounded-xl bg-muted border border-border/60 text-xs font-bold">
-            <button
-              type="button"
-              onClick={() => setViewMode("desks")}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-lg transition ${
-                viewMode === "desks"
-                  ? "bg-card text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <LayoutGrid className="size-3.5" /> Desks
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("list")}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-lg transition ${
-                viewMode === "list"
-                  ? "bg-card text-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <List className="size-3.5" /> List
-            </button>
-          </div>
+          {/* View Mode Toggle: Desks vs List (only shown when Spark Avatars are active) */}
+          {avatarEnabled && (
+            <div className="flex items-center p-0.5 rounded-xl bg-muted border border-border/60 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setViewMode("desks")}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg transition ${
+                  viewMode === "desks"
+                    ? "bg-card text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <LayoutGrid className="size-3.5" /> Desks
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("list")}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg transition ${
+                  viewMode === "list"
+                    ? "bg-card text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <List className="size-3.5" /> List
+              </button>
+            </div>
+          )}
 
           <Button
             asChild
@@ -161,7 +173,7 @@ export function CircleStudyHall({
             No members in this circle yet.
           </p>
         </div>
-      ) : viewMode === "desks" ? (
+      ) : effectiveViewMode === "desks" ? (
         /* Visual Study Desks Grid */
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
           {deskMembers.map((member) => (
