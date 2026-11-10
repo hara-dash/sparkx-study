@@ -106,7 +106,7 @@ export function AvatarAndEconomyStudio() {
   const [isEquippingToOwner, setIsEquippingToOwner] = useState(false);
 
   const testSituation =
-    STUDYICON_SITUATIONS.find((s) => s.id === testSituationId) ?? STUDYICON_SITUATIONS[2];
+    STUDYICON_SITUATIONS.find((s) => s.id === testSituationId) ?? STUDYICON_SITUATIONS[2]!;
 
   const handleEquipToOwner = async (modelId: StudyiconModelId, modelName: string) => {
     if (!user?.id) return;
