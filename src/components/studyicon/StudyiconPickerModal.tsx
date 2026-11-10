@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Sparkles, Crown, Lock, CheckCircle2, RotateCcw } from "lucide-react";
+import { Sparkles, Crown, Lock, CheckCircle2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
+import { equipStudyiconModel } from "@/lib/live-study-presence";
 import {
   STUDYICON_MODELS,
   STUDYICON_SITUATIONS,
@@ -41,6 +41,12 @@ export function StudyiconPickerModal({
   const [situationId, setSituationId] = useState<StudyiconSituation["id"]>("studying_1");
   const [isEquipping, setIsEquipping] = useState(false);
 
+  useEffect(() => {
+    if (open && currentModelId) {
+      setSelectedId(currentModelId as StudyiconModelId);
+    }
+  }, [open, currentModelId]);
+
   const previewSituation =
     STUDYICON_SITUATIONS.find((s) => s.id === situationId) ?? STUDYICON_SITUATIONS[2]!;
 
@@ -64,32 +70,9 @@ export function StudyiconPickerModal({
     if (!userId) return;
     setIsEquipping(true);
     try {
-      // 1. Fetch current focus_layout
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("focus_layout")
-        .eq("id", userId)
-        .single();
-
-      const currentLayout = (profile?.focus_layout ?? {}) as Record<string, unknown>;
-
-      // 2. Update studyicon_model
-      const updatedLayout = {
-        ...currentLayout,
-        studyicon_model: model.id,
-      };
-
-      const { error } = await supabase
-        .from("profiles")
-        .update({ focus_layout: updatedLayout })
-        .eq("id", userId);
-
-      if (error) throw error;
-
+      await equipStudyiconModel(userId, model.id, qc);
       toast.success(`Equipped ${model.name}! Now visible in your circle study hall.`);
       onModelEquipped?.(model.id);
-      void qc.invalidateQueries({ queryKey: ["profile"] });
-      void qc.invalidateQueries({ queryKey: ["circle-live-study"] });
       onOpenChange(false);
     } catch (err: any) {
       toast.error(err.message || "Failed to equip Spark Avatar");
