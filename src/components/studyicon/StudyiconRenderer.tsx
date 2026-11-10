@@ -8,7 +8,7 @@ import {
 export interface StudyiconRendererProps {
   modelId?: StudyiconModelId | string | undefined;
   pose?: StudyiconPose | undefined;
-  /** Total study seconds today — automatically evolves studying animation across <2h, 2h+, 5h+ tiers */
+  /** Total study seconds today — scales the YPT-style inner motivation fire behind the mascot */
   todaySeconds?: number | undefined;
   /** Optional explicit tier override for previews & owner testing */
   forceTier?: StudyiconTier | undefined;
@@ -16,103 +16,11 @@ export interface StudyiconRendererProps {
   className?: string | undefined;
 }
 
-const SVG_ANIMATIONS = `
-  @keyframes si-breathe {
-    0%, 100% { transform: translate(0px, 23px) rotate(4deg) scaleY(1); }
-    50% { transform: translate(0px, 26px) rotate(6deg) scaleY(0.96); }
-  }
-  @keyframes si-sway {
-    0%, 100% { transform: rotate(-3deg) translateY(0px); }
-    50% { transform: rotate(3deg) translateY(-2px); }
-  }
-  @keyframes si-bob-t1 {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-2.5px); }
-  }
-  @keyframes si-bob-t2 {
-    0%, 100% { transform: translateY(0px) rotate(-1deg); }
-    50% { transform: translateY(-3.5px) rotate(1deg); }
-  }
-  @keyframes si-bob-t3 {
-    0%, 100% { transform: translateY(0px) scale(1); }
-    50% { transform: translateY(-4.5px) scale(1.02); }
-  }
-  @keyframes si-hand-l {
-    0%, 100% { transform: translate(0px, 0px); }
-    50% { transform: translate(2px, -5px); }
-  }
-  @keyframes si-hand-r {
-    0%, 100% { transform: translate(0px, -5px); }
-    50% { transform: translate(-2px, 0px); }
-  }
-  @keyframes si-zzz-float {
-    0% { transform: translate(0px, 6px) scale(0.75); opacity: 0; }
-    30% { opacity: 0.95; }
-    80% { opacity: 0.85; }
-    100% { transform: translate(8px, -22px) scale(1.15); opacity: 0; }
-  }
-  @keyframes si-steam-rise {
-    0% { transform: translateY(4px) scaleY(0.8); opacity: 0; }
-    35% { opacity: 0.75; }
-    100% { transform: translateY(-14px) scaleY(1.15); opacity: 0; }
-  }
-  @keyframes si-note-bob {
-    0%, 100% { transform: translateY(0px) rotate(-8deg); opacity: 0.85; }
-    50% { transform: translateY(-8px) rotate(8deg); opacity: 1; }
-  }
-  @keyframes si-flame-dance {
-    0%, 100% { transform: scaleY(1) scaleX(1) translateY(0px); opacity: 0.9; }
-    33% { transform: scaleY(1.14) scaleX(0.92) translateY(-2px); opacity: 1; }
-    66% { transform: scaleY(0.93) scaleX(1.06) translateY(1px); opacity: 0.85; }
-  }
-  @keyframes si-aura-pulse {
-    0%, 100% { transform: scale(0.95); opacity: 0.45; }
-    50% { transform: scale(1.08); opacity: 0.85; }
-  }
-  @keyframes si-crown-bob {
-    0%, 100% { transform: translateY(0px) rotate(-3deg); }
-    50% { transform: translateY(-5px) rotate(3deg); }
-  }
-  @keyframes si-spark-twinkle {
-    0%, 100% { transform: scale(0.7) rotate(0deg); opacity: 0.4; }
-    50% { transform: scale(1.25) rotate(25deg); opacity: 1; }
-  }
-  @keyframes si-ghost-hover {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-6px); }
-  }
-
-  .si-anim-sleep { transform-origin: 100px 120px; animation: si-breathe 3.2s ease-in-out infinite; }
-  .si-anim-break { transform-origin: 100px 140px; animation: si-sway 2.6s ease-in-out infinite; }
-  .si-anim-t1 { transform-origin: 100px 135px; animation: si-bob-t1 2s ease-in-out infinite; }
-  .si-anim-t2 { transform-origin: 100px 135px; animation: si-bob-t2 1.05s ease-in-out infinite; }
-  .si-anim-t3 { transform-origin: 100px 135px; animation: si-bob-t3 0.68s ease-in-out infinite; }
-
-  .si-hand-l-1 { animation: si-hand-l 0.9s ease-in-out infinite; }
-  .si-hand-r-1 { animation: si-hand-r 0.9s ease-in-out infinite; }
-  .si-hand-l-2 { animation: si-hand-l 0.5s ease-in-out infinite; }
-  .si-hand-r-2 { animation: si-hand-r 0.5s ease-in-out infinite; }
-  .si-hand-l-3 { animation: si-hand-l 0.32s ease-in-out infinite; }
-  .si-hand-r-3 { animation: si-hand-r 0.32s ease-in-out infinite; }
-
-  .si-zzz-1 { animation: si-zzz-float 2.4s ease-out infinite; }
-  .si-zzz-2 { animation: si-zzz-float 2.4s ease-out 0.8s infinite; }
-  .si-zzz-3 { animation: si-zzz-float 2.4s ease-out 1.6s infinite; }
-
-  .si-steam { animation: si-steam-rise 2s ease-out infinite; }
-  .si-steam-delay { animation: si-steam-rise 2s ease-out 0.9s infinite; }
-  .si-note-1 { animation: si-note-bob 2.2s ease-in-out infinite; }
-  .si-note-2 { animation: si-note-bob 2.2s ease-in-out 1.1s infinite; }
-
-  .si-flame { transform-origin: center bottom; animation: si-flame-dance 0.75s ease-in-out infinite; }
-  .si-aura { transform-origin: 100px 100px; animation: si-aura-pulse 2s ease-in-out infinite; }
-  .si-crown { transform-origin: 100px 26px; animation: si-crown-bob 1.8s ease-in-out infinite; }
-  .si-spark-1 { transform-origin: center; animation: si-spark-twinkle 1.3s ease-in-out infinite; }
-  .si-spark-2 { transform-origin: center; animation: si-spark-twinkle 1.3s ease-in-out 0.65s infinite; }
-  .si-ghost-idle { animation: si-ghost-hover 2.4s ease-in-out infinite; }
-`;
-
-function computeEffectiveTier(pose: StudyiconPose, todaySeconds: number, forceTier?: StudyiconTier): StudyiconTier {
+function computeEffectiveTier(
+  pose: StudyiconPose,
+  todaySeconds: number,
+  forceTier?: StudyiconTier
+): StudyiconTier {
   if (pose !== "studying") return 0;
   if (forceTier && forceTier > 0) return forceTier;
   if (todaySeconds >= 5 * 3600) return 3;
@@ -120,18 +28,9 @@ function computeEffectiveTier(pose: StudyiconPose, todaySeconds: number, forceTi
   return 1;
 }
 
-function getPoseBodyClass(pose: StudyiconPose, tier: StudyiconTier): string {
-  if (pose === "sleeping") return "si-anim-sleep";
-  if (pose === "break") return "si-anim-break";
-  if (tier === 3) return "si-anim-t3";
-  if (tier === 2) return "si-anim-t2";
-  return "si-anim-t1";
-}
-
-function getHandClasses(tier: StudyiconTier): { left: string; right: string } {
-  if (tier === 3) return { left: "si-hand-l-3", right: "si-hand-r-3" };
-  if (tier === 2) return { left: "si-hand-l-2", right: "si-hand-r-2" };
-  return { left: "si-hand-l-1", right: "si-hand-r-1" };
+/** Static posture wrapper: cleanly slumped down on desk when sleeping, upright & steady otherwise */
+function getPoseTransform(pose: StudyiconPose): string | undefined {
+  return pose === "sleeping" ? "translate(0, 22)" : undefined;
 }
 
 export function StudyiconRenderer({
@@ -157,36 +56,50 @@ export function StudyiconRenderer({
       className={`select-none ${className}`}
       xmlns="http://www.w3.org/2000/svg"
     >
-      <style>{SVG_ANIMATIONS}</style>
       <defs>
-        <radialGradient id="siLampGlow" cx="70%" cy="30%" r="65%">
-          <stop offset="0%" stopColor="#fef08a" stopOpacity="0.55" />
-          <stop offset="55%" stopColor="#fef08a" stopOpacity="0.16" />
-          <stop offset="100%" stopColor="#fef08a" stopOpacity="0" />
+        {/* Clean Room Backdrops */}
+        <linearGradient id="siSleepBg" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#0f172a" stopOpacity="0.32" />
+          <stop offset="100%" stopColor="#1e293b" stopOpacity="0.14" />
+        </linearGradient>
+
+        <radialGradient id="siBreakBg" cx="50%" cy="48%" r="65%">
+          <stop offset="0%" stopColor="#fde68a" stopOpacity="0.32" />
+          <stop offset="65%" stopColor="#fed7aa" stopOpacity="0.12" />
+          <stop offset="100%" stopColor="#fbcfe8" stopOpacity="0.04" />
         </radialGradient>
 
-        <radialGradient id="siBreakGlow" cx="50%" cy="50%" r="60%">
-          <stop offset="0%" stopColor="#fed7aa" stopOpacity="0.38" />
-          <stop offset="100%" stopColor="#fbcfe8" stopOpacity="0.06" />
-        </radialGradient>
+        <linearGradient id="siStudyBg" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#1e1b4b" stopOpacity="0.14" />
+          <stop offset="100%" stopColor="#1e293b" stopOpacity="0.06" />
+        </linearGradient>
 
-        <radialGradient id="siFlowAura" cx="50%" cy="52%" r="55%">
-          <stop offset="0%" stopColor="#f97316" stopOpacity="0.45" />
-          <stop offset="65%" stopColor="#f59e0b" stopOpacity="0.18" />
+        <radialGradient id="siLampGlow" cx="50%" cy="45%" r="55%">
+          <stop offset="0%" stopColor="#fef08a" stopOpacity="0.45" />
+          <stop offset="60%" stopColor="#f59e0b" stopOpacity="0.12" />
           <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
         </radialGradient>
 
-        <radialGradient id="siLegendAura" cx="50%" cy="50%" r="58%">
-          <stop offset="0%" stopColor="#eab308" stopOpacity="0.55" />
-          <stop offset="50%" stopColor="#a855f7" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#6366f1" stopOpacity="0" />
-        </radialGradient>
-
-        <linearGradient id="siRoomBg" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#1e1e2f" stopOpacity="0.12" />
-          <stop offset="100%" stopColor="#1e1e2f" stopOpacity="0.04" />
+        {/* Growing Inner Motivation Flame Gradients (YPT-Inspired) */}
+        <linearGradient id="siFlameOuter" x1="0%" y1="100%" x2="0%" y2="0%">
+          <stop offset="0%" stopColor="#dc2626" />
+          <stop offset="55%" stopColor="#f97316" />
+          <stop offset="100%" stopColor="#fbbf24" />
         </linearGradient>
 
+        <linearGradient id="siFlameCore" x1="0%" y1="100%" x2="0%" y2="0%">
+          <stop offset="0%" stopColor="#f59e0b" />
+          <stop offset="50%" stopColor="#fde047" />
+          <stop offset="100%" stopColor="#fef9c3" />
+        </linearGradient>
+
+        <radialGradient id="siFlameBackGlow" cx="50%" cy="62%" r="55%">
+          <stop offset="0%" stopColor="#f97316" stopOpacity="0.48" />
+          <stop offset="55%" stopColor="#eab308" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#eab308" stopOpacity="0" />
+        </radialGradient>
+
+        {/* Desk Materials */}
         <linearGradient id="siWoodDesk" x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="#d97706" />
           <stop offset="40%" stopColor="#b45309" />
@@ -208,24 +121,29 @@ export function StudyiconRenderer({
           <stop offset="0%" stopColor="#4c1d95" />
           <stop offset="100%" stopColor="#2e1065" />
         </linearGradient>
+
+        <linearGradient id="siStoneDesk" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#475569" />
+          <stop offset="100%" stopColor="#1e293b" />
+        </linearGradient>
       </defs>
 
-      {/* ─── ROOM & SITUATION ATMOSPHERE ─── */}
+      {/* ─── ROOM & YPT GROWING INNER FIRE BACKGROUND ─── */}
       <SituationAtmosphere pose={pose} tier={tier} size={size} />
 
-      {/* ─── MASCOT RENDERING ─── */}
+      {/* ─── MASCOT RENDERING (STILL & CRISP) ─── */}
       {renderModelContent(modelId, pose, tier, size)}
 
-      {/* ─── DESK PROPS & HOURS EVOLUTION ─── */}
+      {/* ─── DESK PROPS & BOOK STACKS ─── */}
       {size === "desk" && <TierDeskProps pose={pose} tier={tier} />}
 
-      {/* ─── FLOATING CROWN / FLAME / MUSIC NOTES / ZZZ (Visible across sizes!) ─── */}
-      <FloatingSituationBadges pose={pose} tier={tier} modelId={modelId} size={size} />
+      {/* ─── CLEAN STILL SITUATION MARKERS (Zzz / Break Mug / Crown) ─── */}
+      <StillSituationOverlays pose={pose} tier={tier} modelId={modelId} size={size} />
     </svg>
   );
 }
 
-// ─── SITUATION ATMOSPHERE ────────────────────────────────────────────────────
+// ─── BACKGROUND + GROWING INNER MOTIVATION FIRE ──────────────────────────────
 function SituationAtmosphere({
   pose,
   tier,
@@ -236,12 +154,16 @@ function SituationAtmosphere({
   size: "desk" | "avatar" | "mini";
 }) {
   if (size !== "desk") {
-    // Even in avatar/mini sizes, give Tier 2/3 a subtle glowing ring behind head!
-    if (pose === "studying" && tier === 3) {
-      return <circle cx="100" cy="86" r="56" fill="url(#siLegendAura)" className="si-aura" />;
-    }
-    if (pose === "studying" && tier === 2) {
-      return <circle cx="100" cy="86" r="52" fill="url(#siFlowAura)" className="si-aura" />;
+    // Subtle clean inner glow behind head in avatar/mini previews at Tier 2 & Tier 3
+    if (pose === "studying" && tier >= 2) {
+      return (
+        <circle
+          cx="100"
+          cy="86"
+          r={tier === 3 ? "58" : "50"}
+          fill="url(#siFlameBackGlow)"
+        />
+      );
     }
     return null;
   }
@@ -249,16 +171,16 @@ function SituationAtmosphere({
   if (pose === "sleeping") {
     return (
       <g>
-        <rect width="200" height="200" rx="20" fill="#0f172a" opacity="0.28" />
-        {/* Crescent Sleepy Moon & Twinkling Stars */}
+        <rect width="200" height="200" rx="20" fill="url(#siSleepBg)" />
+        {/* Calm night moon & quiet stars */}
         <path
-          d="M 164 26 A 11 11 0 1 0 176 38 A 9 9 0 1 1 164 26 Z"
+          d="M 164 26 A 10 10 0 1 0 175 37 A 8 8 0 1 1 164 26 Z"
           fill="#fde047"
-          opacity="0.85"
+          opacity="0.75"
         />
-        <circle cx="34" cy="30" r="1.5" fill="#93c5fd" opacity="0.7" />
-        <circle cx="144" cy="24" r="1.8" fill="#bfdbfe" opacity="0.8" />
-        <circle cx="48" cy="48" r="1.2" fill="#93c5fd" opacity="0.6" />
+        <circle cx="36" cy="30" r="1.4" fill="#93c5fd" opacity="0.55" />
+        <circle cx="144" cy="24" r="1.6" fill="#bfdbfe" opacity="0.65" />
+        <circle cx="48" cy="48" r="1.2" fill="#93c5fd" opacity="0.45" />
       </g>
     );
   }
@@ -266,55 +188,64 @@ function SituationAtmosphere({
   if (pose === "break") {
     return (
       <g>
-        <rect width="200" height="200" rx="20" fill="url(#siBreakGlow)" />
+        <rect width="200" height="200" rx="20" fill="url(#siBreakBg)" />
       </g>
     );
   }
 
-  // Studying Tiers 1, 2, 3
+  // Actively Studying: Subtle room + GROWING YPT-STYLE INNER FIRE behind character
   return (
     <g>
-      <rect width="200" height="200" rx="20" fill="url(#siRoomBg)" />
-      <circle cx="155" cy="48" r="75" fill="url(#siLampGlow)" />
+      <rect width="200" height="200" rx="20" fill="url(#siStudyBg)" />
+      <circle cx="100" cy="100" r="82" fill="url(#siLampGlow)" opacity={tier === 1 ? 0.65 : 0.85} />
 
-      {tier === 2 && (
-        <g className="si-aura">
-          <circle cx="100" cy="95" r="74" fill="url(#siFlowAura)" />
-          <circle
-            cx="100"
-            cy="95"
-            r="64"
-            fill="none"
-            stroke="#f97316"
-            strokeWidth="2"
-            strokeDasharray="8 6"
-            opacity="0.55"
+      {/* TIER 1 (<2h): Subtle Starter Flame Bud glowing gently behind torso */}
+      {tier === 1 && (
+        <g opacity="0.38">
+          <circle cx="100" cy="118" r="48" fill="url(#siFlameBackGlow)" />
+          <path
+            d="M 62 146 C 58 122 72 102 84 94 C 84 104 92 108 100 84 C 110 106 116 104 118 96 C 130 104 142 122 138 146 Z"
+            fill="url(#siFlameOuter)"
+          />
+          <path
+            d="M 76 146 C 74 130 84 116 94 110 C 96 118 100 104 104 118 C 112 114 124 130 122 146 Z"
+            fill="url(#siFlameCore)"
           />
         </g>
       )}
 
-      {tier === 3 && (
-        <g className="si-aura">
-          <circle cx="100" cy="94" r="82" fill="url(#siLegendAura)" />
-          <circle
-            cx="100"
-            cy="94"
-            r="72"
-            fill="none"
-            stroke="#eab308"
-            strokeWidth="2.5"
-            strokeDasharray="10 5"
-            opacity="0.75"
+      {/* TIER 2 (2h–5h Deep Flow): Growing Multi-Tongued Fire Flame behind shoulders & head */}
+      {tier === 2 && (
+        <g>
+          <circle cx="100" cy="106" r="76" fill="url(#siFlameBackGlow)" opacity="0.85" />
+          <path
+            d="M 46 148 C 38 114 54 78 72 64 C 70 80 78 88 86 68 C 92 44 100 32 108 52 C 114 68 122 80 128 62 C 146 76 162 112 154 148 Z"
+            fill="url(#siFlameOuter)"
+            opacity="0.62"
           />
-          <circle
-            cx="100"
-            cy="94"
-            r="60"
-            fill="none"
-            stroke="#c084fc"
-            strokeWidth="1.8"
-            strokeDasharray="5 5"
-            opacity="0.65"
+          <path
+            d="M 62 148 C 56 122 68 94 82 82 C 84 94 94 96 100 72 C 106 96 116 94 118 82 C 132 94 144 122 138 148 Z"
+            fill="url(#siFlameCore)"
+            opacity="0.68"
+          />
+        </g>
+      )}
+
+      {/* TIER 3 (5h+ Legend): Towering Blazing Inner Motivation Fire rising high behind character */}
+      {tier === 3 && (
+        <g>
+          <circle cx="100" cy="96" r="88" fill="url(#siFlameBackGlow)" opacity="1" />
+          {/* Outer roaring crimson-orange flame silhouette */}
+          <path
+            d="M 32 150 C 20 108 38 64 60 44 C 56 64 68 72 74 44 C 82 18 98 8 104 28 C 112 12 126 24 128 50 C 136 70 144 58 144 42 C 166 64 180 108 168 150 Z"
+            fill="url(#siFlameOuter)"
+            opacity="0.78"
+          />
+          {/* Inner blazing golden fire core */}
+          <path
+            d="M 48 150 C 40 118 54 84 74 68 C 72 82 82 88 90 58 C 96 38 104 38 110 58 C 118 88 128 82 126 68 C 146 84 160 118 152 150 Z"
+            fill="url(#siFlameCore)"
+            opacity="0.82"
           />
         </g>
       )}
@@ -322,11 +253,10 @@ function SituationAtmosphere({
   );
 }
 
-// ─── HOURS-STUDIED DESK PROPS (Books stack, Trophy, Flame) ───────────────────
+// ─── HOURS-STUDIED DESK PROPS (Book stacks + Trophy) ─────────────────────────
 function TierDeskProps({ pose, tier }: { pose: StudyiconPose; tier: StudyiconTier }) {
   if (pose !== "studying") {
     if (pose === "sleeping") {
-      // Closed small book on far left when asleep
       return (
         <g>
           <rect x="30" y="138" width="24" height="6" rx="1.5" fill="#64748b" stroke="#334155" strokeWidth="1" />
@@ -334,7 +264,6 @@ function TierDeskProps({ pose, tier }: { pose: StudyiconPose; tier: StudyiconTie
         </g>
       );
     }
-    // Break: closed notebook with cute ribbon bookmark
     return (
       <g>
         <rect x="30" y="138" width="26" height="8" rx="2" fill="#ec4899" stroke="#be185d" strokeWidth="1" />
@@ -346,7 +275,6 @@ function TierDeskProps({ pose, tier }: { pose: StudyiconPose; tier: StudyiconTie
 
   return (
     <g>
-      {/* Tier 1+: Single thick open/ready book on left */}
       {tier >= 1 && (
         <g>
           <rect x="28" y="136" width="26" height="8" rx="2" fill="#2563eb" stroke="#1e40af" strokeWidth="1" />
@@ -354,27 +282,21 @@ function TierDeskProps({ pose, tier }: { pose: StudyiconPose; tier: StudyiconTie
         </g>
       )}
 
-      {/* Tier 2+ (2h+): Tall stack of 4 completed books on left */}
       {tier >= 2 && (
         <g>
           <rect x="29" y="128" width="24" height="8" rx="2" fill="#dc2626" stroke="#991b1b" strokeWidth="1" />
           <rect x="31" y="130" width="20" height="2" fill="#fee2e2" />
-
           <rect x="27" y="120" width="26" height="8" rx="2" fill="#059669" stroke="#065f46" strokeWidth="1" />
           <rect x="29" y="122" width="22" height="2" fill="#d1fae5" />
-
           <rect x="30" y="112" width="22" height="8" rx="2" fill="#d97706" stroke="#92400e" strokeWidth="1" />
           <rect x="32" y="114" width="18" height="2" fill="#fef3c7" />
         </g>
       )}
 
-      {/* Tier 3 (5h+): Right-side tower + Golden Trophy 🏆 */}
       {tier >= 3 && (
         <g>
           <rect x="148" y="136" width="24" height="8" rx="2" fill="#7c3aed" stroke="#4c1d95" strokeWidth="1" />
           <rect x="149" y="128" width="22" height="8" rx="2" fill="#0891b2" stroke="#164e63" strokeWidth="1" />
-
-          {/* Golden Trophy on right stack */}
           <g transform="translate(152, 106)">
             <rect x="3" y="19" width="10" height="3" rx="1" fill="#b45309" />
             <rect x="6" y="15" width="4" height="4" fill="#f59e0b" />
@@ -388,8 +310,8 @@ function TierDeskProps({ pose, tier }: { pose: StudyiconPose; tier: StudyiconTie
   );
 }
 
-// ─── FLOATING SITUATION EFFECTS (Zzz, Break Cup Notes, Flow Flame, Crown) ────
-function FloatingSituationBadges({
+// ─── CLEAN STILL SITUATION OVERLAYS ──────────────────────────────────────────
+function StillSituationOverlays({
   pose,
   tier,
   modelId,
@@ -403,15 +325,9 @@ function FloatingSituationBadges({
   if (pose === "sleeping") {
     return (
       <g>
-        <text x="128" y="96" fontSize="15" fontWeight="900" fill="#60a5fa" className="si-zzz-1">
-          Z
-        </text>
-        <text x="140" y="82" fontSize="12" fontWeight="900" fill="#93c5fd" className="si-zzz-2">
-          z
-        </text>
-        <text x="150" y="68" fontSize="9" fontWeight="900" fill="#bfdbfe" className="si-zzz-3">
-          z
-        </text>
+        <text x="130" y="96" fontSize="14" fontWeight="900" fill="#60a5fa" opacity="0.9">Z</text>
+        <text x="142" y="83" fontSize="11" fontWeight="900" fill="#93c5fd" opacity="0.8">z</text>
+        <text x="152" y="72" fontSize="8.5" fontWeight="900" fill="#bfdbfe" opacity="0.7">z</text>
       </g>
     );
   }
@@ -419,39 +335,15 @@ function FloatingSituationBadges({
   if (pose === "break") {
     return (
       <g>
-        {/* Music Notes floating happily */}
-        <text x="48" y="54" fontSize="15" fontWeight="bold" fill="#ec4899" className="si-note-1">
-          ♪
-        </text>
-        <text x="142" y="48" fontSize="16" fontWeight="bold" fill="#f59e0b" className="si-note-2">
-          ♫
-        </text>
-
-        {/* Held Cozy Steaming Break Drink in center-front (desk view) */}
+        <text x="48" y="54" fontSize="14" fontWeight="bold" fill="#ec4899" opacity="0.85">♪</text>
+        <text x="142" y="48" fontSize="15" fontWeight="bold" fill="#f59e0b" opacity="0.85">♫</text>
         {size === "desk" && (
           <g transform="translate(88, 122)">
-            {/* Steaming swirls rising */}
-            <path
-              d="M 8 -4 Q 5 -11 9 -16"
-              stroke="#ffffff"
-              strokeWidth="2"
-              strokeLinecap="round"
-              fill="none"
-              className="si-steam"
-            />
-            <path
-              d="M 16 -3 Q 19 -10 15 -15"
-              stroke="#fef08a"
-              strokeWidth="2"
-              strokeLinecap="round"
-              fill="none"
-              className="si-steam-delay"
-            />
-            {/* Big Warm Cozy Mug held by character */}
+            <path d="M 8 -4 Q 6 -9 9 -13" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" fill="none" opacity="0.65" />
+            <path d="M 16 -3 Q 18 -8 15 -12" stroke="#fef08a" strokeWidth="1.8" strokeLinecap="round" fill="none" opacity="0.65" />
             <rect x="2" y="0" width="20" height="19" rx="4" fill="#f97316" stroke="#c2410c" strokeWidth="1.5" />
             <path d="M 22 4 Q 28 9 22 14" stroke="#f97316" strokeWidth="2.5" fill="none" />
             <ellipse cx="12" cy="1" rx="9" ry="2.5" fill="#78350f" />
-            {/* Cute heart on mug */}
             <circle cx="12" cy="10" r="3" fill="#ffedd5" />
           </g>
         )}
@@ -459,75 +351,20 @@ function FloatingSituationBadges({
     );
   }
 
-  // Studying Tier 2 (2h+ Deep Flow 🔥)
-  if (tier === 2) {
-    return (
-      <g>
-        {/* Dancing Orange Focus Flame Badge */}
-        <g transform="translate(132, 34)" className="si-flame">
-          <path
-            d="M 10 20 C 3 20 0 13 4 7 C 6 4 9 1 10 0 C 13 4 19 8 17 15 C 16 18 13 20 10 20 Z"
-            fill="#f97316"
-          />
-          <path
-            d="M 10 19 C 6 19 5 14 7 10 C 8 8 10 6 10 6 C 12 9 14 12 13 16 C 12 18 11 19 10 19 Z"
-            fill="#fde047"
-          />
-        </g>
-        {/* Rising sparks */}
-        <polygon points="50,48 52,53 57,53 53,56 54,61 50,58 46,61 47,56 43,53 48,53" fill="#fb923c" className="si-spark-1" />
-        <circle cx="152" cy="70" r="2.5" fill="#facc15" className="si-spark-2" />
-      </g>
-    );
-  }
-
-  // Studying Tier 3 (5h+ Legend 👑⚡)
   if (tier === 3) {
-    // Slightly raise crown on tall bunny ears if needed, otherwise hover right at head top
-    const crownY = modelId === "lofi_bunny" ? 16 : 22;
+    const crownY = modelId === "lofi_bunny" || modelId === "arcane_wizard" ? 12 : 20;
     return (
-      <g>
-        {/* Floating Golden Royal Crown */}
-        <g transform={`translate(84, ${crownY})`} className="si-crown">
-          <polygon
-            points="2,16 0,4 9,10 16,0 23,10 32,4 30,16"
-            fill="#facc15"
-            stroke="#b45309"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-          />
-          <circle cx="16" cy="11" r="2" fill="#ef4444" />
-          <circle cx="8" cy="12" r="1.5" fill="#3b82f6" />
-          <circle cx="24" cy="12" r="1.5" fill="#3b82f6" />
-        </g>
-
-        {/* Golden Lightning Bolts */}
+      <g transform={`translate(84, ${crownY})`}>
         <polygon
-          points="46,42 39,54 45,54 42,65 53,51 47,51"
+          points="2,16 0,4 9,10 16,0 23,10 32,4 30,16"
           fill="#facc15"
-          stroke="#ca8a04"
-          strokeWidth="1"
-          className="si-spark-1"
+          stroke="#b45309"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
         />
-        <polygon
-          points="154,42 147,54 153,54 150,65 161,51 155,51"
-          fill="#c084fc"
-          stroke="#7e22ce"
-          strokeWidth="1"
-          className="si-spark-2"
-        />
-
-        {/* Radiant Flame on top-right */}
-        <g transform="translate(136, 72) scale(0.85)" className="si-flame">
-          <path
-            d="M 10 20 C 3 20 0 13 4 7 C 6 4 9 1 10 0 C 13 4 19 8 17 15 C 16 18 13 20 10 20 Z"
-            fill="#ef4444"
-          />
-          <path
-            d="M 10 19 C 6 19 5 14 7 10 C 8 8 10 6 10 6 C 12 9 14 12 13 16 C 12 18 11 19 10 19 Z"
-            fill="#fef08a"
-          />
-        </g>
+        <circle cx="16" cy="11" r="2" fill="#ef4444" />
+        <circle cx="8" cy="12" r="1.5" fill="#3b82f6" />
+        <circle cx="24" cy="12" r="1.5" fill="#3b82f6" />
       </g>
     );
   }
@@ -551,14 +388,26 @@ function renderModelContent(
       return <CozyFoxModel pose={pose} tier={tier} size={size} />;
     case "zen_panda":
       return <ZenPandaModel pose={pose} tier={tier} size={size} />;
+    case "flame_phoenix":
+      return <FlamePhoenixModel pose={pose} tier={tier} size={size} />;
+    case "shadow_ninja":
+      return <ShadowNinjaModel pose={pose} tier={tier} size={size} />;
+    case "arcane_wizard":
+      return <ArcaneWizardModel pose={pose} tier={tier} size={size} />;
     case "anime_boy":
       return <AnimeBoyModel pose={pose} tier={tier} size={size} />;
     case "anime_girl":
       return <AnimeGirlModel pose={pose} tier={tier} size={size} />;
+    case "excalibur_knight":
+      return <ExcaliburKnightModel pose={pose} tier={tier} size={size} />;
+    case "crimson_warrior":
+      return <CrimsonWarriorModel pose={pose} tier={tier} size={size} />;
     case "cyber_bot":
       return <CyberBotModel pose={pose} tier={tier} size={size} />;
     case "midnight_owl":
       return <MidnightOwlModel pose={pose} tier={tier} size={size} />;
+    case "obsidian_reaper":
+      return <ObsidianReaperModel pose={pose} tier={tier} size={size} />;
     case "ghost_buddy":
       return <GhostBuddyModel pose={pose} tier={tier} size={size} />;
     case "mochi_cat":
@@ -573,7 +422,6 @@ interface ModelProps {
   size: "desk" | "avatar" | "mini";
 }
 
-// ─── SHARED DESK LAMP ────────────────────────────────────────────────────────
 function DeskLamp({ pose }: { pose: StudyiconPose }) {
   const isSleep = pose === "sleeping";
   return (
@@ -585,22 +433,18 @@ function DeskLamp({ pose }: { pose: StudyiconPose }) {
   );
 }
 
-// ─── SHARED ANIMATED PAWS / HANDS ────────────────────────────────────────────
-function AnimatedPaws({
+function StillPaws({
   pose,
-  tier,
   fill,
   stroke,
   y = 146,
 }: {
   pose: StudyiconPose;
-  tier: StudyiconTier;
   fill: string;
   stroke: string;
   y?: number;
 }) {
   if (pose === "sleeping") {
-    // Folded pillow paws near center under chin
     return (
       <g>
         <ellipse cx="86" cy={y} rx="8" ry="6" fill={fill} stroke={stroke} strokeWidth="1.5" />
@@ -609,23 +453,17 @@ function AnimatedPaws({
     );
   }
   if (pose === "break") {
-    // Hands raised hugging warm break mug
     return (
-      <g className="si-anim-break">
+      <g>
         <circle cx="88" cy="133" r="5.5" fill={fill} stroke={stroke} strokeWidth="1.5" />
         <circle cx="112" cy="133" r="5.5" fill={fill} stroke={stroke} strokeWidth="1.5" />
       </g>
     );
   }
-  const hands = getHandClasses(tier);
   return (
     <g>
-      <g className={hands.left}>
-        <ellipse cx="80" cy={y} rx="6" ry="4.8" fill={fill} stroke={stroke} strokeWidth="1.5" />
-      </g>
-      <g className={hands.right}>
-        <ellipse cx="120" cy={y} rx="6" ry="4.8" fill={fill} stroke={stroke} strokeWidth="1.5" />
-      </g>
+      <ellipse cx="80" cy={y} rx="6" ry="4.8" fill={fill} stroke={stroke} strokeWidth="1.5" />
+      <ellipse cx="120" cy={y} rx="6" ry="4.8" fill={fill} stroke={stroke} strokeWidth="1.5" />
     </g>
   );
 }
@@ -636,22 +474,17 @@ function AnimatedPaws({
 function MochiCatModel({ pose, tier, size }: ModelProps) {
   const isSleep = pose === "sleeping";
   const isBreak = pose === "break";
-  const bodyClass = getPoseBodyClass(pose, tier);
 
   return (
     <g id="mochi-cat-model">
       <rect x="70" y="70" width="60" height="75" rx="14" fill="#92400e" opacity="0.65" />
-
-      <g className={bodyClass}>
+      <g transform={getPoseTransform(pose)}>
         <ellipse cx="100" cy="124" rx="38" ry="32" fill="#fed7aa" />
         <path d="M 75 110 Q 90 120 78 135 Q 65 130 75 110 Z" fill="#ea580c" opacity="0.85" />
-
-        {/* Ears */}
         <polygon points="72,62 82,32 96,58" fill="#ea580c" />
         <polygon points="76,60 84,38 93,57" fill="#fbcfe8" />
         <polygon points="128,62 118,32 104,58" fill="#fed7aa" />
         <polygon points="124,60 116,38 107,57" fill="#fbcfe8" />
-
         <ellipse cx="100" cy="74" rx="34" ry="28" fill="#ffedd5" />
         <path d="M 68 65 Q 85 55 92 70 Q 75 88 68 65 Z" fill="#ea580c" opacity="0.9" />
 
@@ -685,7 +518,6 @@ function MochiCatModel({ pose, tier, size }: ModelProps) {
         <line x1="72" y1="82" x2="61" y2="84" stroke="#9a3412" strokeWidth="1.5" strokeLinecap="round" />
         <line x1="128" y1="78" x2="140" y2="76" stroke="#9a3412" strokeWidth="1.5" strokeLinecap="round" />
         <line x1="128" y1="82" x2="139" y2="84" stroke="#9a3412" strokeWidth="1.5" strokeLinecap="round" />
-
         {!isSleep && (
           <g stroke={tier === 3 ? "#eab308" : "#374151"} strokeWidth="1.8" fill="none">
             <circle cx="89" cy="74" r="9" />
@@ -699,21 +531,17 @@ function MochiCatModel({ pose, tier, size }: ModelProps) {
         <>
           <rect x="25" y="142" width="150" height="38" rx="8" fill="url(#siWoodDesk)" stroke={tier === 3 ? "#eab308" : "#78350f"} strokeWidth="2" />
           <rect x="20" y="140" width="160" height="8" rx="4" fill="#fde68a" opacity="0.45" />
-
           {pose === "studying" && (
             <>
               <path d="M 82 142 L 118 142 L 122 154 L 78 154 Z" fill="#94a3b8" />
               <rect x="83" y="118" width="34" height="24" rx="2" fill="#334155" stroke="#cbd5e1" strokeWidth="1" />
               <rect x="85" y="120" width="30" height="20" rx="1" fill={tier === 3 ? "#facc15" : tier === 2 ? "#fb923c" : "#38bdf8"} opacity="0.92" />
               <polygon points="100,125 102,129 106,129 103,132 104,136 100,133 96,136 97,132 94,129 98,129" fill="#ffffff" />
-              {/* Fish Mug */}
               <rect x="132" y="132" width="12" height="14" rx="3" fill="#38bdf8" />
-              <path d="M 136 127 Q 139 121 136 117" stroke="#94a3b8" strokeWidth="1.5" fill="none" className="si-steam" />
             </>
           )}
-
           {tier < 2 && <DeskLamp pose={pose} />}
-          <AnimatedPaws pose={pose} tier={tier} fill="#ffedd5" stroke="#ea580c" />
+          <StillPaws pose={pose} fill="#ffedd5" stroke="#ea580c" />
         </>
       )}
     </g>
@@ -726,25 +554,17 @@ function MochiCatModel({ pose, tier, size }: ModelProps) {
 function LofiBunnyModel({ pose, tier, size }: ModelProps) {
   const isSleep = pose === "sleeping";
   const isBreak = pose === "break";
-  const bodyClass = getPoseBodyClass(pose, tier);
 
   return (
     <g id="lofi-bunny-model">
       <rect x="68" y="70" width="64" height="75" rx="16" fill="#c084fc" opacity="0.45" />
-
-      <g className={bodyClass}>
+      <g transform={getPoseTransform(pose)}>
         <ellipse cx="100" cy="124" rx="36" ry="30" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
-        <path d="M 85 115 Q 100 120 115 115" stroke="#f1f5f9" strokeWidth="2" fill="none" />
-
-        {/* Ears */}
         <ellipse cx="82" cy="40" rx="9" ry="26" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
         <ellipse cx="82" cy="40" rx="5" ry="18" fill="#fbcfe8" />
         <ellipse cx="118" cy="40" rx="9" ry="26" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
         <ellipse cx="118" cy="40" rx="5" ry="18" fill="#fbcfe8" />
-
         <circle cx="100" cy="74" r="30" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
-
-        {/* Headphones */}
         <path d="M 68 74 Q 68 46 100 46 Q 132 46 132 74" stroke="#7e22ce" strokeWidth="4.5" fill="none" strokeLinecap="round" />
         <rect x="64" y="65" width="9" height="18" rx="4" fill="#a855f7" stroke="#6b21a8" strokeWidth="1.5" />
         <rect x="127" y="65" width="9" height="18" rx="4" fill="#a855f7" stroke="#6b21a8" strokeWidth="1.5" />
@@ -772,7 +592,6 @@ function LofiBunnyModel({ pose, tier, size }: ModelProps) {
             <path d="M 97 84 Q 100 86 103 84" stroke="#475569" strokeWidth="1.6" fill="none" />
           </>
         )}
-
         <circle cx="82" cy="80" r="4.5" fill="#fda4af" opacity="0.7" />
         <circle cx="118" cy="80" r="4.5" fill="#fda4af" opacity="0.7" />
       </g>
@@ -781,7 +600,6 @@ function LofiBunnyModel({ pose, tier, size }: ModelProps) {
         <>
           <rect x="25" y="142" width="150" height="38" rx="8" fill="url(#siLavenderDesk)" stroke={tier === 3 ? "#eab308" : "#9333ea"} strokeWidth="2" />
           <rect x="20" y="140" width="160" height="8" rx="4" fill="#faf5ff" opacity="0.5" />
-
           {pose === "studying" && (
             <>
               <rect x="75" y="144" width="46" height="24" rx="3" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
@@ -789,13 +607,11 @@ function LofiBunnyModel({ pose, tier, size }: ModelProps) {
               <line x1="80" y1="148" x2="93" y2="148" stroke="#f472b6" strokeWidth="2" strokeLinecap="round" />
               <line x1="80" y1="154" x2="93" y2="154" stroke="#a855f7" strokeWidth="2" strokeLinecap="round" />
               <line x1="102" y1="148" x2="115" y2="148" stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" />
-              {/* Strawberry Milk */}
               <rect x="132" y="128" width="12" height="18" rx="2" fill="#fbcfe8" stroke="#f472b6" strokeWidth="1" />
               <polygon points="132,128 138,123 144,128" fill="#f472b6" />
             </>
           )}
-
-          <AnimatedPaws pose={pose} tier={tier} fill="#ffffff" stroke="#cbd5e1" />
+          <StillPaws pose={pose} fill="#ffffff" stroke="#cbd5e1" />
         </>
       )}
     </g>
@@ -808,26 +624,21 @@ function LofiBunnyModel({ pose, tier, size }: ModelProps) {
 function ShibaScholarModel({ pose, tier, size }: ModelProps) {
   const isSleep = pose === "sleeping";
   const isBreak = pose === "break";
-  const bodyClass = getPoseBodyClass(pose, tier);
 
   return (
     <g id="shiba-scholar-model">
-      <g className={bodyClass}>
+      <g transform={getPoseTransform(pose)}>
         <ellipse cx="100" cy="125" rx="38" ry="32" fill="#d97706" />
         <polygon points="90,118 100,132 110,118" fill="#1e3a8a" />
         <polygon points="98,124 102,124 100,138" fill="#ef4444" />
-
-        {/* Ears */}
         <polygon points="70,55 80,30 96,52" fill="#b45309" />
         <polygon points="75,52 82,36 92,50" fill="#fde68a" />
         <polygon points="130,55 120,30 104,52" fill="#b45309" />
         <polygon points="125,52 118,36 108,50" fill="#fde68a" />
-
         <circle cx="100" cy="74" r="32" fill="#d97706" />
         <ellipse cx="100" cy="82" rx="20" ry="14" fill="#fef3c7" />
         <circle cx="88" cy="62" r="3.5" fill="#fef3c7" />
         <circle cx="112" cy="62" r="3.5" fill="#fef3c7" />
-
         <rect x="68" y="52" width="64" height="8" rx="2" fill="#dc2626" />
         <circle cx="100" cy="56" r="3" fill="#ffffff" />
 
@@ -860,7 +671,6 @@ function ShibaScholarModel({ pose, tier, size }: ModelProps) {
         <>
           <rect x="25" y="142" width="150" height="38" rx="8" fill="url(#siWoodDesk)" stroke={tier === 3 ? "#eab308" : "#78350f"} strokeWidth="2" />
           <rect x="20" y="140" width="160" height="8" rx="4" fill="#fef3c7" opacity="0.4" />
-
           {pose === "studying" && (
             <>
               <rect x="75" y="145" width="46" height="24" rx="2" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
@@ -869,9 +679,8 @@ function ShibaScholarModel({ pose, tier, size }: ModelProps) {
               <line x1="80" y1="160" x2="114" y2="160" stroke="#dc2626" strokeWidth="1.5" />
             </>
           )}
-
           {tier < 2 && <DeskLamp pose={pose} />}
-          <AnimatedPaws pose={pose} tier={tier} fill="#fef3c7" stroke="#b45309" />
+          <StillPaws pose={pose} fill="#fef3c7" stroke="#b45309" />
         </>
       )}
     </g>
@@ -884,23 +693,19 @@ function ShibaScholarModel({ pose, tier, size }: ModelProps) {
 function CozyFoxModel({ pose, tier, size }: ModelProps) {
   const isSleep = pose === "sleeping";
   const isBreak = pose === "break";
-  const bodyClass = getPoseBodyClass(pose, tier);
 
   return (
     <g id="cozy-fox-model">
-      <g className={bodyClass}>
+      <g transform={getPoseTransform(pose)}>
         <ellipse cx="100" cy="125" rx="36" ry="30" fill="#c2410c" />
         <rect x="72" y="102" width="56" height="14" rx="6" fill="#059669" />
         <rect x="80" y="112" width="12" height="20" rx="3" fill="#047857" />
-
-        {/* Ears */}
         <polygon points="68,54 78,24 94,50" fill="#ea580c" />
         <polygon points="75,34 78,24 82,34" fill="#1c1917" />
         <polygon points="74,50 80,36 88,48" fill="#fef3c7" />
         <polygon points="132,54 122,24 106,50" fill="#ea580c" />
         <polygon points="125,34 122,24 118,34" fill="#1c1917" />
         <polygon points="126,50 120,36 112,48" fill="#fef3c7" />
-
         <polygon points="70,62 100,96 130,62 100,52" fill="#ea580c" />
         <polygon points="70,62 100,96 85,74" fill="#ffffff" />
         <polygon points="130,62 100,96 115,74" fill="#ffffff" />
@@ -930,7 +735,6 @@ function CozyFoxModel({ pose, tier, size }: ModelProps) {
         <>
           <rect x="25" y="142" width="150" height="38" rx="8" fill="#451a03" stroke={tier === 3 ? "#eab308" : "#78350f"} strokeWidth="2" />
           <rect x="20" y="140" width="160" height="8" rx="4" fill="#9a3412" opacity="0.4" />
-
           {pose === "studying" && (
             <>
               <rect x="76" y="146" width="46" height="22" rx="3" fill="#fef3c7" stroke="#78350f" strokeWidth="1" />
@@ -939,8 +743,7 @@ function CozyFoxModel({ pose, tier, size }: ModelProps) {
               <polygon points="132,158 134,161 130,160" fill="#1c1917" />
             </>
           )}
-
-          <AnimatedPaws pose={pose} tier={tier} fill="#ffffff" stroke="#c2410c" />
+          <StillPaws pose={pose} fill="#ffffff" stroke="#c2410c" />
         </>
       )}
     </g>
@@ -953,18 +756,15 @@ function CozyFoxModel({ pose, tier, size }: ModelProps) {
 function ZenPandaModel({ pose, tier, size }: ModelProps) {
   const isSleep = pose === "sleeping";
   const isBreak = pose === "break";
-  const bodyClass = getPoseBodyClass(pose, tier);
 
   return (
     <g id="zen-panda-model">
-      <g className={bodyClass}>
+      <g transform={getPoseTransform(pose)}>
         <ellipse cx="100" cy="125" rx="42" ry="32" fill="#047857" />
         <path d="M 94 116 L 100 134 L 106 116" stroke="#fef3c7" strokeWidth="2.5" fill="none" />
-
         <circle cx="74" cy="50" r="12" fill="#1e293b" />
         <circle cx="126" cy="50" r="12" fill="#1e293b" />
         <circle cx="100" cy="74" r="32" fill="#ffffff" stroke="#e2e8f0" strokeWidth="1.5" />
-
         <ellipse cx="86" cy="72" rx="8" ry="11" fill="#1e293b" transform="rotate(-15 86 72)" />
         <ellipse cx="114" cy="72" rx="8" ry="11" fill="#1e293b" transform="rotate(15 114 72)" />
 
@@ -991,7 +791,6 @@ function ZenPandaModel({ pose, tier, size }: ModelProps) {
         <>
           <rect x="25" y="142" width="150" height="38" rx="8" fill="#15803d" stroke={tier === 3 ? "#eab308" : "#166534"} strokeWidth="2" />
           <rect x="20" y="140" width="160" height="8" rx="4" fill="#86efac" opacity="0.4" />
-
           {pose === "studying" && (
             <>
               <rect x="75" y="146" width="44" height="22" rx="2" fill="#fef3c7" stroke="#b45309" strokeWidth="1" />
@@ -1001,8 +800,7 @@ function ZenPandaModel({ pose, tier, size }: ModelProps) {
               <circle cx="136" cy="148" r="4" fill="#86efac" />
             </>
           )}
-
-          <AnimatedPaws pose={pose} tier={tier} fill="#1e293b" stroke="#0f172a" />
+          <StillPaws pose={pose} fill="#1e293b" stroke="#0f172a" />
         </>
       )}
     </g>
@@ -1010,24 +808,229 @@ function ZenPandaModel({ pose, tier, size }: ModelProps) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 6. RANK 1 BOY MODEL (Anime Scholar) 🧑‍🎓
+// 6. FLAME PHOENIX MODEL 🔥 (Egg at 0m -> Hatches into Fiery Bird!)
+// ─────────────────────────────────────────────────────────────────────────────
+function FlamePhoenixModel({ pose, tier, size }: ModelProps) {
+  const isSleep = pose === "sleeping";
+  const isBreak = pose === "break";
+
+  return (
+    <g id="flame-phoenix-model">
+      {isSleep ? (
+        // Sleeping Stage: Dormant obsidian-magma Phoenix Egg resting on nest!
+        <g transform="translate(0, 14)">
+          <ellipse cx="100" cy="126" rx="30" ry="36" fill="#1c1917" stroke="#f97316" strokeWidth="2" />
+          <path d="M 86 106 L 98 118 L 90 130 L 106 142" stroke="#f97316" strokeWidth="2.5" fill="none" />
+          <path d="M 114 102 L 104 114 L 116 124" stroke="#fbbf24" strokeWidth="2" fill="none" />
+        </g>
+      ) : (
+        <g>
+          {/* Spread Phoenix Fire Wings (grow larger at Tier 2 & Tier 3!) */}
+          <path
+            d={
+              tier >= 2
+                ? "M 100 116 C 68 88 46 68 44 48 C 58 60 72 62 84 74 C 68 56 58 42 58 32 C 76 46 92 78 100 100 Z"
+                : "M 100 118 C 76 100 62 86 60 72 C 72 80 86 92 100 104 Z"
+            }
+            fill="#f97316"
+          />
+          <path
+            d={
+              tier >= 2
+                ? "M 100 116 C 132 88 154 68 156 48 C 142 60 128 62 116 74 C 132 56 142 42 142 32 C 124 46 108 78 100 100 Z"
+                : "M 100 118 C 124 100 138 86 140 72 C 128 80 114 92 100 104 Z"
+            }
+            fill="#f97316"
+          />
+
+          {/* Phoenix Body */}
+          <ellipse cx="100" cy="120" rx="28" ry="26" fill="#dc2626" />
+          <ellipse cx="100" cy="122" rx="18" ry="18" fill="#fb923c" />
+
+          {/* Head + Golden Flame Crown Feather */}
+          <path d="M 100 50 Q 90 32 104 24 Q 108 38 116 32 Q 112 48 102 56 Z" fill="#fde047" />
+          <circle cx="100" cy="74" r="24" fill="#ea580c" stroke="#facc15" strokeWidth="1.5" />
+
+          {isBreak ? (
+            <>
+              <path d="M 86 73 Q 90 67 94 73" stroke="#fef08a" strokeWidth="2.8" fill="none" strokeLinecap="round" />
+              <path d="M 106 73 Q 110 67 114 73" stroke="#fef08a" strokeWidth="2.8" fill="none" strokeLinecap="round" />
+            </>
+          ) : (
+            <>
+              <polygon points="84,70 95,74 86,78" fill="#fef08a" />
+              <polygon points="116,70 105,74 114,78" fill="#fef08a" />
+            </>
+          )}
+          <polygon points="96,79 104,79 100,88" fill="#facc15" />
+        </g>
+      )}
+
+      {size === "desk" && (
+        <>
+          <rect x="25" y="142" width="150" height="38" rx="8" fill="#7c2d12" stroke={tier === 3 ? "#facc15" : "#f97316"} strokeWidth="2" />
+          <rect x="20" y="140" width="160" height="8" rx="4" fill="#fdba74" opacity="0.45" />
+          {pose === "studying" && (
+            <>
+              <rect x="76" y="146" width="44" height="22" rx="3" fill="#fef3c7" stroke="#d97706" strokeWidth="1" />
+              <line x1="98" y1="146" x2="98" y2="168" stroke="#f97316" strokeWidth="1" />
+            </>
+          )}
+          <StillPaws pose={pose} fill="#fb923c" stroke="#facc15" />
+        </>
+      )}
+    </g>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 7. SHADOW NINJA MODEL 🥷 (YPT-Inspired Shinobi)
+// ─────────────────────────────────────────────────────────────────────────────
+function ShadowNinjaModel({ pose, tier, size }: ModelProps) {
+  const isSleep = pose === "sleeping";
+  const isBreak = pose === "break";
+
+  return (
+    <g id="shadow-ninja-model">
+      {/* Katana strapped diagonally behind back */}
+      {!isSleep && (
+        <g>
+          <line x1="136" y1="42" x2="72" y2="128" stroke="#312e81" strokeWidth="6" strokeLinecap="round" />
+          <rect x="132" y="38" width="10" height="5" rx="1" fill="#eab308" transform="rotate(-50 136 42)" />
+        </g>
+      )}
+
+      <g transform={getPoseTransform(pose)}>
+        {/* Midnight Shinobi Garb + Flowing Violet Scarf */}
+        <path d="M 118 98 Q 146 92 148 112 Q 134 114 118 110 Z" fill="#9333ea" />
+        <ellipse cx="100" cy="126" rx="34" ry="30" fill="#1e1b4b" stroke="#6366f1" strokeWidth="1.5" />
+        <polygon points="88,108 100,122 112,108" fill="#7e22ce" />
+
+        {/* Masked Head + Metal Headband */}
+        <circle cx="100" cy="72" r="27" fill="#0f172a" stroke="#6366f1" strokeWidth="1.5" />
+        <rect x="73" y="54" width="54" height="8" rx="2" fill="#475569" />
+        <rect x="90" y="55" width="20" height="6" rx="1" fill="#cbd5e1" />
+
+        {/* Eye slit across face mask */}
+        <rect x="79" y="65" width="42" height="14" rx="5" fill="#ffedd5" />
+
+        {isSleep ? (
+          <>
+            <path d="M 85 73 Q 90 77 95 73" stroke="#0f172a" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+            <path d="M 105 73 Q 110 77 115 73" stroke="#0f172a" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+          </>
+        ) : isBreak ? (
+          <>
+            <path d="M 85 72 Q 90 66 95 72" stroke="#0f172a" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+            <path d="M 105 72 Q 110 66 115 72" stroke="#0f172a" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+          </>
+        ) : (
+          <>
+            <circle cx="90" cy="72" r="3.5" fill="#9333ea" />
+            <circle cx="89" cy="71" r="1.2" fill="#ffffff" />
+            <circle cx="110" cy="72" r="3.5" fill="#9333ea" />
+            <circle cx="109" cy="71" r="1.2" fill="#ffffff" />
+          </>
+        )}
+      </g>
+
+      {size === "desk" && (
+        <>
+          <rect x="25" y="142" width="150" height="38" rx="8" fill="#1e1b4b" stroke={tier === 3 ? "#eab308" : "#9333ea"} strokeWidth="2" />
+          <rect x="20" y="140" width="160" height="8" rx="4" fill="#c084fc" opacity="0.35" />
+          {pose === "studying" && (
+            <>
+              {/* Secret Ninja Scroll + Glowing Kunai */}
+              <rect x="76" y="145" width="44" height="22" rx="2" fill="#fef3c7" stroke="#9333ea" strokeWidth="1" />
+              <line x1="82" y1="151" x2="114" y2="151" stroke="#6b21a8" strokeWidth="1.5" />
+              <line x1="82" y1="157" x2="108" y2="157" stroke="#6b21a8" strokeWidth="1.5" />
+              <polygon points="130,152 142,140 138,154" fill="#c084fc" stroke="#ffffff" strokeWidth="0.8" />
+            </>
+          )}
+          <StillPaws pose={pose} fill="#1e1b4b" stroke="#a855f7" />
+        </>
+      )}
+    </g>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 8. ARCANE WIZARD MODEL 🪄 (Wand & Magic Tome)
+// ─────────────────────────────────────────────────────────────────────────────
+function ArcaneWizardModel({ pose, tier, size }: ModelProps) {
+  const isSleep = pose === "sleeping";
+  const isBreak = pose === "break";
+
+  return (
+    <g id="arcane-wizard-model">
+      <g transform={getPoseTransform(pose)}>
+        {/* Celestial Indigo Robes */}
+        <ellipse cx="100" cy="126" rx="36" ry="30" fill="#1d4ed8" stroke="#60a5fa" strokeWidth="1.5" />
+        <polygon points="92,108 100,130 108,108" fill="#facc15" />
+
+        {/* Head */}
+        <circle cx="100" cy="74" r="24" fill="#ffedd5" />
+
+        {/* Tall Pointed Starry Wizard Hat */}
+        <polygon points="68,58 100,14 132,58" fill="#1e3a8a" stroke="#facc15" strokeWidth="1.5" />
+        <ellipse cx="100" cy="58" rx="34" ry="7" fill="#1e40af" stroke="#facc15" strokeWidth="1.5" />
+        <polygon points="100,34 102,40 108,40 103,44 105,50 100,46 95,50 97,44 92,40 98,40" fill="#fde047" />
+
+        {isSleep ? (
+          <>
+            <path d="M 87 76 Q 91 80 95 76" stroke="#1e293b" strokeWidth="2" fill="none" strokeLinecap="round" />
+            <path d="M 105 76 Q 109 80 113 76" stroke="#1e293b" strokeWidth="2" fill="none" strokeLinecap="round" />
+          </>
+        ) : isBreak ? (
+          <>
+            <path d="M 87 74 Q 91 69 95 74" stroke="#1e293b" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+            <path d="M 105 74 Q 109 69 113 74" stroke="#1e293b" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+          </>
+        ) : (
+          <>
+            <circle cx="90" cy="74" r="3.5" fill="#06b6d4" />
+            <circle cx="89" cy="73" r="1.2" fill="#ffffff" />
+            <circle cx="110" cy="74" r="3.5" fill="#06b6d4" />
+            <circle cx="109" cy="73" r="1.2" fill="#ffffff" />
+          </>
+        )}
+      </g>
+
+      {size === "desk" && (
+        <>
+          <rect x="25" y="142" width="150" height="38" rx="8" fill="url(#siMagicDesk)" stroke={tier === 3 ? "#facc15" : "#38bdf8"} strokeWidth="2" />
+          {pose === "studying" && (
+            <>
+              <rect x="76" y="145" width="46" height="23" rx="3" fill="#e0f2fe" stroke="#38bdf8" strokeWidth="1" />
+              <line x1="99" y1="145" x2="99" y2="168" stroke="#0284c7" strokeWidth="1" />
+              {/* Glowing Crystal Wand leaning over tome */}
+              <line x1="120" y1="158" x2="144" y2="124" stroke="#b45309" strokeWidth="3.5" strokeLinecap="round" />
+              <polygon points="144,124 148,116 154,122 146,128" fill="#22d3ee" stroke="#ffffff" strokeWidth="0.8" />
+            </>
+          )}
+          <StillPaws pose={pose} fill="#ffedd5" stroke="#38bdf8" />
+        </>
+      )}
+    </g>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 9. RANK 1 BOY MODEL (Anime Scholar) 🧑‍🎓
 // ─────────────────────────────────────────────────────────────────────────────
 function AnimeBoyModel({ pose, tier, size }: ModelProps) {
   const isSleep = pose === "sleeping";
   const isBreak = pose === "break";
-  const bodyClass = getPoseBodyClass(pose, tier);
 
   return (
     <g id="anime-boy-model">
-      <g className={bodyClass}>
+      <g transform={getPoseTransform(pose)}>
         <rect x="74" y="105" width="52" height="45" rx="10" fill="#1e3a8a" />
         <polygon points="94,105 100,122 106,105" fill="#ffffff" />
         <polygon points="98,114 102,114 100,132" fill="#b91c1c" />
-
         <rect x="94" y="88" width="12" height="16" fill="#fed7aa" />
         <polygon points="82,62 100,94 118,62" fill="#ffedd5" />
         <circle cx="100" cy="65" r="22" fill="#ffedd5" />
-
         <path d="M 76 65 Q 85 36 100 36 Q 115 36 124 65 Q 115 52 100 54 Q 85 52 76 65 Z" fill="#1e293b" />
         <polygon points="86,48 94,66 98,52" fill="#0f172a" />
         <polygon points="96,52 102,68 108,50" fill="#0f172a" />
@@ -1072,7 +1075,7 @@ function AnimeBoyModel({ pose, tier, size }: ModelProps) {
             </>
           )}
           {tier < 2 && <DeskLamp pose={pose} />}
-          <AnimatedPaws pose={pose} tier={tier} fill="#ffedd5" stroke="#d97706" />
+          <StillPaws pose={pose} fill="#ffedd5" stroke="#d97706" />
         </>
       )}
     </g>
@@ -1080,22 +1083,19 @@ function AnimeBoyModel({ pose, tier, size }: ModelProps) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 7. CHIC ACADEMY GIRL MODEL 👩‍🎓
+// 10. CHIC ACADEMY GIRL MODEL 👩‍🎓
 // ─────────────────────────────────────────────────────────────────────────────
 function AnimeGirlModel({ pose, tier, size }: ModelProps) {
   const isSleep = pose === "sleeping";
   const isBreak = pose === "break";
-  const bodyClass = getPoseBodyClass(pose, tier);
 
   return (
     <g id="anime-girl-model">
-      <g className={bodyClass}>
+      <g transform={getPoseTransform(pose)}>
         <rect x="74" y="105" width="52" height="45" rx="10" fill="#fef08a" opacity="0.92" />
         <polygon points="95,105 100,120 105,105" fill="#fbcfe8" />
-
         <path d="M 115 50 Q 140 45 138 75 Q 128 72 120 60 Z" fill="#78350f" />
         <circle cx="120" cy="52" r="4" fill="#ec4899" />
-
         <circle cx="100" cy="68" r="22" fill="#ffedd5" />
         <path d="M 80 62 Q 100 40 120 62 Q 110 52 100 54 Q 90 52 80 62 Z" fill="#78350f" />
         <path d="M 84 55 Q 92 68 96 58" fill="#78350f" />
@@ -1120,7 +1120,6 @@ function AnimeGirlModel({ pose, tier, size }: ModelProps) {
             <circle cx="107" cy="66" r="1.6" fill="#ffffff" />
           </>
         )}
-
         <circle cx="85" cy="74" r="4.5" fill="#f472b6" opacity="0.65" />
         <circle cx="115" cy="74" r="4.5" fill="#f472b6" opacity="0.65" />
       </g>
@@ -1133,12 +1132,11 @@ function AnimeGirlModel({ pose, tier, size }: ModelProps) {
               <rect x="75" y="145" width="46" height="23" rx="3" fill="#ffffff" stroke="#f9a8d4" strokeWidth="1" />
               <line x1="80" y1="150" x2="112" y2="150" stroke="#ec4899" strokeWidth="2" strokeLinecap="round" />
               <line x1="80" y1="156" x2="108" y2="156" stroke="#a855f7" strokeWidth="2" strokeLinecap="round" />
-              {/* Matcha Tumbler */}
               <rect x="132" y="128" width="11" height="17" rx="3" fill="#86efac" />
               <line x1="138" y1="128" x2="140" y2="119" stroke="#15803d" strokeWidth="2" strokeLinecap="round" />
             </>
           )}
-          <AnimatedPaws pose={pose} tier={tier} fill="#ffedd5" stroke="#ec4899" />
+          <StillPaws pose={pose} fill="#ffedd5" stroke="#ec4899" />
         </>
       )}
     </g>
@@ -1146,34 +1144,149 @@ function AnimeGirlModel({ pose, tier, size }: ModelProps) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 8. CYBER MECHA BOT MODEL 🤖
+// 11. EXCALIBUR KNIGHT MODEL ⚔️ (Draws Sword Higher with Hours Studied!)
+// ─────────────────────────────────────────────────────────────────────────────
+function ExcaliburKnightModel({ pose, tier, size }: ModelProps) {
+  const isSleep = pose === "sleeping";
+  const isBreak = pose === "break";
+  // Sword lifts progressively from buried (sleep/0m) -> gleaming upright (Tier 2/3)
+  const swordOffsetY = isSleep ? 18 : tier >= 2 ? -10 : 4;
+
+  return (
+    <g id="excalibur-knight-model">
+      <g transform={getPoseTransform(pose)}>
+        {/* Silver Knight Armor & Blue Cape */}
+        <path d="M 62 118 L 100 100 L 138 118 L 142 146 L 58 146 Z" fill="#1e40af" />
+        <rect x="70" y="102" width="60" height="42" rx="10" fill="#cbd5e1" stroke="#eab308" strokeWidth="1.8" />
+        <circle cx="72" cy="112" r="10" fill="#94a3b8" stroke="#eab308" strokeWidth="1.5" />
+        <circle cx="128" cy="112" r="10" fill="#94a3b8" stroke="#eab308" strokeWidth="1.5" />
+
+        {/* Silver Plumed Knight Helmet */}
+        <path d="M 96 34 Q 100 18 116 32 Q 108 42 100 44 Z" fill="#ef4444" />
+        <rect x="76" y="44" width="48" height="46" rx="16" fill="#cbd5e1" stroke="#64748b" strokeWidth="2" />
+        {/* Open visor window */}
+        <rect x="82" y="60" width="36" height="16" rx="4" fill="#1e293b" />
+
+        {isSleep ? (
+          <>
+            <line x1="86" y1="68" x2="94" y2="68" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" />
+            <line x1="106" y1="68" x2="114" y2="68" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" />
+          </>
+        ) : isBreak ? (
+          <>
+            <path d="M 86 69 Q 90 64 94 69" stroke="#fde047" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+            <path d="M 106 69 Q 110 64 114 69" stroke="#fde047" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+          </>
+        ) : (
+          <>
+            <circle cx="90" cy="68" r="3" fill="#38bdf8" />
+            <circle cx="110" cy="68" r="3" fill="#38bdf8" />
+          </>
+        )}
+      </g>
+
+      {size === "desk" && (
+        <>
+          <rect x="25" y="142" width="150" height="38" rx="8" fill="url(#siStoneDesk)" stroke={tier === 3 ? "#facc15" : "#94a3b8"} strokeWidth="2" />
+          {/* The Sacred Sword Excalibur on Right Altar Side */}
+          <g transform={`translate(0, ${swordOffsetY})`}>
+            <polygon
+              points="132,140 138,140 137,104 135,98 133,104"
+              fill={tier >= 2 ? "#fef08a" : "#e2e8f0"}
+              stroke={tier >= 2 ? "#eab308" : "#64748b"}
+              strokeWidth="1"
+            />
+            <rect x="127" y="108" width="16" height="4" rx="1.5" fill="#eab308" />
+            <rect x="133" y="100" width="4" height="8" fill="#1e3a8a" />
+          </g>
+          {pose === "studying" && (
+            <rect x="74" y="145" width="44" height="22" rx="2" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
+          )}
+          <StillPaws pose={pose} fill="#cbd5e1" stroke="#eab308" />
+        </>
+      )}
+    </g>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 12. CRIMSON WARRIOR MODEL 🛡️ (Armored Battle Champion)
+// ─────────────────────────────────────────────────────────────────────────────
+function CrimsonWarriorModel({ pose, tier, size }: ModelProps) {
+  const isSleep = pose === "sleeping";
+  const isBreak = pose === "break";
+
+  return (
+    <g id="crimson-warrior-model">
+      <g transform={getPoseTransform(pose)}>
+        {/* Flowing Crimson Cape & Gunmetal Plate */}
+        <path d="M 60 114 L 100 100 L 140 114 L 146 146 L 54 146 Z" fill="#991b1b" />
+        <rect x="72" y="104" width="56" height="40" rx="10" fill="#3f3f46" stroke="#ef4444" strokeWidth="1.8" />
+        <polygon points="94,108 100,122 106,108" fill="#facc15" />
+
+        {/* Crested Battle Helmet */}
+        <path d="M 88 42 Q 100 22 112 42 Z" fill="#ef4444" />
+        <rect x="76" y="46" width="48" height="44" rx="14" fill="#52525b" stroke="#facc15" strokeWidth="1.5" />
+        <rect x="82" y="60" width="36" height="16" rx="4" fill="#18181b" />
+
+        {isSleep ? (
+          <>
+            <line x1="86" y1="68" x2="94" y2="68" stroke="#a1a1aa" strokeWidth="2" strokeLinecap="round" />
+            <line x1="106" y1="68" x2="114" y2="68" stroke="#a1a1aa" strokeWidth="2" strokeLinecap="round" />
+          </>
+        ) : isBreak ? (
+          <>
+            <path d="M 86 69 Q 90 64 94 69" stroke="#fbbf24" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+            <path d="M 106 69 Q 110 64 114 69" stroke="#fbbf24" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+          </>
+        ) : (
+          <>
+            <polygon points="85,65 95,68 87,72" fill="#fb923c" />
+            <polygon points="115,65 105,68 113,72" fill="#fb923c" />
+          </>
+        )}
+      </g>
+
+      {size === "desk" && (
+        <>
+          <rect x="25" y="142" width="150" height="38" rx="8" fill="#450a0a" stroke={tier === 3 ? "#facc15" : "#ef4444"} strokeWidth="2" />
+          {pose === "studying" && (
+            <>
+              <rect x="75" y="145" width="46" height="22" rx="2" fill="#fef3c7" stroke="#b91c1c" strokeWidth="1" />
+              {/* Battle Spear Tip */}
+              <line x1="138" y1="158" x2="148" y2="112" stroke="#78350f" strokeWidth="3.5" />
+              <polygon points="148,112 152,96 154,114" fill="#fde047" stroke="#ef4444" strokeWidth="1" />
+            </>
+          )}
+          <StillPaws pose={pose} fill="#52525b" stroke="#facc15" />
+        </>
+      )}
+    </g>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 13. CYBER MECHA BOT MODEL 🤖
 // ─────────────────────────────────────────────────────────────────────────────
 function CyberBotModel({ pose, tier, size }: ModelProps) {
   const isSleep = pose === "sleeping";
   const isBreak = pose === "break";
-  const bodyClass = getPoseBodyClass(pose, tier);
 
   return (
     <g id="cyber-bot-model">
-      <g className={bodyClass}>
+      <g transform={getPoseTransform(pose)}>
         <rect x="76" y="105" width="48" height="42" rx="8" fill="#334155" stroke="#06b6d4" strokeWidth="2" />
         <circle cx="100" cy="125" r="8" fill={tier === 3 ? "#eab308" : "#0891b2"} />
         <polygon points="100,120 104,128 96,128" fill="#22d3ee" />
-
         <line x1="100" y1="42" x2="100" y2="52" stroke="#06b6d4" strokeWidth="3" />
         <circle cx="100" cy="40" r="4.5" fill={isSleep ? "#64748b" : tier === 3 ? "#facc15" : "#22d3ee"} />
-
         <rect x="74" y="52" width="52" height="38" rx="8" fill="#1e293b" stroke="#06b6d4" strokeWidth="2" />
         <rect x="79" y="58" width="42" height="24" rx="4" fill="#0f172a" />
 
         {isSleep ? (
-          <text x="84" y="74" fontSize="10" fontFamily="monospace" fontWeight="bold" fill="#64748b">
-            (-_-)z
-          </text>
+          <text x="84" y="74" fontSize="10" fontFamily="monospace" fontWeight="bold" fill="#64748b">(-_-)z</text>
         ) : isBreak ? (
-          <text x="84" y="74" fontSize="10" fontFamily="monospace" fontWeight="bold" fill="#22d3ee">
-            (^_^)☕
-          </text>
+          <text x="84" y="74" fontSize="10" fontFamily="monospace" fontWeight="bold" fill="#22d3ee">(^_^)☕</text>
         ) : tier === 3 ? (
           <>
             <polygon points="90,64 94,68 90,72 86,68" fill="#facc15" />
@@ -1199,7 +1312,7 @@ function CyberBotModel({ pose, tier, size }: ModelProps) {
               <line x1="82" y1="156" x2="118" y2="156" stroke="#06b6d4" strokeWidth="1.5" strokeDasharray="4,2" />
             </>
           )}
-          <AnimatedPaws pose={pose} tier={tier} fill="#334155" stroke="#22d3ee" />
+          <StillPaws pose={pose} fill="#334155" stroke="#22d3ee" />
         </>
       )}
     </g>
@@ -1207,23 +1320,20 @@ function CyberBotModel({ pose, tier, size }: ModelProps) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 9. MIDNIGHT OWL MODEL 🦉
+// 14. MIDNIGHT OWL MODEL 🦉
 // ─────────────────────────────────────────────────────────────────────────────
 function MidnightOwlModel({ pose, tier, size }: ModelProps) {
   const isSleep = pose === "sleeping";
   const isBreak = pose === "break";
-  const bodyClass = getPoseBodyClass(pose, tier);
 
   return (
     <g id="midnight-owl-model">
-      <g className={bodyClass}>
+      <g transform={getPoseTransform(pose)}>
         <ellipse cx="100" cy="125" rx="38" ry="32" fill="#581c87" />
         <polygon points="100,118 95,135 105,135" fill="#facc15" />
-
         <polygon points="72,50 82,32 94,54" fill="#3b0764" />
         <polygon points="128,50 118,32 106,54" fill="#3b0764" />
         <circle cx="100" cy="72" r="30" fill="#6b21a8" />
-
         <circle cx="86" cy="72" r="11" fill="#fef08a" />
         <circle cx="114" cy="72" r="11" fill="#fef08a" />
 
@@ -1252,7 +1362,6 @@ function MidnightOwlModel({ pose, tier, size }: ModelProps) {
             <line x1="86" y1="85" x2="80" y2="110" stroke="#facc15" strokeWidth="1.5" />
           </>
         )}
-
         <polygon points="97,78 103,78 100,86" fill="#f59e0b" />
       </g>
 
@@ -1267,7 +1376,7 @@ function MidnightOwlModel({ pose, tier, size }: ModelProps) {
               <circle cx="134" cy="138" r="2" fill="#ffffff" />
             </>
           )}
-          <AnimatedPaws pose={pose} tier={tier} fill="#6b21a8" stroke="#facc15" />
+          <StillPaws pose={pose} fill="#6b21a8" stroke="#facc15" />
         </>
       )}
     </g>
@@ -1275,16 +1384,66 @@ function MidnightOwlModel({ pose, tier, size }: ModelProps) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 10. GHOST BUDDY MODEL (VIP PRO) 👻
+// 15. OBSIDIAN REAPER MODEL 💀 (Hooded Reaper & Soul Scythe)
+// ─────────────────────────────────────────────────────────────────────────────
+function ObsidianReaperModel({ pose, tier, size }: ModelProps) {
+  const isSleep = pose === "sleeping";
+  const isBreak = pose === "break";
+
+  return (
+    <g id="obsidian-reaper-model">
+      <g transform={getPoseTransform(pose)}>
+        {/* Tattered Shadow Cloak */}
+        <path d="M 62 146 L 74 96 L 126 96 L 138 146 Z" fill="#0f172a" stroke="#6366f1" strokeWidth="1.5" />
+        {/* Deep Shadow Hood */}
+        <path d="M 68 86 Q 100 32 132 86 Q 116 98 100 98 Q 84 98 68 86 Z" fill="#020617" stroke="#6366f1" strokeWidth="2" />
+
+        {isSleep ? (
+          <>
+            <line x1="84" y1="74" x2="92" y2="74" stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" opacity="0.6" />
+            <line x1="108" y1="74" x2="116" y2="74" stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" opacity="0.6" />
+          </>
+        ) : isBreak ? (
+          <>
+            <path d="M 84 73 Q 88 67 92 73" stroke="#38bdf8" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+            <path d="M 108 73 Q 112 67 116 73" stroke="#38bdf8" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+          </>
+        ) : (
+          <>
+            <polygon points="82,70 94,74 84,78" fill="#38bdf8" />
+            <polygon points="118,70 106,74 116,78" fill="#38bdf8" />
+          </>
+        )}
+      </g>
+
+      {size === "desk" && (
+        <>
+          <rect x="25" y="142" width="150" height="38" rx="8" fill="url(#siStoneDesk)" stroke={tier === 3 ? "#facc15" : "#6366f1"} strokeWidth="2" />
+          {pose === "studying" && (
+            <>
+              <rect x="74" y="145" width="44" height="22" rx="2" fill="#e0e7ff" stroke="#6366f1" strokeWidth="1" />
+              {/* Miniature Cobalt Soul Scythe beside desk */}
+              <line x1="138" y1="158" x2="146" y2="108" stroke="#6366f1" strokeWidth="3.5" />
+              <path d="M 146 108 Q 124 102 118 120 Q 130 112 146 116 Z" fill="#38bdf8" stroke="#a855f7" strokeWidth="1" />
+            </>
+          )}
+          <StillPaws pose={pose} fill="#1e293b" stroke="#38bdf8" />
+        </>
+      )}
+    </g>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 16. GHOST BUDDY MODEL (VIP PRO) 👻
 // ─────────────────────────────────────────────────────────────────────────────
 function GhostBuddyModel({ pose, tier, size }: ModelProps) {
   const isSleep = pose === "sleeping";
   const isBreak = pose === "break";
-  const bodyClass = pose === "studying" && tier === 1 ? "si-ghost-idle" : getPoseBodyClass(pose, tier);
 
   return (
     <g id="ghost-buddy-model">
-      <g className={bodyClass}>
+      <g transform={getPoseTransform(pose)}>
         <path
           d="M 75 75 Q 75 42 100 42 Q 125 42 125 75 L 125 125 Q 118 118 112 125 Q 106 130 100 125 Q 94 118 88 125 Q 81 130 75 125 Z"
           fill="#ffffff"
@@ -1317,7 +1476,6 @@ function GhostBuddyModel({ pose, tier, size }: ModelProps) {
             <ellipse cx="112" cy="72" rx="3" ry="3.5" fill="#0f172a" />
           </>
         )}
-
         <circle cx="79" cy="78" r="4" fill="#f43f5e" opacity="0.5" />
         <circle cx="121" cy="78" r="4" fill="#f43f5e" opacity="0.5" />
       </g>
@@ -1333,10 +1491,10 @@ function GhostBuddyModel({ pose, tier, size }: ModelProps) {
           {pose === "studying" && (
             <>
               <rect x="76" y="146" width="44" height="20" rx="3" fill="#ffffff" stroke="#94a3b8" strokeWidth="1" />
-              <path d="M 134 134 Q 139 124 134 119 Q 129 124 134 134 Z" fill="#ec4899" className="si-flame" />
+              <path d="M 134 134 Q 139 124 134 119 Q 129 124 134 134 Z" fill="#ec4899" />
             </>
           )}
-          <AnimatedPaws pose={pose} tier={tier} fill="#ffffff" stroke="#94a3b8" />
+          <StillPaws pose={pose} fill="#ffffff" stroke="#94a3b8" />
         </>
       )}
     </g>
