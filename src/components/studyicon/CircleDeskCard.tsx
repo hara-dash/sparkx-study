@@ -8,13 +8,13 @@ import { resolveStudyiconState } from "./StudyiconModels";
 export interface CircleDeskMember {
   user_id: string;
   display_name: string;
-  avatar_url?: string | null;
-  color?: string | null;
-  studyicon_model?: string;
+  avatar_url?: string | null | undefined;
+  color?: string | null | undefined;
+  studyicon_model?: string | undefined;
   isStudying: boolean;
-  subject?: string;
-  sessionMinutes?: number;
-  todaySeconds?: number;
+  subject?: string | undefined;
+  sessionMinutes?: number | undefined;
+  todaySeconds?: number | undefined;
 }
 
 export function CircleDeskCard({ member }: { member: CircleDeskMember }) {
