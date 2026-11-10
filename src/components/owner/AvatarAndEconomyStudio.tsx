@@ -45,6 +45,7 @@ import {
   writeCachedEconomyConfig,
 } from "@/lib/spark-orbs";
 import { useUser } from "@/lib/auth";
+import { equipStudyiconModel } from "@/lib/live-study-presence";
 
 export function AvatarAndEconomyStudio() {
   const qc = useQueryClient();
@@ -142,24 +143,8 @@ export function AvatarAndEconomyStudio() {
     if (!user?.id) return;
     setIsEquippingToOwner(true);
     try {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("focus_layout")
-        .eq("id", user.id)
-        .single();
-
-      const currentLayout = (profile?.focus_layout ?? {}) as Record<string, unknown>;
-      const updatedLayout = { ...currentLayout, studyicon_model: modelId };
-
-      const { error } = await supabase
-        .from("profiles")
-        .update({ focus_layout: updatedLayout })
-        .eq("id", user.id);
-
-      if (error) throw error;
+      await equipStudyiconModel(user.id, modelId, qc);
       toast.success(`Equipped ${modelName} to your profile! Active in your circle study hall.`);
-      void qc.invalidateQueries({ queryKey: ["profile"] });
-      void qc.invalidateQueries({ queryKey: ["circle-live-study"] });
     } catch (err: any) {
       toast.error(err.message || "Failed to equip model");
     } finally {
