@@ -4,8 +4,8 @@
  * All state is stored inside `profiles.focus_layout.spark_orbs` (jsonb),
  * requiring zero schema migrations.
  */
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useIsAdmin } from "@/lib/auth";
@@ -62,10 +62,12 @@ function parseOrbsState(raw: unknown): SparkOrbsState {
   if (!raw || typeof raw !== "object") return { ...EMPTY_ORBS };
   const r = raw as Record<string, unknown>;
   return {
-    balance: typeof r.balance === "number" ? r.balance : 0,
-    lifetime_earned: typeof r.lifetime_earned === "number" ? r.lifetime_earned : 0,
-    unlocked_items: Array.isArray(r.unlocked_items) ? r.unlocked_items.filter((x): x is string => typeof x === "string") : [],
-    history: Array.isArray(r.history) ? r.history.slice(-50) : [], // keep last 50
+    balance: typeof r["balance"] === "number" ? r["balance"] : 0,
+    lifetime_earned: typeof r["lifetime_earned"] === "number" ? r["lifetime_earned"] : 0,
+    unlocked_items: Array.isArray(r["unlocked_items"])
+      ? r["unlocked_items"].filter((x): x is string => typeof x === "string")
+      : [],
+    history: Array.isArray(r["history"]) ? r["history"].slice(-50) : [], // keep last 50
   };
 }
 
@@ -127,6 +129,107 @@ export const ORB_PACKAGES: OrbPackage[] = [
     description: "1,800 Orbs – ultimate student treasury. Unlock the full wardrobe catalog and endless streak protection.",
   },
 ];
+
+// ─── Bazaar Product Catalog ──────────────────────────────────────────
+export interface BazaarItem {
+  id: string;
+  label: string;
+  emoji: string;
+  orbCost: number;
+  proOnly: boolean;
+  comingSoon?: boolean;
+  badge?: string;
+}
+
+export const SURVIVAL_ITEMS: BazaarItem[] = [
+  {
+    id: "streak_saver_shield",
+    label: "Streak Saver Shield",
+    emoji: "🛡️",
+    orbCost: 100,
+    proOnly: false,
+    badge: "Shield",
+  },
+  {
+    id: "double_orb_booster_3h",
+    label: "Double Orb Booster 3h",
+    emoji: "⚡",
+    orbCost: 100,
+    proOnly: false,
+    comingSoon: true,
+  },
+];
+
+export const TITLE_ITEMS: BazaarItem[] = [
+  { id: "title_focus_beast", label: "Focus Beast 🦁", emoji: "🦁", orbCost: 100, proOnly: false },
+  { id: "title_rank1_manifested", label: "Rank 1 Manifested 🎯", emoji: "🎯", orbCost: 150, proOnly: false },
+  { id: "title_night_owl", label: "Night Owl Scholar 🌙", emoji: "🌙", orbCost: 80, proOnly: false },
+  { id: "title_consistency_king", label: "Consistency King 👑", emoji: "👑", orbCost: 200, proOnly: true },
+];
+
+export function getEffectiveBazaarPrice(
+  itemId: string,
+  defaultCost: number,
+  cfg?: SparkEconomyConfig | null
+): number {
+  const override = cfg?.bazaar_price_overrides?.[itemId];
+  if (typeof override === "number" && Number.isFinite(override) && override >= 0) {
+    return Math.round(override);
+  }
+  if (
+    itemId === "streak_saver_shield" &&
+    typeof cfg?.streak_saver_price === "number" &&
+    Number.isFinite(cfg.streak_saver_price)
+  ) {
+    return Math.max(0, Math.round(cfg.streak_saver_price));
+  }
+  return defaultCost;
+}
+
+export function getEffectiveOrbPackages(cfg?: SparkEconomyConfig | null): OrbPackage[] {
+  const overrides = cfg?.orb_pack_overrides ?? {};
+  return ORB_PACKAGES.map((pkg) => {
+    const ov = overrides[pkg.id];
+    if (!ov) return pkg;
+    return {
+      ...pkg,
+      ...(typeof ov.name === "string" && ov.name.trim() ? { name: ov.name.trim() } : {}),
+      ...(typeof ov.orbs === "number" && ov.orbs > 0 ? { orbs: Math.round(ov.orbs) } : {}),
+      ...(typeof ov.bonusOrbs === "number" && ov.bonusOrbs >= 0
+        ? { bonusOrbs: Math.round(ov.bonusOrbs) }
+        : {}),
+      ...(typeof ov.priceInRs === "number" && ov.priceInRs >= 1
+        ? { priceInRs: Math.round(ov.priceInRs) }
+        : {}),
+      ...(typeof ov.badge === "string" ? { badge: ov.badge } : {}),
+    };
+  });
+}
+
+// ─── Owner Normal-User Testing Mode ─────────────────────────────────
+export const OWNER_NORMAL_ORBS_KEY = "spark_owner_normal_orbs";
+const OWNER_NORMAL_ORBS_EVENT = "spark-owner-orbs-mode";
+
+export function readOwnerNormalOrbsMode(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return localStorage.getItem(OWNER_NORMAL_ORBS_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+export function setOwnerNormalOrbsMode(enabled: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (enabled) {
+      localStorage.setItem(OWNER_NORMAL_ORBS_KEY, "true");
+    } else {
+      localStorage.removeItem(OWNER_NORMAL_ORBS_KEY);
+    }
+    window.dispatchEvent(new CustomEvent(OWNER_NORMAL_ORBS_EVENT, { detail: enabled }));
+  } catch {}
+}
 
 const ECONOMY_CACHE_KEY = "spark_economy_config_cache";
 
@@ -195,7 +298,20 @@ export function useSparkOrbs(userId: string | undefined) {
   const isAdmin = useIsAdmin();
   const { config: economyConfig } = useSparkEconomyConfig();
   const orbsEnabled = economyConfig.enabled;
+  const [normalOrbsMode, setNormalOrbsState] = useState<boolean>(() => readOwnerNormalOrbsMode());
   const queryKey = ["spark-orbs", userId];
+
+  useEffect(() => {
+    const sync = () => setNormalOrbsState(readOwnerNormalOrbsMode());
+    window.addEventListener(OWNER_NORMAL_ORBS_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(OWNER_NORMAL_ORBS_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
+
+  const isOwnerBypass = isAdmin && !normalOrbsMode;
 
   const query = useQuery({
     queryKey,
@@ -231,7 +347,7 @@ export function useSparkOrbs(userId: string | undefined) {
       }
 
       const layout = (data?.focus_layout ?? {}) as Record<string, unknown>;
-      const orbs = parseOrbsState(layout.spark_orbs);
+      const orbs = parseOrbsState(layout["spark_orbs"]);
 
       // Sync to local cache
       try {
@@ -264,7 +380,7 @@ export function useSparkOrbs(userId: string | undefined) {
       // 3. Save
       const { error } = await supabase
         .from("profiles")
-        .update({ focus_layout: updatedLayout as unknown as Json })
+        .update({ focus_layout: updatedLayout as any })
         .eq("id", userId);
 
       if (error) throw error;
@@ -319,8 +435,8 @@ export function useSparkOrbs(userId: string | undefined) {
     }
     const current = query.data ?? { ...EMPTY_ORBS };
 
-    // Owner Testing Mode: Never blocked by insufficient orbs!
-    if (isAdmin) {
+    // Owner Testing Mode: Never blocked by insufficient orbs (unless testing as normal user)!
+    if (isOwnerBypass) {
       const tx: OrbTransaction = {
         id: makeId(),
         type: "spend",
@@ -384,12 +500,50 @@ export function useSparkOrbs(userId: string | undefined) {
       return;
     }
     if (!userId) return;
+    setOwnerNormalOrbsMode(false);
     try {
       const updated = await adminAdjustStudentOrbs(userId, 999999, "Owner Unlimited Testing Refill");
+      try {
+        localStorage.setItem(`spark_orbs_${userId}`, JSON.stringify(updated));
+      } catch {}
       qc.setQueryData(queryKey, updated);
-      toast.success("👑 Unlimited Orbs Refilled (999,999 🔮) for testing!");
+      toast.success("👑 Unlimited Orbs Restored (999,999 🔮)!");
     } catch (err: any) {
       toast.error(err.message || "Failed to refill Owner Orbs");
+    }
+  };
+
+  const setOwnerTestOrbs = async (targetBalance: number, clearUnlocked = false) => {
+    if (!userId) return;
+    const safeBalance = Math.max(0, Math.round(targetBalance));
+    setOwnerNormalOrbsMode(true);
+    try {
+      const current = query.data ?? { ...EMPTY_ORBS };
+      const tx: OrbTransaction = {
+        id: makeId(),
+        type: safeBalance === 0 ? "spend" : "earn",
+        amount: safeBalance,
+        reason: clearUnlocked
+          ? `[Owner Normal-User Test] Fresh reset to ${safeBalance} Orbs`
+          : `[Owner Normal-User Test] Set test balance to ${safeBalance} Orbs`,
+        timestamp: new Date().toISOString(),
+      };
+      const updated: SparkOrbsState = {
+        ...current,
+        balance: safeBalance,
+        unlocked_items: clearUnlocked ? [] : current.unlocked_items,
+        history: [...current.history.slice(-49), tx],
+      };
+      await saveOrbs.mutateAsync(updated);
+      qc.setQueryData(queryKey, updated);
+      await qc.invalidateQueries({ queryKey: ["profile", userId] });
+      toast.success(
+        clearUnlocked
+          ? `🧪 Fresh User Test Active: ${safeBalance} Orbs & items re-locked.`
+          : `🧪 Normal User Test Mode Active: Balance set to ${safeBalance} Orbs.`
+      );
+    } catch (err: any) {
+      toast.error(err.message || "Failed to set test Orbs balance");
     }
   };
 
@@ -397,10 +551,10 @@ export function useSparkOrbs(userId: string | undefined) {
     return (query.data?.unlocked_items ?? []).includes(itemId);
   };
 
-  // If user is owner/admin and Orbs are active, grant them unlimited testing balance (999,999)
+  // If user is owner/admin in unlimited mode and Orbs are active, grant 999,999; otherwise real balance
   const effectiveBalance = !orbsEnabled
     ? 0
-    : isAdmin
+    : isOwnerBypass
       ? Math.max(999999, query.data?.balance ?? 0)
       : (query.data?.balance ?? 0);
 
@@ -409,8 +563,13 @@ export function useSparkOrbs(userId: string | undefined) {
     isLoading: query.isLoading,
     orbsEnabled,
     balance: effectiveBalance,
-    isOwner: isAdmin,
+    rawBalance: query.data?.balance ?? 0,
+    isOwner: isOwnerBypass,
+    isActualOwner: isAdmin,
+    normalOrbsMode,
     setUnlimitedOwnerOrbs,
+    setOwnerTestOrbs,
+    setNormalOrbsMode: setOwnerNormalOrbsMode,
     awardOrbs,
     spendOrbs,
     hasItem,
@@ -418,6 +577,14 @@ export function useSparkOrbs(userId: string | undefined) {
 }
 
 // ─── Owner / Admin Helpers ──────────────────────────────────────────
+export interface OrbPackOverride {
+  name?: string;
+  orbs?: number;
+  bonusOrbs?: number;
+  priceInRs?: number;
+  badge?: string;
+}
+
 export interface SparkEconomyConfig {
   enabled: boolean;
   avatar_enabled: boolean;
@@ -431,6 +598,8 @@ export interface SparkEconomyConfig {
   streak_bonus_30day: number;
   streak_saver_price: number;
   study_hall_max_desks: number;
+  bazaar_price_overrides?: Record<string, number>;
+  orb_pack_overrides?: Record<string, OrbPackOverride>;
 }
 
 export const DEFAULT_ECONOMY_CONFIG: SparkEconomyConfig = {
@@ -446,6 +615,8 @@ export const DEFAULT_ECONOMY_CONFIG: SparkEconomyConfig = {
   streak_bonus_30day: 100,
   streak_saver_price: 100, // 100 Orbs = ₹20 standard value!
   study_hall_max_desks: 24,
+  bazaar_price_overrides: {},
+  orb_pack_overrides: {},
 };
 
 export async function adminFetchStudentOrbs(studentId: string): Promise<SparkOrbsState> {
@@ -457,7 +628,7 @@ export async function adminFetchStudentOrbs(studentId: string): Promise<SparkOrb
 
   if (error || !data) return { ...EMPTY_ORBS };
   const layout = (data.focus_layout ?? {}) as Record<string, unknown>;
-  return parseOrbsState(layout.spark_orbs);
+  return parseOrbsState(layout["spark_orbs"]);
 }
 
 export async function adminAdjustStudentOrbs(
@@ -474,7 +645,7 @@ export async function adminAdjustStudentOrbs(
   if (error || !profile) throw new Error("Student profile not found");
 
   const layout = (profile.focus_layout ?? {}) as Record<string, unknown>;
-  const current = parseOrbsState(layout.spark_orbs);
+  const current = parseOrbsState(layout["spark_orbs"]);
 
   const tx: OrbTransaction = {
     id: makeId(),
@@ -495,7 +666,7 @@ export async function adminAdjustStudentOrbs(
   const updatedLayout = { ...layout, spark_orbs: updated };
   const { error: saveErr } = await supabase
     .from("profiles")
-    .update({ focus_layout: updatedLayout as unknown as Json })
+    .update({ focus_layout: updatedLayout as any })
     .eq("id", studentId);
 
   if (saveErr) throw saveErr;
@@ -517,7 +688,7 @@ export async function adminResetStudentOrbs(studentId: string): Promise<SparkOrb
 
   const { error: saveErr } = await supabase
     .from("profiles")
-    .update({ focus_layout: updatedLayout as unknown as Json })
+    .update({ focus_layout: updatedLayout as any })
     .eq("id", studentId);
 
   if (saveErr) throw saveErr;
@@ -537,7 +708,7 @@ export async function adminUnlockItemForStudent(
   if (error || !profile) throw new Error("Student profile not found");
 
   const layout = (profile.focus_layout ?? {}) as Record<string, unknown>;
-  const current = parseOrbsState(layout.spark_orbs);
+  const current = parseOrbsState(layout["spark_orbs"]);
 
   const updated: SparkOrbsState = {
     ...current,
@@ -547,7 +718,7 @@ export async function adminUnlockItemForStudent(
   const updatedLayout = { ...layout, spark_orbs: updated };
   const { error: saveErr } = await supabase
     .from("profiles")
-    .update({ focus_layout: updatedLayout as unknown as Json })
+    .update({ focus_layout: updatedLayout as any })
     .eq("id", studentId);
 
   if (saveErr) throw saveErr;
