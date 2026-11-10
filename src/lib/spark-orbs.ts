@@ -9,6 +9,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useIsAdmin } from "@/lib/auth";
 import { loadRazorpayScript } from "@/lib/razorpay";
+import { useConfig } from "@/lib/app-config";
 
 // ─── Types ────────────────────────────────────────────────────────────
 export interface OrbTransaction {
@@ -126,10 +127,73 @@ export const ORB_PACKAGES: OrbPackage[] = [
   },
 ];
 
+const ECONOMY_CACHE_KEY = "spark_economy_config_cache";
+
+function readCachedEconomyConfig(): SparkEconomyConfig | null {
+  try {
+    const raw = localStorage.getItem(ECONOMY_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object") {
+      return { ...DEFAULT_ECONOMY_CONFIG, ...(parsed as Record<string, unknown>) };
+    }
+  } catch {}
+  return null;
+}
+
+export function writeCachedEconomyConfig(cfg: SparkEconomyConfig): void {
+  try {
+    localStorage.setItem(ECONOMY_CACHE_KEY, JSON.stringify(cfg));
+  } catch {}
+}
+
+/**
+ * Shared reactive hook for reading live Spark Avatar, Study Hall, & Orbs feature flags.
+ * Combines `spark_economy_config` with legacy `app_config.flags` so pausing from either
+ * Owner Dashboard section immediately disables the feature for ALL users (including Owner).
+ */
+export function useSparkEconomyConfig(): {
+  config: SparkEconomyConfig;
+  isLoading: boolean;
+} {
+  const appCfg = useConfig();
+  const q = useQuery({
+    queryKey: ["app-config-economy"],
+    staleTime: 30_000,
+    refetchInterval: 30_000,
+    initialData: () => readCachedEconomyConfig() ?? undefined,
+    queryFn: async (): Promise<SparkEconomyConfig> => {
+      const { data, error } = await supabase
+        .from("app_config")
+        .select("value")
+        .eq("key", "spark_economy_config")
+        .maybeSingle();
+
+      if (error || !data) return DEFAULT_ECONOMY_CONFIG;
+      const merged = { ...DEFAULT_ECONOMY_CONFIG, ...(data.value as Record<string, unknown>) };
+      writeCachedEconomyConfig(merged);
+      return merged;
+    },
+  });
+
+  const base = q.data ?? DEFAULT_ECONOMY_CONFIG;
+  const config: SparkEconomyConfig = {
+    ...base,
+    enabled: base.enabled && appCfg.flags.sparkOrbs,
+    avatar_enabled: base.avatar_enabled && appCfg.flags.studiconAvatar,
+    study_hall_enabled: base.study_hall_enabled && appCfg.flags.yptFocusRoom,
+    ghost_rival_enabled: base.ghost_rival_enabled && appCfg.flags.ghostRival,
+  };
+
+  return { config, isLoading: q.isLoading };
+}
+
 // ─── React Hooks ────────────────────────────────────────────────────
 export function useSparkOrbs(userId: string | undefined) {
   const qc = useQueryClient();
   const isAdmin = useIsAdmin();
+  const { config: economyConfig } = useSparkEconomyConfig();
+  const orbsEnabled = economyConfig.enabled;
   const queryKey = ["spark-orbs", userId];
 
   const query = useQuery({
@@ -218,6 +282,9 @@ export function useSparkOrbs(userId: string | undefined) {
 
   const awardOrbs = async (amount: number, reason: string) => {
     const current = query.data ?? { ...EMPTY_ORBS };
+    if (!orbsEnabled) {
+      return current;
+    }
     const tx: OrbTransaction = {
       id: makeId(),
       type: "earn",
@@ -245,6 +312,10 @@ export function useSparkOrbs(userId: string | undefined) {
   };
 
   const spendOrbs = async (amount: number, reason: string, itemId?: string): Promise<boolean> => {
+    if (!orbsEnabled) {
+      toast.error("Spark Orbs currency is currently paused.");
+      return false;
+    }
     const current = query.data ?? { ...EMPTY_ORBS };
 
     // Owner Testing Mode: Never blocked by insufficient orbs!
@@ -307,6 +378,10 @@ export function useSparkOrbs(userId: string | undefined) {
   };
 
   const setUnlimitedOwnerOrbs = async () => {
+    if (!orbsEnabled) {
+      toast.error("Spark Orbs currency is currently paused.");
+      return;
+    }
     if (!userId) return;
     try {
       const updated = await adminAdjustStudentOrbs(userId, 999999, "Owner Unlimited Testing Refill");
@@ -321,12 +396,17 @@ export function useSparkOrbs(userId: string | undefined) {
     return (query.data?.unlocked_items ?? []).includes(itemId);
   };
 
-  // If user is owner/admin, grant them unlimited testing balance (999,999)
-  const effectiveBalance = isAdmin ? Math.max(999999, query.data?.balance ?? 0) : (query.data?.balance ?? 0);
+  // If user is owner/admin and Orbs are active, grant them unlimited testing balance (999,999)
+  const effectiveBalance = !orbsEnabled
+    ? 0
+    : isAdmin
+      ? Math.max(999999, query.data?.balance ?? 0)
+      : (query.data?.balance ?? 0);
 
   return {
     orbs: query.data ?? { ...EMPTY_ORBS },
     isLoading: query.isLoading,
+    orbsEnabled,
     balance: effectiveBalance,
     isOwner: isAdmin,
     setUnlimitedOwnerOrbs,
@@ -490,6 +570,17 @@ export async function initiateOrbPurchase({
 }): Promise<void> {
   if (!userId) {
     toast.error("Please sign in to purchase Spark Orbs.");
+    return;
+  }
+
+  // Respect paused Spark Orbs currency globally (including for Owner)
+  const { data: cfgRows } = await supabase
+    .from("app_config")
+    .select("key,value")
+    .in("key", ["spark_economy_config", "flags"]);
+  const cfgMap = Object.fromEntries((cfgRows ?? []).map((r) => [r.key, r.value])) as Record<string, any>;
+  if (cfgMap["spark_economy_config"]?.["enabled"] === false || cfgMap["flags"]?.["sparkOrbs"] === false) {
+    toast.error("Spark Orbs currency is currently paused.");
     return;
   }
 
