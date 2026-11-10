@@ -46,12 +46,20 @@ import {
 } from "@/lib/spark-orbs";
 import { useUser } from "@/lib/auth";
 import { equipStudyiconModel } from "@/lib/live-study-presence";
+import { BazaarPriceEditor } from "@/components/owner/BazaarPriceEditor";
+import { ReferralStudioPanel } from "@/components/owner/ReferralStudioPanel";
 
 export function AvatarAndEconomyStudio() {
   const qc = useQueryClient();
   const { user } = useUser();
-  const { setUnlimitedOwnerOrbs } = useSparkOrbs(user?.id);
-  const [subTab, setSubTab] = useState<"features" | "economy" | "avatar-tester" | "students">(
+  const {
+    rawBalance,
+    normalOrbsMode,
+    setUnlimitedOwnerOrbs,
+    setOwnerTestOrbs,
+  } = useSparkOrbs(user?.id);
+  const [customTestOrbs, setCustomTestOrbs] = useState<number>(0);
+  const [subTab, setSubTab] = useState<"features" | "economy" | "referrals" | "avatar-tester" | "students">(
     "features"
   );
 
@@ -237,14 +245,35 @@ export function AvatarAndEconomyStudio() {
 
           <div className="flex items-center gap-2 flex-wrap">
             {formConfig.enabled && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={setUnlimitedOwnerOrbs}
-                className="font-bold gap-1 text-xs text-purple-600 dark:text-purple-400 border-purple-500/30 hover:bg-purple-500/10 shadow-sm"
-              >
-                👑 Refill My Orbs (999,999 🔮)
-              </Button>
+              normalOrbsMode ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={setUnlimitedOwnerOrbs}
+                  className="font-bold gap-1 text-xs text-amber-600 dark:text-amber-400 border-amber-500/40 hover:bg-amber-500/10 shadow-sm"
+                >
+                  👑 Exit Normal Test ({rawBalance} 🔮) → Unlimited
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void setOwnerTestOrbs(0, false)}
+                    className="font-bold gap-1 text-xs text-foreground border-border hover:bg-muted shadow-sm"
+                  >
+                    🧪 Make My Orbs 0 (Test Mode)
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={setUnlimitedOwnerOrbs}
+                    className="font-bold gap-1 text-xs text-purple-600 dark:text-purple-400 border-purple-500/30 hover:bg-purple-500/10 shadow-sm"
+                  >
+                    👑 Refill 999,999 🔮
+                  </Button>
+                </>
+              )
             )}
             <Button
               onClick={() => saveConfig.mutate(formConfig)}
@@ -261,9 +290,10 @@ export function AvatarAndEconomyStudio() {
         <div className="flex items-center gap-2 mt-6 overflow-x-auto pb-1 border-b border-border/50">
           {[
             { id: "features", label: "Feature Flags ⚡", icon: Zap },
-            { id: "economy", label: "Spark Orbs Rates 🪙", icon: Coins },
+            { id: "economy", label: "Orbs, Test Lab & Bazaar Prices 🪙", icon: Coins },
+            { id: "referrals", label: "Refer & Earn (Beta) 🎁", icon: Gift },
             { id: "avatar-tester", label: "Spark Avatar Studio 🎨", icon: Palette },
-            { id: "students", label: "Student Balances & Grants 🎁", icon: Gift },
+            { id: "students", label: "Student Balances & Grants 🎒", icon: Users },
           ].map((t) => {
             const Icon = t.icon;
             const active = subTab === t.id;
@@ -407,7 +437,7 @@ export function AvatarAndEconomyStudio() {
           </div>
 
           {/* AI Smart Debrief */}
-          <div className="rounded-3xl border border-border/70 bg-card p-5 space-y-4 shadow-sm md:col-span-2">
+          <div className="rounded-3xl border border-border/70 bg-card p-5 space-y-4 shadow-sm">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="size-10 rounded-xl bg-emerald-500/10 grid place-items-center text-xl">
@@ -428,12 +458,115 @@ export function AvatarAndEconomyStudio() {
               />
             </div>
           </div>
+
+          {/* Refer & Earn (Beta) Quick Jump */}
+          <div className="rounded-3xl border border-border/70 bg-card p-5 space-y-4 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="size-10 rounded-xl bg-brand/15 grid place-items-center text-xl">
+                  🎁
+                </div>
+                <div>
+                  <h3 className="font-display text-sm font-bold text-foreground">
+                    Refer &amp; Earn (Beta)
+                  </h3>
+                  <p className="text-xs text-muted-foreground">
+                    Reward both friends when invited users complete a focus session, or discontinue anytime.
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setSubTab("referrals")}
+                className="text-xs font-bold shrink-0"
+              >
+                Configure →
+              </Button>
+            </div>
+          </div>
         </div>
       )}
 
-      {/* ─── TAB 2: Spark Orbs Rates & Economy ───────────────────── */}
+      {/* ─── TAB 2: Spark Orbs Test Lab, Rates & Bazaar Prices ─────── */}
       {subTab === "economy" && (
-        <div className="rounded-3xl border border-border/70 bg-card p-6 space-y-6 shadow-sm">
+        <div className="space-y-6">
+          {/* Owner Wallet Test Sandbox */}
+          <div className="rounded-3xl border border-border/70 bg-card p-6 space-y-4 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="font-display text-base font-bold text-foreground">
+                    Owner Orbs Testing Lab (Normal User Simulation)
+                  </h3>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
+                      normalOrbsMode
+                        ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                        : "bg-purple-500/15 text-purple-600 dark:text-purple-400"
+                    }`}
+                  >
+                    {normalOrbsMode ? `Normal User Mode · ${rawBalance} 🔮` : "Unlimited Owner Bypass (999,999 🔮)"}
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Set your balance to 0 Orbs (and optionally re-lock items) to experience Spark Bazaar, Avatars &amp; Referrals as a normal user without losing Owner access.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant={normalOrbsMode && rawBalance === 0 ? "default" : "outline"}
+                onClick={() => void setOwnerTestOrbs(0, false)}
+                className="font-bold text-xs gap-1.5"
+              >
+                🪙 Make My Orbs 0 (Test as Normal User)
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void setOwnerTestOrbs(0, true)}
+                className="font-bold text-xs gap-1.5 text-rose-600 dark:text-rose-400 border-rose-500/30 hover:bg-rose-500/10"
+              >
+                🧹 Fresh User Reset (0 🔮 + Re-lock Items)
+              </Button>
+              <div className="flex items-center gap-1.5 ml-auto">
+                <Input
+                  type="number"
+                  min={0}
+                  max={999999}
+                  value={customTestOrbs}
+                  onChange={(e) => setCustomTestOrbs(Math.max(0, Number(e.target.value) || 0))}
+                  className="w-24 h-8 text-xs font-mono font-bold text-right"
+                  placeholder="Orbs"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => void setOwnerTestOrbs(customTestOrbs, false)}
+                  className="font-bold text-xs h-8"
+                >
+                  Set Balance
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={setUnlimitedOwnerOrbs}
+                  className="font-bold text-xs h-8 bg-purple-600 hover:bg-purple-700 text-white"
+                >
+                  👑 Unlimited (999,999)
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-3xl border border-border/70 bg-card p-6 space-y-6 shadow-sm">
           <div>
             <h3 className="font-display text-base font-bold text-foreground">
               Spark Orbs Microtransaction Economics & Store Rules
@@ -452,44 +585,24 @@ export function AvatarAndEconomyStudio() {
               </label>
               <Input
                 type="number"
-                min={10}
-                max={1000}
+                min={0}
+                max={10000}
                 className="font-bold text-sm"
                 value={formConfig.streak_saver_price}
-                onChange={(e) =>
-                  setFormConfig({ ...formConfig, streak_saver_price: Math.max(10, Number(e.target.value) || 100) })
-                }
+                onChange={(e) => {
+                  const val = Math.max(0, Number(e.target.value) || 0);
+                  setFormConfig({
+                    ...formConfig,
+                    streak_saver_price: val,
+                    bazaar_price_overrides: {
+                      ...(formConfig.bazaar_price_overrides ?? {}),
+                      streak_saver_shield: val,
+                    },
+                  });
+                }}
               />
               <p className="text-[11px] text-muted-foreground">
-                Equivalent to ₹20. Microtransaction attractive so students can save broken study streaks immediately.
-              </p>
-            </div>
-
-            {/* Standard Pack Conversion */}
-            <div className="space-y-2 p-4 rounded-2xl bg-muted/30 border border-border/50">
-              <label className="text-xs font-bold text-foreground flex items-center justify-between">
-                <span>Base Micro-Pack (Pouch)</span>
-                <span className="text-purple-500 font-mono text-sm">₹20 = 100 🔮</span>
-              </label>
-              <div className="h-9 rounded-xl bg-background border border-border flex items-center px-3 text-xs font-mono font-bold text-foreground">
-                100 Orbs (1 Streak Saver value)
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                Entry-level impulse purchase tier for students via UPI / QR.
-              </p>
-            </div>
-
-            {/* Value Pack */}
-            <div className="space-y-2 p-4 rounded-2xl bg-muted/30 border border-border/50">
-              <label className="text-xs font-bold text-foreground flex items-center justify-between">
-                <span>Chest of Orbs Pack</span>
-                <span className="text-brand font-mono text-sm">₹59 = 330 🔮</span>
-              </label>
-              <div className="h-9 rounded-xl bg-background border border-border flex items-center px-3 text-xs font-mono font-bold text-foreground">
-                330 Orbs (3 Streak Savers + 30 Bonus)
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                Most popular bundle for avatars and streak reserves.
+                Synced with Streak Saver Shield in Bazaar below.
               </p>
             </div>
 
@@ -556,8 +669,14 @@ export function AvatarAndEconomyStudio() {
               </p>
             </div>
           </div>
+          </div>
+
+          <BazaarPriceEditor config={formConfig} onChange={setFormConfig} />
         </div>
       )}
+
+      {/* ─── TAB 2.5: Refer & Earn (Beta) Studio ────────────────────── */}
+      {subTab === "referrals" && <ReferralStudioPanel />}
 
       {/* ─── TAB 3: Studyicon Mascots Studio ────────────────────────── */}
       {subTab === "avatar-tester" && (
