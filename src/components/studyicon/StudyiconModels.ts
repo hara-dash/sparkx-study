@@ -11,6 +11,84 @@ export type StudyiconModelId =
   | "ghost_buddy";
 
 export type StudyiconPose = "studying" | "break" | "sleeping";
+export type StudyiconTier = 0 | 1 | 2 | 3;
+
+export interface StudyiconSituation {
+  id: "sleeping" | "break" | "studying_1" | "studying_2" | "studying_3";
+  pose: StudyiconPose;
+  tier: StudyiconTier;
+  label: string;
+  shortLabel: string;
+  emoji: string;
+  description: string;
+}
+
+export const STUDYICON_SITUATIONS: StudyiconSituation[] = [
+  {
+    id: "sleeping",
+    pose: "sleeping",
+    tier: 0,
+    label: "💤 Sleeping (0m)",
+    shortLabel: "Sleeping",
+    emoji: "💤",
+    description: "Slumped on desk with floating Zzz bubbles when inactive today.",
+  },
+  {
+    id: "break",
+    pose: "break",
+    tier: 0,
+    label: "☕ Break",
+    shortLabel: "Break",
+    emoji: "☕",
+    description: "Leaning back sipping a warm drink with floating music notes.",
+  },
+  {
+    id: "studying_1",
+    pose: "studying",
+    tier: 1,
+    label: "✍️ Warm-Up (<2h)",
+    shortLabel: "<2h Focus",
+    emoji: "✍️",
+    description: "Warm desk lamp ON with active typing & writing rhythm.",
+  },
+  {
+    id: "studying_2",
+    pose: "studying",
+    tier: 2,
+    label: "🔥 Deep Flow (2h+)",
+    shortLabel: "2h+ Flow",
+    emoji: "🔥",
+    description: "Stacked completed books, amber aura halo & burning focus flame.",
+  },
+  {
+    id: "studying_3",
+    pose: "studying",
+    tier: 3,
+    label: "👑 Legend (5h+)",
+    shortLabel: "5h+ Legend",
+    emoji: "👑",
+    description: "Floating golden crown, twin book towers, trophy & lightning aura.",
+  },
+];
+
+export function resolveStudyiconState(
+  isStudying: boolean,
+  todaySeconds = 0
+): { pose: StudyiconPose; tier: StudyiconTier; label: string; emoji: string } {
+  if (isStudying) {
+    if (todaySeconds >= 5 * 3600) {
+      return { pose: "studying", tier: 3, label: "5h+ Legend", emoji: "👑" };
+    }
+    if (todaySeconds >= 2 * 3600) {
+      return { pose: "studying", tier: 2, label: "2h+ Flow", emoji: "🔥" };
+    }
+    return { pose: "studying", tier: 1, label: "Focusing", emoji: "✍️" };
+  }
+  if (todaySeconds > 0) {
+    return { pose: "break", tier: 0, label: "On Break", emoji: "☕" };
+  }
+  return { pose: "sleeping", tier: 0, label: "Sleeping", emoji: "💤" };
+}
 
 export interface StudyiconModel {
   id: StudyiconModelId;
