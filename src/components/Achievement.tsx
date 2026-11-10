@@ -242,7 +242,7 @@ export function Achievement({
       </div>
       <div className="flex flex-wrap gap-2 text-xs font-extrabold">
         <a
-          className="rounded-full bg-mint px-3 py-1.5 text-ink"
+          className="rounded-full bg-mint px-3 py-1.5 text-neutral-900"
           href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
           target="_blank"
           rel="noreferrer"
@@ -257,7 +257,7 @@ export function Achievement({
         >
           Facebook
         </a>
-        <button onClick={savePhoto} className="inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1.5 text-ink">
+        <button onClick={savePhoto} className="inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1.5 text-accent-foreground">
           <Download className="size-3" /> Save for Instagram
         </button>
       </div>
@@ -291,11 +291,11 @@ export function AchievementImage({
   const t = achievementText(kind, value, label);
   const numeric = kind === "streak" || kind === "sparks";
   return (
-    <div className="relative mt-3 overflow-hidden rounded-3xl bg-gradient-to-br from-ink via-brand to-accent p-5 text-cream shadow-lg">
+    <div className="relative mt-3 overflow-hidden rounded-3xl bg-gradient-to-br from-[#1f1929] via-brand to-accent p-5 text-white shadow-lg">
       <div className="pointer-events-none absolute -right-8 -top-8 size-36 rounded-full bg-accent/40 blur-2xl" />
       <div className="pointer-events-none absolute -bottom-10 -left-6 size-40 rounded-full bg-mint/30 blur-2xl" />
       <div className="relative flex items-center gap-4">
-        <span className="grid size-20 shrink-0 place-items-center rounded-2xl bg-cream/15 text-5xl ring-1 ring-cream/30 backdrop-blur">
+        <span className="grid size-20 shrink-0 place-items-center rounded-2xl bg-white/15 text-5xl ring-1 ring-white/30 backdrop-blur">
           {emoji ?? kindEmoji[kind]}
         </span>
         <div className="min-w-0">
@@ -306,7 +306,7 @@ export function AchievementImage({
           {kind === "streak" && (
             <p className="mt-1 text-sm font-extrabold">🔥 {value} {value === 1 ? "day" : "days"} in a row</p>
           )}
-          {name && <p className="mt-1 truncate text-xs font-bold text-cream/75">{name} · Study Spark</p>}
+          {name && <p className="mt-1 truncate text-xs font-bold text-white/80">{name} · Study Spark</p>}
         </div>
       </div>
     </div>
