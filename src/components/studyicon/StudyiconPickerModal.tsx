@@ -10,6 +10,7 @@ import {
   STUDYICON_MODELS,
   STUDYICON_SITUATIONS,
   DEFAULT_STUDYICON_MODEL,
+  normalizeModelId,
   type StudyiconModel,
   type StudyiconModelId,
   type StudyiconSituation,
@@ -35,8 +36,9 @@ export function StudyiconPickerModal({
   onModelEquipped,
 }: StudyiconPickerModalProps) {
   const qc = useQueryClient();
+  const normalizedCurrent = normalizeModelId(currentModelId);
   const [selectedId, setSelectedId] = useState<StudyiconModelId>(
-    (currentModelId as StudyiconModelId) || DEFAULT_STUDYICON_MODEL
+    normalizedCurrent || DEFAULT_STUDYICON_MODEL
   );
   const [situationId, setSituationId] = useState<StudyiconSituation["id"]>("studying_1");
   const [isEquipping, setIsEquipping] = useState(false);
@@ -55,7 +57,7 @@ export function StudyiconPickerModal({
     (selectedModel.proOnly && isPro) ||
     isOwner;
 
-  const isEquipped = selectedId === currentModelId;
+  const isEquipped = selectedId === normalizedCurrent;
 
   const handleEquip = async (model: StudyiconModel) => {
     if (!userId) return;
@@ -83,13 +85,13 @@ export function StudyiconPickerModal({
 
       if (error) throw error;
 
-      toast.success(`Equipped ${model.name}! Now visible in your circle study hall.`);
+      toast.success(`Equipped ${model.name}! Now live in your Circle Focus Hall.`);
       onModelEquipped?.(model.id);
       void qc.invalidateQueries({ queryKey: ["profile"] });
       void qc.invalidateQueries({ queryKey: ["circle-live-study"] });
       onOpenChange(false);
     } catch (err: any) {
-      toast.error(err.message || "Failed to equip Studyicon");
+      toast.error(err.message || "Failed to equip Spark Avatar");
     } finally {
       setIsEquipping(false);
     }
@@ -124,7 +126,7 @@ export function StudyiconPickerModal({
           <DialogTitle className="flex items-center justify-between gap-3 text-foreground flex-wrap">
             <span className="flex items-center gap-2 text-lg font-black">
               <Sparkles className="h-5 w-5 text-brand" />
-              Choose Your Studyicon Model
+              Spark Avatar Collection
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/15 border border-purple-500/30 px-3 py-1 text-xs font-black text-purple-500">
               🔮 {isOwner ? "999,999 (👑 Owner)" : `${balance} Orbs`}
@@ -136,22 +138,27 @@ export function StudyiconPickerModal({
         <div className="flex-1 overflow-y-auto min-h-0 space-y-5 pr-1">
           {/* Top Preview Mirror & Pose Switcher */}
           <div className="rounded-3xl border border-border/70 bg-gradient-to-b from-card via-card to-muted/30 p-5 flex flex-col items-center text-center space-y-3 shadow-xs">
-            {/* Live Model Desk Rendering */}
-            <div className="size-44 sm:size-52 rounded-2xl bg-background/80 shadow-inner flex items-center justify-center p-2 relative overflow-hidden">
+            {/* Live Animated Collector Card Preview */}
+            <div className="size-48 sm:size-56 relative">
               <StudyiconRenderer
                 modelId={selectedModel.id}
                 pose={previewSituation.pose}
                 forceTier={previewSituation.tier > 0 ? previewSituation.tier : undefined}
                 size="desk"
-                className="w-full h-full object-contain filter drop-shadow-md"
               />
             </div>
 
-            {/* Model Name & Tagline */}
-            <div>
-              <div className="flex items-center justify-center gap-2">
+            {/* Model Name, Rarity & Unlock Perks */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-center gap-2 flex-wrap">
+                <span
+                  className="rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow-xs"
+                  style={{ backgroundColor: selectedModel.rarityColor }}
+                >
+                  {selectedModel.rarity}
+                </span>
                 <span className="font-display text-base font-black text-foreground">
-                  {selectedModel.name}
+                  {selectedModel.emoji} {selectedModel.name}
                 </span>
                 {isEquipped && (
                   <span className="rounded-full bg-emerald-500/15 text-emerald-500 px-2 py-0.5 text-[10px] font-black uppercase">
@@ -159,9 +166,20 @@ export function StudyiconPickerModal({
                   </span>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5 max-w-sm">
+              <p className="text-xs text-muted-foreground max-w-sm mx-auto">
                 {selectedModel.description}
               </p>
+              {/* Justified Perks List */}
+              <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+                {selectedModel.unlockPerks.map((perk) => (
+                  <span
+                    key={perk}
+                    className="rounded-lg bg-muted/60 border border-border/60 px-2 py-0.5 text-[10px] font-bold text-foreground/85"
+                  >
+                    ✦ {perk}
+                  </span>
+                ))}
+              </div>
             </div>
 
             {/* Situation & Study-Hour Evolution Preview Buttons */}
@@ -221,10 +239,10 @@ export function StudyiconPickerModal({
             </div>
           </div>
 
-          {/* Catalog Grid of Available Models */}
+          {/* Catalog Grid of Available Cards */}
           <div className="space-y-2">
             <span className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">
-              Select Character Model ({STUDYICON_MODELS.length})
+              Select Focus Legend ({STUDYICON_MODELS.length} Collector Cards)
             </span>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -241,20 +259,26 @@ export function StudyiconPickerModal({
                     key={model.id}
                     type="button"
                     onClick={() => setSelectedId(model.id)}
-                    className={`rounded-2xl border p-3 flex flex-col items-center gap-2 text-center transition-all ${
+                    className={`rounded-2xl border p-2.5 flex flex-col items-center gap-2 text-center transition-all ${
                       isSelected
                         ? "border-brand bg-brand/10 ring-2 ring-brand/30 shadow-sm"
                         : "border-border/70 bg-card hover:border-brand/40"
                     }`}
                   >
-                    {/* Model Icon / Avatar Preview */}
-                    <div className="size-14 rounded-xl bg-background/90 p-1 flex items-center justify-center border border-border/50">
+                    {/* Card Portrait Preview */}
+                    <div className="w-20 aspect-square relative">
                       <StudyiconRenderer modelId={model.id} pose="studying" size="avatar" />
                     </div>
 
                     <div className="min-w-0 w-full">
+                      <span
+                        className="inline-block rounded px-1.5 py-0.2 text-[8px] font-black uppercase text-white mb-0.5"
+                        style={{ backgroundColor: model.rarityColor }}
+                      >
+                        {model.rarity}
+                      </span>
                       <p className="font-display text-xs font-bold text-foreground truncate">
-                        {model.name}
+                        {model.emoji} {model.name}
                       </p>
                       <p className="text-[10px] text-muted-foreground truncate">
                         {model.tagline}
