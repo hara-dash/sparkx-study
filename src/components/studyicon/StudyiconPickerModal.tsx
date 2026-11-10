@@ -42,12 +42,12 @@ export function StudyiconPickerModal({
   const [isEquipping, setIsEquipping] = useState(false);
 
   const previewSituation =
-    STUDYICON_SITUATIONS.find((s) => s.id === situationId) ?? STUDYICON_SITUATIONS[2];
+    STUDYICON_SITUATIONS.find((s) => s.id === situationId) ?? STUDYICON_SITUATIONS[2]!;
 
   const { balance, spendOrbs, hasItem, isOwner } = useSparkOrbs(userId);
 
   const selectedModel =
-    STUDYICON_MODELS.find((m) => m.id === selectedId) ?? STUDYICON_MODELS[0];
+    STUDYICON_MODELS.find((m) => m.id === selectedId) ?? STUDYICON_MODELS[0]!;
 
   const isUnlocked =
     selectedModel.orbCost === 0 ||
