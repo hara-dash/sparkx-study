@@ -4,7 +4,8 @@ import { Radio, Flame, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Bubble } from "@/components/AppShell";
 import { fetchPublicProfiles } from "@/lib/public-profiles";
-import { initials, useUser } from "@/lib/auth";
+import { initials } from "@/lib/auth";
+import { useLiveStudyPeers } from "@/lib/live-study-presence";
 
 function liveClock(startedAt: string | number, now: number) {
   const startMs = typeof startedAt === "number" ? startedAt : Date.parse(startedAt);
@@ -19,14 +20,16 @@ type LiveMember = {
   user_id: string;
   subject: string;
   started_at: string | number;
-  profile?: { display_name?: string | null; color?: string | null; avatar_url?: string | null };
+  profile?: {
+    display_name?: string | null | undefined;
+    color?: string | null | undefined;
+    avatar_url?: string | null | undefined;
+  } | undefined;
 };
 
 export function FocusRoom() {
-  const { user } = useUser();
   const [now, setNow] = useState(() => Date.now());
-  const [presenceMembers, setPresenceMembers] = useState<Record<string, LiveMember>>({});
-  const presenceRef = useRef<Record<string, LiveMember>>({});
+  const livePeers = useLiveStudyPeers();
 
   // 1. Ticker for live minutes
   useEffect(() => {
@@ -34,91 +37,7 @@ export function FocusRoom() {
     return () => window.clearInterval(timer);
   }, []);
 
-  // 2. Realtime Presence Channel: safe subscription with channel deduplication
-  useEffect(() => {
-    let active = true;
-    let channel: any = null;
-
-    try {
-      // Clean up any pre-existing channels with this topic name before subscribing
-      const topicName = "realtime:live-study-room-presence";
-      const existing = supabase.getChannels().filter((c) => c.topic === topicName);
-      for (const ch of existing) {
-        try {
-          supabase.removeChannel(ch);
-        } catch {}
-      }
-
-      channel = supabase.channel("live-study-room-presence", {
-        config: { presence: { key: user?.id || `anon-${Math.random().toString(36).slice(2)}` } },
-      });
-
-      // Only attach callbacks if channel has not yet subscribed
-      if (channel.state === "closed" || channel.state === "errored" || !channel.state) {
-        channel
-          .on("presence", { event: "sync" }, () => {
-            if (!active) return;
-            try {
-              const state = channel.presenceState();
-              const map: Record<string, LiveMember> = {};
-              for (const key of Object.keys(state)) {
-                const arr = state[key];
-                if (Array.isArray(arr) && arr[0]) {
-                  const data = arr[0] as any;
-                  if (data.user_id && data.started_at) {
-                    map[data.user_id] = {
-                      user_id: data.user_id,
-                      subject: data.subject || "Study",
-                      started_at: data.started_at,
-                      profile: {
-                        display_name: data.display_name,
-                        avatar_url: data.avatar_url,
-                        color: "brand",
-                      },
-                    };
-                  }
-                }
-              }
-              presenceRef.current = map;
-              setPresenceMembers({ ...map });
-            } catch {}
-          })
-          .subscribe(async (status: string) => {
-            if (status === "SUBSCRIBED" && user && active) {
-              try {
-                const savedTimer = localStorage.getItem("sprout-timer");
-                if (savedTimer) {
-                  const parsed = JSON.parse(savedTimer);
-                  if (parsed.running && parsed.runStart) {
-                    const mySubj = localStorage.getItem("spark-subject") || "Study";
-                    await channel.track({
-                      user_id: user.id,
-                      display_name: user.user_metadata?.display_name || "Student",
-                      avatar_url: user.user_metadata?.avatar_url || null,
-                      subject: mySubj,
-                      started_at: parsed.runStart,
-                    });
-                  }
-                }
-              } catch {}
-            }
-          });
-      }
-    } catch (err) {
-      console.warn("Realtime presence setup handled:", err);
-    }
-
-    return () => {
-      active = false;
-      if (channel) {
-        try {
-          supabase.removeChannel(channel);
-        } catch {}
-      }
-    };
-  }, [user?.id]);
-
-  // 3. Server RPC Query with persistent merge and 12-minute active grace buffer
+  // 2. Server RPC Query with persistent merge
   const cachedMembers = useRef<LiveMember[]>([]);
 
   const live = useQuery({
@@ -132,34 +51,23 @@ export function FocusRoom() {
       }
       const raw = (data ?? []) as { user_id: string; subject: string; started_at: string }[];
       if (!raw.length) {
-        return cachedMembers.current;
+        return [];
       }
 
       const ids = raw.map((r) => r.user_id);
       const profiles = await fetchPublicProfiles(ids);
-      const merged = raw.map((r) => ({
-        ...r,
-        profile: profiles.get(r.user_id),
-      }));
+      const merged = raw.map((r) => {
+        const p = profiles.get(r.user_id);
+        return {
+          ...r,
+          profile: p
+            ? { display_name: p.display_name, color: p.color, avatar_url: p.avatar_url }
+            : undefined,
+        };
+      });
 
-      // Cache fresh data and retain members seen within the last 12 minutes
-      const nowMs = Date.now();
-      const existingMap = new Map(cachedMembers.current.map((m) => [m.user_id, m]));
-      for (const m of merged) {
-        existingMap.set(m.user_id, m);
-      }
-
-      const activeList: LiveMember[] = [];
-      for (const m of existingMap.values()) {
-        const startMs = typeof m.started_at === "number" ? m.started_at : Date.parse(m.started_at);
-        // Retain if started within 12 hours or pinged recently
-        if (!isNaN(startMs) && (nowMs - startMs) < 12 * 3600 * 1000) {
-          activeList.push(m);
-        }
-      }
-
-      cachedMembers.current = activeList;
-      return activeList;
+      cachedMembers.current = merged;
+      return merged;
     },
   });
 
@@ -168,10 +76,20 @@ export function FocusRoom() {
   for (const m of live.data ?? cachedMembers.current) {
     combinedMap.set(m.user_id, m);
   }
-  for (const key of Object.keys(presenceMembers)) {
-    const p = presenceMembers[key];
-    if (p && !combinedMap.has(p.user_id)) {
-      combinedMap.set(p.user_id, p);
+  for (const key of Object.keys(livePeers)) {
+    const p = livePeers[key];
+    if (p) {
+      const prev = combinedMap.get(p.user_id);
+      combinedMap.set(p.user_id, {
+        user_id: p.user_id,
+        subject: p.subject || prev?.subject || "Study",
+        started_at: prev?.started_at ?? p.started_at,
+        profile: prev?.profile ?? {
+          display_name: p.display_name,
+          avatar_url: p.avatar_url,
+          color: "brand",
+        },
+      });
     }
   }
 
