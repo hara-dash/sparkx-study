@@ -21,11 +21,11 @@ export function CircleDeskCard({ member }: { member: CircleDeskMember }) {
   const effectiveTodaySeconds =
     (member.todaySeconds || 0) + (member.isStudying ? (member.sessionMinutes || 0) * 60 : 0);
 
-  const { pose, stage, label, emoji } = resolveStudyiconState(
+  const { pose, tier, label, emoji } = resolveStudyiconState(
     member.isStudying,
     effectiveTodaySeconds
   );
-  const modelId = member.studyicon_model || "lumen_scholar";
+  const modelId = member.studyicon_model || "mochi_cat";
 
   const sessionClock = member.sessionMinutes
     ? member.sessionMinutes >= 60
@@ -37,9 +37,9 @@ export function CircleDeskCard({ member }: { member: CircleDeskMember }) {
     ? pose === "sleeping"
       ? "bg-muted/30 border-border/50 opacity-85 hover:opacity-100"
       : "bg-card/90 border-amber-500/25 hover:border-amber-500/50"
-    : stage === 4
+    : tier === 3
     ? "bg-gradient-to-b from-amber-500/10 via-card to-purple-500/10 border-amber-500/70 shadow-md ring-1 ring-amber-400/50"
-    : stage === 3
+    : tier === 2
     ? "bg-gradient-to-b from-orange-500/10 via-card to-amber-500/5 border-orange-500/60 shadow-md ring-1 ring-orange-400/40"
     : "bg-gradient-to-b from-card via-card to-brand/5 border-brand/50 shadow-md ring-1 ring-brand/30";
 
@@ -60,9 +60,9 @@ export function CircleDeskCard({ member }: { member: CircleDeskMember }) {
             {member.isStudying && (
               <span
                 className={`absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full ring-2 ring-card animate-pulse ${
-                  stage === 4
+                  tier === 3
                     ? "bg-amber-400"
-                    : stage === 3
+                    : tier === 2
                     ? "bg-orange-500"
                     : "bg-emerald-500"
                 }`}
@@ -83,7 +83,7 @@ export function CircleDeskCard({ member }: { member: CircleDeskMember }) {
               </span>
             ) : (
               <span className="inline-block text-[10px] font-semibold text-muted-foreground">
-                💤 Resting
+                💤 Sleeping
               </span>
             )}
           </div>
@@ -94,9 +94,9 @@ export function CircleDeskCard({ member }: { member: CircleDeskMember }) {
           {member.isStudying ? (
             <div
               className={`flex items-center gap-1 font-mono text-xs font-black px-2 py-0.5 rounded-full ${
-                stage === 4
+                tier === 3
                   ? "text-amber-600 dark:text-amber-400 bg-amber-500/15"
-                  : stage === 3
+                  : tier === 2
                   ? "text-orange-600 dark:text-orange-400 bg-orange-500/15"
                   : "text-brand bg-brand/10"
               }`}
@@ -112,14 +112,14 @@ export function CircleDeskCard({ member }: { member: CircleDeskMember }) {
         </div>
       </div>
 
-      {/* Center: Animated Collector Avatar Card */}
-      <div className="relative my-2 w-full aspect-square flex items-center justify-center">
+      {/* Center: The Visual Studyicon Desk Model */}
+      <div className="relative my-1 w-full aspect-square max-h-[145px] flex items-center justify-center">
         <StudyiconRenderer
           modelId={modelId}
           pose={pose}
           todaySeconds={effectiveTodaySeconds}
           size="desk"
-          className="group-hover:scale-[1.02] transition-transform duration-300"
+          className="w-full h-full object-contain filter drop-shadow-sm group-hover:scale-105 transition-transform duration-300"
         />
       </div>
 
@@ -127,9 +127,9 @@ export function CircleDeskCard({ member }: { member: CircleDeskMember }) {
       <div className="pt-2 border-t border-border/40 flex items-center justify-between text-[10px] z-10">
         <span
           className={`font-bold ${
-            stage === 4
+            tier === 3
               ? "text-amber-600 dark:text-amber-400"
-              : stage === 3
+              : tier === 2
               ? "text-orange-600 dark:text-orange-400"
               : member.isStudying
               ? "text-brand"
