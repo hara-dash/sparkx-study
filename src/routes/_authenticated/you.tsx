@@ -395,6 +395,7 @@ function YouPage() {
             <StudyiconRenderer
               modelId={(fl as any).studyicon_model || (fl as any).avatar_config?.model || "mochi_cat"}
               pose="studying"
+              todaySeconds={stats.data?.today ?? 0}
               size="avatar"
             />
           </div>
