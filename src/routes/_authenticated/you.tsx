@@ -387,14 +387,14 @@ function YouPage() {
         </Block>
       </BlockGroup>
 
-      {/* ─── Spark Avatar Card & Spark Orbs Showcase ─── */}
+      {/* ─── YPT-Style Studyicon & Spark Orbs Showcase ─── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        {/* Left: Spark Avatar */}
+        {/* Left: Studyicon Model */}
         <div className="relative overflow-hidden rounded-3xl bg-card border border-border/70 p-4 shadow-sm flex items-center justify-between gap-3">
           <div className="size-20 shrink-0 flex items-center justify-center">
             <StudyiconRenderer
-              modelId={(fl as any).studyicon_model || (fl as any).avatar_config?.model || "lumen_scholar"}
-              pose={(stats.data?.today ?? 0) > 0 ? "studying" : "sleeping"}
+              modelId={(fl as any).studyicon_model || (fl as any).avatar_config?.model || "mochi_cat"}
+              pose="studying"
               todaySeconds={stats.data?.today ?? 0}
               size="avatar"
             />
@@ -407,14 +407,14 @@ function YouPage() {
               </span>
             </div>
             <p className="text-[11px] text-muted-foreground font-semibold mt-0.5 truncate">
-              Animated Card for Circle Focus Hall
+              Shown in Circle Study Hall & Desks
             </p>
             <button
               type="button"
               onClick={() => setAvatarModalOpen(true)}
               className="mt-2 inline-flex items-center gap-1 rounded-xl bg-brand/10 hover:bg-brand/20 text-brand px-3 py-1 text-xs font-bold transition active:scale-95"
             >
-              ⚔️ Choose Card
+              ✨ Choose Model
             </button>
           </div>
         </div>
