@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/settings")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Settings & Preferences — Study Spark" },

@@ -4,6 +4,7 @@ import { ArrowLeft, ShieldCheck, AlertCircle, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/terms")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Terms of Service — Study Spark" },

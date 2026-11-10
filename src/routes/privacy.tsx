@@ -4,6 +4,7 @@ import { ArrowLeft, Lock, ShieldCheck, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/privacy")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Privacy Policy — Study Spark" },

@@ -38,3 +38,4 @@
 - Owner edit mode (StudioProvider) wraps the _authenticated layout and pages register sections in BLOCKS (src/lib/studio.tsx); Focus applies owner order/hidden on top of per-user focus_layout, because owner defaults must never override a student's saved layout or hide timer/settings controls.
 
 - tsconfig keeps `strict` but disables noPropertyAccessFromIndexSignature, noUncheckedIndexedAccess and exactOptionalPropertyTypes, because imported feature code repeatedly broke the preview build on these style-only checks.
+- Every route declares staticData.sitemap (true for public pages, "exclude-subtree" on _authenticated, false otherwise); /sitemap.xml derives from these, so private pages never get listed.

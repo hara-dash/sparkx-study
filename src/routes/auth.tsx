@@ -12,6 +12,7 @@ import { EncryptedText } from "@/components/ui/encrypted-text";
 import { useUser } from "@/lib/auth";
 
 export const Route = createFileRoute("/auth")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Sign in — Study Spark study timer" },
@@ -159,10 +160,9 @@ function AuthPage() {
           />
         </p>
         <h1 className="mt-2 font-display text-3xl leading-tight">
-          Show up today.
-          <br />
-          Shine tomorrow.
+          Sign in or create your Study Spark account
         </h1>
+        <p className="mt-2 text-sm font-semibold text-muted-foreground">Show up today. Shine tomorrow.</p>
       </header>
       <Motivation />
       <div className="h-6" />

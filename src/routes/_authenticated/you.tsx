@@ -46,6 +46,7 @@ import { SparkBazaarModal } from "@/components/bazaar/SparkBazaarModal";
 import { useSparkOrbs, useSparkEconomyConfig } from "@/lib/spark-orbs";
 
 export const Route = createFileRoute("/_authenticated/you")({
+  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>): { settings?: boolean } =>
     search["settings"] === true || search["settings"] === "true" ? { settings: true } : {},
   head: () => ({

@@ -15,6 +15,7 @@ import { Block, BlockGroup, T } from "@/lib/studio";
 import { MaterialRequestModal } from "@/components/MaterialRequestModal";
 
 export const Route = createFileRoute("/_authenticated/materials")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "All materials — Study Spark" },

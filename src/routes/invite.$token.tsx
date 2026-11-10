@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { CircleMembership } from "@/components/CircleMembership";
 
 export const Route = createFileRoute("/invite/$token")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Circle invitation — Study Spark" },
     { name: "description", content: "Join your friends in a private Study Spark circle." },
@@ -30,7 +31,7 @@ function InvitePage() {
     },
   });
   return <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center gap-6 px-6 py-12">
-    <Brand /><h1 className="font-display text-3xl">Better together.</h1>
+    <Brand /><h1 className="font-display text-3xl">Join a Study Spark circle</h1>
     {!valid ? <p role="alert">This invitation is invalid.</p> : !user ? <>
       <p className="text-muted-foreground">Sign in to view and accept your circle invitation.</p>
       <Button asChild><Link to="/auth" onClick={() => sessionStorage.setItem("spark-invite-return", token)}>Sign in to join</Link></Button>

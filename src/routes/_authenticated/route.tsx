@@ -6,6 +6,7 @@ import { SplashMessage, firstNameOf } from "@/components/SplashMessage";
 let profileEnsuredFor: string | null = null;
 
 export const Route = createFileRoute("/_authenticated")({
+  staticData: { sitemap: "exclude-subtree" },
   ssr: false,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getSession();
