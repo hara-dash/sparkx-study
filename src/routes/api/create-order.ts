@@ -29,7 +29,6 @@ const PLAN_PRICES_PAISE: Record<string, number> = {
 };
 
 export const Route = createFileRoute("/api/create-order")({
-  staticData: { sitemap: false },
   server: {
     handlers: {
       OPTIONS: async () => {
@@ -79,24 +78,27 @@ export const Route = createFileRoute("/api/create-order")({
             const reqPaise = typeof body.amount === "number" ? body.amount : Number(body.notes?.amount_paise) || 9900;
             amount = Math.max(100, Math.round(reqPaise));
           } else {
-            // 2. Check server database for owner-configured price if valid for VIP plans
+            // 2. Check server database for owner-configured price if valid for VIP plans or Spark Orbs packs
             try {
               const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-              const { data: pricingRow } = await supabaseAdmin
+              const { data: cfgRows } = await supabaseAdmin
                 .from("app_config")
-                .select("value")
-                .eq("key", "commercial_pricing_config")
-                .maybeSingle();
+                .select("key,value")
+                .in("key", ["commercial_pricing_config", "spark_economy_config"]);
 
-              if (pricingRow?.value && typeof pricingRow.value === "object") {
-                const plans = (pricingRow.value as any).plans;
-                if (Array.isArray(plans)) {
-                  const matched = plans.find((p: any) => p.id === rawPlanId);
-                  const parsedSale = matched ? Number(matched.salePrice) : NaN;
-                  if (!isNaN(parsedSale) && parsedSale >= 1) {
-                    amount = Math.round(parsedSale * 100);
-                  }
+              const cfgMap = Object.fromEntries((cfgRows ?? []).map((r) => [r.key, r.value])) as Record<string, any>;
+              const plans = cfgMap["commercial_pricing_config"]?.plans;
+              if (Array.isArray(plans)) {
+                const matched = plans.find((p: any) => p.id === rawPlanId);
+                const parsedSale = matched ? Number(matched.salePrice) : NaN;
+                if (!isNaN(parsedSale) && parsedSale >= 1) {
+                  amount = Math.round(parsedSale * 100);
                 }
+              }
+
+              const orbOv = cfgMap["spark_economy_config"]?.orb_pack_overrides?.[rawPlanId];
+              if (orbOv && typeof orbOv.priceInRs === "number" && orbOv.priceInRs >= 1) {
+                amount = Math.round(orbOv.priceInRs * 100);
               }
             } catch (configErr) {
               console.warn("[Razorpay] Note: Server read fallback to immutable catalog:", configErr);
