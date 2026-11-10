@@ -1,15 +1,13 @@
 import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { Gift, Copy, Check, Share2, Users, Sparkles, Clock, CheckCircle2 } from "lucide-react";
+import { Gift, Copy, Check, Share2, Users, Sparkles, Clock, CheckCircle2, Crown, Calendar } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   useReferralConfig,
   useMyReferrals,
   formatReferralGift,
-  claimReferralCode,
   fallbackReferralCode,
+  hasGiftReward,
 } from "@/lib/referrals";
 
 interface ReferAndEarnCardProps {
@@ -17,14 +15,11 @@ interface ReferAndEarnCardProps {
 }
 
 export function ReferAndEarnCard({ userId }: ReferAndEarnCardProps) {
-  const qc = useQueryClient();
   const { config, enabled, orbsEnabled } = useReferralConfig();
   const referralsQuery = useMyReferrals(userId, enabled && Boolean(userId));
 
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
-  const [claimInput, setClaimInput] = useState("");
-  const [claiming, setClaiming] = useState(false);
   const [showList, setShowList] = useState(false);
 
   if (!enabled || !userId) return null;
@@ -36,6 +31,8 @@ export function ReferAndEarnCard({ userId }: ReferAndEarnCardProps) {
 
   const referrerLabel = formatReferralGift(config.referrer_gift, orbsEnabled);
   const refereeLabel = formatReferralGift(config.referee_gift, orbsEnabled);
+  const activeDaysLabel = formatReferralGift(config.active_days_gift, orbsEnabled);
+  const proUpgradeLabel = formatReferralGift(config.pro_upgrade_gift, orbsEnabled);
 
   const handleCopy = async (text: string, type: "link" | "code") => {
     try {
@@ -55,7 +52,7 @@ export function ReferAndEarnCard({ userId }: ReferAndEarnCardProps) {
   };
 
   const handleShare = async () => {
-    const text = `Join me on Study Spark! Use my code ${myCode} when signing up and complete ${
+    const text = `Join me on Study Spark! Sign up with my link and complete ${
       config.min_focus_minutes > 0 ? `a ${config.min_focus_minutes}m focus session` : "signup"
     } — you get ${refereeLabel} and I get ${referrerLabel}! ${inviteLink}`;
 
@@ -72,26 +69,6 @@ export function ReferAndEarnCard({ userId }: ReferAndEarnCardProps) {
       }
     }
     await handleCopy(text, "link");
-  };
-
-  const handleClaim = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!claimInput.trim()) return;
-    setClaiming(true);
-    try {
-      const res = await claimReferralCode(claimInput);
-      if (!res.success) {
-        toast.error(res.error || "Could not apply code");
-        return;
-      }
-      toast.success(res.message || "Referral code applied!");
-      setClaimInput("");
-      await qc.invalidateQueries({ queryKey: ["my-referrals", userId] });
-      await qc.invalidateQueries({ queryKey: ["spark-orbs", userId] });
-      await qc.invalidateQueries({ queryKey: ["premium-status"] });
-    } finally {
-      setClaiming(false);
-    }
   };
 
   const referredBy = summary?.referredBy;
@@ -136,34 +113,56 @@ export function ReferAndEarnCard({ userId }: ReferAndEarnCardProps) {
         )}
       </div>
 
-      {/* Rewards Breakdown */}
-      <div className="grid grid-cols-2 gap-2.5">
-        <div className="rounded-2xl bg-muted/40 border border-border/60 p-3">
-          <p className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">
-            You Get Per Referral
-          </p>
-          <p className="font-display text-sm font-black text-foreground mt-0.5">
-            {referrerLabel}
-          </p>
+      {/* Tiered Milestone Roadmap */}
+      <div className="space-y-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="rounded-2xl bg-muted/40 border border-border/60 p-3">
+            <p className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">
+              1. Friend Focuses {config.min_focus_minutes > 0 ? `(${config.min_focus_minutes}m+)` : "(Instant)"}
+            </p>
+            <p className="font-display text-sm font-black text-foreground mt-0.5">
+              You: {referrerLabel} · Friend: {refereeLabel}
+            </p>
+          </div>
+
+          {config.active_days_enabled && (
+            <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/25 p-3">
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                <Calendar className="size-3" />
+                2. Uses App {config.active_days_target} Days
+              </p>
+              <p className="font-display text-sm font-black text-foreground mt-0.5">
+                +{activeDaysLabel} Bonus
+                {hasGiftReward(config.active_days_referee_gift) &&
+                  ` (+${formatReferralGift(config.active_days_referee_gift, orbsEnabled)} friend)`}
+              </p>
+            </div>
+          )}
         </div>
-        <div className="rounded-2xl bg-muted/40 border border-border/60 p-3">
-          <p className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground">
-            Your Friend Gets
-          </p>
-          <p className="font-display text-sm font-black text-foreground mt-0.5">
-            {refereeLabel}
-          </p>
-        </div>
+
+        {config.pro_upgrade_enabled && (
+          <div className="rounded-2xl bg-gradient-to-r from-amber-500/15 via-purple-500/10 to-transparent border border-amber-500/30 p-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Crown className="size-4 text-amber-500 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                  3. Friend Buys SparkX Pro
+                </p>
+                <p className="font-display text-sm font-black text-foreground truncate">
+                  Mega Bonus: +{proUpgradeLabel}
+                  {hasGiftReward(config.pro_upgrade_referee_gift) &&
+                    ` · Friend: +${formatReferralGift(config.pro_upgrade_referee_gift, orbsEnabled)}`}
+                </p>
+              </div>
+            </div>
+            <span className="shrink-0 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-600 dark:text-amber-300">
+              VIP Reward
+            </span>
+          </div>
+        )}
       </div>
 
-      <p className="text-[11px] text-muted-foreground leading-relaxed">
-        {config.description}{" "}
-        {config.min_focus_minutes > 0 && (
-          <span className="font-bold text-foreground">
-            Qualifies automatically once your friend studies for {config.min_focus_minutes}+ min.
-          </span>
-        )}
-      </p>
+      <p className="text-[11px] text-muted-foreground leading-relaxed">{config.description}</p>
 
       {/* Referral Code & Share Link Actions */}
       <div className="flex flex-col sm:flex-row gap-2">
@@ -199,8 +198,8 @@ export function ReferAndEarnCard({ userId }: ReferAndEarnCardProps) {
         </Button>
       </div>
 
-      {/* Friend's Code Status / Claim Input */}
-      {referredBy ? (
+      {/* Passive Inviter Status (only shown if this user signed up via someone's invite link) */}
+      {referredBy && (
         <div
           className={`rounded-2xl border px-3.5 py-2.5 text-xs flex items-center justify-between gap-2 ${
             referredBy.status === "qualified"
@@ -218,8 +217,8 @@ export function ReferAndEarnCard({ userId }: ReferAndEarnCardProps) {
             )}
             <span className="font-semibold truncate">
               {referredBy.status === "qualified"
-                ? `Referred by ${referredBy.referrer_name || "Friend"} · Reward Credited!`
-                : `Linked to ${referredBy.referrer_name || "Friend"} · Focus ${Math.max(
+                ? `Joined via ${referredBy.referrer_name || "Friend"}'s invite · Welcome Gift Credited!`
+                : `Invited by ${referredBy.referrer_name || "Friend"} · Focus ${Math.max(
                     1,
                     Math.ceil(
                       (config.min_focus_minutes * 60 - (referredBy.referee_focus_seconds || 0)) / 60
@@ -229,27 +228,9 @@ export function ReferAndEarnCard({ userId }: ReferAndEarnCardProps) {
           </div>
           <span className="font-mono text-[10px] font-black shrink-0">{referredBy.code_used}</span>
         </div>
-      ) : (
-        <form onSubmit={handleClaim} className="flex items-center gap-2 pt-1">
-          <Input
-            value={claimInput}
-            onChange={(e) => setClaimInput(e.target.value.toUpperCase())}
-            placeholder="Have a friend's code? (e.g. SPK-A1B2C3D4)"
-            className="h-9 rounded-xl text-xs font-mono uppercase"
-          />
-          <Button
-            type="submit"
-            size="sm"
-            variant="secondary"
-            disabled={claiming || claimInput.trim().length < 5}
-            className="h-9 rounded-xl font-bold text-xs shrink-0 px-3.5"
-          >
-            {claiming ? "Applying..." : "Apply"}
-          </Button>
-        </form>
       )}
 
-      {/* Expandable Referral Activity */}
+      {/* Expandable Referral Activity with Milestone Progress */}
       {showList && made.length > 0 && (
         <div className="pt-2 border-t border-border/60 space-y-2">
           <div className="flex items-center justify-between text-[11px] font-bold text-muted-foreground">
@@ -260,30 +241,83 @@ export function ReferAndEarnCard({ userId }: ReferAndEarnCardProps) {
               </span>
             )}
           </div>
-          <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
-            {made.map((row) => (
-              <div
-                key={row.id}
-                className="flex items-center justify-between gap-2 rounded-xl bg-muted/30 border border-border/50 px-3 py-2 text-xs"
-              >
-                <span className="font-bold text-foreground truncate">
-                  {row.referee_name || "Study Friend"}
-                </span>
-                {row.status === "qualified" ? (
-                  <span className="shrink-0 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 text-[10px] font-black">
-                    Verified · {formatReferralGift(row.referrer_gift || config.referrer_gift, orbsEnabled)}
-                  </span>
-                ) : row.status === "pending" ? (
-                  <span className="shrink-0 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2 py-0.5 text-[10px] font-black">
-                    Pending Focus
-                  </span>
-                ) : (
-                  <span className="shrink-0 rounded-full bg-muted text-muted-foreground px-2 py-0.5 text-[10px] font-bold">
-                    Revoked
-                  </span>
-                )}
-              </div>
-            ))}
+          <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+            {made.map((row) => {
+              const claimed = new Set(row.milestones_claimed ?? []);
+              const activeDays = row.referee_active_days ?? 0;
+              return (
+                <div
+                  key={row.id}
+                  className="rounded-xl bg-muted/30 border border-border/50 px-3 py-2 text-xs space-y-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-foreground truncate">
+                      {row.referee_name || "Study Friend"}
+                    </span>
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black ${
+                        row.status === "qualified"
+                          ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                          : row.status === "pending"
+                            ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                            : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {row.status === "qualified"
+                        ? "Verified"
+                        : row.status === "pending"
+                          ? "Pending Focus"
+                          : "Revoked"}
+                    </span>
+                  </div>
+
+                  {/* Per-friend Milestone Pills */}
+                  {row.status !== "revoked" && (
+                    <div className="flex flex-wrap gap-1.5 text-[10px] font-bold">
+                      <span
+                        className={`rounded-lg px-2 py-0.5 ${
+                          row.status === "qualified" || claimed.has("signup")
+                            ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                            : "bg-background/60 text-muted-foreground"
+                        }`}
+                      >
+                        {row.status === "qualified" || claimed.has("signup")
+                          ? `✓ Joined (${referrerLabel})`
+                          : `⏳ 0/${config.min_focus_minutes}m focus`}
+                      </span>
+
+                      {config.active_days_enabled && (
+                        <span
+                          className={`rounded-lg px-2 py-0.5 ${
+                            claimed.has("active_days")
+                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                              : "bg-background/60 text-muted-foreground"
+                          }`}
+                        >
+                          {claimed.has("active_days")
+                            ? `✓ ${config.active_days_target}d Streak (+${activeDaysLabel})`
+                            : `📅 ${Math.min(activeDays, config.active_days_target)}/${config.active_days_target}d`}
+                        </span>
+                      )}
+
+                      {config.pro_upgrade_enabled && (
+                        <span
+                          className={`rounded-lg px-2 py-0.5 ${
+                            claimed.has("pro_upgrade")
+                              ? "bg-amber-500/20 text-amber-600 dark:text-amber-300"
+                              : "bg-background/60 text-muted-foreground"
+                          }`}
+                        >
+                          {claimed.has("pro_upgrade")
+                            ? `✓ SparkX Pro (+${proUpgradeLabel})`
+                            : `👑 Pro Bonus: +${proUpgradeLabel}`}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
