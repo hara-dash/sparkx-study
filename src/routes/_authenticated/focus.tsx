@@ -1,4 +1,5 @@
 import { isOffline, queueOfflineSession } from "@/lib/offline-queue";
+import { notifyStudyStateChanged } from "@/lib/live-study-presence";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -65,7 +66,6 @@ const IDLE: TimerState = {
 };
 
 export const Route = createFileRoute("/_authenticated/focus")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Focus timer — Study Spark" },
@@ -235,7 +235,10 @@ function FocusPage() {
 
   // Persist timer state so a reload restores it
   useEffect(() => {
-    if (hydrated) localStorage.setItem(TIMER_KEY, JSON.stringify(timer));
+    if (hydrated) {
+      localStorage.setItem(TIMER_KEY, JSON.stringify(timer));
+      notifyStudyStateChanged();
+    }
   }, [timer, hydrated]);
 
   // Wall-clock ticker: re-derive on every tick and whenever the tab becomes visible again.
@@ -275,6 +278,7 @@ function FocusPage() {
   function pickSubject(s: string) {
     setSubject(s);
     localStorage.setItem("spark-subject", s);
+    notifyStudyStateChanged();
   }
 
   const [focusTaskId, setFocusTaskId] = useState<string | null>(null);
@@ -302,7 +306,11 @@ function FocusPage() {
         return null;
       }
       setTimer((cur) => ({ ...cur, sessionId: data }));
+      notifyStudyStateChanged();
       void queryClient.invalidateQueries({ queryKey: ["live-focus-room"] });
+      void queryClient.invalidateQueries({ queryKey: ["live-focus-sessions"] });
+      void queryClient.invalidateQueries({ queryKey: ["circle-live-study"] });
+      void queryClient.invalidateQueries({ queryKey: ["circle-live"] });
       return data;
     });
     pendingSession.current = p;
@@ -361,6 +369,9 @@ function FocusPage() {
         queryClient.invalidateQueries({ queryKey: [key] });
       }
       queryClient.invalidateQueries({ queryKey: ["live-focus-room"] });
+      queryClient.invalidateQueries({ queryKey: ["live-focus-sessions"] });
+      queryClient.invalidateQueries({ queryKey: ["circle-live-study"] });
+      queryClient.invalidateQueries({ queryKey: ["circle-live"] });
       queryClient.invalidateQueries({ queryKey: ["subject-breakdown"] });
       queryClient.invalidateQueries({ queryKey: ["study-calendar"] });
       queryClient.invalidateQueries({ queryKey: ["tasks"] });
