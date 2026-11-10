@@ -1,8 +1,9 @@
-import { PremiumGate } from "@/components/PremiumGate";
+import { PremiumGate, useIsPremium } from "@/components/PremiumGate";
 import { SparkPrepEngine } from "@/components/SparkPrepEngine";
 import { Block, BlockGroup, T } from "@/lib/studio";
 import { CustomCards } from "@/components/CustomCards";
 import { useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff, Plus, Star, Trash2, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
@@ -43,6 +44,7 @@ function useSyllabusData(userId: string | undefined, exam: string | null) {
 
 export function ExamHub() {
   const [viewMode, setViewMode] = useState<"syllabus" | "practice">("syllabus");
+  const isPremium = Boolean(useIsPremium().data);
   const confirmAction = useConfirmAction();
   const { user } = useUser();
   const qc = useQueryClient();
@@ -182,13 +184,13 @@ export function ExamHub() {
 
       {/* Only show Mocks & PYQ toggle if user selected JEE or NEET */}
       {isCompetitive && (
-        <div className="flex rounded-2xl bg-card p-1 w-fit shadow-sm border border-ink/5">
+        <div className="flex rounded-2xl bg-card p-1 w-fit shadow-sm border border-border/60">
           <button
             onClick={() => setViewMode("syllabus")}
             className={`rounded-xl px-4 py-2 text-xs font-extrabold transition ${
               viewMode === "syllabus"
                 ? "bg-brand text-brand-foreground shadow"
-                : "text-ink/60 hover:text-ink"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             📖 Syllabus Checklist
@@ -198,11 +200,11 @@ export function ExamHub() {
             className={`rounded-xl px-4 py-2 text-xs font-extrabold transition flex items-center gap-1.5 ${
               viewMode === "practice"
                 ? "bg-brand text-brand-foreground shadow"
-                : "text-ink/60 hover:text-ink"
+                : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <span>⚡ Mocks, PYQs & Analytics</span>
-            <span className="rounded-full bg-accent px-1.5 py-0.2 text-[9px] font-black text-ink">
+            <span className="rounded-full bg-accent px-1.5 py-0.2 text-[9px] font-black text-accent-foreground">
               PRO
             </span>
           </button>
@@ -210,29 +212,45 @@ export function ExamHub() {
       )}
 
       {isCompetitive && viewMode === "practice" ? (
-        <PremiumGate featureName="SparkPrep Mock Tests & PYQ Simulator">
+        <PremiumGate
+          featureName="SparkPrep Mock Tests & PYQ Simulator"
+          onBack={() => setViewMode("syllabus")}
+          backLabel="Back to Syllabus"
+        >
           <SparkPrepEngine exam={exam as "jee" | "neet"} onSyllabusView={() => setViewMode("syllabus")} />
         </PremiumGate>
       ) : (
         <>
           {isCompetitive && (
-            <div className="rounded-3xl bg-gradient-to-r from-ink via-ink/95 to-brand/90 p-5 text-cream flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-md border border-brand/20">
+            <div className="rounded-3xl bg-gradient-to-r from-[#1f1929] via-[#2a2136] to-brand/90 p-5 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-md border border-brand/25">
               <div className="space-y-1">
                 <span className="inline-flex items-center gap-1 rounded-full bg-brand/30 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-accent">
                   ⚡ SparkPrep CBT Simulator · 🔒 Premium Feature
                 </span>
-                <h3 className="font-display text-lg font-bold">2020–2024 Past Year CBT Mocks & Official PYQs</h3>
-                <p className="text-xs text-cream/75 max-w-lg">
+                <h3 className="font-display text-lg font-bold text-white">2020–2024 Past Year CBT Mocks & Official PYQs</h3>
+                <p className="text-xs text-white/80 max-w-lg">
                   Practice full-length papers under authentic NTA conditions with real scoring, timer sync, and solutions. VIP Premium activation required.
                 </p>
               </div>
-              <Button
-                onClick={() => setViewMode("practice")}
-                className="rounded-2xl bg-brand text-white font-black text-xs px-5 py-3 shrink-0 shadow hover:bg-brand/90 transition active:scale-95 flex items-center gap-1.5"
-              >
-                <span>Launch SparkPrep</span>
-                <span className="rounded-full bg-accent px-1.5 py-0.5 text-[9px] font-black text-ink">PRO</span>
-              </Button>
+              {isPremium ? (
+                <Button
+                  onClick={() => setViewMode("practice")}
+                  className="rounded-2xl bg-brand text-brand-foreground font-black text-xs px-5 py-3 shrink-0 shadow hover:bg-brand/90 transition active:scale-95 flex items-center gap-1.5"
+                >
+                  <span>Launch SparkPrep</span>
+                  <span className="rounded-full bg-accent px-1.5 py-0.5 text-[9px] font-black text-accent-foreground">PRO</span>
+                </Button>
+              ) : (
+                <Button
+                  asChild
+                  className="rounded-2xl bg-brand text-brand-foreground font-black text-xs px-5 py-3 shrink-0 shadow hover:bg-brand/90 transition active:scale-95 flex items-center gap-1.5"
+                >
+                  <Link to="/premium">
+                    <span>Unlock SparkPrep</span>
+                    <span className="rounded-full bg-accent px-1.5 py-0.5 text-[9px] font-black text-accent-foreground">PRO</span>
+                  </Link>
+                </Button>
+              )}
             </div>
           )}
           <CustomCards place="hub" />
@@ -241,24 +259,24 @@ export function ExamHub() {
       <div className="space-y-4">
       <div className="flex flex-wrap gap-3 text-xs font-bold"><span className="text-muted-foreground">Not started · {summary.notStarted}</span><span className="text-destructive">Weak · {summary.weak.length}</span><span className="text-brand">Strong · {summary.strong}</span></div>
       <div className="grid gap-3 sm:grid-cols-[1fr_1.4fr]">
-        <div className="rounded-2xl bg-card p-4">
-          <p className="text-xs font-bold uppercase tracking-widest text-ink/50">Overall</p>
-          <p className="font-display text-3xl font-bold tabular-nums">{summary.pct}%</p>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-cream">
+        <div className="rounded-2xl bg-card p-4 border border-border/60">
+          <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Overall</p>
+          <p className="font-display text-3xl font-bold tabular-nums text-foreground">{summary.pct}%</p>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
             <div className="h-full bg-gradient-to-r from-brand to-accent transition-all" style={{ width: `${summary.pct}%` }} />
           </div>
-          <p className="mt-2 text-xs text-ink/50">{summary.total} chapters in your syllabus{officialUrl && <> · <a className="underline" href={officialUrl} target="_blank" rel="noreferrer">official syllabus</a></>}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{summary.total} chapters in your syllabus{officialUrl && <> · <a className="underline text-foreground/80" href={officialUrl} target="_blank" rel="noreferrer">official syllabus</a></>}</p>
         </div>
-        <div className="rounded-2xl bg-card p-4">
-          <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-widest text-ink/50"><AlertTriangle className="size-3" /> Weak chapters ({summary.weak.length})</p>
+        <div className="rounded-2xl bg-card p-4 border border-border/60">
+          <p className="flex items-center gap-1 text-xs font-bold uppercase tracking-widest text-muted-foreground"><AlertTriangle className="size-3" /> Weak chapters ({summary.weak.length})</p>
           {summary.weak.length === 0 ? (
-            <p className="mt-2 text-sm text-ink/60">No weak chapters — great work!</p>
+            <p className="mt-2 text-sm text-muted-foreground">No weak chapters — great work!</p>
           ) : (
             <div className="mt-2 flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
               {summary.weak.slice(0, 30).map((ch) => (
-                <span key={ch.key} className="rounded-full bg-cream px-2 py-0.5 text-[11px] font-bold">{ch.title}</span>
+                <span key={ch.key} className="rounded-full bg-muted text-foreground px-2 py-0.5 text-[11px] font-bold">{ch.title}</span>
               ))}
-              {summary.weak.length > 30 && <span className="text-[11px] text-ink/50">+{summary.weak.length - 30} more</span>}
+              {summary.weak.length > 30 && <span className="text-[11px] text-muted-foreground">+{summary.weak.length - 30} more</span>}
               {isCompetitive && summary.weak.length > 0 && (
                 <button
                   onClick={() => setViewMode("practice")}
@@ -285,8 +303,8 @@ export function ExamHub() {
           const st = list.reduce((n, ch) => n + (data.data?.stars.get(ch.key) ?? 0), 0);
           return (
             <button key={s.key} onClick={() => setSubjectKey(s.key)} aria-pressed={subject?.key === s.key}
-              className={`rounded-2xl px-3 py-2 text-sm font-extrabold transition ${subject?.key === s.key ? "bg-ink text-cream" : "bg-card text-ink/70"}`}>
-              {s.name} <span className="opacity-60 tabular-nums">{pct(st, list.length)}%</span>
+              className={`rounded-2xl px-3 py-2 text-sm font-extrabold transition ${subject?.key === s.key ? "bg-brand text-brand-foreground shadow-sm" : "bg-card text-muted-foreground hover:text-foreground border border-border/50"}`}>
+              {s.name} <span className="opacity-70 tabular-nums">{pct(st, list.length)}%</span>
             </button>
           );
         })}
