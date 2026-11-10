@@ -19,6 +19,7 @@ import { LegalFooter } from "@/components/LegalFooter";
 
 import { useConfig, useNav, useFlag } from "@/lib/app-config";
 import { useStudio } from "@/lib/studio";
+import { GlobalLiveStudyTracker } from "@/lib/live-study-presence";
 function Banner() {
  const {banner}=useConfig(); const [gone,setGone]=useState(true);
  useEffect(()=>{setGone(localStorage.getItem('study-spark-banner')===banner.text);},[banner.text]);
@@ -287,6 +288,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
         <Onboarding />
         <AvatarMigration />
         <MentionListener />
+        <GlobalLiveStudyTracker />
         <FloatingMiniTimer />
         <Sidebar action={action} />
         <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col md:max-w-6xl md:px-6 lg:px-10">
