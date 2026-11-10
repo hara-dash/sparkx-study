@@ -15,6 +15,7 @@ export const FLAGS = {
   studiconAvatar: "Spark Avatar System",
   sparkOrbs: "Spark Orbs & Store Bazaar",
   ghostRival: "Ghost Study Rival (Pro)",
+  referrals: "Refer & Earn (Beta)",
 } as const;
 export type FlagKey = keyof typeof FLAGS;
 
