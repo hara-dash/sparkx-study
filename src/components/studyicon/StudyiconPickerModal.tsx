@@ -15,7 +15,7 @@ import {
   type StudyiconSituation,
 } from "./StudyiconModels";
 import { StudyiconRenderer } from "./StudyiconRenderer";
-import { useSparkOrbs } from "@/lib/spark-orbs";
+import { useSparkOrbs, useSparkEconomyConfig } from "@/lib/spark-orbs";
 
 interface StudyiconPickerModalProps {
   open: boolean;
@@ -45,6 +45,9 @@ export function StudyiconPickerModal({
     STUDYICON_SITUATIONS.find((s) => s.id === situationId) ?? STUDYICON_SITUATIONS[2]!;
 
   const { balance, spendOrbs, hasItem, isOwner } = useSparkOrbs(userId);
+  const { config: economyConfig } = useSparkEconomyConfig();
+
+  if (!economyConfig.avatar_enabled) return null;
 
   const selectedModel =
     STUDYICON_MODELS.find((m) => m.id === selectedId) ?? STUDYICON_MODELS[0]!;
@@ -126,9 +129,11 @@ export function StudyiconPickerModal({
               <Sparkles className="h-5 w-5 text-brand" />
               Choose Your Spark Avatar
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/15 border border-purple-500/30 px-3 py-1 text-xs font-black text-purple-500">
-              🔮 {isOwner ? "999,999 (👑 Owner)" : `${balance} Orbs`}
-            </span>
+            {economyConfig.enabled && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/15 border border-purple-500/30 px-3 py-1 text-xs font-black text-purple-500">
+                🔮 {isOwner ? "999,999 (👑 Owner)" : `${balance} Orbs`}
+              </span>
+            )}
           </DialogTitle>
         </DialogHeader>
 
@@ -209,13 +214,17 @@ export function StudyiconPickerModal({
                     <Crown className="size-3.5 mr-1" /> Unlock with Pro Pass
                   </Link>
                 </Button>
-              ) : (
+              ) : economyConfig.enabled ? (
                 <Button
                   size="sm"
                   onClick={() => handleUnlockAndEquip(selectedModel)}
                   className="w-full rounded-xl font-bold text-xs bg-purple-600 hover:bg-purple-700 text-white shadow-sm"
                 >
                   Unlock & Equip for 🔮 {selectedModel.orbCost} Orbs
+                </Button>
+              ) : (
+                <Button disabled size="sm" variant="secondary" className="w-full rounded-xl font-bold text-xs">
+                  <Lock className="size-3.5 mr-1" /> Unlock Currently Unavailable
                 </Button>
               )}
             </div>
@@ -275,9 +284,13 @@ export function StudyiconPickerModal({
                         <span className="rounded-full bg-emerald-500/15 text-emerald-500 px-2 py-0.5 text-[10px] font-bold">
                           Unlocked ✓
                         </span>
-                      ) : (
+                      ) : economyConfig.enabled ? (
                         <span className="rounded-full bg-purple-500/15 text-purple-500 px-2 py-0.5 text-[10px] font-bold font-mono">
                           🔮 {model.orbCost}
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-muted text-muted-foreground px-2 py-0.5 text-[10px] font-bold flex items-center gap-1">
+                          <Lock className="size-2.5" /> Locked
                         </span>
                       )}
                     </div>
