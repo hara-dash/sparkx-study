@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Gift, Save, RotateCcw, CheckCircle2, XCircle, RefreshCw, Users } from "lucide-react";
+import { Gift, Save, RotateCcw, CheckCircle2, XCircle, RefreshCw, Users, Crown, Calendar } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -146,7 +146,6 @@ export function ReferralStudioPanel() {
       );
       if (error) throw error;
 
-      // Sync with app_config.flags.referrals so either dashboard toggle controls it app-wide
       const { data: flagsRow } = await supabase
         .from("app_config")
         .select("value")
@@ -171,7 +170,7 @@ export function ReferralStudioPanel() {
     onSuccess: (saved) => {
       toast.success(
         saved.enabled
-          ? "Refer & Earn (Beta) settings saved & live!"
+          ? "Refer & Earn (Beta) & Milestone rewards saved!"
           : "Refer & Earn paused/discontinued for all users."
       );
       qc.setQueryData(["app-config-referrals"], saved);
@@ -195,7 +194,7 @@ export function ReferralStudioPanel() {
 
   return (
     <div className="space-y-6">
-      {/* Configuration Card */}
+      {/* Main Configuration Card */}
       <div className="rounded-3xl border border-border/70 bg-card p-6 space-y-6 shadow-sm">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -218,7 +217,7 @@ export function ReferralStudioPanel() {
                 </span>
               </div>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Configure rewards for both referrer &amp; invited friend, verification rules, or pause anytime.
+                Configure rewards for signup focus, 7-day retention, and SparkX Pro purchases — or discontinue anytime.
               </p>
             </div>
           </div>
@@ -277,7 +276,7 @@ export function ReferralStudioPanel() {
 
           <div className="space-y-1.5 p-4 rounded-2xl border border-border/60 bg-muted/20">
             <label className="text-xs font-bold text-foreground flex items-center justify-between">
-              <span>Qualifying Study Requirement</span>
+              <span>Stage 1 Study Requirement</span>
               <span className="font-mono text-brand">{form.min_focus_minutes} min</span>
             </label>
             <Input
@@ -294,13 +293,13 @@ export function ReferralStudioPanel() {
               className="h-8 text-xs font-bold font-mono"
             />
             <p className="text-[11px] text-muted-foreground">
-              Minutes the invited friend must focus to count as a verified referral (0 = instant on signup).
+              Minutes the invited friend must focus to unlock Stage 1 gifts (0 = instant on signup).
             </p>
           </div>
 
           <div className="space-y-1.5 p-4 rounded-2xl border border-border/60 bg-muted/20">
             <label className="text-xs font-bold text-foreground flex items-center justify-between">
-              <span>Max Verified Rewards / User</span>
+              <span>Max Verified Referrals / User</span>
               <span className="font-mono text-foreground">{form.max_rewards_per_user}</span>
             </label>
             <Input
@@ -342,20 +341,123 @@ export function ReferralStudioPanel() {
           </div>
         </div>
 
-        {/* Referrer & Referee Gift Editors */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <GiftEditor
-            title="Referrer Gift (Inviter)"
-            subtitle="Granted to the student who shares the link"
-            gift={form.referrer_gift}
-            onChange={(referrer_gift) => setForm({ ...form, referrer_gift })}
-          />
-          <GiftEditor
-            title="Referee Gift (New Friend)"
-            subtitle="Granted to the student who joins via invite"
-            gift={form.referee_gift}
-            onChange={(referee_gift) => setForm({ ...form, referee_gift })}
-          />
+        {/* Stage 1: Signup Gifts */}
+        <div className="space-y-3 pt-2 border-t border-border/50">
+          <h4 className="text-xs font-black uppercase tracking-wider text-muted-foreground">
+            Milestone 1 · First Focus Session Rewards (Both Users)
+          </h4>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <GiftEditor
+              title="Referrer Gift (Inviter)"
+              subtitle="Granted when friend finishes qualifying session"
+              gift={form.referrer_gift}
+              onChange={(referrer_gift) => setForm({ ...form, referrer_gift })}
+            />
+            <GiftEditor
+              title="Referee Gift (New Friend)"
+              subtitle="Granted to the invited friend on first focus"
+              gift={form.referee_gift}
+              onChange={(referee_gift) => setForm({ ...form, referee_gift })}
+            />
+          </div>
+        </div>
+
+        {/* Stage 2: 7-Day Retention Bonus */}
+        <div className="space-y-4 pt-3 border-t border-border/50">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="size-9 rounded-xl bg-emerald-500/15 text-emerald-500 grid place-items-center">
+                <Calendar className="size-4" />
+              </div>
+              <div>
+                <h4 className="font-display text-sm font-bold text-foreground">
+                  Milestone 2 · Multi-Day App Retention Bonus
+                </h4>
+                <p className="text-[11px] text-muted-foreground">
+                  Rewards inviter when their referred friend actively studies across {form.active_days_target} distinct days (default +50 🔮).
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-bold text-muted-foreground">Target Days:</span>
+                <Input
+                  type="number"
+                  min={2}
+                  max={90}
+                  value={form.active_days_target}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      active_days_target: Math.max(2, Math.min(90, Number(e.target.value) || 7)),
+                    })
+                  }
+                  className="w-16 h-8 text-xs font-mono font-bold text-right"
+                />
+              </div>
+              <Switch
+                checked={form.active_days_enabled}
+                onCheckedChange={(c) => setForm({ ...form, active_days_enabled: c })}
+              />
+            </div>
+          </div>
+
+          {form.active_days_enabled && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <GiftEditor
+                title={`Referrer ${form.active_days_target}-Day Bonus`}
+                subtitle="Credited automatically once friend hits target days"
+                gift={form.active_days_gift}
+                onChange={(active_days_gift) => setForm({ ...form, active_days_gift })}
+              />
+              <GiftEditor
+                title={`Optional Friend ${form.active_days_target}-Day Bonus`}
+                subtitle="Leave 0 Orbs if only inviter receives retention bonus"
+                gift={form.active_days_referee_gift}
+                onChange={(active_days_referee_gift) => setForm({ ...form, active_days_referee_gift })}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Stage 3: SparkX Pro Upgrade Bonus */}
+        <div className="space-y-4 pt-3 border-t border-border/50">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="size-9 rounded-xl bg-amber-500/15 text-amber-500 grid place-items-center">
+                <Crown className="size-4" />
+              </div>
+              <div>
+                <h4 className="font-display text-sm font-bold text-foreground">
+                  Milestone 3 · SparkX Pro Purchase Bonus
+                </h4>
+                <p className="text-[11px] text-muted-foreground">
+                  Mega bonus credited automatically if the referred user buys SparkX Pro (default +250 🔮).
+                </p>
+              </div>
+            </div>
+            <Switch
+              checked={form.pro_upgrade_enabled}
+              onCheckedChange={(c) => setForm({ ...form, pro_upgrade_enabled: c })}
+            />
+          </div>
+
+          {form.pro_upgrade_enabled && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <GiftEditor
+                title="Referrer SparkX Pro Bonus"
+                subtitle="Granted instantly when referred friend buys Pro"
+                gift={form.pro_upgrade_gift}
+                onChange={(pro_upgrade_gift) => setForm({ ...form, pro_upgrade_gift })}
+              />
+              <GiftEditor
+                title="Optional Friend Cashback Gift"
+                subtitle="Leave 0 Orbs if only referrer gets the Pro bonus"
+                gift={form.pro_upgrade_referee_gift}
+                onChange={(pro_upgrade_referee_gift) => setForm({ ...form, pro_upgrade_referee_gift })}
+              />
+            </div>
+          )}
         </div>
       </div>
 
@@ -365,7 +467,7 @@ export function ReferralStudioPanel() {
           <div className="flex items-center gap-2">
             <Users className="size-4 text-brand" />
             <h3 className="font-display text-sm font-bold text-foreground">
-              Recent Referrals &amp; Verification Log
+              Recent Referrals &amp; Milestone Log
             </h3>
           </div>
           <Button
@@ -418,8 +520,11 @@ export function ReferralStudioPanel() {
                     >
                       {row.status}
                     </span>{" "}
-                    · Friend studied {Math.floor((row.referee_focus_seconds || 0) / 60)}m ·{" "}
-                    {new Date(row.created_at).toLocaleDateString()}
+                    · Studied {Math.floor((row.referee_focus_seconds || 0) / 60)}m · Milestones:{" "}
+                    {(row.milestones_claimed ?? []).length > 0
+                      ? (row.milestones_claimed ?? []).join(", ")
+                      : "none"}{" "}
+                    · {new Date(row.created_at).toLocaleDateString()}
                   </p>
                 </div>
 
