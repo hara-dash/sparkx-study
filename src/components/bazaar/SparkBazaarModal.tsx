@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { equipStudyiconModel } from "@/lib/live-study-presence";
 
 // ─── Tab Definitions ────────────────────────────────────────────────
 interface BazaarTab {
@@ -139,25 +140,8 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
     if (!userId) return;
     setIsEquippingModelId(modelId);
     try {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("focus_layout")
-        .eq("id", userId)
-        .single();
-
-      const currentLayout = (profile?.focus_layout ?? {}) as Record<string, unknown>;
-      const updatedLayout = { ...currentLayout, studyicon_model: modelId };
-
-      const { error } = await supabase
-        .from("profiles")
-        .update({ focus_layout: updatedLayout })
-        .eq("id", userId);
-
-      if (error) throw error;
+      await equipStudyiconModel(userId, modelId, qc);
       toast.success(`Equipped ${modelName}! Active in circle focus rooms.`);
-      void qc.invalidateQueries({ queryKey: ["profile"] });
-      void qc.invalidateQueries({ queryKey: ["profile-equipped-model"] });
-      void qc.invalidateQueries({ queryKey: ["circle-live-study"] });
     } catch (err: any) {
       toast.error(err.message || "Failed to equip model");
     } finally {
