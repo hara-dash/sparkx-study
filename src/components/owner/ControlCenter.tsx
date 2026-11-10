@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { Button } from '@/components/ui/button';
 import { FLAGS, TEXT_KEYS, useConfig, type CustomCard, type FlagKey, type NavItem } from '@/lib/app-config';
+import { DEFAULT_ECONOMY_CONFIG, writeCachedEconomyConfig } from '@/lib/spark-orbs';
 const field='min-w-0 rounded-lg border border-border bg-background p-2 text-sm';
 function Section({title,onSave,children}:{title:string;onSave:()=>void;children:ReactNode}){return <section className="space-y-3 border-b border-border pb-5"><h2 className="font-display text-lg">{title}</h2>{children}<Button size="sm" onClick={onSave}>Save {title.toLowerCase()}</Button></section>;}
 export function ControlCenter(){const cfg=useConfig();if(!cfg.ready)return <p className="text-sm text-muted-foreground">Loading…</p>;return <ControlForm cfg={cfg}/>;}
@@ -132,7 +133,7 @@ function ModeratorSection({ qc }: { qc: any }) {
 }
 
 function ControlForm({cfg}:{cfg:ReturnType<typeof useConfig>}){
- const qc=useQueryClient();const save=useMutation({mutationFn:async({key,value}:{key:string;value:unknown})=>{const {error}=await supabase.from('app_config').upsert({key,value:value as Json,updated_at:new Date().toISOString()},{onConflict:'key'});if(error)throw error;},onSuccess:()=>{toast.success('Saved — live for everyone within a minute');void qc.invalidateQueries({queryKey:['app-config']});},onError:e=>toast.error(e.message)});
+ const qc=useQueryClient();const save=useMutation({mutationFn:async({key,value}:{key:string;value:unknown})=>{const nowIso=new Date().toISOString();const {error}=await supabase.from('app_config').upsert({key,value:value as Json,updated_at:nowIso},{onConflict:'key'});if(error)throw error;if(key==='flags'&&value&&typeof value==='object'){const f=value as Record<string,boolean>;const {data:ecoRow}=await supabase.from('app_config').select('value').eq('key','spark_economy_config').maybeSingle();const base=(ecoRow?.value&&typeof ecoRow.value==='object'&&!Array.isArray(ecoRow.value))?ecoRow.value as Record<string,unknown>:DEFAULT_ECONOMY_CONFIG;const nextEco={...DEFAULT_ECONOMY_CONFIG,...base,study_hall_enabled:f['yptFocusRoom']!==false,avatar_enabled:f['studiconAvatar']!==false,enabled:f['sparkOrbs']!==false,ghost_rival_enabled:f['ghostRival']!==false};await supabase.from('app_config').upsert({key:'spark_economy_config',value:nextEco as unknown as Json,updated_at:nowIso},{onConflict:'key'});writeCachedEconomyConfig(nextEco);}},onSuccess:()=>{toast.success('Saved — live for everyone within a minute');void qc.invalidateQueries({queryKey:['app-config']});void qc.invalidateQueries({queryKey:['app-config-economy']});},onError:e=>toast.error(e.message)});
  const [flags,setFlags]=useState(cfg.flags),[nav,setNav]=useState<NavItem[]>(cfg.nav),[text,setText]=useState(cfg.text),[timer,setTimer]=useState(cfg.timer),[aiLimit,setAiLimit]=useState(cfg.aiDailyLimit),[banner,setBanner]=useState(cfg.banner),[maint,setMaint]=useState(cfg.maintenance),[cards,setCards]=useState<CustomCard[]>(cfg.cards);
  const put=(key:string,value:unknown)=>save.mutate({key,value});
  const move=(i:number,d:number)=>setNav(n=>{const a=n[i],b=n[i+d];if(!a||!b)return n;const c=[...n];c[i]=b;c[i+d]=a;return c;});
