@@ -40,7 +40,7 @@ export function StudyiconPickerModal({
   const [selectedId, setSelectedId] = useState<StudyiconModelId>(
     normalizedCurrent || DEFAULT_STUDYICON_MODEL
   );
-  const [situationId, setSituationId] = useState<StudyiconSituation["id"]>("studying_1");
+  const [situationId, setSituationId] = useState<StudyiconSituation["id"]>("stage3");
   const [isEquipping, setIsEquipping] = useState(false);
 
   const previewSituation =
@@ -143,13 +143,13 @@ export function StudyiconPickerModal({
               <StudyiconRenderer
                 modelId={selectedModel.id}
                 pose={previewSituation.pose}
-                forceTier={previewSituation.tier > 0 ? previewSituation.tier : undefined}
+                forceStage={previewSituation.stage}
                 size="desk"
               />
             </div>
 
-            {/* Model Name, Rarity & Unlock Perks */}
-            <div className="space-y-1.5">
+            {/* Model Name, Rarity & Current Stage Lore */}
+            <div className="space-y-1">
               <div className="flex items-center justify-center gap-2 flex-wrap">
                 <span
                   className="rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow-xs"
@@ -169,40 +169,67 @@ export function StudyiconPickerModal({
               <p className="text-xs text-muted-foreground max-w-sm mx-auto">
                 {selectedModel.description}
               </p>
-              {/* Justified Perks List */}
-              <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
-                {selectedModel.unlockPerks.map((perk) => (
-                  <span
-                    key={perk}
-                    className="rounded-lg bg-muted/60 border border-border/60 px-2 py-0.5 text-[10px] font-bold text-foreground/85"
-                  >
-                    ✦ {perk}
-                  </span>
-                ))}
-              </div>
             </div>
 
-            {/* Situation & Study-Hour Evolution Preview Buttons */}
-            <div className="space-y-1.5 w-full flex flex-col items-center">
-              <div className="flex flex-wrap items-center justify-center gap-1 p-1 rounded-xl bg-background border border-border/60">
-                {STUDYICON_SITUATIONS.map((sit) => (
-                  <button
-                    key={sit.id}
-                    type="button"
-                    onClick={() => setSituationId(sit.id)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
-                      situationId === sit.id
-                        ? "bg-brand text-brand-foreground shadow-xs"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {sit.emoji} {sit.shortLabel}
-                  </button>
-                ))}
-              </div>
-              <p className="text-[11px] font-medium text-muted-foreground">
-                {previewSituation.description}
+            {/* Interactive 4-Stage Visual Evolution Strip (YPT Style!) */}
+            <div className="w-full space-y-2 pt-1">
+              <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+                4-Stage Daily Study Evolution (Tap to Preview)
               </p>
+              <div className="grid grid-cols-4 gap-2 max-w-md mx-auto">
+                {selectedModel.stages.map((st) => {
+                  const active = previewSituation.stage === st.stage && previewSituation.id !== "break";
+                  const mapId: StudyiconSituation["id"] =
+                    st.stage === 1
+                      ? "stage1"
+                      : st.stage === 2
+                      ? "stage2"
+                      : st.stage === 3
+                      ? "stage3"
+                      : "stage4";
+
+                  return (
+                    <button
+                      key={st.stage}
+                      type="button"
+                      onClick={() => setSituationId(mapId)}
+                      className={`rounded-xl border p-1.5 flex flex-col items-center gap-1 transition ${
+                        active
+                          ? "border-brand bg-brand/10 ring-1 ring-brand/40 shadow-xs"
+                          : "border-border/60 bg-background/60 hover:border-border"
+                      }`}
+                    >
+                      <div className="w-full aspect-square relative">
+                        <StudyiconRenderer
+                          modelId={selectedModel.id}
+                          pose={st.stage === 1 ? "sleeping" : "studying"}
+                          forceStage={st.stage}
+                          size="avatar"
+                        />
+                      </div>
+                      <span className="text-[9px] font-black text-foreground leading-none">
+                        Stg {st.stage}
+                      </span>
+                      <span className="text-[8px] font-semibold text-muted-foreground truncate max-w-full leading-none">
+                        {st.hoursLabel.split("·")[0]?.trim()}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center justify-center gap-2 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => setSituationId("break")}
+                  className={`px-3 py-1 rounded-lg text-[10px] font-bold transition border ${
+                    situationId === "break"
+                      ? "bg-amber-500/20 border-amber-500 text-amber-600 dark:text-amber-400"
+                      : "border-border/60 text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  ☕ Preview Break State
+                </button>
+              </div>
             </div>
 
             {/* Equip / Unlock CTA Button */}
@@ -267,7 +294,7 @@ export function StudyiconPickerModal({
                   >
                     {/* Card Portrait Preview */}
                     <div className="w-20 aspect-square relative">
-                      <StudyiconRenderer modelId={model.id} pose="studying" size="avatar" />
+                      <StudyiconRenderer modelId={model.id} pose="studying" forceStage={4} size="avatar" />
                     </div>
 
                     <div className="min-w-0 w-full">
