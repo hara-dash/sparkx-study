@@ -245,7 +245,7 @@ export function AvatarAndEconomyStudio() {
           {[
             { id: "features", label: "Feature Flags ⚡", icon: Zap },
             { id: "economy", label: "Spark Orbs Rates 🪙", icon: Coins },
-            { id: "avatar-tester", label: "Studyicon Mascots Studio 🎨", icon: Palette },
+            { id: "avatar-tester", label: "Spark Avatar Studio ⚔️", icon: Palette },
             { id: "students", label: "Student Balances & Grants 🎁", icon: Gift },
           ].map((t) => {
             const Icon = t.icon;
@@ -540,16 +540,16 @@ export function AvatarAndEconomyStudio() {
         </div>
       )}
 
-      {/* ─── TAB 3: Studyicon Mascots Studio ────────────────────────── */}
+      {/* ─── TAB 3: Spark Avatar Studio ────────────────────────── */}
       {subTab === "avatar-tester" && (
         <div className="rounded-3xl border border-border/70 bg-card p-6 space-y-6 shadow-sm">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <h3 className="font-display text-base font-bold text-foreground">
-                Studyicon Mascot Studio & Live Room Inspector
+                Spark Avatar Collector Cards & Rarity Inspector
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Inspect all 10 distinct character models, test interactive study/break/sleep poses, and verify circle focus room rendering.
+                Inspect all 10 animated collector cards, preview their unique study-hour evolution auras, and verify Circle Focus Hall display.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -585,8 +585,8 @@ export function AvatarAndEconomyStudio() {
                 </span>
               </div>
 
-              {/* View Box Preview (Desk View) */}
-              <div className="size-52 rounded-2xl bg-background/80 shadow-inner flex items-center justify-center p-2 border border-border/60">
+              {/* View Box Preview (Full Animated Collector Card) */}
+              <div className="size-56 relative">
                 <StudyiconRenderer
                   modelId={testModelId}
                   pose={testSituation.pose}
@@ -662,7 +662,7 @@ export function AvatarAndEconomyStudio() {
             <div className="lg:col-span-7 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black uppercase tracking-wider text-foreground">
-                  All 10 Character Models ({STUDYICON_MODELS.length})
+                  All 10 Spark Avatar Cards ({STUDYICON_MODELS.length})
                 </span>
                 <span className="text-xs text-muted-foreground">
                   Tap to preview in mirror
@@ -684,7 +684,7 @@ export function AvatarAndEconomyStudio() {
                       }`}
                     >
                       <div className="flex items-start gap-2.5">
-                        <div className="size-12 shrink-0 rounded-xl bg-muted/40 border border-border/50 flex items-center justify-center overflow-hidden p-0.5">
+                        <div className="size-14 shrink-0 relative">
                           <StudyiconRenderer
                             modelId={model.id}
                             pose={testSituation.pose}
@@ -695,7 +695,7 @@ export function AvatarAndEconomyStudio() {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1">
                             <span className="font-display text-xs font-extrabold text-foreground truncate">
-                              {model.name}
+                              {model.emoji} {model.name}
                             </span>
                             {model.orbCost === 0 ? (
                               <span className="shrink-0 px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[9px] font-black">
@@ -718,8 +718,13 @@ export function AvatarAndEconomyStudio() {
                       </div>
 
                       <div className="pt-1.5 border-t border-border/40 flex items-center justify-between text-[10px] text-muted-foreground">
-                        <span>🪵 {model.deskStyle}</span>
-                        <span className="font-semibold text-foreground/80">{model.mascot}</span>
+                        <span
+                          className="rounded px-1.5 py-0.2 text-[9px] font-black uppercase text-white"
+                          style={{ backgroundColor: model.rarityColor }}
+                        >
+                          {model.rarity}
+                        </span>
+                        <span className="font-semibold text-foreground/80 truncate">{model.title}</span>
                       </div>
                     </button>
                   );
