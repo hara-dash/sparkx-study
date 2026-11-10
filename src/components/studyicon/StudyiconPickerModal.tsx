@@ -8,10 +8,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   STUDYICON_MODELS,
+  STUDYICON_SITUATIONS,
   DEFAULT_STUDYICON_MODEL,
   type StudyiconModel,
   type StudyiconModelId,
-  type StudyiconPose,
+  type StudyiconSituation,
 } from "./StudyiconModels";
 import { StudyiconRenderer } from "./StudyiconRenderer";
 import { useSparkOrbs } from "@/lib/spark-orbs";
@@ -37,8 +38,11 @@ export function StudyiconPickerModal({
   const [selectedId, setSelectedId] = useState<StudyiconModelId>(
     (currentModelId as StudyiconModelId) || DEFAULT_STUDYICON_MODEL
   );
-  const [previewPose, setPreviewPose] = useState<StudyiconPose>("studying");
+  const [situationId, setSituationId] = useState<StudyiconSituation["id"]>("studying_1");
   const [isEquipping, setIsEquipping] = useState(false);
+
+  const previewSituation =
+    STUDYICON_SITUATIONS.find((s) => s.id === situationId) ?? STUDYICON_SITUATIONS[2];
 
   const { balance, spendOrbs, hasItem, isOwner } = useSparkOrbs(userId);
 
@@ -136,7 +140,8 @@ export function StudyiconPickerModal({
             <div className="size-44 sm:size-52 rounded-2xl bg-background/80 shadow-inner flex items-center justify-center p-2 relative overflow-hidden">
               <StudyiconRenderer
                 modelId={selectedModel.id}
-                pose={previewPose}
+                pose={previewSituation.pose}
+                forceTier={previewSituation.tier > 0 ? previewSituation.tier : undefined}
                 size="desk"
                 className="w-full h-full object-contain filter drop-shadow-md"
               />
@@ -159,22 +164,27 @@ export function StudyiconPickerModal({
               </p>
             </div>
 
-            {/* Pose Testing Buttons */}
-            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-background border border-border/60">
-              {(["studying", "break", "sleeping"] as StudyiconPose[]).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setPreviewPose(p)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold capitalize transition ${
-                    previewPose === p
-                      ? "bg-brand text-brand-foreground shadow-xs"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {p === "studying" ? "✍️ Studying" : p === "break" ? "☕ Break" : "💤 Sleeping"}
-                </button>
-              ))}
+            {/* Situation & Study-Hour Evolution Preview Buttons */}
+            <div className="space-y-1.5 w-full flex flex-col items-center">
+              <div className="flex flex-wrap items-center justify-center gap-1 p-1 rounded-xl bg-background border border-border/60">
+                {STUDYICON_SITUATIONS.map((sit) => (
+                  <button
+                    key={sit.id}
+                    type="button"
+                    onClick={() => setSituationId(sit.id)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+                      situationId === sit.id
+                        ? "bg-brand text-brand-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {sit.emoji} {sit.shortLabel}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] font-medium text-muted-foreground">
+                {previewSituation.description}
+              </p>
             </div>
 
             {/* Equip / Unlock CTA Button */}
