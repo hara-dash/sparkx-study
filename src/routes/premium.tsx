@@ -30,6 +30,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser, useIsAdmin } from "@/lib/auth";
 import { useConfig } from "@/lib/app-config";
+import { useSparkEconomyConfig } from "@/lib/spark-orbs";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useIsPremium } from "@/components/PremiumGate";
 import { RazorpayCheckoutButton } from "@/components/RazorpayCheckoutButton";
@@ -207,6 +208,7 @@ export function PremiumPage() {
   const { user } = useUser();
   const qc = useQueryClient();
   const config = useConfig();
+  const { config: economyConfig } = useSparkEconomyConfig();
   const [keyCode, setKeyCode] = useState("");
   const [activating, setActivating] = useState(false);
   const [activatedSuccess, setActivatedSuccess] = useState(false);
@@ -311,7 +313,7 @@ export function PremiumPage() {
 
         allSystemKeys = (Array.isArray(configMap["system_activation_keys"])
           ? configMap["system_activation_keys"]
-          : []) as unknown as StoredActivationKey[];
+          : []) as StoredActivationKey[];
 
         matchedIndex = allSystemKeys.findIndex((k) => k.key_hash === hashHex);
         if (matchedIndex !== -1) {
@@ -422,7 +424,7 @@ export function PremiumPage() {
 
         await supabase.from("app_config").upsert({
           key: "system_activation_keys",
-          value: allSystemKeys as never,
+          value: allSystemKeys,
           updated_at: new Date().toISOString(),
         });
       } catch (appCfgErr) {
@@ -966,25 +968,31 @@ export function PremiumPage() {
                   </p>
                 </div>
 
-                <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
-                  <div className="size-11 rounded-2xl bg-purple-500/15 grid place-items-center text-purple-500 font-bold">
-                    <span className="text-xl">🔮</span>
+                {economyConfig.enabled && (
+                  <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
+                    <div className="size-11 rounded-2xl bg-purple-500/15 grid place-items-center text-purple-500 font-bold">
+                      <span className="text-xl">🔮</span>
+                    </div>
+                    <h3 className="font-display text-lg font-bold text-foreground">2x Spark Orbs Multiplier</h3>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      {economyConfig.avatar_enabled
+                        ? "Earn virtual Spark Orbs twice as fast during every focus session. Redeem for streak savers, Spark Avatar models, and rewards in the Bazaar."
+                        : "Earn virtual Spark Orbs twice as fast during every focus session. Redeem for streak savers and exclusive rewards in the Bazaar."}
+                    </p>
                   </div>
-                  <h3 className="font-display text-lg font-bold text-foreground">2x Spark Orbs Multiplier</h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    Earn virtual Spark Orbs twice as fast during every focus session. Redeem for streak savers, studicon wardrobe, and companion pets in the Bazaar.
-                  </p>
-                </div>
+                )}
 
-                <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
-                  <div className="size-11 rounded-2xl bg-violet-500/15 grid place-items-center text-violet-400 font-bold">
-                    <Ghost className="size-5" />
+                {economyConfig.ghost_rival_enabled && (
+                  <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
+                    <div className="size-11 rounded-2xl bg-violet-500/15 grid place-items-center text-violet-400 font-bold">
+                      <Ghost className="size-5" />
+                    </div>
+                    <h3 className="font-display text-lg font-bold text-foreground">Ghost Study Rival</h3>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      Accountability study companion: a ghost desk sits beside you replaying yesterday's study rhythm to challenge your focus.
+                    </p>
                   </div>
-                  <h3 className="font-display text-lg font-bold text-foreground">Ghost Study Rival</h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    Accountability study companion: a ghost desk sits beside you replaying yesterday's study rhythm to challenge your focus.
-                  </p>
-                </div>
+                )}
 
                 <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
                   <div className="size-11 rounded-2xl bg-pink-500/15 grid place-items-center text-pink-500 font-bold">
