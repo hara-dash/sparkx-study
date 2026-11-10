@@ -216,9 +216,9 @@ function YouPage() {
       await saveProfile.mutateAsync({ avatar_url: path });
       toast.dismiss();
       toast.success("Avatar updated!");
-    } catch {
+    } catch (err) {
       toast.dismiss();
-      toast.error("Could not read image");
+      toast.error(err instanceof Error ? err.message : "Could not upload avatar photo");
     }
   }
 
@@ -293,7 +293,7 @@ function YouPage() {
             <div className="relative flex items-center gap-4">
               <div
                 onClick={() => fileRef.current?.click()}
-                className="group relative size-16 shrink-0 cursor-pointer rounded-full ring-2 ring-brand/40 hover:ring-brand transition shadow-md"
+                className="group relative size-20 shrink-0 cursor-pointer rounded-full ring-2 ring-brand/40 hover:ring-brand transition shadow-md"
                 title="Click to change avatar photo"
               >
                 <Bubble
@@ -301,12 +301,13 @@ function YouPage() {
                   color={profile.data?.color ?? "brand"}
                   size="lg"
                   src={profile.data?.avatar_url}
+                  className="size-full"
                 />
                 <div className="absolute inset-0 grid place-items-center rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <Camera className="size-4 text-white" />
+                  <Camera className="size-5 text-white" />
                 </div>
-                <div className="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full bg-brand text-brand-foreground shadow ring-1 ring-ink">
-                  <Camera className="size-2.5" />
+                <div className="absolute -bottom-0.5 -right-0.5 grid size-6 place-items-center rounded-full bg-brand text-brand-foreground shadow ring-2 ring-neutral-900">
+                  <Camera className="size-3" />
                 </div>
               </div>
 
@@ -363,7 +364,7 @@ function YouPage() {
                 <p className="truncate text-[11px] font-semibold text-cream/55">{user?.email}</p>
 
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                  <span className="inline-block rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-extrabold text-ink shadow-xs">
+                  <span className="inline-block rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-extrabold text-accent-foreground shadow-xs">
                     {levelEmoji[lvl.current.name] ?? "✨"} {lvl.current.name}
                   </span>
 
