@@ -35,7 +35,11 @@ export interface ServerReferralRow {
   referee_active_days?: number;
   referee_is_pro?: boolean;
   milestones_claimed?: string[];
-  milestone_rewards?: Record<string, { referrer?: ServerReferralGift; referee?: ServerReferralGift }>;
+  referrer_claims?: string[];
+  referee_claims?: string[];
+  claimable_for_referrer?: string[];
+  claimable_for_referee?: string[];
+  milestone_rewards?: Record<string, any>;
   referrer_gift?: ServerReferralGift | null;
   referee_gift?: ServerReferralGift | null;
   qualified_at?: string | null;
@@ -43,6 +47,7 @@ export interface ServerReferralRow {
   created_at: string;
 }
 
+type StageKey = "signup" | "active_days" | "pro_upgrade";
 const ZERO_GIFT: ServerReferralGift = { orbs: 0, pro_days: 0, item_id: "", custom_label: "" };
 
 export const DEFAULT_SERVER_REFERRAL_CONFIG: ServerReferralConfig = {
@@ -83,6 +88,18 @@ function mergeGift(raw: unknown, fallback: ServerReferralGift): ServerReferralGi
 export function hasServerGift(gift?: ServerReferralGift | null): boolean {
   if (!gift) return false;
   return gift.orbs > 0 || gift.pro_days > 0 || Boolean(gift.item_id);
+}
+
+export function getStageGift(
+  refConfig: ServerReferralConfig,
+  stage: StageKey,
+  role: "referrer" | "referee"
+): ServerReferralGift {
+  if (stage === "signup") return role === "referrer" ? refConfig.referrer_gift : refConfig.referee_gift;
+  if (stage === "active_days") {
+    return role === "referrer" ? refConfig.active_days_gift : refConfig.active_days_referee_gift;
+  }
+  return role === "referrer" ? refConfig.pro_upgrade_gift : refConfig.pro_upgrade_referee_gift;
 }
 
 export async function loadReferralServerConfigs(supabaseAdmin: any): Promise<{
@@ -307,6 +324,22 @@ export async function grantReferralGift(
   }
 }
 
+function readClaims(row: ServerReferralRow): { referrer: string[]; referee: string[] } {
+  const mr = row.milestone_rewards && typeof row.milestone_rewards === "object" ? row.milestone_rewards : {};
+  const claimsObj = mr["__claims"] as { referrer?: string[]; referee?: string[] } | undefined;
+  const legacyClaimed = Array.isArray(row.milestones_claimed) ? row.milestones_claimed : [];
+  if (claimsObj && (Array.isArray(claimsObj.referrer) || Array.isArray(claimsObj.referee))) {
+    return {
+      referrer: [...new Set(Array.isArray(claimsObj.referrer) ? claimsObj.referrer : legacyClaimed)],
+      referee: [...new Set(Array.isArray(claimsObj.referee) ? claimsObj.referee : [])],
+    };
+  }
+  return {
+    referrer: [...new Set(legacyClaimed)],
+    referee: row.status === "qualified" && legacyClaimed.includes("signup") ? ["signup"] : [],
+  };
+}
+
 async function persistRowUpdates(
   dbAny: any,
   row: ServerReferralRow,
@@ -336,178 +369,201 @@ async function persistRowUpdates(
   return true;
 }
 
-export async function evaluateAndRewardReferralRow(
+/**
+ * Computes live qualification status & eligible vs claimable stages for a referral row.
+ * Transitions row `pending -> qualified` as soon as Stage 1 focus requirement is met,
+ * keeping reward payout explicit via the "Claim Reward" action!
+ */
+export async function syncReferralEligibility(
   dbAny: any,
   row: ServerReferralRow,
   refConfig: ServerReferralConfig,
-  orbsEnabled: boolean,
   useSqlTable: boolean,
   forceProPurchased = false
-): Promise<{ row: ServerReferralRow; newlyAwardedStages: string[] }> {
-  if (row.status === "revoked") {
-    return { row, newlyAwardedStages: [] };
-  }
+): Promise<ServerReferralRow> {
+  if (row.status === "revoked") return row;
 
   const progress = await getRefereeProgress(dbAny, row.referee_id);
-  const effectiveIsPro = forceProPurchased || progress.isPaidPro;
+  const mr = row.milestone_rewards && typeof row.milestone_rewards === "object" ? { ...row.milestone_rewards } : {};
+  const effectiveIsPro = forceProPurchased || progress.isPaidPro || Boolean(mr["__pro_verified"]);
+  const neededSecs = refConfig.min_focus_minutes * 60;
+
+  let nextStatus = row.status;
+  let nextQualifiedAt = row.qualified_at ?? null;
   const nowIso = new Date().toISOString();
 
-  let current: ServerReferralRow = {
+  if (row.status === "pending" && progress.focusSeconds >= neededSecs) {
+    nextStatus = "qualified";
+    nextQualifiedAt = nextQualifiedAt || nowIso;
+  }
+
+  if (forceProPurchased && !mr["__pro_verified"]) {
+    mr["__pro_verified"] = true;
+  }
+
+  // Persist status transition or pro flag if changed
+  const statusChanged = nextStatus !== row.status;
+  const proFlagAdded = forceProPurchased && !row.milestone_rewards?.["__pro_verified"];
+  if (statusChanged || proFlagAdded || progress.focusSeconds !== row.referee_focus_seconds) {
+    await persistRowUpdates(
+      dbAny,
+      row,
+      {
+        status: nextStatus,
+        qualified_at: nextQualifiedAt,
+        referee_focus_seconds: progress.focusSeconds,
+        milestone_rewards: mr,
+      },
+      statusChanged ? "pending" : "any",
+      useSqlTable
+    );
+  }
+
+  const eligibleStages: StageKey[] = [];
+  if (nextStatus === "qualified" || progress.focusSeconds >= neededSecs) {
+    eligibleStages.push("signup");
+  }
+  if (refConfig.active_days_enabled && progress.activeDays >= refConfig.active_days_target) {
+    eligibleStages.push("active_days");
+  }
+  if (refConfig.pro_upgrade_enabled && effectiveIsPro) {
+    eligibleStages.push("pro_upgrade");
+  }
+
+  const claims = readClaims({ ...row, status: nextStatus, milestone_rewards: mr });
+
+  const claimable_for_referrer = eligibleStages.filter(
+    (s) => !claims.referrer.includes(s) && hasServerGift(getStageGift(refConfig, s, "referrer"))
+  );
+  const claimable_for_referee = eligibleStages.filter(
+    (s) => !claims.referee.includes(s) && hasServerGift(getStageGift(refConfig, s, "referee"))
+  );
+
+  return {
     ...row,
+    status: nextStatus,
+    qualified_at: nextQualifiedAt,
     referee_focus_seconds: progress.focusSeconds,
     referee_active_days: progress.activeDays,
     referee_is_pro: effectiveIsPro,
-    milestones_claimed: Array.isArray(row.milestones_claimed) ? [...row.milestones_claimed] : [],
-    milestone_rewards:
-      row.milestone_rewards && typeof row.milestone_rewards === "object"
-        ? { ...row.milestone_rewards }
-        : {},
+    referrer_claims: claims.referrer,
+    referee_claims: claims.referee,
+    claimable_for_referrer,
+    claimable_for_referee,
+    milestone_rewards: mr,
   };
+}
 
-  const newlyAwardedStages: string[] = [];
+/**
+ * Claims one or all eligible unclaimed referral rewards for caller (`referrer` or `referee`).
+ */
+export async function claimReferralRewardsForUser(
+  dbAny: any,
+  callerId: string,
+  refConfig: ServerReferralConfig,
+  orbsEnabled: boolean,
+  useSqlTable: boolean,
+  targetReferralId?: string,
+  targetStage?: StageKey
+): Promise<{
+  claimedCount: number;
+  totalOrbsGranted: number;
+  proDaysGranted: number;
+  itemsGranted: string[];
+}> {
+  let rows: ServerReferralRow[] = [];
+  if (useSqlTable) {
+    let q = dbAny
+      .from("referrals")
+      .select("*")
+      .or(`referrer_id.eq.${callerId},referee_id.eq.${callerId}`)
+      .neq("status", "revoked");
+    if (targetReferralId) q = q.eq("id", targetReferralId);
+    const { data } = await q;
+    rows = (data ?? []) as ServerReferralRow[];
+  } else {
+    rows = (await readAllLedgerFallback(dbAny)).filter(
+      (r) =>
+        (r.referrer_id === callerId || r.referee_id === callerId) &&
+        r.status !== "revoked" &&
+        (!targetReferralId || r.id === targetReferralId)
+    );
+  }
 
-  // Stage 1: Signup + Qualifying Focus
-  const neededSecs = refConfig.min_focus_minutes * 60;
-  if (current.status === "pending" && progress.focusSeconds >= neededSecs) {
-    const nextClaimed = [...new Set([...(current.milestones_claimed ?? []), "signup"])];
-    const nextRewards = {
-      ...(current.milestone_rewards ?? {}),
-      signup: { referrer: refConfig.referrer_gift, referee: refConfig.referee_gift },
+  let claimedCount = 0;
+  let totalOrbsGranted = 0;
+  let proDaysGranted = 0;
+  const itemsGranted: string[] = [];
+
+  for (const rawRow of rows) {
+    const row = await syncReferralEligibility(dbAny, rawRow, refConfig, useSqlTable);
+    const isReferrer = row.referrer_id === callerId;
+    const role: "referrer" | "referee" = isReferrer ? "referrer" : "referee";
+    const claimable = (isReferrer ? row.claimable_for_referrer : row.claimable_for_referee) ?? [];
+
+    const stagesToClaim = claimable.filter((s) => !targetStage || s === targetStage) as StageKey[];
+    if (stagesToClaim.length === 0) continue;
+
+    const claims = readClaims(row);
+    const nextRoleClaims = [...new Set([...claims[role], ...stagesToClaim])];
+    const nextClaimsObj = {
+      referrer: isReferrer ? nextRoleClaims : claims.referrer,
+      referee: !isReferrer ? nextRoleClaims : claims.referee,
     };
+
+    const nextMr: Record<string, any> = {
+      ...(row.milestone_rewards && typeof row.milestone_rewards === "object" ? row.milestone_rewards : {}),
+      __claims: nextClaimsObj,
+    };
+
+    for (const stage of stagesToClaim) {
+      const gift = getStageGift(refConfig, stage, role);
+      const prevStage = nextMr[stage] && typeof nextMr[stage] === "object" ? nextMr[stage] : {};
+      nextMr[stage] = { ...prevStage, [role]: gift };
+    }
+
+    const nextMilestonesClaimed = [...new Set([...(row.milestones_claimed ?? []), ...nextClaimsObj.referrer])];
+    const nowIso = new Date().toISOString();
+
     const patch: Partial<ServerReferralRow> = {
-      status: "qualified",
-      referee_focus_seconds: progress.focusSeconds,
-      referrer_gift: refConfig.referrer_gift,
-      referee_gift: refConfig.referee_gift,
-      milestones_claimed: nextClaimed,
-      milestone_rewards: nextRewards,
-      qualified_at: nowIso,
+      status: row.status === "pending" ? "qualified" : row.status,
+      qualified_at: row.qualified_at || nowIso,
       rewarded_at: nowIso,
+      milestones_claimed: nextMilestonesClaimed,
+      milestone_rewards: nextMr,
+      ...(isReferrer && stagesToClaim.includes("signup") ? { referrer_gift: refConfig.referrer_gift } : {}),
+      ...(!isReferrer && stagesToClaim.includes("signup") ? { referee_gift: refConfig.referee_gift } : {}),
     };
 
-    const ok = await persistRowUpdates(dbAny, current, patch, "pending", useSqlTable);
-    if (ok) {
-      current = { ...current, ...patch };
-      newlyAwardedStages.push("signup");
-      await Promise.all([
-        grantReferralGift(
-          dbAny,
-          current.referrer_id,
-          refConfig.referrer_gift,
-          `Referral Verified: Invited friend (${current.code_used})`,
-          orbsEnabled
-        ),
-        grantReferralGift(
-          dbAny,
-          current.referee_id,
-          refConfig.referee_gift,
-          `Welcome Referral Gift (${current.code_used})`,
-          orbsEnabled
-        ),
-      ]);
+    const persisted = await persistRowUpdates(dbAny, row, patch, "any", useSqlTable);
+    if (!persisted) continue;
+
+    for (const stage of stagesToClaim) {
+      const gift = getStageGift(refConfig, stage, role);
+      const label =
+        stage === "signup"
+          ? isReferrer
+            ? `Referral Verified Reward (${row.code_used})`
+            : `Welcome Referral Gift (${row.code_used})`
+          : stage === "active_days"
+            ? `${refConfig.active_days_target}-Day Referral Streak Bonus`
+            : `SparkX Pro Referral Mega Bonus`;
+
+      await grantReferralGift(dbAny, callerId, gift, label, orbsEnabled);
+      claimedCount += 1;
+      if (orbsEnabled) totalOrbsGranted += gift.orbs;
+      proDaysGranted += gift.pro_days;
+      if (gift.item_id) itemsGranted.push(gift.item_id);
     }
   }
 
-  // Stage 2: Active Days Milestone (e.g. 7 days active -> +50 Orbs)
-  const claimedSet = new Set(current.milestones_claimed ?? []);
-  if (
-    refConfig.active_days_enabled &&
-    progress.activeDays >= refConfig.active_days_target &&
-    !claimedSet.has("active_days")
-  ) {
-    const nextClaimed = [...claimedSet, "active_days"];
-    const nextRewards = {
-      ...(current.milestone_rewards ?? {}),
-      active_days: {
-        referrer: refConfig.active_days_gift,
-        ...(hasServerGift(refConfig.active_days_referee_gift)
-          ? { referee: refConfig.active_days_referee_gift }
-          : {}),
-      },
-    };
-    const patch: Partial<ServerReferralRow> = {
-      milestones_claimed: nextClaimed,
-      milestone_rewards: nextRewards,
-      referee_focus_seconds: progress.focusSeconds,
-    };
-
-    const ok = await persistRowUpdates(dbAny, current, patch, "any", useSqlTable);
-    if (ok) {
-      claimedSet.add("active_days");
-      current = { ...current, ...patch };
-      newlyAwardedStages.push("active_days");
-      await Promise.all([
-        grantReferralGift(
-          dbAny,
-          current.referrer_id,
-          refConfig.active_days_gift,
-          `Referral Milestone: Friend studied ${refConfig.active_days_target} days!`,
-          orbsEnabled
-        ),
-        grantReferralGift(
-          dbAny,
-          current.referee_id,
-          refConfig.active_days_referee_gift,
-          `${refConfig.active_days_target}-Day Referral Streak Gift!`,
-          orbsEnabled
-        ),
-      ]);
-    }
-  }
-
-  // Stage 3: SparkX Pro Upgrade Milestone (e.g. Friend buys Xpro -> +250 Orbs)
-  if (
-    refConfig.pro_upgrade_enabled &&
-    effectiveIsPro &&
-    !claimedSet.has("pro_upgrade")
-  ) {
-    const nextClaimed = [...claimedSet, "pro_upgrade"];
-    const nextRewards = {
-      ...(current.milestone_rewards ?? {}),
-      pro_upgrade: {
-        referrer: refConfig.pro_upgrade_gift,
-        ...(hasServerGift(refConfig.pro_upgrade_referee_gift)
-          ? { referee: refConfig.pro_upgrade_referee_gift }
-          : {}),
-      },
-    };
-    const patch: Partial<ServerReferralRow> = {
-      milestones_claimed: nextClaimed,
-      milestone_rewards: nextRewards,
-      referee_focus_seconds: progress.focusSeconds,
-    };
-
-    const ok = await persistRowUpdates(dbAny, current, patch, "any", useSqlTable);
-    if (ok) {
-      claimedSet.add("pro_upgrade");
-      current = { ...current, ...patch };
-      newlyAwardedStages.push("pro_upgrade");
-      await Promise.all([
-        grantReferralGift(
-          dbAny,
-          current.referrer_id,
-          refConfig.pro_upgrade_gift,
-          `Referral Bonus: Friend upgraded to SparkX Pro!`,
-          orbsEnabled
-        ),
-        grantReferralGift(
-          dbAny,
-          current.referee_id,
-          refConfig.pro_upgrade_referee_gift,
-          `SparkX Pro Referral Bonus!`,
-          orbsEnabled
-        ),
-      ]);
-    }
-  }
-
-  return { row: current, newlyAwardedStages };
+  return { claimedCount, totalOrbsGranted, proDaysGranted, itemsGranted };
 }
 
 export async function triggerProUpgradeReferralMilestone(supabaseAdmin: any, buyerUserId: string) {
   try {
     const dbAny = supabaseAdmin as any;
-    const { refConfig, enabled, orbsEnabled } = await loadReferralServerConfigs(supabaseAdmin);
+    const { refConfig, enabled } = await loadReferralServerConfigs(supabaseAdmin);
     if (!enabled || !refConfig.pro_upgrade_enabled) return;
 
     const useSql = await hasReferralsTable(dbAny);
@@ -525,7 +581,7 @@ export async function triggerProUpgradeReferralMilestone(supabaseAdmin: any, buy
     }
 
     if (!myRow || myRow.status === "revoked") return;
-    await evaluateAndRewardReferralRow(dbAny, myRow, refConfig, orbsEnabled, useSql, true);
+    await syncReferralEligibility(dbAny, myRow, refConfig, useSql, true);
   } catch (err) {
     console.warn("[Referrals] triggerProUpgradeReferralMilestone warning:", err);
   }
