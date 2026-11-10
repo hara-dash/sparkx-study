@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -108,7 +107,7 @@ export function FreemiumAdmin() {
   const freemiumOn =
     freemiumRaw === true ||
     freemiumRaw === "true" ||
-    (typeof freemiumRaw === "object" && freemiumRaw !== null && (freemiumRaw as Record<string, unknown>)["enabled"] === true);
+    (typeof freemiumRaw === "object" && freemiumRaw !== null && (freemiumRaw as Record<string, unknown>).enabled === true);
 
   const toggle = useMutation({
     mutationFn: async (newVal: boolean) => {
@@ -485,7 +484,7 @@ export function KeysAdmin() {
         .in("key", ["system_activation_keys", "keys_global_paused"]);
       if (error) throw error;
       const map = Object.fromEntries(data.map((r) => [r.key, r.value]));
-      const list = (Array.isArray(map["system_activation_keys"]) ? map["system_activation_keys"] : []) as unknown as StoredActivationKey[];
+      const list = (Array.isArray(map["system_activation_keys"]) ? map["system_activation_keys"] : []) as StoredActivationKey[];
       const globalPaused = map["keys_global_paused"] === true;
       return { list, globalPaused };
     },
@@ -522,10 +521,10 @@ export function KeysAdmin() {
 
     for (const p of allProfiles) {
       const fl = (p.focus_layout && typeof p.focus_layout === "object" ? p.focus_layout : {}) as Record<string, unknown>;
-      const kId = (fl["premium_key_id"] as string) || null;
-      const kHash = (fl["premium_key_hash"] as string) || null;
-      const tier = (fl["premium_tier"] as string) || null;
-      const redeemedAt = (fl["premium_redeemed_at"] as string) || (fl["premium_activated_at"] as string) || p.created_at;
+      const kId = (fl.premium_key_id as string) || null;
+      const kHash = (fl.premium_key_hash as string) || null;
+      const tier = (fl.premium_tier as string) || null;
+      const redeemedAt = (fl.premium_redeemed_at as string) || (fl.premium_activated_at as string) || p.created_at;
 
       if (tier === "premium" && (kId || kHash)) {
         uniqueIds.add(p.id);
@@ -563,7 +562,7 @@ export function KeysAdmin() {
             id: uid,
             display_name: prof?.display_name || "Student (" + uid.slice(0, 6) + ")",
             avatar_url: prof?.avatar_url || null,
-            ...(k.used_at ? { redeemed_at: k.used_at } : {}),
+            redeemed_at: k.used_at || undefined,
           });
         }
       });
@@ -602,7 +601,7 @@ export function KeysAdmin() {
 
       await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updatedKeys as unknown as Json,
+        value: updatedKeys,
         updated_at: new Date().toISOString(),
       });
     },
@@ -642,7 +641,7 @@ export function KeysAdmin() {
       if (changed) {
         await supabase.from("app_config").upsert({
           key: "system_activation_keys",
-          value: updatedKeys as unknown as Json,
+          value: updatedKeys,
           updated_at: new Date().toISOString(),
         });
       }
@@ -727,10 +726,22 @@ export function KeysAdmin() {
       // Save to app_config
       const { error: appConfigErr } = await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updated as unknown as Json,
+        value: updated,
         updated_at: new Date().toISOString(),
       });
       if (appConfigErr) throw appConfigErr;
+
+      // Also attempt writing to activation_keys table if it exists (dual write)
+      try {
+        await supabase.from("activation_keys").insert({
+          key_hash: hashHex,
+          display_prefix: key.slice(0, 9) + "…",
+          note: note.trim() || null,
+          expires_days: days,
+        });
+      } catch {
+        // Table might not exist yet; safe to ignore
+      }
 
       return key;
     },
@@ -750,7 +761,7 @@ export function KeysAdmin() {
       const updated = keysList.map((k) => (k.id === id ? { ...k, is_paused: paused } : k));
       const { error } = await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updated as unknown as Json,
+        value: updated,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;
@@ -768,7 +779,7 @@ export function KeysAdmin() {
       const updated = keysList.filter((k) => k.id !== id);
       const { error } = await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updated as unknown as Json,
+        value: updated,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;
@@ -1153,7 +1164,7 @@ export function KeysAdmin() {
                     ? "bg-brand/5 border-brand/20 opacity-85"
                     : isRedeemed
                     ? "bg-mint/5 border-mint/25 shadow-sm"
-                    : "bg-white border-ink/10 shadow-sm"
+                    : "bg-card border-border/80 shadow-sm"
                 }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1288,6 +1299,265 @@ export function KeysAdmin() {
               </div>
             );
           })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   MODERATION PANEL
+───────────────────────────────────────────────────────────────────────── */
+
+export function ModerationAdmin() {
+  const qc = useQueryClient();
+
+  const reports = useQuery({
+    queryKey: ["chat-reports"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("chat_reports")
+        .select("id, message_content, violation_type, severity, reviewed, created_at, user_id")
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const bans = useQuery({
+    queryKey: ["chat-bans"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("chat_bans")
+        .select("id, user_id, banned_until, is_permanent, reason, created_at")
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const markReviewed = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("chat_reports").update({ reviewed: true }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Marked as reviewed");
+      void qc.invalidateQueries({ queryKey: ["chat-reports"] });
+    },
+  });
+
+  const liftBan = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("chat_bans").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Ban lifted");
+      void qc.invalidateQueries({ queryKey: ["chat-bans"] });
+    },
+  });
+
+  const unreviewed = (reports.data ?? []).filter((r) => !r.reviewed);
+  const activeBans = (bans.data ?? []).filter(
+    (b) => b.is_permanent || (b.banned_until && new Date(b.banned_until) > new Date()),
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className={card}>
+        <div className="flex items-center justify-between">
+          <p className="font-display font-black text-ink">⚠️ Flagged Messages</p>
+          {unreviewed.length > 0 && (
+            <span className="rounded-full bg-brand px-2.5 py-0.5 text-xs font-bold text-white">
+              {unreviewed.length} new
+            </span>
+          )}
+        </div>
+        {unreviewed.length === 0 && (
+          <p className="mt-3 text-sm text-ink/40">No unreviewed reports. All clear ✅</p>
+        )}
+        <div className="mt-3 space-y-2">
+          {unreviewed.map((r) => (
+            <div key={r.id} className="rounded-2xl bg-brand/8 px-4 py-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-bold text-brand uppercase tracking-wide">
+                    {r.violation_type} · severity {r.severity}
+                  </p>
+                  <p className="mt-1 text-sm text-ink line-clamp-2 break-words">
+                    "{r.message_content}"
+                  </p>
+                  <p className="mt-1 text-xs text-ink/40">{new Date(r.created_at).toLocaleString()}</p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => markReviewed.mutate(r.id)}
+                  className="shrink-0 rounded-xl text-xs"
+                >
+                  Dismiss
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className={card}>
+        <p className="font-display font-black text-ink">🚫 Active Restrictions</p>
+        {activeBans.length === 0 && (
+          <p className="mt-3 text-sm text-ink/40">No active bans or restrictions.</p>
+        )}
+        <div className="mt-3 space-y-2">
+          {activeBans.map((b) => (
+            <div
+              key={b.id}
+              className="flex items-center justify-between rounded-2xl bg-ink/5 px-4 py-3"
+            >
+              <div>
+                <p className="text-sm font-bold text-ink font-mono">{b.user_id.slice(0, 8)}…</p>
+                <p className="text-xs text-ink/50">
+                  {b.is_permanent ? "🔴 Permanent ban" : `Until ${new Date(b.banned_until!).toLocaleString()}`}
+                </p>
+                {b.reason && <p className="text-xs text-ink/40">Reason: {b.reason}</p>}
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => liftBan.mutate(b.id)}
+                className="rounded-xl text-xs"
+              >
+                Lift
+              </Button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   ANNOUNCEMENTS
+───────────────────────────────────────────────────────────────────────── */
+
+export function AnnouncementsAdmin() {
+  const qc = useQueryClient();
+  const [title, setTitle] = useState("");
+  const [message, setMessage] = useState("");
+  const [targetExam, setTargetExam] = useState("all");
+
+  const announcements = useQuery({
+    queryKey: ["announcements"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("announcements")
+        .select("id, title, message, target_exam, is_active, created_at")
+        .order("created_at", { ascending: false })
+        .limit(10);
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const create = useMutation({
+    mutationFn: async () => {
+      if (!title.trim() || !message.trim()) throw new Error("Title and message required");
+      const { error } = await supabase.from("announcements").insert({
+        title: title.trim(),
+        message: message.trim(),
+        target_exam: targetExam,
+        is_active: true,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Announcement pushed!");
+      setTitle("");
+      setMessage("");
+      void qc.invalidateQueries({ queryKey: ["announcements"] });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed"),
+  });
+
+  const toggleActive = useMutation({
+    mutationFn: async ({ id, val }: { id: string; val: boolean }) => {
+      const { error } = await supabase.from("announcements").update({ is_active: val }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["announcements"] }),
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className={card}>
+        <p className="font-display font-black text-ink">📢 Push Announcement</p>
+        <div className="mt-4 space-y-3">
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Announcement title"
+            className="w-full rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 text-sm text-ink placeholder:text-ink/30 focus:border-brand focus:outline-none"
+          />
+          <textarea
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder="Message to users…"
+            rows={3}
+            className="w-full rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 text-sm text-ink placeholder:text-ink/30 focus:border-brand focus:outline-none resize-none"
+          />
+          <div className="flex flex-wrap gap-2 items-center">
+            <label className="text-xs font-bold text-ink/60">Target:</label>
+            {["all", "JEE", "NEET", "UPSC", "GATE"].map((exam) => (
+              <button
+                key={exam}
+                onClick={() => setTargetExam(exam)}
+                className={`rounded-full px-3 py-1 text-xs font-bold transition-all ${
+                  targetExam === exam ? "bg-ink text-cream" : "bg-ink/8 text-ink"
+                }`}
+              >
+                {exam === "all" ? "All users" : exam}
+              </button>
+            ))}
+          </div>
+          <Button
+            onClick={() => create.mutate()}
+            disabled={create.isPending || !title.trim() || !message.trim()}
+            className="w-full rounded-2xl"
+          >
+            {create.isPending ? "Pushing…" : "Push Announcement"}
+          </Button>
+        </div>
+      </div>
+
+      <div className={card}>
+        <p className="font-display font-black text-ink text-sm">Recent Announcements</p>
+        {(announcements.data ?? []).length === 0 && (
+          <p className="mt-3 text-sm text-ink/40">No announcements yet.</p>
+        )}
+        <div className="mt-3 space-y-2">
+          {(announcements.data ?? []).map((a) => (
+            <div
+              key={a.id}
+              className="flex items-start justify-between gap-3 rounded-2xl bg-ink/5 px-4 py-3"
+            >
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold text-ink">{a.title}</p>
+                <p className="text-xs text-ink/50 mt-0.5 line-clamp-1">{a.message}</p>
+                <p className="text-xs text-ink/35">
+                  {a.target_exam === "all" ? "All users" : a.target_exam} ·{" "}
+                  {new Date(a.created_at).toLocaleDateString()}
+                </p>
+              </div>
+              <Switch
+                checked={!!a.is_active}
+                onCheckedChange={(v) => toggleActive.mutate({ id: a.id, val: v })}
+              />
+            </div>
+          ))}
         </div>
       </div>
     </div>
