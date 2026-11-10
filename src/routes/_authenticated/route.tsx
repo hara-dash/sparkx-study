@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { SplashMessage, firstNameOf } from "@/components/SplashMessage";
+import { claimReferralCode, clearPendingReferral, readPendingReferral } from "@/lib/referrals";
 
 let profileEnsuredFor: string | null = null;
 
 export const Route = createFileRoute("/_authenticated")({
-  staticData: { sitemap: "exclude-subtree" },
   ssr: false,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getSession();
@@ -30,6 +32,7 @@ export const Route = createFileRoute("/_authenticated")({
 
 function AuthedLayout() {
   const { user } = Route.useRouteContext();
+  const qc = useQueryClient();
   const [welcome, setWelcome] = useState(false);
   useEffect(() => {
     if (sessionStorage.getItem("spark-welcome") !== "1") return;
@@ -38,6 +41,18 @@ function AuthedLayout() {
     const t = setTimeout(() => setWelcome(false), 2200);
     return () => clearTimeout(t);
   }, []);
+  useEffect(() => {
+    const pendingRef = readPendingReferral();
+    if (!pendingRef || !user?.id) return;
+    void claimReferralCode(pendingRef).then((res) => {
+      clearPendingReferral();
+      if (res.success && res.message) {
+        toast.success(res.message);
+        void qc.invalidateQueries({ queryKey: ["my-referrals", user.id] });
+        void qc.invalidateQueries({ queryKey: ["spark-orbs", user.id] });
+      }
+    });
+  }, [user?.id, qc]);
   const name = firstNameOf(user);
   return (
     <>
