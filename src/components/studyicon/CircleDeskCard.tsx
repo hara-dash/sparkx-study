@@ -25,7 +25,7 @@ export function CircleDeskCard({ member }: { member: CircleDeskMember }) {
     member.isStudying,
     effectiveTodaySeconds
   );
-  const modelId = member.studyicon_model || "mochi_cat";
+  const modelId = member.studyicon_model || "lumen_scholar";
 
   const sessionClock = member.sessionMinutes
     ? member.sessionMinutes >= 60
@@ -83,7 +83,7 @@ export function CircleDeskCard({ member }: { member: CircleDeskMember }) {
               </span>
             ) : (
               <span className="inline-block text-[10px] font-semibold text-muted-foreground">
-                💤 Sleeping
+                💤 Resting
               </span>
             )}
           </div>
@@ -112,14 +112,14 @@ export function CircleDeskCard({ member }: { member: CircleDeskMember }) {
         </div>
       </div>
 
-      {/* Center: The Visual Studyicon Desk Model */}
-      <div className="relative my-1 w-full aspect-square max-h-[145px] flex items-center justify-center">
+      {/* Center: Animated Collector Avatar Card */}
+      <div className="relative my-2 w-full aspect-square flex items-center justify-center">
         <StudyiconRenderer
           modelId={modelId}
           pose={pose}
           todaySeconds={effectiveTodaySeconds}
           size="desk"
-          className="w-full h-full object-contain filter drop-shadow-sm group-hover:scale-105 transition-transform duration-300"
+          className="group-hover:scale-[1.02] transition-transform duration-300"
         />
       </div>
 
