@@ -42,6 +42,7 @@ import {
   adminResetStudentOrbs,
   adminUnlockItemForStudent,
   useSparkOrbs,
+  writeCachedEconomyConfig,
 } from "@/lib/spark-orbs";
 import { useUser } from "@/lib/auth";
 
@@ -79,20 +80,49 @@ export function AvatarAndEconomyStudio() {
 
   const saveConfig = useMutation({
     mutationFn: async (cfg: SparkEconomyConfig) => {
+      const nowIso = new Date().toISOString();
       const { error } = await supabase.from("app_config").upsert(
         {
           key: "spark_economy_config",
           value: cfg as any,
-          updated_at: new Date().toISOString(),
+          updated_at: nowIso,
         },
         { onConflict: "key" }
       );
       if (error) throw error;
+
+      // Keep legacy app_config.flags in sync so either Owner panel stays consistent
+      const { data: flagsRow } = await supabase
+        .from("app_config")
+        .select("value")
+        .eq("key", "flags")
+        .maybeSingle();
+      const existingFlags =
+        flagsRow?.value && typeof flagsRow.value === "object" && !Array.isArray(flagsRow.value)
+          ? (flagsRow.value as Record<string, unknown>)
+          : {};
+      await supabase.from("app_config").upsert(
+        {
+          key: "flags",
+          value: {
+            ...existingFlags,
+            yptFocusRoom: cfg.study_hall_enabled,
+            studiconAvatar: cfg.avatar_enabled,
+            sparkOrbs: cfg.enabled,
+            ghostRival: cfg.ghost_rival_enabled,
+          },
+          updated_at: nowIso,
+        },
+        { onConflict: "key" }
+      );
+
+      writeCachedEconomyConfig(cfg);
       return cfg;
     },
     onSuccess: (saved) => {
       toast.success("Economy & Avatar configuration saved! Changes live across app.");
       qc.setQueryData(["app-config-economy"], saved);
+      void qc.invalidateQueries({ queryKey: ["app-config-economy"] });
       void qc.invalidateQueries({ queryKey: ["app-config"] });
     },
     onError: (err: any) => {
@@ -221,14 +251,16 @@ export function AvatarAndEconomyStudio() {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={setUnlimitedOwnerOrbs}
-              className="font-bold gap-1 text-xs text-purple-600 dark:text-purple-400 border-purple-500/30 hover:bg-purple-500/10 shadow-sm"
-            >
-              👑 Refill My Orbs (999,999 🔮)
-            </Button>
+            {formConfig.enabled && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={setUnlimitedOwnerOrbs}
+                className="font-bold gap-1 text-xs text-purple-600 dark:text-purple-400 border-purple-500/30 hover:bg-purple-500/10 shadow-sm"
+              >
+                👑 Refill My Orbs (999,999 🔮)
+              </Button>
+            )}
             <Button
               onClick={() => saveConfig.mutate(formConfig)}
               disabled={saveConfig.isPending}
@@ -329,7 +361,9 @@ export function AvatarAndEconomyStudio() {
             </div>
             <div className="pt-2 border-t border-border/40 flex items-center justify-between text-xs">
               <span className="text-muted-foreground font-medium">Avatar Customizer in Profile</span>
-              <span className="font-semibold text-emerald-500">Active</span>
+              <span className={`font-semibold ${formConfig.avatar_enabled ? "text-emerald-500" : "text-rose-500"}`}>
+                {formConfig.avatar_enabled ? "Active" : "Paused App-Wide"}
+              </span>
             </div>
           </div>
 
@@ -553,14 +587,16 @@ export function AvatarAndEconomyStudio() {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={setUnlimitedOwnerOrbs}
-                className="font-bold gap-1 text-xs text-purple-500 border-purple-500/40 hover:bg-purple-500/10"
-              >
-                🔮 Refill Unlimited Orbs (999,999)
-              </Button>
+              {formConfig.enabled && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={setUnlimitedOwnerOrbs}
+                  className="font-bold gap-1 text-xs text-purple-500 border-purple-500/40 hover:bg-purple-500/10"
+                >
+                  🔮 Refill Unlimited Orbs (999,999)
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"
