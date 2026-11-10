@@ -62,7 +62,11 @@ export interface ReferralRecordView {
   referee_active_days?: number;
   referee_is_pro?: boolean;
   milestones_claimed?: string[];
-  milestone_rewards?: Record<string, { referrer?: ReferralGift; referee?: ReferralGift }>;
+  referrer_claims?: string[];
+  referee_claims?: string[];
+  claimable_for_referrer?: string[];
+  claimable_for_referee?: string[];
+  milestone_rewards?: Record<string, any>;
   referrer_gift?: ReferralGift | null;
   referee_gift?: ReferralGift | null;
   qualified_at?: string | null;
@@ -76,6 +80,7 @@ export interface MyReferralSummary {
   referralsMade: ReferralRecordView[];
   referredBy: ReferralRecordView | null;
   totalOrbsEarned: number;
+  claimableCount: number;
   qualifiedCount: number;
   pendingCount: number;
   justRewarded?: boolean;
@@ -303,6 +308,7 @@ export async function fetchMyReferrals(userId?: string): Promise<MyReferralSumma
       referralsMade: [],
       referredBy: null,
       totalOrbsEarned: 0,
+      claimableCount: 0,
       qualifiedCount: 0,
       pendingCount: 0,
     };
@@ -364,6 +370,39 @@ export async function checkReferralQualification(): Promise<{
   });
   if (!res.ok) return {};
   return res.json().catch(() => ({}));
+}
+
+export async function claimReferralReward(params?: {
+  referralId?: string;
+  stage?: "signup" | "active_days" | "pro_upgrade";
+}): Promise<{
+  success: boolean;
+  claimedCount?: number;
+  totalOrbsGranted?: number;
+  proDaysGranted?: number;
+  message?: string;
+  error?: string;
+}> {
+  const token = await getAccessToken();
+  if (!token) return { success: false, error: "Sign in required" };
+
+  const res = await fetch("/api/referrals", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      action: "claim_reward",
+      ...(params?.referralId ? { referralId: params.referralId } : {}),
+      ...(params?.stage ? { stage: params.stage } : {}),
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    return { success: false, error: data.error || "Failed to claim reward" };
+  }
+  return data;
 }
 
 export async function adminFetchReferrals(): Promise<ReferralRecordView[]> {
