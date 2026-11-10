@@ -103,15 +103,40 @@
 
 /* Guard against legacy ink/cream inversions and opacity utilities in dark mode */
 .dark .bg-ink,
-.dark.bg-ink,
-.dark [class*="bg-ink"] {
+.dark.bg-ink {
   background-color: oklch(0.20 0.025 303) !important;
   color: oklch(0.96 0.015 71);
+}
+
+.dark .from-ink {
+  --tw-gradient-from: oklch(0.20 0.025 303);
+}
+
+.dark .via-ink {
+  --tw-gradient-via: oklch(0.20 0.025 303);
+}
+
+.dark .to-ink {
+  --tw-gradient-to: oklch(0.20 0.025 303);
 }
 
 .dark .text-ink,
 .dark.text-ink {
   color: oklch(0.96 0.015 71) !important;
+}
+
+/* Keep dark readable text on bright surfaces (sunny yellow accent, mint, white) in dark mode */
+.dark .bg-accent.text-ink,
+.dark .bg-accent .text-ink,
+.dark .bg-accent\/60.text-ink,
+.dark .bg-accent\/60 .text-ink,
+.dark .bg-mint.text-ink,
+.dark .bg-mint .text-ink,
+.dark .bg-mint\/70.text-ink,
+.dark .bg-mint\/70 .text-ink,
+.dark .bg-white.text-ink,
+.dark .bg-white .text-ink {
+  color: oklch(0.16 0.025 303) !important;
 }
 
 .dark .text-cream,
