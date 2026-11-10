@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Crown, Key, Sparkles, CheckCircle2, Eye, ShieldAlert, ArrowRight, Lock, RotateCcw, Zap } from "lucide-react";
+import { Crown, Key, Sparkles, CheckCircle2, Eye, ShieldAlert, ArrowLeft, ArrowRight, Lock, RotateCcw, Zap } from "lucide-react";
 import { RazorpayCheckoutButton } from "@/components/RazorpayCheckoutButton";
 import { useCommercialPricing, getEarlyBirdPrice } from "@/lib/razorpay";
 
@@ -55,7 +55,7 @@ export function useIsPremium() {
         const configMap = Object.fromEntries((configData ?? []).map((r) => [r.key, r.value]));
         globalPaused = configMap["keys_global_paused"] === true;
         if (Array.isArray(configMap["system_activation_keys"])) {
-          systemKeys = configMap["system_activation_keys"] as unknown as typeof systemKeys;
+          systemKeys = configMap["system_activation_keys"];
         }
       } catch (err) {
         console.warn("useIsPremium app_config fetch:", err);
@@ -188,9 +188,16 @@ export function playCelebrationFanfare() {
 interface PremiumGateProps {
   children: ReactNode;
   featureName?: string;
+  onBack?: () => void;
+  backLabel?: string;
 }
 
-export function PremiumGate({ children, featureName = "this feature" }: PremiumGateProps) {
+export function PremiumGate({
+  children,
+  featureName = "this feature",
+  onBack,
+  backLabel = "Back",
+}: PremiumGateProps) {
   const { freemiumEnabled, ready } = useConfig();
   const { user } = useUser();
   const isAdmin = useIsAdmin();
@@ -429,7 +436,7 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
     return (
       <div className="space-y-2">
         <div className="flex items-center justify-between rounded-2xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-1.5 text-xs">
-          <span className="font-bold text-amber-700 flex items-center gap-1.5">
+          <span className="font-bold text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
             <Eye className="size-3.5" /> Owner Mode: Admin Bypass Active
           </span>
           <button
@@ -478,12 +485,30 @@ export function PremiumGate({ children, featureName = "this feature" }: PremiumG
       )}
 
       {/* Tangible Blurred Preview */}
-      <div className="pointer-events-none select-none blur-[4px] opacity-40 scale-[0.99] transition-all pt-8">
+      <div className="pointer-events-none select-none absolute inset-0 overflow-hidden blur-[4px] opacity-35 scale-[0.99] transition-all pt-8">
         {children}
       </div>
 
       {/* Overlay with VIP Lock Card & Inline Key Input */}
-      <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-t from-background/95 via-background/80 to-background/40 backdrop-blur-[2px]">
+      <div
+        className={`relative z-20 flex flex-col items-center justify-center p-6 text-center bg-gradient-to-t from-background/95 via-background/85 to-background/50 backdrop-blur-[2px] min-h-[460px] ${
+          isAdmin ? "pt-16" : ""
+        }`}
+      >
+        {onBack && (
+          <div className="w-full max-w-md flex justify-start mb-3">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={onBack}
+              className="rounded-xl font-bold text-xs gap-1.5 shadow-sm"
+            >
+              <ArrowLeft className="size-3.5" />
+              {backLabel}
+            </Button>
+          </div>
+        )}
         <div className="w-full max-w-md rounded-3xl border-2 border-brand/20 bg-card/95 p-6 shadow-2xl backdrop-blur-md">
           <div className="mx-auto mb-3 grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-amber-400 to-brand text-white shadow-md animate-bounce">
             <Lock className="size-7" />
