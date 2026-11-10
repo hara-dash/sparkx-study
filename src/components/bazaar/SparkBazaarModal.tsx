@@ -9,6 +9,7 @@ import {
 } from "@/lib/spark-orbs";
 import {
   STUDYICON_MODELS,
+  normalizeModelId,
   type StudyiconModel,
   type StudyiconModelId,
   DEFAULT_STUDYICON_MODEL,
@@ -34,7 +35,7 @@ interface BazaarTab {
 
 const TABS: BazaarTab[] = [
   { key: "buy", label: "Get Orbs (Packs)", emoji: "🔮" },
-  { key: "models", label: "Studyicon Models", emoji: "🎨" },
+  { key: "models", label: "Spark Avatars", emoji: "⚔️" },
   { key: "survival", label: "Survival & Streaks", emoji: "🛡️" },
   { key: "titles", label: "Titles & Badges", emoji: "🏷️" },
 ];
@@ -106,8 +107,9 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
     enabled: Boolean(userId),
   });
 
-  const equippedModelId =
-    ((profileQuery.data?.focus_layout as any)?.studyicon_model as string) || DEFAULT_STUDYICON_MODEL;
+  const equippedModelId = normalizeModelId(
+    (profileQuery.data?.focus_layout as any)?.studyicon_model as string | undefined
+  );
 
   const handleUnlockItem = async (item: BazaarItem) => {
     await spendOrbs(item.orbCost, item.label, item.id);
@@ -160,7 +162,7 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
     try {
       await initiateOrbPurchase({
         pkg,
-        userId,
+        ...(userId ? { userId } : {}),
         isOwner,
         onSuccess: () => {
           // Stay on modal so student sees their updated balance!
@@ -242,7 +244,7 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
             <div className="space-y-4 py-2">
               <div className="text-center space-y-1">
                 <p className="font-display text-sm font-black text-foreground">
-                  Get Spark Orbs to Rescue Streaks & Style Your Studyicon
+                  Get Spark Orbs to Rescue Streaks & Unlock Mythic Spark Avatars
                 </p>
                 <p className="text-xs text-muted-foreground">
                   1 Streak Saver = 100 Orbs (just ₹20). Microtransaction-friendly, safe & instant via UPI / Cards.
@@ -314,7 +316,7 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
               </div>
             </div>
           ) : activeTab === "models" ? (
-            /* TAB 2: STUDYICON MODELS */
+            /* TAB 2: SPARK AVATAR COLLECTOR CARDS */
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 py-2">
               {STUDYICON_MODELS.map((model) => {
                 const isOwned =
@@ -336,15 +338,15 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
                     }`}
                   >
                     <div className="flex items-start gap-3">
-                      {/* Live Render Preview */}
-                      <div className="size-20 shrink-0 rounded-2xl bg-muted/40 border border-border/60 flex items-center justify-center overflow-hidden p-1 shadow-inner">
+                      {/* Animated Card Portrait Preview */}
+                      <div className="size-22 shrink-0 relative">
                         <StudyiconRenderer modelId={model.id} pose="studying" size="avatar" />
                       </div>
 
                       <div className="flex-1 min-w-0 space-y-1">
                         <div className="flex items-center justify-between gap-1">
                           <h4 className="font-display text-sm font-black text-foreground truncate">
-                            {model.name}
+                            {model.emoji} {model.name}
                           </h4>
                           {isEquipped ? (
                             <span className="shrink-0 px-2 py-0.5 rounded-full bg-brand/20 text-brand text-[10px] font-black">
@@ -365,37 +367,54 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
                           )}
                         </div>
 
-                        <p className="text-[11px] font-semibold text-muted-foreground line-clamp-1">
-                          {model.tagline}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground/80 line-clamp-2 leading-tight">
-                          {model.description}
-                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="rounded px-1.5 py-0.2 text-[9px] font-black uppercase text-white"
+                            style={{ backgroundColor: model.rarityColor }}
+                          >
+                            {model.rarity}
+                          </span>
+                          <span className="text-[10px] font-bold text-muted-foreground truncate">
+                            {model.title}
+                          </span>
+                        </div>
+
+                        {/* Uniqueness & Effects Justification */}
+                        <div className="flex flex-wrap gap-1 pt-0.5">
+                          {model.unlockPerks.slice(0, 2).map((perk) => (
+                            <span
+                              key={perk}
+                              className="text-[9px] font-semibold text-foreground/80 bg-muted/60 px-1.5 py-0.5 rounded-md border border-border/40"
+                            >
+                              ✦ {perk}
+                            </span>
+                          ))}
+                        </div>
                       </div>
                     </div>
 
                     <div className="flex items-center justify-between pt-2 border-t border-border/50 text-[11px]">
-                      <span className="text-muted-foreground font-medium">
-                        🪵 {model.deskStyle}
+                      <span className="text-muted-foreground font-medium truncate">
+                        {model.tagline}
                       </span>
 
                       {isEquipped ? (
-                        <span className="font-bold text-brand flex items-center gap-1">
-                          <Check className="size-3.5" /> Active in Room
+                        <span className="font-bold text-brand flex items-center gap-1 shrink-0">
+                          <Check className="size-3.5" /> Active in Hall
                         </span>
                       ) : isOwned ? (
                         <Button
                           size="sm"
                           disabled={isEquippingModelId === model.id}
                           onClick={() => handleEquipModel(model.id, model.name)}
-                          className="h-7 rounded-xl bg-brand hover:bg-brand/90 text-brand-foreground text-xs font-bold"
+                          className="h-7 rounded-xl bg-brand hover:bg-brand/90 text-brand-foreground text-xs font-bold shrink-0"
                         >
-                          {isEquippingModelId === model.id ? "Equipping..." : "Equip to Circle"}
+                          {isEquippingModelId === model.id ? "Equipping..." : "Equip Card"}
                         </Button>
                       ) : proLocked ? (
                         <Link
                           to="/premium"
-                          className="font-bold text-amber-500 hover:underline flex items-center gap-1"
+                          className="font-bold text-amber-500 hover:underline flex items-center gap-1 shrink-0"
                         >
                           <Lock className="size-3" /> Get VIP Pro →
                         </Link>
@@ -404,7 +423,7 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
                           size="sm"
                           disabled={!canAfford && !isOwner}
                           onClick={() => handleUnlockModel(model)}
-                          className="h-7 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold disabled:opacity-40"
+                          className="h-7 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold disabled:opacity-40 shrink-0"
                         >
                           {isOwner ? "👑 Free Unlock" : `Unlock (🔮 ${model.orbCost})`}
                         </Button>
