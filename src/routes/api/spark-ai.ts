@@ -8,6 +8,7 @@ const json = (status: number, error: string) =>
 
 /** Signed-in students chat with Spark AI. Verifies the bearer token, enforces the daily limit, streams plain text. */
 export const Route = createFileRoute("/api/spark-ai")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

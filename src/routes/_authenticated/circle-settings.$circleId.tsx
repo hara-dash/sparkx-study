@@ -14,6 +14,7 @@ import { withProfiles } from "@/lib/public-profiles";
 import { IMAGE_ACCEPT, uploadImage } from "@/lib/media";
 
 export const Route = createFileRoute("/_authenticated/circle-settings/$circleId")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Circle settings — Study Spark" },
