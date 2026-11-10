@@ -15,7 +15,7 @@ import {
   type StudyiconSituation,
 } from "./StudyiconModels";
 import { StudyiconRenderer } from "./StudyiconRenderer";
-import { useSparkOrbs, useSparkEconomyConfig } from "@/lib/spark-orbs";
+import { useSparkOrbs, useSparkEconomyConfig, getEffectiveBazaarPrice } from "@/lib/spark-orbs";
 
 interface StudyiconPickerModalProps {
   open: boolean;
@@ -57,9 +57,14 @@ export function StudyiconPickerModal({
 
   const selectedModel =
     STUDYICON_MODELS.find((m) => m.id === selectedId) ?? STUDYICON_MODELS[0]!;
+  const selectedCost = getEffectiveBazaarPrice(
+    `studyicon_${selectedModel.id}`,
+    selectedModel.orbCost,
+    economyConfig
+  );
 
   const isUnlocked =
-    selectedModel.orbCost === 0 ||
+    selectedCost === 0 ||
     hasItem(`studyicon_${selectedModel.id}`) ||
     (selectedModel.proOnly && isPro) ||
     isOwner;
@@ -92,8 +97,9 @@ export function StudyiconPickerModal({
       return;
     }
 
+    const cost = getEffectiveBazaarPrice(`studyicon_${model.id}`, model.orbCost, economyConfig);
     const success = await spendOrbs(
-      model.orbCost,
+      cost,
       `Unlock ${model.name}`,
       `studyicon_${model.id}`
     );
@@ -203,7 +209,7 @@ export function StudyiconPickerModal({
                   onClick={() => handleUnlockAndEquip(selectedModel)}
                   className="w-full rounded-xl font-bold text-xs bg-purple-600 hover:bg-purple-700 text-white shadow-sm"
                 >
-                  Unlock & Equip for 🔮 {selectedModel.orbCost} Orbs
+                  Unlock & Equip for 🔮 {selectedCost} Orbs
                 </Button>
               ) : (
                 <Button disabled size="sm" variant="secondary" className="w-full rounded-xl font-bold text-xs">
@@ -221,9 +227,14 @@ export function StudyiconPickerModal({
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {STUDYICON_MODELS.map((model) => {
+                const effectiveCost = getEffectiveBazaarPrice(
+                  `studyicon_${model.id}`,
+                  model.orbCost,
+                  economyConfig
+                );
                 const isSelected = selectedId === model.id;
                 const unlocked =
-                  model.orbCost === 0 ||
+                  effectiveCost === 0 ||
                   hasItem(`studyicon_${model.id}`) ||
                   (model.proOnly && isPro) ||
                   isOwner;
@@ -255,7 +266,7 @@ export function StudyiconPickerModal({
 
                     {/* Cost / Badge */}
                     <div className="mt-1">
-                      {model.orbCost === 0 ? (
+                      {effectiveCost === 0 ? (
                         <span className="rounded-full bg-emerald-500/15 text-emerald-500 px-2 py-0.5 text-[10px] font-bold">
                           Free
                         </span>
@@ -269,7 +280,7 @@ export function StudyiconPickerModal({
                         </span>
                       ) : economyConfig.enabled ? (
                         <span className="rounded-full bg-purple-500/15 text-purple-500 px-2 py-0.5 text-[10px] font-bold font-mono">
-                          🔮 {model.orbCost}
+                          🔮 {effectiveCost}
                         </span>
                       ) : (
                         <span className="rounded-full bg-muted text-muted-foreground px-2 py-0.5 text-[10px] font-bold flex items-center gap-1">
