@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import crypto from "crypto";
 import {
-  evaluateAndRewardReferralRow,
+  claimReferralRewardsForUser,
   getRefereeProgress,
   hasReferralsTable,
   loadReferralServerConfigs,
   readAllLedgerFallback,
+  syncReferralEligibility,
   writeAllLedgerFallback,
   type ServerReferralRow,
 } from "@/lib/referrals.server";
@@ -115,16 +116,17 @@ async function attachDisplayNames(dbAny: any, rows: ServerReferralRow[]) {
   }));
 }
 
-function sumReferrerOrbs(rows: ServerReferralRow[]): number {
+function sumReferrerClaimedOrbs(rows: ServerReferralRow[]): number {
   let total = 0;
   for (const r of rows) {
     if (r.status === "revoked") continue;
+    const claims = new Set(r.referrer_claims ?? r.milestones_claimed ?? []);
     const rewards = r.milestone_rewards;
-    if (rewards && typeof rewards === "object" && Object.keys(rewards).length > 0) {
-      for (const stage of Object.values(rewards)) {
-        total += Number(stage?.referrer?.orbs) || 0;
+    if (rewards && typeof rewards === "object") {
+      for (const stageKey of claims) {
+        total += Number(rewards[stageKey]?.referrer?.orbs) || 0;
       }
-    } else if (r.status === "qualified") {
+    } else if (claims.has("signup")) {
       total += Number(r.referrer_gift?.orbs) || 0;
     }
   }
@@ -151,7 +153,7 @@ export const Route = createFileRoute("/api/referrals")({
           const user = await authenticateUser(request, supabaseAdmin);
           if (!user) return jsonResponse(401, { error: "Unauthorized" });
 
-          const { refConfig, enabled, orbsEnabled } = await loadReferralServerConfigs(supabaseAdmin);
+          const { refConfig, enabled } = await loadReferralServerConfigs(supabaseAdmin);
           const myCode = await ensureMyReferralCode(dbAny, user.id);
 
           if (!enabled) {
@@ -161,6 +163,7 @@ export const Route = createFileRoute("/api/referrals")({
               referralsMade: [],
               referredBy: null,
               totalOrbsEarned: 0,
+              claimableCount: 0,
               qualifiedCount: 0,
               pendingCount: 0,
             });
@@ -192,43 +195,29 @@ export const Route = createFileRoute("/api/referrals")({
             myRefRow = all.find((r) => r.referee_id === user.id) ?? null;
           }
 
-          let justRewarded = false;
-
-          // Evaluate caller's own referred row (if any) across all stages
           if (myRefRow && myRefRow.status !== "revoked") {
-            const evalRes = await evaluateAndRewardReferralRow(
-              dbAny,
-              myRefRow,
-              refConfig,
-              orbsEnabled,
-              useSql
-            );
-            myRefRow = evalRes.row;
-            if (evalRes.newlyAwardedStages.length > 0) justRewarded = true;
+            myRefRow = await syncReferralEligibility(dbAny, myRefRow, refConfig, useSql);
           }
 
-          // Evaluate referrer's invited friends so 7-day / Xpro milestones unlock live when visiting /you
           const evaluatedMade: ServerReferralRow[] = [];
           for (const row of madeRows) {
             if (row.status === "revoked") {
               evaluatedMade.push(row);
               continue;
             }
-            const evalRes = await evaluateAndRewardReferralRow(
-              dbAny,
-              row,
-              refConfig,
-              orbsEnabled,
-              useSql
-            );
-            evaluatedMade.push(evalRes.row);
-            if (evalRes.newlyAwardedStages.length > 0) justRewarded = true;
+            evaluatedMade.push(await syncReferralEligibility(dbAny, row, refConfig, useSql));
           }
 
           const enrichedMade = await attachDisplayNames(dbAny, evaluatedMade);
           const enrichedMine = myRefRow
             ? (await attachDisplayNames(dbAny, [myRefRow]))[0] ?? null
             : null;
+
+          const claimableFromMade = enrichedMade.reduce(
+            (sum, r) => sum + (r.claimable_for_referrer?.length ?? 0),
+            0
+          );
+          const claimableFromMine = enrichedMine?.claimable_for_referee?.length ?? 0;
 
           const qualified = enrichedMade.filter((r) => r.status === "qualified");
 
@@ -237,10 +226,10 @@ export const Route = createFileRoute("/api/referrals")({
             myCode,
             referralsMade: enrichedMade,
             referredBy: enrichedMine,
-            totalOrbsEarned: sumReferrerOrbs(enrichedMade),
+            totalOrbsEarned: sumReferrerClaimedOrbs(enrichedMade),
+            claimableCount: claimableFromMade + claimableFromMine,
             qualifiedCount: qualified.length,
             pendingCount: enrichedMade.filter((r) => r.status === "pending").length,
-            justRewarded,
           });
         } catch (err: any) {
           console.error("[Referrals GET] Error:", err);
@@ -301,11 +290,14 @@ export const Route = createFileRoute("/api/referrals")({
 
             if (action === "admin_approve") {
               if (target.status === "qualified") {
-                return jsonResponse(200, { success: true, message: "Already qualified & rewarded" });
+                return jsonResponse(200, { success: true, message: "Already verified" });
               }
               const forceConfig = { ...refConfig, min_focus_minutes: 0 };
-              await evaluateAndRewardReferralRow(dbAny, target, forceConfig, orbsEnabled, useSql);
-              return jsonResponse(200, { success: true, message: "Manually approved and rewarded both users" });
+              await syncReferralEligibility(dbAny, target, forceConfig, useSql);
+              return jsonResponse(200, {
+                success: true,
+                message: "Marked as verified! Both users can now claim their rewards.",
+              });
             }
 
             if (action === "admin_revoke") {
@@ -328,7 +320,45 @@ export const Route = createFileRoute("/api/referrals")({
             return jsonResponse(400, { error: "Refer & Earn is currently paused." });
           }
 
-          // ─── Claim Referral Code (Signup only via ?ref=) ────────────
+          // ─── Claim Referral Reward (Button on /referrals page) ─────
+          if (action === "claim_reward") {
+            const targetReferralId =
+              typeof body["referralId"] === "string" ? body["referralId"] : undefined;
+            const rawStage = body["stage"];
+            const targetStage =
+              rawStage === "signup" || rawStage === "active_days" || rawStage === "pro_upgrade"
+                ? rawStage
+                : undefined;
+
+            const result = await claimReferralRewardsForUser(
+              dbAny,
+              user.id,
+              refConfig,
+              orbsEnabled,
+              useSql,
+              targetReferralId,
+              targetStage
+            );
+
+            if (result.claimedCount === 0) {
+              return jsonResponse(400, {
+                error: "No ready rewards to claim yet — keep studying to unlock!",
+              });
+            }
+
+            const parts: string[] = [];
+            if (result.totalOrbsGranted > 0) parts.push(`+${result.totalOrbsGranted} 🔮 Spark Orbs`);
+            if (result.proDaysGranted > 0) parts.push(`+${result.proDaysGranted}d SparkX Pro`);
+            if (result.itemsGranted.length > 0) parts.push(`${result.itemsGranted.length} Gift Item`);
+
+            return jsonResponse(200, {
+              success: true,
+              ...result,
+              message: `🎉 Claimed ${parts.join(" & ") || "your referral reward"}!`,
+            });
+          }
+
+          // ─── Claim Referral Attribution Code (Signup only via ?ref=) ─
           if (action === "claim") {
             const code = normalizeCode(body["code"] as string | undefined);
             if (code.length < 5) {
@@ -406,19 +436,12 @@ export const Route = createFileRoute("/api/referrals")({
               await writeAllLedgerFallback(dbAny, [newRow, ...all]);
             }
 
-            const evalRes = await evaluateAndRewardReferralRow(
-              dbAny,
-              newRow,
-              refConfig,
-              orbsEnabled,
-              useSql
-            );
-
-            if (evalRes.row.status === "qualified") {
+            const synced = await syncReferralEligibility(dbAny, newRow, refConfig, useSql);
+            if ((synced.claimable_for_referee?.length ?? 0) > 0) {
               return jsonResponse(200, {
                 success: true,
                 status: "qualified",
-                message: `Joined via ${referrer.display_name || "your friend"}'s invite! Rewards unlocked!`,
+                message: `Joined via ${referrer.display_name || "your friend"}'s invite! Visit Refer & Earn to claim your welcome gift.`,
               });
             }
 
@@ -427,7 +450,7 @@ export const Route = createFileRoute("/api/referrals")({
             return jsonResponse(200, {
               success: true,
               status: "pending",
-              message: `Invite linked to ${referrer.display_name || "your friend"}! Focus ${remMins}m to unlock both rewards.`,
+              message: `Invite linked to ${referrer.display_name || "your friend"}! Focus ${remMins}m to unlock your claimable reward.`,
             });
           }
 
@@ -451,22 +474,14 @@ export const Route = createFileRoute("/api/referrals")({
               return jsonResponse(200, { qualifiedNow: false });
             }
 
-            const evalRes = await evaluateAndRewardReferralRow(
-              dbAny,
-              myRow,
-              refConfig,
-              orbsEnabled,
-              useSql
-            );
+            const synced = await syncReferralEligibility(dbAny, myRow, refConfig, useSql);
+            const hasReady = (synced.claimable_for_referee?.length ?? 0) > 0;
 
             return jsonResponse(200, {
-              qualifiedNow: evalRes.newlyAwardedStages.length > 0,
-              newlyAwardedStages: evalRes.newlyAwardedStages,
-              message: evalRes.newlyAwardedStages.includes("signup")
-                ? "🎉 Referral verified! Both you and your friend earned your referral gift!"
-                : evalRes.newlyAwardedStages.length > 0
-                  ? "🎉 Referral milestone bonus unlocked for your inviter!"
-                  : undefined,
+              qualifiedNow: hasReady,
+              message: hasReady
+                ? "🎁 Referral welcome gift is ready to claim in Refer & Earn!"
+                : undefined,
             });
           }
 
