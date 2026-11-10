@@ -20,18 +20,34 @@ export interface ReferralConfig {
   max_rewards_per_user: number;
   referrer_gift: ReferralGift;
   referee_gift: ReferralGift;
+  active_days_enabled: boolean;
+  active_days_target: number;
+  active_days_gift: ReferralGift;
+  active_days_referee_gift: ReferralGift;
+  pro_upgrade_enabled: boolean;
+  pro_upgrade_gift: ReferralGift;
+  pro_upgrade_referee_gift: ReferralGift;
 }
+
+const ZERO_GIFT: ReferralGift = { orbs: 0, pro_days: 0, item_id: "", custom_label: "" };
 
 export const DEFAULT_REFERRAL_CONFIG: ReferralConfig = {
   enabled: true,
   beta_badge: true,
-  headline: "Refer a Study Partner, Both Get Rewarded",
+  headline: "Refer a Study Partner, Unlock Tiered Rewards",
   description:
-    "Share your invite link. When your friend signs up and completes a qualifying focus session, both of you earn rewards!",
+    "Share your invite link. Earn rewards when your friend finishes their first session, uses the app for 7 days, or buys SparkX Pro!",
   min_focus_minutes: 5,
   max_rewards_per_user: 50,
   referrer_gift: { orbs: 50, pro_days: 0, item_id: "", custom_label: "" },
   referee_gift: { orbs: 50, pro_days: 0, item_id: "", custom_label: "" },
+  active_days_enabled: true,
+  active_days_target: 7,
+  active_days_gift: { orbs: 50, pro_days: 0, item_id: "", custom_label: "" },
+  active_days_referee_gift: { ...ZERO_GIFT },
+  pro_upgrade_enabled: true,
+  pro_upgrade_gift: { orbs: 250, pro_days: 0, item_id: "", custom_label: "" },
+  pro_upgrade_referee_gift: { ...ZERO_GIFT },
 };
 
 export interface ReferralRecordView {
@@ -43,6 +59,10 @@ export interface ReferralRecordView {
   code_used: string;
   status: "pending" | "qualified" | "revoked";
   referee_focus_seconds: number;
+  referee_active_days?: number;
+  referee_is_pro?: boolean;
+  milestones_claimed?: string[];
+  milestone_rewards?: Record<string, { referrer?: ReferralGift; referee?: ReferralGift }>;
   referrer_gift?: ReferralGift | null;
   referee_gift?: ReferralGift | null;
   qualified_at?: string | null;
@@ -124,7 +144,34 @@ export function mergeReferralConfig(raw: unknown): ReferralConfig {
         : DEFAULT_REFERRAL_CONFIG.max_rewards_per_user,
     referrer_gift: mergeGift(obj["referrer_gift"], DEFAULT_REFERRAL_CONFIG.referrer_gift),
     referee_gift: mergeGift(obj["referee_gift"], DEFAULT_REFERRAL_CONFIG.referee_gift),
+    active_days_enabled:
+      typeof obj["active_days_enabled"] === "boolean"
+        ? obj["active_days_enabled"]
+        : DEFAULT_REFERRAL_CONFIG.active_days_enabled,
+    active_days_target:
+      typeof obj["active_days_target"] === "number" && Number.isFinite(obj["active_days_target"])
+        ? Math.max(2, Math.min(90, Math.round(obj["active_days_target"])))
+        : DEFAULT_REFERRAL_CONFIG.active_days_target,
+    active_days_gift: mergeGift(obj["active_days_gift"], DEFAULT_REFERRAL_CONFIG.active_days_gift),
+    active_days_referee_gift: mergeGift(
+      obj["active_days_referee_gift"],
+      DEFAULT_REFERRAL_CONFIG.active_days_referee_gift
+    ),
+    pro_upgrade_enabled:
+      typeof obj["pro_upgrade_enabled"] === "boolean"
+        ? obj["pro_upgrade_enabled"]
+        : DEFAULT_REFERRAL_CONFIG.pro_upgrade_enabled,
+    pro_upgrade_gift: mergeGift(obj["pro_upgrade_gift"], DEFAULT_REFERRAL_CONFIG.pro_upgrade_gift),
+    pro_upgrade_referee_gift: mergeGift(
+      obj["pro_upgrade_referee_gift"],
+      DEFAULT_REFERRAL_CONFIG.pro_upgrade_referee_gift
+    ),
   };
+}
+
+export function hasGiftReward(gift?: ReferralGift | null): boolean {
+  if (!gift) return false;
+  return gift.orbs > 0 || gift.pro_days > 0 || Boolean(gift.item_id) || Boolean(gift.custom_label?.trim());
 }
 
 export function fallbackReferralCode(userId: string | undefined): string {
