@@ -102,7 +102,7 @@ export function AvatarAndEconomyStudio() {
 
   // ─── Studyicon Live Tester State ─────────────────────────────────
   const [testModelId, setTestModelId] = useState<StudyiconModelId>(DEFAULT_STUDYICON_MODEL);
-  const [testSituationId, setTestSituationId] = useState<StudyiconSituation["id"]>("studying_2");
+  const [testSituationId, setTestSituationId] = useState<StudyiconSituation["id"]>("stage3");
   const [isEquippingToOwner, setIsEquippingToOwner] = useState(false);
 
   const testSituation =
@@ -590,7 +590,7 @@ export function AvatarAndEconomyStudio() {
                 <StudyiconRenderer
                   modelId={testModelId}
                   pose={testSituation.pose}
-                  forceTier={testSituation.tier > 0 ? testSituation.tier : undefined}
+                  forceStage={testSituation.stage}
                   size="desk"
                 />
               </div>
@@ -625,7 +625,7 @@ export function AvatarAndEconomyStudio() {
                     <StudyiconRenderer
                       modelId={testModelId}
                       pose={testSituation.pose}
-                      forceTier={testSituation.tier > 0 ? testSituation.tier : undefined}
+                      forceStage={testSituation.stage}
                       size="avatar"
                     />
                   </div>
@@ -636,7 +636,7 @@ export function AvatarAndEconomyStudio() {
                     <StudyiconRenderer
                       modelId={testModelId}
                       pose={testSituation.pose}
-                      forceTier={testSituation.tier > 0 ? testSituation.tier : undefined}
+                      forceStage={testSituation.stage}
                       size="mini"
                     />
                   </div>
@@ -662,7 +662,7 @@ export function AvatarAndEconomyStudio() {
             <div className="lg:col-span-7 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black uppercase tracking-wider text-foreground">
-                  All 10 Spark Avatar Cards ({STUDYICON_MODELS.length})
+                  All {STUDYICON_MODELS.length} Evolving Spark Avatar Legends
                 </span>
                 <span className="text-xs text-muted-foreground">
                   Tap to preview in mirror
@@ -688,7 +688,7 @@ export function AvatarAndEconomyStudio() {
                           <StudyiconRenderer
                             modelId={model.id}
                             pose={testSituation.pose}
-                            forceTier={testSituation.tier > 0 ? testSituation.tier : undefined}
+                            forceStage={testSituation.stage}
                             size="avatar"
                           />
                         </div>
