@@ -22,6 +22,7 @@ import { Route as AuthenticatedFocusRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedHubRouteImport } from './routes/_authenticated/hub'
 import { Route as AuthenticatedMaterialsRouteImport } from './routes/_authenticated/materials'
 import { Route as AuthenticatedOwnerRouteImport } from './routes/_authenticated/owner'
+import { Route as AuthenticatedReferralsRouteImport } from './routes/_authenticated/referrals'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedYouRouteImport } from './routes/_authenticated/you'
 import { Route as ApiCreateOrderRouteImport } from './routes/api/create-order'
@@ -98,6 +99,11 @@ const AuthenticatedOwnerRoute = AuthenticatedOwnerRouteImport.update({
   path: '/owner',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedReferralsRoute = AuthenticatedReferralsRouteImport.update({
+  id: '/referrals',
+  path: '/referrals',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -170,6 +176,7 @@ export interface FileRoutesByFullPath {
   '/hub': typeof AuthenticatedHubRoute
   '/materials': typeof AuthenticatedMaterialsRoute
   '/owner': typeof AuthenticatedOwnerRoute
+  '/referrals': typeof AuthenticatedReferralsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/you': typeof AuthenticatedYouRoute
   '/api/create-order': typeof ApiCreateOrderRoute
@@ -195,6 +202,7 @@ export interface FileRoutesByTo {
   '/hub': typeof AuthenticatedHubRoute
   '/materials': typeof AuthenticatedMaterialsRoute
   '/owner': typeof AuthenticatedOwnerRoute
+  '/referrals': typeof AuthenticatedReferralsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/you': typeof AuthenticatedYouRoute
   '/api/create-order': typeof ApiCreateOrderRoute
@@ -222,6 +230,7 @@ export interface FileRoutesById {
   '/_authenticated/hub': typeof AuthenticatedHubRoute
   '/_authenticated/materials': typeof AuthenticatedMaterialsRoute
   '/_authenticated/owner': typeof AuthenticatedOwnerRoute
+  '/_authenticated/referrals': typeof AuthenticatedReferralsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/you': typeof AuthenticatedYouRoute
   '/api/create-order': typeof ApiCreateOrderRoute
@@ -249,6 +258,7 @@ export interface FileRouteTypes {
     | '/hub'
     | '/materials'
     | '/owner'
+    | '/referrals'
     | '/settings'
     | '/you'
     | '/api/create-order'
@@ -274,6 +284,7 @@ export interface FileRouteTypes {
     | '/hub'
     | '/materials'
     | '/owner'
+    | '/referrals'
     | '/settings'
     | '/you'
     | '/api/create-order'
@@ -300,6 +311,7 @@ export interface FileRouteTypes {
     | '/_authenticated/hub'
     | '/_authenticated/materials'
     | '/_authenticated/owner'
+    | '/_authenticated/referrals'
     | '/_authenticated/settings'
     | '/_authenticated/you'
     | '/api/create-order'
@@ -422,6 +434,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedOwnerRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/referrals': {
+      id: '/_authenticated/referrals'
+      path: '/referrals'
+      fullPath: '/referrals'
+      preLoaderRoute: typeof AuthenticatedReferralsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/settings': {
       id: '/_authenticated/settings'
       path: '/settings'
@@ -508,6 +527,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedHubRoute: typeof AuthenticatedHubRoute
   AuthenticatedMaterialsRoute: typeof AuthenticatedMaterialsRoute
   AuthenticatedOwnerRoute: typeof AuthenticatedOwnerRoute
+  AuthenticatedReferralsRoute: typeof AuthenticatedReferralsRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedYouRoute: typeof AuthenticatedYouRoute
   AuthenticatedCircleSettingsCircleIdRoute: typeof AuthenticatedCircleSettingsCircleIdRoute
@@ -522,6 +542,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedHubRoute: AuthenticatedHubRoute,
   AuthenticatedMaterialsRoute: AuthenticatedMaterialsRoute,
   AuthenticatedOwnerRoute: AuthenticatedOwnerRoute,
+  AuthenticatedReferralsRoute: AuthenticatedReferralsRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedYouRoute: AuthenticatedYouRoute,
   AuthenticatedCircleSettingsCircleIdRoute:
