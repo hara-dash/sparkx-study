@@ -1,0 +1,269 @@
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useUser } from "@/lib/auth";
+
+export interface LiveStudyPeer {
+  user_id: string;
+  display_name?: string | undefined;
+  avatar_url?: string | null | undefined;
+  studyicon_model?: string | undefined;
+  subject?: string | undefined;
+  started_at: number;
+}
+
+export interface LocalRunningStudy {
+  running: boolean;
+  subject: string;
+  started_at: number;
+  sessionId: string | null;
+}
+
+const STUDY_SYNC_EVENT = "spark-study-sync";
+const STUDYICON_CACHE_PREFIX = "spark_studyicon_";
+
+export function readCachedStudyiconModel(userId: string | undefined): string | undefined {
+  if (!userId || typeof window === "undefined") return undefined;
+  try {
+    return localStorage.getItem(`${STUDYICON_CACHE_PREFIX}${userId}`) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function writeCachedStudyiconModel(userId: string | undefined, modelId: string): void {
+  if (!userId || typeof window === "undefined") return;
+  try {
+    localStorage.setItem(`${STUDYICON_CACHE_PREFIX}${userId}`, modelId);
+  } catch {}
+}
+
+export function notifyStudyStateChanged(): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new Event(STUDY_SYNC_EVENT));
+}
+
+/** Reads whether the current browser has an actively running study timer. */
+export function readLocalRunningStudy(): LocalRunningStudy | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem("sprout-timer");
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as {
+      running?: boolean;
+      timerType?: string;
+      mode?: string;
+      runStart?: number | null;
+      acc?: number;
+      sessionId?: string | null;
+    };
+    const inFocusPhase = parsed.timerType === "normal" || parsed.mode !== "break";
+    if (!parsed.running || !inFocusPhase) return null;
+
+    const subject = localStorage.getItem("spark-subject") || "Study";
+    const startedAt = parsed.runStart
+      ? parsed.runStart - (parsed.acc ?? 0) * 1000
+      : Date.now();
+    return {
+      running: true,
+      subject,
+      started_at: startedAt,
+      sessionId: parsed.sessionId ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Shared module store for live studying peers received via Supabase Realtime Presence */
+let livePeersState: Record<string, LiveStudyPeer> = {};
+const listeners = new Set<() => void>();
+
+function setLivePeers(next: Record<string, LiveStudyPeer>) {
+  livePeersState = next;
+  for (const listener of listeners) listener();
+}
+
+export function useLiveStudyPeers(): Record<string, LiveStudyPeer> {
+  const [peers, setPeers] = useState<Record<string, LiveStudyPeer>>(() => livePeersState);
+
+  useEffect(() => {
+    const update = () => setPeers({ ...livePeersState });
+    listeners.add(update);
+    update();
+    return () => {
+      listeners.delete(update);
+    };
+  }, []);
+
+  return peers;
+}
+
+/**
+ * Shared helper to equip a Spark Avatar model on `profiles.focus_layout` and sync caches + presence.
+ */
+export async function equipStudyiconModel(
+  userId: string,
+  modelId: string,
+  qc?: ReturnType<typeof useQueryClient>
+): Promise<void> {
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("focus_layout")
+    .eq("id", userId)
+    .single();
+
+  const currentLayout = (profile?.focus_layout ?? {}) as Record<string, unknown>;
+  const updatedLayout = { ...currentLayout, studyicon_model: modelId };
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({ focus_layout: updatedLayout } as any)
+    .eq("id", userId);
+
+  if (error) throw error;
+
+  writeCachedStudyiconModel(userId, modelId);
+  notifyStudyStateChanged();
+
+  if (qc) {
+    void qc.invalidateQueries({ queryKey: ["profile"] });
+    void qc.invalidateQueries({ queryKey: ["my-live-profile"] });
+    void qc.invalidateQueries({ queryKey: ["profile-equipped-model"] });
+    void qc.invalidateQueries({ queryKey: ["circle-studyicon-models"] });
+    void qc.invalidateQueries({ queryKey: ["circle-live-study"] });
+  }
+}
+
+/**
+ * Mounted once inside AppShell so active focus sessions & equipped Spark Avatars
+ * stay live across Focus, Circles, You, and every authenticated page.
+ */
+export function GlobalLiveStudyTracker() {
+  const { user } = useUser();
+
+  const myProfile = useQuery({
+    queryKey: ["my-live-profile", user?.id],
+    enabled: Boolean(user?.id),
+    staleTime: 20_000,
+    queryFn: async () => {
+      if (!user?.id) return null;
+      const { data } = await supabase
+        .from("profiles")
+        .select("display_name, avatar_url, focus_layout, hide_from_focus_room")
+        .eq("id", user.id)
+        .maybeSingle();
+      const layout = (data?.focus_layout as Record<string, unknown> | null) ?? null;
+      const modelId =
+        (layout?.["studyicon_model"] as string | undefined) ||
+        ((layout?.["avatar_config"] as Record<string, unknown> | undefined)?.["model"] as string | undefined);
+      if (modelId) writeCachedStudyiconModel(user.id, modelId);
+      return data;
+    },
+  });
+
+  useEffect(() => {
+    if (!user?.id) return;
+    let active = true;
+    const topicName = "realtime:live-study-room-presence";
+
+    for (const existing of supabase.getChannels().filter((c) => c.topic === topicName)) {
+      try {
+        void supabase.removeChannel(existing);
+      } catch {}
+    }
+
+    const channel = supabase.channel("live-study-room-presence", {
+      config: { presence: { key: user.id } },
+    });
+
+    const pushPresence = async () => {
+      if (!active || channel.state !== "joined") return;
+      const localStudy = readLocalRunningStudy();
+      const prof = myProfile.data;
+      if (prof?.hide_from_focus_room || !localStudy) {
+        try {
+          await channel.untrack();
+        } catch {}
+        return;
+      }
+
+      const layout = (prof?.focus_layout as Record<string, unknown> | null) ?? null;
+      const modelId =
+        (layout?.["studyicon_model"] as string | undefined) ||
+        ((layout?.["avatar_config"] as Record<string, unknown> | undefined)?.["model"] as string | undefined) ||
+        readCachedStudyiconModel(user.id) ||
+        "mochi_cat";
+
+      try {
+        await channel.track({
+          user_id: user.id,
+          display_name: prof?.display_name || user.user_metadata?.["display_name"] || "Student",
+          avatar_url: prof?.avatar_url ?? user.user_metadata?.["avatar_url"] ?? null,
+          studyicon_model: modelId,
+          subject: localStudy.subject,
+          started_at: localStudy.started_at,
+        });
+      } catch {}
+    };
+
+    channel
+      .on("presence", { event: "sync" }, () => {
+        if (!active) return;
+        const state = channel.presenceState();
+        const next: Record<string, LiveStudyPeer> = {};
+        for (const key of Object.keys(state)) {
+          const entries = state[key];
+          const first = Array.isArray(entries) ? (entries[0] as Record<string, unknown> | undefined) : undefined;
+          if (!first || typeof first["user_id"] !== "string" || !first["started_at"]) continue;
+          const uid = first["user_id"];
+          const rawStart = first["started_at"];
+          const startedAt = typeof rawStart === "number" ? rawStart : Date.parse(String(rawStart));
+          if (Number.isNaN(startedAt)) continue;
+          next[uid] = {
+            user_id: uid,
+            display_name: typeof first["display_name"] === "string" ? first["display_name"] : undefined,
+            avatar_url: typeof first["avatar_url"] === "string" ? first["avatar_url"] : null,
+            studyicon_model: typeof first["studyicon_model"] === "string" ? first["studyicon_model"] : undefined,
+            subject: typeof first["subject"] === "string" ? first["subject"] : "Study",
+            started_at: startedAt,
+          };
+        }
+        setLivePeers(next);
+      })
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED" && active) {
+          void pushPresence();
+        }
+      });
+
+    // Keep presence & DB heartbeat synced even after navigating away from /focus
+    const syncAndBeat = () => {
+      void pushPresence();
+      const localStudy = readLocalRunningStudy();
+      if (localStudy?.sessionId) {
+        void supabase.rpc("heartbeat_study_session", { _timer_id: localStudy.sessionId });
+      }
+    };
+
+    const timerPollId = window.setInterval(() => void pushPresence(), 5_000);
+    const beatId = window.setInterval(syncAndBeat, 30_000);
+    const onSyncEvent = () => void pushPresence();
+    window.addEventListener(STUDY_SYNC_EVENT, onSyncEvent);
+    window.addEventListener("storage", onSyncEvent);
+
+    return () => {
+      active = false;
+      window.clearInterval(timerPollId);
+      window.clearInterval(beatId);
+      window.removeEventListener(STUDY_SYNC_EVENT, onSyncEvent);
+      window.removeEventListener("storage", onSyncEvent);
+      setLivePeers({});
+      try {
+        void supabase.removeChannel(channel);
+      } catch {}
+    };
+  }, [user?.id, myProfile.data]);
+
+  return null;
+}
