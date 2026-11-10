@@ -333,8 +333,8 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
 
 const palette: Record<string, string> = {
   brand: "bg-brand text-brand-foreground",
-  accent: "bg-accent text-ink",
-  mint: "bg-mint text-ink",
+  accent: "bg-accent text-accent-foreground",
+  mint: "bg-mint text-neutral-900",
   ink: "bg-ink text-cream",
 };
 
@@ -343,24 +343,39 @@ export function Bubble({
   color = "brand",
   size = "md",
   src,
+  className,
 }: {
   label: string;
   color?: string | undefined;
   size?: "sm" | "md" | "lg" | undefined;
   src?: string | null | undefined;
+  className?: string | undefined;
 }) {
   const photo = useMediaUrl(src);
+  const [imgFailed, setImgFailed] = useState(false);
   const dims =
     size === "sm" ? "size-7 text-[11px]" : size === "lg" ? "size-20 text-2xl" : "size-9 text-sm";
   const resolved = src && /^(https?:|data:)/.test(src) ? src : photo.data;
-  if (resolved) {
-    return <img src={resolved} alt={label} className={`${dims} shrink-0 rounded-full object-cover`} />;
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [resolved]);
+
+  if (resolved && !imgFailed) {
+    return (
+      <img
+        src={resolved}
+        alt={label}
+        onError={() => setImgFailed(true)}
+        className={`${dims} shrink-0 rounded-full object-cover ${className ?? ""}`}
+      />
+    );
   }
   return (
     <div
       className={`grid shrink-0 place-items-center rounded-full font-display font-bold ${
         palette[color] ?? palette["brand"]
-      } ${dims}`}
+      } ${dims} ${className ?? ""}`}
     >
       {label}
     </div>
