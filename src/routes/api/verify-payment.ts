@@ -368,6 +368,13 @@ export const Route = createFileRoute("/api/verify-payment")({
                 .eq("id", effectiveUserId);
 
               profileUpdated = true;
+
+              try {
+                const { triggerProUpgradeReferralMilestone } = await import("@/lib/referrals.server");
+                await triggerProUpgradeReferralMilestone(supabaseAdmin, effectiveUserId);
+              } catch (refErr) {
+                console.warn("[Razorpay] Note: Referral Pro milestone trigger warning:", refErr);
+              }
             } catch (supaErr) {
               console.warn("[Razorpay] Note: Server profile upgrade warning:", supaErr);
             }
