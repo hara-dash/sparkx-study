@@ -6,14 +6,14 @@ import {
 } from "./StudyiconModels";
 
 export interface StudyiconRendererProps {
-  modelId?: StudyiconModelId | string;
-  pose?: StudyiconPose;
+  modelId?: StudyiconModelId | string | undefined;
+  pose?: StudyiconPose | undefined;
   /** Total study seconds today — automatically evolves studying animation across <2h, 2h+, 5h+ tiers */
-  todaySeconds?: number;
+  todaySeconds?: number | undefined;
   /** Optional explicit tier override for previews & owner testing */
-  forceTier?: StudyiconTier;
-  size?: "desk" | "avatar" | "mini";
-  className?: string;
+  forceTier?: StudyiconTier | undefined;
+  size?: "desk" | "avatar" | "mini" | undefined;
+  className?: string | undefined;
 }
 
 const SVG_ANIMATIONS = `
