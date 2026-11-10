@@ -44,9 +44,9 @@ import { StudyiconPickerModal } from "@/components/studyicon/StudyiconPickerModa
 import { StudyiconRenderer } from "@/components/studyicon/StudyiconRenderer";
 import { SparkBazaarModal } from "@/components/bazaar/SparkBazaarModal";
 import { useSparkOrbs, useSparkEconomyConfig } from "@/lib/spark-orbs";
+import { ReferAndEarnCard } from "@/components/ReferAndEarnCard";
 
 export const Route = createFileRoute("/_authenticated/you")({
-  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>): { settings?: boolean } =>
     search["settings"] === true || search["settings"] === "true" ? { settings: true } : {},
   head: () => ({
@@ -664,6 +664,9 @@ function YouPage() {
 
       {/* Spark AI Doubt Solver / History */}
       <SparkAIRestore />
+
+      {/* Refer & Earn (Beta — auto-hidden when paused by Owner) */}
+      <ReferAndEarnCard userId={user?.id} />
 
       {/* Owner Access (Admin Only) */}
       {isOwnerUser && (
