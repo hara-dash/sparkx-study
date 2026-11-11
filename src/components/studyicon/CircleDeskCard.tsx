@@ -37,9 +37,9 @@ export function CircleDeskCard({ member }: { member: CircleDeskMember }) {
     ? pose === "sleeping"
       ? "bg-muted/30 border-border/50 opacity-85 hover:opacity-100"
       : "bg-card/90 border-amber-500/25 hover:border-amber-500/50"
-    : tier === 3
+    : tier >= 8
     ? "bg-gradient-to-b from-amber-500/10 via-card to-purple-500/10 border-amber-500/70 shadow-md ring-1 ring-amber-400/50"
-    : tier === 2
+    : tier >= 4
     ? "bg-gradient-to-b from-orange-500/10 via-card to-amber-500/5 border-orange-500/60 shadow-md ring-1 ring-orange-400/40"
     : "bg-gradient-to-b from-card via-card to-brand/5 border-brand/50 shadow-md ring-1 ring-brand/30";
 
@@ -60,9 +60,9 @@ export function CircleDeskCard({ member }: { member: CircleDeskMember }) {
             {member.isStudying && (
               <span
                 className={`absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full ring-2 ring-card animate-pulse ${
-                  tier === 3
+                  tier >= 8
                     ? "bg-amber-400"
-                    : tier === 2
+                    : tier >= 4
                     ? "bg-orange-500"
                     : "bg-emerald-500"
                 }`}
@@ -94,9 +94,9 @@ export function CircleDeskCard({ member }: { member: CircleDeskMember }) {
           {member.isStudying ? (
             <div
               className={`flex items-center gap-1 font-mono text-xs font-black px-2 py-0.5 rounded-full ${
-                tier === 3
+                tier >= 8
                   ? "text-amber-600 dark:text-amber-400 bg-amber-500/15"
-                  : tier === 2
+                  : tier >= 4
                   ? "text-orange-600 dark:text-orange-400 bg-orange-500/15"
                   : "text-brand bg-brand/10"
               }`}
@@ -127,9 +127,9 @@ export function CircleDeskCard({ member }: { member: CircleDeskMember }) {
       <div className="pt-2 border-t border-border/40 flex items-center justify-between text-[10px] z-10">
         <span
           className={`font-bold ${
-            tier === 3
+            tier >= 8
               ? "text-amber-600 dark:text-amber-400"
-              : tier === 2
+              : tier >= 4
               ? "text-orange-600 dark:text-orange-400"
               : member.isStudying
               ? "text-brand"

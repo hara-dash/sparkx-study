@@ -14,6 +14,7 @@ import {
 } from "@/lib/spark-orbs";
 import {
   STUDYICON_MODELS,
+  type StudyiconCategory,
   type StudyiconModel,
   type StudyiconModelId,
   DEFAULT_STUDYICON_MODEL,
@@ -56,6 +57,7 @@ interface SparkBazaarModalProps {
 export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBazaarModalProps) {
   const qc = useQueryClient();
   const [activeTab, setActiveTab] = useState("buy");
+  const [modelCategory, setModelCategory] = useState<"All" | StudyiconCategory>("All");
   const { balance, spendOrbs, hasItem, isOwner, setUnlimitedOwnerOrbs } = useSparkOrbs(userId);
   const { config: economyConfig } = useSparkEconomyConfig();
   const [purchasingPkgId, setPurchasingPkgId] = useState<string | null>(null);
@@ -282,8 +284,28 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
             </div>
           ) : resolvedTab === "models" ? (
             /* TAB 2: STUDYICON MODELS */
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 py-2">
-              {STUDYICON_MODELS.map((model) => {
+            <div className="space-y-3 py-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(["All", "Growth", "Wuxia", "Fantasy", "Cute", "Anime", "Neon"] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setModelCategory(cat)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold border transition ${
+                      modelCategory === cat
+                        ? "border-purple-500 bg-purple-500/15 text-purple-600 dark:text-purple-400"
+                        : "border-border/70 bg-card text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {cat === "All" ? `All (${STUDYICON_MODELS.length})` : cat}
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {(modelCategory === "All"
+                ? STUDYICON_MODELS
+                : STUDYICON_MODELS.filter((m) => m.category === modelCategory)
+              ).map((model) => {
                 const effectiveCost = getEffectiveBazaarPrice(
                   `studyicon_${model.id}`,
                   model.orbCost,
@@ -385,6 +407,7 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
                   </div>
                 );
               })}
+              </div>
             </div>
           ) : (
             /* TAB 3 & 4: SURVIVAL & TITLES */

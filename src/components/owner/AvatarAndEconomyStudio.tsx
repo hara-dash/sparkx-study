@@ -687,7 +687,7 @@ export function AvatarAndEconomyStudio() {
                 Spark Avatar Studio & Live Room Inspector
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Inspect all 10 distinct character models, test interactive study/break/sleep poses, and verify circle focus room rendering.
+                Inspect all {STUDYICON_MODELS.length} Spark companions, preview all 11 progressive study flames &amp; poses, and verify circle focus room rendering.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -802,7 +802,7 @@ export function AvatarAndEconomyStudio() {
             <div className="lg:col-span-7 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black uppercase tracking-wider text-foreground">
-                  All 10 Character Models ({STUDYICON_MODELS.length})
+                  All Spark Companions ({STUDYICON_MODELS.length})
                 </span>
                 <span className="text-xs text-muted-foreground">
                   Tap to preview in mirror
