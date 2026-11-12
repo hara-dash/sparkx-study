@@ -10,6 +10,7 @@ let profileEnsuredFor: string | null = null;
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
+  staticData: { sitemap: "exclude-subtree" },
   beforeLoad: async () => {
     const { data } = await supabase.auth.getSession();
     const user = data.session?.user;
