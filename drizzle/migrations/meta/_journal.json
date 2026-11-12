@@ -29,6 +29,13 @@
       "when": 1793945531233,
       "tag": "0003_owner_power_pack_4a",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794493669963,
+      "tag": "0004_tighten_read_policies",
+      "breakpoints": true
     }
   ]
 }
