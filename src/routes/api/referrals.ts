@@ -134,6 +134,7 @@ function sumReferrerClaimedOrbs(rows: ServerReferralRow[]): number {
 }
 
 export const Route = createFileRoute("/api/referrals")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       OPTIONS: async () =>

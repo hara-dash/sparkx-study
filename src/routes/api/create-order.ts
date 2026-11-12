@@ -29,6 +29,7 @@ const PLAN_PRICES_PAISE: Record<string, number> = {
 };
 
 export const Route = createFileRoute("/api/create-order")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       OPTIONS: async () => {

@@ -23,6 +23,7 @@ import { CardBody, CardContainer, CardItem } from "@/components/ui/3d-card";
 import { EncryptedText } from "@/components/ui/encrypted-text";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Study Spark — focus, plan and grow together" },
