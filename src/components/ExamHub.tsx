@@ -13,7 +13,7 @@ import { chapterStatus, useChapterStudy, useExamProfile } from "@/lib/exam-data"
 import { RevisionCards } from "@/components/RevisionCards";
 import { useConfirmAction } from "@/lib/confirm-action";
 import { Button } from "@/components/ui/button";
-import { NTA_URL, pct, type ExamKey, type ClassLevel, type Chapter } from "@/lib/syllabus";
+import { getOfficialExamUrl, pct, type ClassLevel, type Chapter } from "@/lib/syllabus";
 import { activeExamId } from "@/lib/active-exam";
 import { slug, useExamList, useExamSubjects } from "@/lib/exam-catalog";
 import { ExamPicker } from "@/components/ExamPicker";
@@ -57,7 +57,7 @@ export function ExamHub() {
   const [newSubject, setNewSubject] = useState("");
   const [firstChapter, setFirstChapter] = useState("");
   const examName = exam === "custom" ? (profile.data?.custom_exam_name || "My exam") : (examList.data?.find((e) => e.id === exam)?.name ?? exam?.toUpperCase() ?? "");
-  const officialUrl = exam ? (NTA_URL[exam as ExamKey] ?? examList.data?.find((e) => e.id === exam)?.official_url ?? null) : null;
+  const officialUrl = exam ? (getOfficialExamUrl(exam) ?? examList.data?.find((e) => e.id === exam)?.official_url ?? null) : null;
   async function addSubject() {
     const name = newSubject.trim(), title = firstChapter.trim();
     if (!user || !exam || !name || !title) return;
