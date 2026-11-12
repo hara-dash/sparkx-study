@@ -11,6 +11,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUser, initials } from "@/lib/auth";
 import { fetchPublicProfiles } from "@/lib/public-profiles";
 import { StudyDeskCard, type StudyDeskMember } from "./StudyDeskCard";
+import {
+  useLiveStudyPeers,
+  readLocalRunningStudy,
+  onStudyStateChanged,
+} from "@/lib/live-study-presence";
 
 interface SparkStudyHallProps {
   className?: string;
@@ -45,6 +50,7 @@ const FILTER_TABS: { key: FilterTab; label: string; icon: string }[] = [
 
 export function SparkStudyHall({ className }: SparkStudyHallProps) {
   const { user } = useUser();
+  const globalLivePeers = useLiveStudyPeers();
   const [now, setNow] = useState(() => Date.now());
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
   const [presenceMembers, setPresenceMembers] = useState<Record<string, LiveMember>>({});
@@ -52,10 +58,14 @@ export function SparkStudyHall({ className }: SparkStudyHallProps) {
   const [cheers, setCheers] = useState<FloatingCheer[]>([]);
   const cachedMembers = useRef<LiveMember[]>([]);
 
-  // Ticker for live ticking timers
+  // Ticker for live ticking timers + instant sync when local timer starts/pauses
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1_000);
-    return () => window.clearInterval(timer);
+    const off = onStudyStateChanged(() => setNow(Date.now()));
+    return () => {
+      window.clearInterval(timer);
+      off();
+    };
   }, []);
 
   // Supabase Realtime Presence Channel
@@ -197,7 +207,7 @@ export function SparkStudyHall({ className }: SparkStudyHallProps) {
     },
   });
 
-  // Combine RPC results + Realtime presence
+  // Combine RPC results + Realtime presence + global live peers + self local timer
   const combinedMap = new Map<string, LiveMember>();
   for (const m of live.data ?? cachedMembers.current) {
     combinedMap.set(m.user_id, m);
@@ -207,6 +217,30 @@ export function SparkStudyHall({ className }: SparkStudyHallProps) {
     if (p && !combinedMap.has(p.user_id)) {
       combinedMap.set(p.user_id, p);
     }
+  }
+  for (const key of Object.keys(globalLivePeers)) {
+    const p = globalLivePeers[key];
+    if (p && !combinedMap.has(p.user_id)) {
+      combinedMap.set(p.user_id, {
+        user_id: p.user_id,
+        subject: p.subject || "Study",
+        started_at: p.started_at,
+        display_name: p.display_name || "Student",
+        avatar_url: p.avatar_url ?? null,
+        status: "studying",
+      });
+    }
+  }
+  const localRunning = readLocalRunningStudy();
+  if (user?.id && localRunning?.running && !combinedMap.has(user.id)) {
+    combinedMap.set(user.id, {
+      user_id: user.id,
+      subject: localRunning.subject,
+      started_at: localRunning.started_at,
+      display_name: (user.user_metadata?.["display_name"] as string | undefined) || "You",
+      avatar_url: (user.user_metadata?.["avatar_url"] as string | null | undefined) ?? null,
+      status: "studying",
+    });
   }
 
   const allList = Array.from(combinedMap.values());

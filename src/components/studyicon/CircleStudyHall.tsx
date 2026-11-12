@@ -15,6 +15,7 @@ import {
   useLiveStudyPeers,
   readLocalRunningStudy,
   readCachedStudyiconModel,
+  onStudyStateChanged,
 } from "@/lib/live-study-presence";
 
 type Member = {
@@ -44,7 +45,11 @@ export function CircleStudyHall({
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 15_000);
-    return () => clearInterval(id);
+    const off = onStudyStateChanged(() => setNow(Date.now()));
+    return () => {
+      clearInterval(id);
+      off();
+    };
   }, []);
 
   // Fetch equipped Spark Avatars for circle members (via RPC if present + profiles table fallback)

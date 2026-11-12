@@ -213,6 +213,7 @@ function FocusPage() {
     void Promise.resolve(supabase.rpc("active_study_session")).then(({ data, error }) => {
       if (error) return;
       const active = data?.[0];
+      let needsFreshSession = false;
       setTimer((cur) => {
         if (active) {
           if (cur.sessionId === active.id) return cur;
@@ -229,8 +230,16 @@ function FocusPage() {
           }
           return { ...cur, sessionId: active.id };
         }
+        // If local timer is actively running in focus phase, re-register a server session instead of dropping live presence
+        if (cur.running && (cur.timerType === "normal" || cur.mode === "focus")) {
+          needsFreshSession = true;
+          return cur.sessionId ? { ...cur, sessionId: null } : cur;
+        }
         return cur.sessionId ? { ...cur, sessionId: null } : cur;
       });
+      if (needsFreshSession) {
+        startSession();
+      }
     });
   }, [cfg.ready]);
 
@@ -256,13 +265,16 @@ function FocusPage() {
     };
   }, [running]);
 
-  // Heartbeat so crashed sessions can be closed with their real duration
+  // Heartbeat + keepalive activity so passive reading/lectures stay live in circles & focus room
   useEffect(() => {
     if (!timer.sessionId) return;
     const id = timer.sessionId;
-    const beat = () => void supabase.rpc("heartbeat_study_session", { _timer_id: id });
+    const beat = () => {
+      void supabase.rpc("heartbeat_study_session", { _timer_id: id });
+      void supabase.rpc("record_study_activity", { _timer_id: id });
+    };
     beat();
-    const h = setInterval(beat, 30_000);
+    const h = setInterval(beat, 25_000);
     const onVis = () => document.visibilityState === "visible" && beat();
     document.addEventListener("visibilitychange", onVis);
     return () => {

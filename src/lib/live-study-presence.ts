@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
@@ -43,6 +43,16 @@ export function notifyStudyStateChanged(): void {
   window.dispatchEvent(new Event(STUDY_SYNC_EVENT));
 }
 
+export function onStudyStateChanged(cb: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener(STUDY_SYNC_EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(STUDY_SYNC_EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+
 /** Reads whether the current browser has an actively running study timer. */
 export function readLocalRunningStudy(): LocalRunningStudy | null {
   if (typeof window === "undefined") return null;
@@ -73,6 +83,19 @@ export function readLocalRunningStudy(): LocalRunningStudy | null {
   } catch {
     return null;
   }
+}
+
+function patchLocalSessionId(newSessionId: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = localStorage.getItem("sprout-timer");
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed["running"]) return;
+    parsed["sessionId"] = newSessionId;
+    localStorage.setItem("sprout-timer", JSON.stringify(parsed));
+    notifyStudyStateChanged();
+  } catch {}
 }
 
 /** Shared module store for live studying peers received via Supabase Realtime Presence */
@@ -145,7 +168,7 @@ export function GlobalLiveStudyTracker() {
   const myProfile = useQuery({
     queryKey: ["my-live-profile", user?.id],
     enabled: Boolean(user?.id),
-    staleTime: 20_000,
+    staleTime: 60_000,
     queryFn: async () => {
       if (!user?.id) return null;
       const { data } = await supabase
@@ -161,6 +184,15 @@ export function GlobalLiveStudyTracker() {
       return data;
     },
   });
+
+  const profileRef = useRef(myProfile.data);
+  const pushPresenceRef = useRef<(() => Promise<void>) | null>(null);
+  const healingSessionRef = useRef(false);
+
+  useEffect(() => {
+    profileRef.current = myProfile.data;
+    void pushPresenceRef.current?.();
+  }, [myProfile.data]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -180,7 +212,7 @@ export function GlobalLiveStudyTracker() {
     const pushPresence = async () => {
       if (!active || channel.state !== "joined") return;
       const localStudy = readLocalRunningStudy();
-      const prof = myProfile.data;
+      const prof = profileRef.current;
       if (prof?.hide_from_focus_room || !localStudy) {
         try {
           await channel.untrack();
@@ -205,6 +237,49 @@ export function GlobalLiveStudyTracker() {
           started_at: localStudy.started_at,
         });
       } catch {}
+    };
+
+    pushPresenceRef.current = pushPresence;
+
+    const healAndBeatServerSession = async () => {
+      if (!active) return;
+      const localStudy = readLocalRunningStudy();
+      if (!localStudy) return;
+
+      if (localStudy.sessionId) {
+        try {
+          const [{ error: hbErr }] = await Promise.all([
+            supabase.rpc("heartbeat_study_session", { _timer_id: localStudy.sessionId }),
+            supabase.rpc("record_study_activity", { _timer_id: localStudy.sessionId }),
+          ]);
+          if (!hbErr) return;
+        } catch {
+          return;
+        }
+      }
+
+      // If running locally without an active server session (or server expired it), re-register cleanly
+      if (healingSessionRef.current || (typeof navigator !== "undefined" && !navigator.onLine)) return;
+      healingSessionRef.current = true;
+      try {
+        const { data: activeRows } = await supabase.rpc("active_study_session");
+        const existingId = activeRows?.[0]?.id;
+        if (existingId) {
+          patchLocalSessionId(existingId);
+          await Promise.all([
+            supabase.rpc("heartbeat_study_session", { _timer_id: existingId }),
+            supabase.rpc("record_study_activity", { _timer_id: existingId }),
+          ]);
+        } else {
+          const { data: newId } = await supabase.rpc("start_study_timer");
+          if (newId) {
+            patchLocalSessionId(newId);
+            await supabase.rpc("record_study_activity", { _timer_id: newId });
+          }
+        }
+      } catch {} finally {
+        healingSessionRef.current = false;
+      }
     };
 
     channel
@@ -234,36 +309,47 @@ export function GlobalLiveStudyTracker() {
       .subscribe((status) => {
         if (status === "SUBSCRIBED" && active) {
           void pushPresence();
+          void healAndBeatServerSession();
         }
       });
 
-    // Keep presence & DB heartbeat synced even after navigating away from /focus
+    // Keep presence & DB heartbeat+activity synced even when reading passively or away from /focus
     const syncAndBeat = () => {
       void pushPresence();
-      const localStudy = readLocalRunningStudy();
-      if (localStudy?.sessionId) {
-        void supabase.rpc("heartbeat_study_session", { _timer_id: localStudy.sessionId });
-      }
+      void healAndBeatServerSession();
     };
 
     const timerPollId = window.setInterval(() => void pushPresence(), 5_000);
-    const beatId = window.setInterval(syncAndBeat, 30_000);
+    const beatId = window.setInterval(syncAndBeat, 25_000);
     const onSyncEvent = () => void pushPresence();
+    const onWake = () => {
+      if (document.visibilityState === "visible") {
+        syncAndBeat();
+      }
+    };
+
     window.addEventListener(STUDY_SYNC_EVENT, onSyncEvent);
     window.addEventListener("storage", onSyncEvent);
+    window.addEventListener("focus", syncAndBeat);
+    window.addEventListener("online", syncAndBeat);
+    document.addEventListener("visibilitychange", onWake);
 
     return () => {
       active = false;
+      pushPresenceRef.current = null;
       window.clearInterval(timerPollId);
       window.clearInterval(beatId);
       window.removeEventListener(STUDY_SYNC_EVENT, onSyncEvent);
       window.removeEventListener("storage", onSyncEvent);
+      window.removeEventListener("focus", syncAndBeat);
+      window.removeEventListener("online", syncAndBeat);
+      document.removeEventListener("visibilitychange", onWake);
       setLivePeers({});
       try {
         void supabase.removeChannel(channel);
       } catch {}
     };
-  }, [user?.id, myProfile.data]);
+  }, [user?.id]);
 
   return null;
 }
