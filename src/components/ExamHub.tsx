@@ -204,7 +204,7 @@ export function ExamHub() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <span>⚡ Mocks, PYQs & Analytics</span>
+            <span>⚡ SparkPrep CBT Mocks</span>
             <span className="rounded-full bg-accent px-1.5 py-0.2 text-[9px] font-black text-accent-foreground">
               PRO
             </span>
@@ -217,16 +217,22 @@ export function ExamHub() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <span>⚡ Spark Engine (21.3k PYQs)</span>
+            <span>⚡ SparkPrep (21.3k PYQs & Precision Engine)</span>
             <span className="rounded-full bg-amber-400 text-slate-950 px-1.5 py-0.2 text-[9px] font-black">
-              XPRO GOAT
+              XPRO
             </span>
           </button>
         </div>
       )}
 
       {isCompetitive && viewMode === "skore" ? (
-        <SparkSkoreEngine />
+        <PremiumGate
+          featureName="SparkPrep Precision PYQ Engine (21,300+ PYQs & 160 Topic Clusters)"
+          onBack={() => setViewMode("syllabus")}
+          backLabel="Back to Syllabus"
+        >
+          <SparkSkoreEngine />
+        </PremiumGate>
       ) : isCompetitive && viewMode === "practice" ? (
         <PremiumGate
           featureName="SparkPrep Mock Tests & PYQ Simulator"
@@ -238,35 +244,51 @@ export function ExamHub() {
       ) : (
         <>
           {isCompetitive && (
-            <div className="rounded-3xl bg-gradient-to-r from-[#1f1929] via-[#2a2136] to-brand/90 p-5 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-md border border-brand/25">
-              <div className="space-y-1">
-                <span className="inline-flex items-center gap-1 rounded-full bg-brand/30 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-accent">
-                  ⚡ SparkPrep CBT Simulator · 🔒 Premium Feature
-                </span>
-                <h3 className="font-display text-lg font-bold text-white">2020–2024 Past Year CBT Mocks & Official PYQs</h3>
-                <p className="text-xs text-white/80 max-w-lg">
-                  Practice full-length papers under authentic NTA conditions with real scoring, timer sync, and solutions. VIP Premium activation required.
+            <div className="rounded-3xl bg-gradient-to-r from-[#171320] via-[#22182c] to-brand/80 p-5 sm:p-6 text-white flex flex-col md:flex-row md:items-center md:justify-between gap-5 shadow-lg border border-brand/30">
+              <div className="space-y-1.5 max-w-xl">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand/40 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-300 border border-amber-400/30">
+                    ⚡ SparkPrep Suite · 🔒 VIP PRO
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-black uppercase text-emerald-400 border border-emerald-500/30">
+                    21,300+ Official PYQs
+                  </span>
+                </div>
+                <h3 className="font-display text-lg sm:text-xl font-bold text-white">
+                  NTA CBT Simulators & 160 Precision Topic Clusters
+                </h3>
+                <p className="text-xs text-white/80 leading-relaxed">
+                  Real NTA exam hall timer & scoring, 160 FAISS topic clusters, Tier 1/2/3 target marks vectors, and instant step-by-step LaTeX derivations.
                 </p>
               </div>
-              {isPremium ? (
-                <Button
-                  onClick={() => setViewMode("practice")}
-                  className="rounded-2xl bg-brand text-brand-foreground font-black text-xs px-5 py-3 shrink-0 shadow hover:bg-brand/90 transition active:scale-95 flex items-center gap-1.5"
-                >
-                  <span>Launch SparkPrep</span>
-                  <span className="rounded-full bg-accent px-1.5 py-0.5 text-[9px] font-black text-accent-foreground">PRO</span>
-                </Button>
-              ) : (
-                <Button
-                  asChild
-                  className="rounded-2xl bg-brand text-brand-foreground font-black text-xs px-5 py-3 shrink-0 shadow hover:bg-brand/90 transition active:scale-95 flex items-center gap-1.5"
-                >
-                  <Link to="/premium">
-                    <span>Unlock SparkPrep</span>
-                    <span className="rounded-full bg-accent px-1.5 py-0.5 text-[9px] font-black text-accent-foreground">PRO</span>
-                  </Link>
-                </Button>
-              )}
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {isPremium ? (
+                  <>
+                    <Button
+                      onClick={() => setViewMode("skore")}
+                      className="rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-black text-xs px-4 py-2.5 shadow-md hover:brightness-110 active:scale-95 transition"
+                    >
+                      ⚡ Open 21.3k PYQ Engine
+                    </Button>
+                    <Button
+                      onClick={() => setViewMode("practice")}
+                      variant="secondary"
+                      className="rounded-2xl bg-white/10 hover:bg-white/20 text-white font-black text-xs px-4 py-2.5 border border-white/20"
+                    >
+                      CBT Mocks →
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    asChild
+                    className="rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-black text-xs px-5 py-3 shadow-lg hover:brightness-110 active:scale-95 transition"
+                  >
+                    <Link to="/premium">
+                      Unlock SparkPrep Suite →
+                    </Link>
+                  </Button>
+                )}
+              </div>
             </div>
           )}
           <CustomCards place="hub" />

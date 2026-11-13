@@ -1033,6 +1033,100 @@ function PremiumPage() {
                     Lightning-fast keyboard shortcuts (A for answers, S for LaTeX derivations, B to bookmark), NTA Reduced Syllabus warnings, and re-test mistake queues.
                   </p>
                 </div>
+
+                <div className="rounded-3xl bg-card p-6 ring-1 ring-emerald-500/40 bg-gradient-to-b from-emerald-500/5 via-card to-card space-y-3">
+                  <div className="size-11 rounded-2xl bg-emerald-500/20 grid place-items-center text-emerald-500 font-bold">
+                    <ShieldCheck className="size-5" />
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-foreground flex items-center gap-1.5">
+                    <span>100% Ad-Free Sanctuary</span>
+                    <span className="text-[10px] bg-emerald-500 text-white px-2 py-0.5 rounded-full font-black">ZERO ADS</span>
+                  </h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Zero popup ads, zero sponsored clutter, zero video interruptions. Keep your hyper-focus flow state intact from minute 1 to minute 180.
+                  </p>
+                </div>
+
+                <div className="rounded-3xl bg-card p-6 ring-1 ring-purple-500/40 bg-gradient-to-b from-purple-500/5 via-card to-card space-y-3">
+                  <div className="size-11 rounded-2xl bg-purple-500/20 grid place-items-center text-purple-500 font-bold">
+                    <Award className="size-5" />
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-foreground flex items-center gap-1.5">
+                    <span>48 Evolution Companions</span>
+                    <span className="text-[10px] bg-purple-500 text-white px-2 py-0.5 rounded-full font-black">MYTHICAL</span>
+                  </h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Gamify your study grind: hatch study eggs and evolve them into Cybernetic Ronin, Obsidian Reaper, and Solar Phoenix Emperor as your study hours accumulate.
+                  </p>
+                </div>
+              </div>
+
+              {/* ── UNBEATABLE VALUE COMPARISON TABLE ── */}
+              <div className="rounded-3xl bg-gradient-to-br from-card via-card to-brand/5 border-2 border-brand/20 p-6 sm:p-8 space-y-5 shadow-lg">
+                <div className="text-center space-y-1">
+                  <span className="text-[11px] font-black uppercase tracking-widest text-brand px-3 py-1 rounded-full bg-brand/10 border border-brand/20">
+                    👑 Unrivaled Price-to-Feature Ratio
+                  </span>
+                  <h3 className="font-display text-xl sm:text-2xl font-black text-foreground">
+                    Why No One Can Beat SparkX PRO
+                  </h3>
+                  <p className="text-xs text-muted-foreground max-w-lg mx-auto">
+                    Compare what other test prep and study apps charge versus our all-in-one early bird student pass.
+                  </p>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-border/80 text-[11px] font-black text-muted-foreground uppercase">
+                        <th className="py-3 px-3">Feature Included</th>
+                        <th className="py-3 px-3 text-muted-foreground">Traditional Test Series</th>
+                        <th className="py-3 px-3 text-muted-foreground">Standard Timer Apps</th>
+                        <th className="py-3 px-3 text-brand font-black bg-brand/10 rounded-t-xl">SparkX PRO</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border/40 font-medium">
+                      <tr>
+                        <td className="py-3 px-3 font-bold text-foreground">21,300+ PYQs & 160 Topic Clusters</td>
+                        <td className="py-3 px-3 text-rose-500">₹3,000–₹6,000 extra</td>
+                        <td className="py-3 px-3 text-muted-foreground">❌ Not Available</td>
+                        <td className="py-3 px-3 text-emerald-500 font-bold bg-brand/5">✓ Included Full Access</td>
+                      </tr>
+                      <tr>
+                        <td className="py-3 px-3 font-bold text-foreground">NTA CBT Full Test Simulators</td>
+                        <td className="py-3 px-3 text-rose-500">₹4,000/yr</td>
+                        <td className="py-3 px-3 text-muted-foreground">❌ Not Available</td>
+                        <td className="py-3 px-3 text-emerald-500 font-bold bg-brand/5">✓ Included Full Access</td>
+                      </tr>
+                      <tr>
+                        <td className="py-3 px-3 font-bold text-foreground">24/7 Spark AI Doubt Solver</td>
+                        <td className="py-3 px-3 text-rose-500">₹999/mo</td>
+                        <td className="py-3 px-3 text-muted-foreground">❌ Not Available</td>
+                        <td className="py-3 px-3 text-emerald-500 font-bold bg-brand/5">✓ Unlimited AI Tutor</td>
+                      </tr>
+                      <tr>
+                        <td className="py-3 px-3 font-bold text-foreground">Ghost Study Peer & Rhythms</td>
+                        <td className="py-3 px-3 text-muted-foreground">❌ None</td>
+                        <td className="py-3 px-3 text-rose-500">₹499/mo</td>
+                        <td className="py-3 px-3 text-emerald-500 font-bold bg-brand/5">✓ Included Built-in</td>
+                      </tr>
+                      <tr>
+                        <td className="py-3 px-3 font-bold text-foreground">100% Ad-Free & Zero Distractions</td>
+                        <td className="py-3 px-3 text-amber-500">Partial</td>
+                        <td className="py-3 px-3 text-rose-500">Banner Ads</td>
+                        <td className="py-3 px-3 text-emerald-500 font-bold bg-brand/5">✓ 100% Ad-Free</td>
+                      </tr>
+                      <tr className="border-t-2 border-brand/30 bg-muted/20 font-black">
+                        <td className="py-3.5 px-3 text-sm text-foreground">Total Annual Cost</td>
+                        <td className="py-3.5 px-3 text-sm text-rose-600 line-through">₹8,000–₹12,000</td>
+                        <td className="py-3.5 px-3 text-sm text-rose-600 line-through">₹2,400+</td>
+                        <td className="py-3.5 px-3 text-base text-brand font-black bg-brand/15 rounded-b-xl">
+                          Starting at ₹{earlyBirdPrice} <span className="text-[10px] text-muted-foreground font-normal">(Launch Pass)</span>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
 
