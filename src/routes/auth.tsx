@@ -10,16 +10,9 @@ import { MagneticButton } from "@/components/ui/magnetic-button";
 import { CardBody, CardContainer, CardItem } from "@/components/ui/3d-card";
 import { EncryptedText } from "@/components/ui/encrypted-text";
 import { useUser } from "@/lib/auth";
-import {
-  captureReferralFromUrl,
-  readPendingReferral,
-  setPendingReferral,
-  useReferralConfig,
-  formatReferralGift,
-} from "@/lib/referrals";
+import { captureReferralFromUrl } from "@/lib/referrals";
 
 export const Route = createFileRoute("/auth")({
-  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Sign in — Study Spark study timer" },
@@ -70,15 +63,12 @@ function AuthPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [referralCode, setReferralCode] = useState<string>(() => captureReferralFromUrl() || readPendingReferral() || "");
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
   const [sent, setSent] = useState(false);
-  const { enabled: referralsEnabled, config: referralConfig, orbsEnabled } = useReferralConfig();
 
   useEffect(() => {
-    const captured = captureReferralFromUrl();
-    if (captured) setReferralCode(captured);
+    captureReferralFromUrl();
   }, []);
 
   // If a session already exists (or appears after returning from Google), go straight in.
@@ -228,25 +218,6 @@ function AuthPage() {
                   placeholder="Password"
                   className="w-full rounded-2xl bg-cream px-4 py-3 text-sm font-semibold outline-none placeholder:text-ink/35 focus:ring-2 focus:ring-brand"
                 />
-                {mode === "signup" && referralsEnabled && (
-                  <div className="space-y-1">
-                    <input
-                      value={referralCode}
-                      onChange={(e) => {
-                        const val = e.target.value.toUpperCase();
-                        setReferralCode(val);
-                        setPendingReferral(val);
-                      }}
-                      placeholder="Referral code (optional, e.g. SPK-XXXXXXXX)"
-                      className="w-full rounded-2xl bg-cream px-4 py-2.5 text-xs font-mono font-bold uppercase outline-none placeholder:normal-case placeholder:font-sans placeholder:font-semibold placeholder:text-ink/35 focus:ring-2 focus:ring-brand"
-                    />
-                    {referralCode.trim().length >= 5 && (
-                      <p className="px-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                        🎁 Referral active: earn {formatReferralGift(referralConfig.referee_gift, orbsEnabled)}!
-                      </p>
-                    )}
-                  </div>
-                )}
                 <MagneticButton strength={0.3} maxDistance={30}>
                   <Button
                     type="submit"

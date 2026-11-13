@@ -3,23 +3,17 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
   Award,
-  BookOpen,
   BookOpenCheck,
   Brain,
   CheckCircle2,
-  Crown,
   Flame,
   Ghost,
-  Layers,
-  MessageCircle,
-  Play,
   ShieldCheck,
   Sparkles,
   Star,
   Target,
   TimerReset,
   Trophy,
-  Users,
   Zap,
 } from "lucide-react";
 import { useUser } from "@/lib/auth";
@@ -32,18 +26,19 @@ import { CardBody, CardContainer, CardItem } from "@/components/ui/3d-card";
 import { EncryptedText } from "@/components/ui/encrypted-text";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: "Study Spark — The Ultimate Study Operating System for JEE & NEET Rankers" },
+      { title: "Study Spark — Your Ultimate Study Partner & Deep Work Sanctuary" },
       {
         name: "description",
         content:
-          "All-in-one prep suite: Authentic NTA CBT Simulators, 21,300+ Spark Engine PYQs with step-by-step LaTeX derivations, 24/7 AI Tutor, Ghost Peer Study Rival, 48 Evolution Companions, and 100% Ad-Free study halls.",
+          "Level up your study routine with smart focus timers, 24/7 AI assistance, ghost study peers, 48 mythical evolving companions, and authentic exam prep.",
       },
-      { property: "og:title", content: "Study Spark — The Ultimate Study Operating System for JEE & NEET Rankers" },
+      { property: "og:title", content: "Study Spark — Your Ultimate Study Partner & Deep Work Sanctuary" },
       {
         property: "og:description",
-        content: "Authentic NTA CBT Simulators, 21.3k PYQs with LaTeX solutions, AI Tutor, Ghost Peer, and 48 Evolution Companions.",
+        content: "Smart focus timer, ghost study peer, AI study assistant, 48 evolving companions, and 100% ad-free focus halls.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -54,78 +49,78 @@ export const Route = createFileRoute("/")({
 
 const flagshipPillars = [
   {
-    icon: Zap,
-    title: "SparkPrep CBT Simulators",
-    tag: "NTA AUTHENTIC",
-    copy: "Full-length 3-hour computer-based test simulator matching exact NTA hall rules, sectional navigation, question palettes, negative marking, and instant percentile scorecards.",
-    color: "from-amber-500/20 to-orange-500/20 text-amber-500 border-amber-500/30",
-    badge: "Official Mocks",
-  },
-  {
-    icon: Target,
-    title: "Spark Engine (21,300+ PYQs)",
-    tag: "160 TOPIC CLUSTERS",
-    copy: "Reverse-engineered FAISS topic precision engine. Filter by Tier 1 (120 marks NIT), Tier 2 (240 marks), or Tier 3 (280 marks) with instant step-by-step LaTeX derivations.",
-    color: "from-blue-500/20 to-indigo-500/20 text-blue-500 border-blue-500/30",
-    badge: "2000–2026 PYQs",
-  },
-  {
-    icon: Brain,
-    title: "24/7 Spark AI Tutor",
-    tag: "INSTANT CLARITY",
-    copy: "Stuck on a tricky physics derivation or organic mechanism? Spark AI breaks down complex concepts step-by-step, explains formulas, and creates targeted drill questions.",
-    color: "from-purple-500/20 to-pink-500/20 text-purple-500 border-purple-500/30",
-    badge: "AI Powered",
+    icon: TimerReset,
+    title: "Smart Focus Timer",
+    tag: "DEEP WORK RHYTHM",
+    copy: "Configurable pomodoro intervals, ambient focus audio, and streak syncing. Lock your mind into pure flow state with zero friction.",
+    badge: "Flow Engine",
+    color: "from-brand/20 to-orange-500/20 text-brand border-brand/30",
   },
   {
     icon: Ghost,
     title: "Ghost Peer & Study Partner",
     tag: "NEVER STUDY ALONE",
-    copy: "Study accountability reimagined: a virtual desk rival replays yesterday's top-ranker focus rhythm to silently challenge you and destroy procrastination.",
-    color: "from-violet-500/20 to-cyan-500/20 text-violet-400 border-violet-500/30",
+    copy: "Study accountability reimagined. Replay real focus rhythms of top students alongside you as a virtual desk rival to shatter procrastination.",
     badge: "Accountability",
+    color: "from-violet-500/20 to-cyan-500/20 text-violet-500 border-violet-500/30",
+  },
+  {
+    icon: Brain,
+    title: "24/7 Spark AI Assistant",
+    tag: "INSTANT STUDY CLARITY",
+    copy: "Stuck on a tricky problem, formula derivation, or concept? Spark AI provides step-by-step breakdowns, explanations, and custom drill questions.",
+    badge: "AI Powered",
+    color: "from-purple-500/20 to-pink-500/20 text-purple-500 border-purple-500/30",
   },
   {
     icon: Award,
     title: "48 Evolution Companions",
     tag: "GAMIFIED STUDY GRIND",
-    copy: "Turn focused study hours into companion XP. Hatch study eggs and evolve them from trainees into Cybernetic Ronin, Lumen Scholar, and Solar Phoenix Emperor.",
-    color: "from-emerald-500/20 to-green-500/20 text-emerald-500 border-emerald-500/30",
+    copy: "Turn every focused study session into companion XP. Hatch mythical eggs and evolve them from trainees into God-Tier warriors like Cyber Ronin and Solar Phoenix.",
     badge: "48 Avatars",
+    color: "from-emerald-500/20 to-teal-500/20 text-emerald-500 border-emerald-500/30",
+  },
+  {
+    icon: Zap,
+    title: "Exam Hub & CBT Simulators",
+    tag: "PRECISION EXAM PREP",
+    copy: "Engineered for JEE, NEET & competitive rankers. Access 21,300+ topic PYQs, rate chapter mastery, and simulate real 3-hour timed NTA exams.",
+    badge: "21.3k PYQs",
+    color: "from-amber-500/20 to-orange-500/20 text-amber-500 border-amber-500/30",
   },
   {
     icon: ShieldCheck,
     title: "100% Ad-Free Sanctuary",
     tag: "ZERO DISTRACTIONS",
-    copy: "Zero banner ads, zero video interruptions, zero sponsored spam. Enter an uninterrupted deep-work flow state with ambient focus audio and multiplayer study halls.",
-    color: "from-rose-500/20 to-amber-500/20 text-rose-500 border-rose-500/30",
+    copy: "Zero banner ads, zero video interruptions, zero sponsored spam. Enter an uninterrupted deep-work chamber designed for maximum retention.",
     badge: "Pure Focus",
+    color: "from-rose-500/20 to-red-500/20 text-rose-500 border-rose-500/30",
   },
 ];
 
 const studyLoopSteps = [
   {
     step: "01",
-    title: "Shape Your Syllabus",
-    copy: "Rate every chapter from 1 to 3 stars. Our Exam Hub automatically flags weak chapters and deleted NTA syllabus topics.",
-    icon: BookOpenCheck,
+    title: "Start Your Timer",
+    copy: "Choose your focus interval, select a chapter or subject, and enter the deep work sanctuary.",
+    icon: TimerReset,
   },
   {
     step: "02",
-    title: "Solve Precision PYQs",
-    copy: "Practice 130 to 430 topic PYQs in one click. Reveal instant LaTeX derivations, toggle answers with 'A', and bookmark with 'B'.",
-    icon: Target,
+    title: "Study with AI & Ghost Peer",
+    copy: "Let your virtual desk rival keep you on track while Spark AI stands ready for instant conceptual doubts.",
+    icon: Ghost,
   },
   {
     step: "03",
-    title: "Test Under NTA Conditions",
-    copy: "Launch full-length timed CBT mocks. Experience the exact exam hall interface, negative scoring, and percentile rank predictors.",
-    icon: Zap,
+    title: "Practice Precision PYQs",
+    copy: "Solve high-yield topic clusters with instant LaTeX step-by-step derivations and full CBT mocks.",
+    icon: Target,
   },
   {
     step: "04",
-    title: "Evolve & Compete",
-    copy: "Watch your study companion evolve as you log focus blocks. Climb study circle leaderboards alongside students across India.",
+    title: "Evolve & Level Up",
+    copy: "Watch your study companion evolve as your logged hours turn into badges, ranks, and streak multiplier rewards.",
     icon: Trophy,
   },
 ];
@@ -169,13 +164,13 @@ function Landing() {
           <Brand />
           <div className="flex items-center gap-3">
             <Link
-              to="/premium"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black bg-gradient-to-r from-amber-500/15 to-brand/15 text-brand border border-brand/30 hover:bg-brand/20 transition"
+              to="/auth"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-black bg-brand/10 text-brand border border-brand/25 hover:bg-brand/20 transition"
             >
-              <Crown className="size-3.5 text-amber-500 animate-bounce" />
-              <span>SparkX PRO (₹49)</span>
+              <Sparkles className="size-3.5 text-amber-500 animate-pulse" />
+              <span>Enter Study App</span>
             </Link>
-            <Button asChild size="sm" variant="ghost" className="rounded-full px-4 font-extrabold">
+            <Button asChild size="sm" variant="ghost" className="rounded-full px-4 font-extrabold text-sm">
               <Link to="/auth">Sign in</Link>
             </Button>
             <ThemeToggle />
@@ -183,31 +178,34 @@ function Landing() {
         </div>
       </header>
 
-      {/* ── HERO SECTION (TECH GIANT STANDARD) ── */}
+      {/* ── HERO SECTION (FOCUSED ON STUDY PARTNER & TIMER) ── */}
       <section className="relative mx-auto grid w-full max-w-6xl items-center gap-10 px-5 py-12 sm:px-8 sm:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:py-24">
+        {/* Background glow decoration */}
+        <div className="absolute top-10 left-1/3 -z-10 size-96 rounded-full bg-brand/10 blur-3xl pointer-events-none" />
+
         <div className="relative z-10 text-center lg:text-left space-y-6">
-          {/* Release Pill Badge */}
-          <div className="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-gradient-to-r from-brand/10 via-amber-500/10 to-brand/10 px-4 py-1.5 text-xs font-black text-brand shadow-sm">
+          {/* Cyber Pill Release Badge */}
+          <div className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-gradient-to-r from-brand/10 via-amber-500/10 to-brand/10 px-4 py-1.5 text-xs font-black text-brand shadow-sm">
             <Sparkles className="size-3.5 text-amber-500 animate-pulse" />
             <EncryptedText
-              text="⚡ Spark Engine 2.0: 21.3k PYQs & NTA Simulators Live"
-              revealDelayMs={25}
+              text="⚡ Built for deep focus, study streaks & rankers"
+              revealDelayMs={30}
               encryptedClassName="text-brand/40"
               revealedClassName="text-brand"
             />
           </div>
 
           {/* Main Hero Headline */}
-          <h1 className="font-display text-4xl sm:text-6xl lg:text-7xl font-black leading-[1.05] tracking-tight">
-            The Ultimate Study OS for{" "}
-            <span className="bg-gradient-to-r from-brand via-amber-500 to-rose-500 bg-clip-text text-transparent">
-              JEE & NEET Rankers.
+          <h1 className="font-display text-4xl sm:text-6xl lg:text-7xl font-black leading-[1.04] tracking-tight">
+            Make focus feel{" "}
+            <span className="bg-gradient-to-r from-brand via-amber-500 to-accent bg-clip-text text-transparent">
+              rewarding.
             </span>
           </h1>
 
-          {/* Value Subtitle */}
+          {/* Subtitle */}
           <p className="mx-auto max-w-xl text-base sm:text-lg font-semibold leading-relaxed text-ink/70 lg:mx-0">
-            Authentic NTA CBT Mock Tests, 21,300+ Topic Precision PYQs with LaTeX solutions, 24/7 AI Tutor, Ghost Study Rival, 48 Evolution Companions, and zero-distraction focus halls.
+            Plan your session. Start the timer. Study alongside virtual ghost peers, 24/7 AI assistance, and 48 mythical companions that evolve with every minute you focus.
           </p>
 
           {/* CTAs */}
@@ -215,30 +213,30 @@ function Landing() {
             <MagneticButton strength={0.4} maxDistance={50} className="inline-block w-auto">
               <Button asChild size="lg" className="landing-cta h-14 rounded-2xl px-7 text-base font-black shadow-lg hover:brightness-110 active:scale-95 transition">
                 <Link to="/auth">
-                  Start Studying Free <ArrowRight className="size-5 ml-2" />
+                  Start Your First Session <ArrowRight className="size-5 ml-2" />
                 </Link>
               </Button>
             </MagneticButton>
 
             <Button asChild size="lg" variant="outline" className="h-14 rounded-2xl border-2 border-brand/30 bg-card px-6 text-base font-black text-foreground hover:bg-brand/5 shadow-sm active:scale-95 transition">
-              <Link to="/premium" className="flex items-center gap-2">
-                <Crown className="size-4 text-amber-500" />
-                <span>Explore SparkX PRO</span>
-                <span className="text-[10px] bg-amber-500 text-white font-black px-2 py-0.5 rounded-full">₹49 Launch</span>
-              </Link>
+              <a href="#features" className="flex items-center gap-2">
+                <Target className="size-4 text-brand" />
+                <span>Explore Features</span>
+              </a>
             </Button>
           </div>
 
           {/* Trust Checkmarks */}
           <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs font-bold text-ink/65 lg:justify-start pt-2">
-            <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" /> 21,300+ Official PYQs</span>
-            <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" /> Authentic NTA CBT Format</span>
-            <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" /> 100% Ad-Free</span>
+            <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" /> Free to Start</span>
+            <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" /> Virtual Study Partner</span>
+            <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" /> 24/7 AI Tutor</span>
             <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" /> 48 Evolution Companions</span>
+            <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" /> Built for JEE & NEET Rankers</span>
           </div>
         </div>
 
-        {/* Hero Interactive Timer & Stats Card */}
+        {/* Hero Interactive Timer & Stats Card (Animated 3D feel) */}
         <div className="relative mx-auto w-full max-w-md">
           <div className="absolute -right-8 -top-8 size-32 rounded-full bg-accent/35 blur-3xl" />
           <div className="absolute -bottom-6 -left-6 size-24 rotate-12 rounded-2xl bg-mint/70 blur-2xl" />
@@ -248,7 +246,9 @@ function Landing() {
                 <span className="size-2 rounded-full bg-emerald-400 animate-ping" />
                 Live Focus Sprint
               </span>
-              <span className="inline-flex items-center gap-1 text-accent"><Flame className="size-4 fill-accent" /> Streak Sync</span>
+              <span className="inline-flex items-center gap-1 text-accent">
+                <Flame className="size-4 fill-accent animate-bounce" /> Keep The Streak
+              </span>
             </div>
 
             {/* Interactive Timer Knob */}
@@ -273,58 +273,58 @@ function Landing() {
             {/* Micro Stats */}
             <div className="mt-6 grid grid-cols-3 gap-2 border-t border-cream/15 pt-5 text-center">
               <div>
-                <strong className="block text-lg font-black text-accent">21.3k+</strong>
-                <span className="text-[10px] font-bold text-cream/50 uppercase">Precision PYQs</span>
+                <strong className="block text-lg font-black text-accent">+10</strong>
+                <span className="text-[10px] font-bold text-cream/50 uppercase">Sparks/Hour</span>
               </div>
               <div>
-                <strong className="block text-lg font-black text-mint">160</strong>
-                <span className="text-[10px] font-bold text-cream/50 uppercase">Topic Clusters</span>
+                <strong className="block text-lg font-black text-mint">25m</strong>
+                <span className="text-[10px] font-bold text-cream/50 uppercase">Sprint Block</span>
               </div>
               <div>
-                <strong className="block text-lg font-black text-brand">48</strong>
-                <span className="text-[10px] font-bold text-cream/50 uppercase">Companions</span>
+                <strong className="block text-lg font-black text-brand">1🔥</strong>
+                <span className="text-[10px] font-bold text-cream/50 uppercase">Daily Streak</span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── STATS STRIP ── */}
+      {/* ── STATS STRIP (MYSTERY & SUSPENSE, NO PRICING) ── */}
       <section className="border-y border-border/70 bg-card/60 backdrop-blur-md px-5 py-6 sm:px-8">
         <div className="mx-auto max-w-6xl grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
           <div className="space-y-0.5">
-            <span className="font-display text-2xl sm:text-3xl font-black text-foreground">21,305</span>
-            <p className="text-xs font-bold text-muted-foreground">Past Year Questions Cataloged</p>
+            <span className="font-display text-2xl sm:text-3xl font-black text-foreground">21,300+</span>
+            <p className="text-xs font-bold text-muted-foreground">Precision Topic PYQs</p>
           </div>
           <div className="space-y-0.5">
-            <span className="font-display text-2xl sm:text-3xl font-black text-brand">160 Clusters</span>
-            <p className="text-xs font-bold text-muted-foreground">FAISS High-ROI Strategy Topics</p>
+            <span className="font-display text-2xl sm:text-3xl font-black text-brand">48 Avatars</span>
+            <p className="text-xs font-bold text-muted-foreground">Mythical Evolving Companions</p>
           </div>
           <div className="space-y-0.5">
             <span className="font-display text-2xl sm:text-3xl font-black text-emerald-500">100% Ad-Free</span>
             <p className="text-xs font-bold text-muted-foreground">Zero Interruption Sanctuary</p>
           </div>
           <div className="space-y-0.5">
-            <span className="font-display text-2xl sm:text-3xl font-black text-amber-500">₹49 Only</span>
-            <p className="text-xs font-bold text-muted-foreground">Unbeatable Early Bird Access</p>
+            <span className="font-display text-2xl sm:text-3xl font-black text-purple-500">Multiplayer</span>
+            <p className="text-xs font-bold text-muted-foreground">Ghost Peer & Study Desks</p>
           </div>
         </div>
       </section>
 
-      {/* ── THE 6 FLAGSHIP PILLARS (TECH GIANT GRID) ── */}
-      <section className="bg-card px-5 py-16 sm:px-8 sm:py-24">
+      {/* ── THE 6 FLAGSHIP PILLARS (WITH 3D INTERACTIVE TILT ANIMATION) ── */}
+      <section id="features" className="bg-card px-5 py-16 sm:px-8 sm:py-24">
         <div className="mx-auto max-w-6xl space-y-12">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
             <div className="space-y-2">
               <span className="text-xs font-black uppercase tracking-widest text-brand px-3 py-1 rounded-full bg-brand/10 border border-brand/20">
-                Engineered for Peak Scores
+                Crafted For Serious Focus
               </span>
               <h2 className="font-display text-3xl sm:text-5xl font-black text-foreground tracking-tight">
                 Six Pillars. Zero Compromises.
               </h2>
             </div>
             <p className="text-xs sm:text-sm font-semibold text-muted-foreground max-w-md">
-              Every tool in Study Spark is crafted to maximize your score per hour studied, whether practicing high-yield PYQs or entering timed NTA CBT simulations.
+              Every feature in Study Spark is designed to eliminate friction, hold you accountable, and make hours of deep work fly by effortlessly.
             </p>
           </div>
 
@@ -332,102 +332,118 @@ function Landing() {
             {flagshipPillars.map((pillar) => {
               const Icon = pillar.icon;
               return (
-                <div
-                  key={pillar.title}
-                  className="rounded-3xl border border-border/80 bg-background/80 p-6 sm:p-7 shadow-sm hover:shadow-xl hover:border-brand/40 transition-all duration-300 space-y-4 group relative overflow-hidden"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className={`size-12 rounded-2xl grid place-items-center font-bold border ${pillar.color} transition-transform group-hover:scale-105`}>
-                      <Icon className="size-6" />
+                <CardContainer key={pillar.title} containerClassName="py-0" className="w-full">
+                  <CardBody className="h-full w-full rounded-3xl border border-border/80 bg-background/90 p-6 sm:p-7 shadow-sm hover:shadow-2xl hover:border-brand/40 transition-all duration-300 space-y-4 group relative overflow-hidden backdrop-blur-xl">
+                    <div className="flex items-center justify-between">
+                      <CardItem
+                        translateZ={35}
+                        className={`size-13 rounded-2xl grid place-items-center font-bold border ${pillar.color} transition-transform group-hover:scale-110 shadow-sm`}
+                      >
+                        <Icon className="size-6" />
+                      </CardItem>
+                      <CardItem translateZ={25}>
+                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-muted text-muted-foreground border border-border/40">
+                          {pillar.badge}
+                        </span>
+                      </CardItem>
                     </div>
-                    <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-muted text-muted-foreground">
-                      {pillar.badge}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-black tracking-widest uppercase text-muted-foreground block mb-1">
-                      {pillar.tag}
-                    </span>
-                    <h3 className="font-display text-xl font-black text-foreground group-hover:text-brand transition-colors">
-                      {pillar.title}
-                    </h3>
-                  </div>
-                  <p className="text-xs sm:text-sm font-medium leading-relaxed text-muted-foreground">
-                    {pillar.copy}
-                  </p>
-                </div>
+
+                    <CardItem translateZ={30} className="space-y-1">
+                      <span className="text-[10px] font-black tracking-widest uppercase text-brand block">
+                        {pillar.tag}
+                      </span>
+                      <h3 className="font-display text-xl font-black text-foreground group-hover:text-brand transition-colors">
+                        {pillar.title}
+                      </h3>
+                    </CardItem>
+
+                    <CardItem as="p" translateZ={20} className="text-xs sm:text-sm font-medium leading-relaxed text-muted-foreground">
+                      {pillar.copy}
+                    </CardItem>
+                  </CardBody>
+                </CardContainer>
               );
             })}
           </div>
         </div>
       </section>
 
-      {/* ── UNBEATABLE PRO VALUE PROPOSITION ── */}
+      {/* ── THE SUSPENSE / VAULT ARSENAL SECTION (NO PRICING - PURE CURIOSITY) ── */}
       <section className="bg-ink px-5 py-16 text-cream sm:px-8 sm:py-24 relative overflow-hidden">
-        <div className="absolute top-0 right-1/4 size-96 rounded-full bg-brand/10 blur-3xl pointer-events-none" />
+        {/* Ambient background particles */}
+        <div className="absolute top-0 right-1/4 size-96 rounded-full bg-brand/15 blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-10 size-72 rounded-full bg-accent/10 blur-3xl pointer-events-none" />
+
         <div className="mx-auto max-w-6xl space-y-10 relative z-10">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
-              <Crown className="size-3.5 text-amber-400" />
-              <span>No One Can Beat This Price With This Many Features</span>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-brand/20 text-brand-foreground border border-brand/40">
+              <Star className="size-3.5 fill-current text-amber-400" />
+              <span>The Classified Ranker Arsenal</span>
             </span>
             <h2 className="font-display text-3xl sm:text-5xl font-black tracking-tight">
-              Built to Be the GOAT of Student Prep.
+              The Secret Weapon You Didn't Know You Needed.
             </h2>
             <p className="text-xs sm:text-sm font-semibold text-cream/70 leading-relaxed">
-              Why pay ₹10,000+ for coaching test portals and extra for timer apps when you get every single tool in one unified, ad-free platform starting at ₹49?
+              Step inside Study Spark and discover what happens when you combine AI study assistance, ghost desk rivals, and 21,300+ topic-precision PYQs into one distraction-free sanctuary.
             </p>
           </div>
 
-          {/* Pricing Value Card */}
-          <div className="rounded-[32px] border-2 border-brand/40 bg-white/5 p-6 sm:p-10 backdrop-blur-xl shadow-2xl grid md:grid-cols-2 gap-8 items-center">
+          {/* Interactive Vault Teaser Card */}
+          <div className="rounded-[32px] border-2 border-brand/40 bg-white/5 p-6 sm:p-10 backdrop-blur-2xl shadow-2xl grid md:grid-cols-2 gap-8 items-center">
             <div className="space-y-4">
               <h3 className="font-display text-2xl sm:text-3xl font-black text-cream">
-                What's Unlocked in SparkX PRO:
+                What's Waiting Inside The App:
               </h3>
-              <ul className="space-y-2.5 text-xs sm:text-sm font-semibold text-cream/80">
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="size-4 text-emerald-400 shrink-0" />
-                  <span><strong>21,300+ Spark Engine PYQs</strong> with instant LaTeX derivations</span>
+              <ul className="space-y-3 text-xs sm:text-sm font-semibold text-cream/80">
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <span><strong>The 21,300+ Precision PYQ Engine:</strong> Topic-filtered question clusters with instant step-by-step LaTeX derivations.</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="size-4 text-emerald-400 shrink-0" />
-                  <span><strong>Authentic NTA CBT Mock Test Simulators</strong> with real timers</span>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <span><strong>The Ghost Study Peer:</strong> A virtual desk rival that matches top student focus rhythms to keep you accountable.</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="size-4 text-emerald-400 shrink-0" />
-                  <span><strong>24/7 Unlimited Spark AI Tutor</strong> for doubt solving</span>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <span><strong>48 Evolving Avatars:</strong> Hatch companion eggs and level them up through stages into God-Tier guardians.</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="size-4 text-emerald-400 shrink-0" />
-                  <span><strong>Ghost Study Peer & Study Partner</strong> accountability desk</span>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <span><strong>24/7 Spark AI Doubt Solver:</strong> Instant conceptual clarity, formula derivations, and personalized drills.</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="size-4 text-emerald-400 shrink-0" />
-                  <span><strong>48 Evolution Companions & 2x Spark Orbs</strong> boost rate</span>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <span><strong>Authentic NTA CBT Simulators:</strong> Timed 3-hour mocks with authentic section navigation and scorecards.</span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <CheckCircle2 className="size-4 text-emerald-400 shrink-0" />
-                  <span><strong>100% Ad-Free, Zero-Distraction</strong> hyper-focus sanctuary</span>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <span><strong>100% Ad-Free Chamber:</strong> Zero interruptions, zero clutter, pure focused energy.</span>
                 </li>
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-6 sm:p-8 text-center space-y-4">
-              <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 bg-amber-400/15 border border-amber-400/30 px-3 py-1 rounded-full">
-                🔥 Early Bird Launch Offer
-              </span>
-              <div>
-                <span className="font-display text-5xl font-black text-white">₹49</span>
-                <span className="text-xs text-cream/50 ml-2 line-through font-bold">₹999</span>
-                <p className="text-[11px] text-cream/60 mt-1 font-semibold">One-time launch price for the first 49 students</p>
+            {/* Suspense Curiosity Box */}
+            <div className="rounded-2xl border border-white/10 bg-white/5 p-6 sm:p-8 text-center space-y-5">
+              <div className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-amber-300 bg-amber-400/10 border border-amber-400/20 px-3 py-1 rounded-full">
+                <Sparkles className="size-3.5 text-amber-400" />
+                <span>Experience The Difference</span>
               </div>
-              <Button asChild size="lg" className="w-full h-12 rounded-xl bg-gradient-to-r from-amber-500 to-brand text-white font-black text-sm shadow-lg hover:brightness-110 active:scale-95 transition">
-                <Link to="/premium">
-                  Claim Your VIP Pass Now →
-                </Link>
-              </Button>
-              <p className="text-[10px] text-cream/40 font-medium">Instant Razorpay activation · No recurring subscription traps</p>
+              <div className="space-y-2">
+                <h4 className="font-display text-2xl sm:text-3xl font-black text-white">
+                  Ready to See What Top Students Use?
+                </h4>
+                <p className="text-xs text-cream/65 leading-relaxed">
+                  Join dedicated students across the country who have transformed their daily study habits.
+                </p>
+              </div>
+              <MagneticButton strength={0.4} maxDistance={40}>
+                <Button asChild size="lg" className="w-full h-14 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-brand text-white font-black text-base shadow-xl hover:brightness-110 active:scale-95 transition">
+                  <Link to="/auth">
+                    Enter Study Spark Free →
+                  </Link>
+                </Button>
+              </MagneticButton>
+              <p className="text-[11px] text-cream/40 font-medium">Free to get started · Instant access in your browser</p>
             </div>
           </div>
         </div>
@@ -437,7 +453,7 @@ function Landing() {
       <section className="bg-card px-5 py-16 sm:px-8 sm:py-24">
         <div className="mx-auto max-w-6xl space-y-12">
           <div className="text-center space-y-2 max-w-xl mx-auto">
-            <span className="text-xs font-black uppercase tracking-widest text-brand">The Winning Framework</span>
+            <span className="text-xs font-black uppercase tracking-widest text-brand">The Daily Rhythm</span>
             <h2 className="font-display text-3xl sm:text-5xl font-black text-foreground tracking-tight">
               One Proven Session at a Time.
             </h2>
@@ -447,7 +463,7 @@ function Landing() {
             {studyLoopSteps.map((step) => {
               const Icon = step.icon;
               return (
-                <div key={step.title} className="rounded-3xl border border-border/80 bg-background p-6 space-y-3 relative group hover:border-brand/40 transition">
+                <div key={step.title} className="rounded-3xl border border-border/80 bg-background p-6 space-y-3 relative group hover:border-brand/40 hover:shadow-lg transition duration-200">
                   <div className="flex items-center justify-between">
                     <div className="size-11 rounded-2xl bg-brand/10 text-brand grid place-items-center font-bold">
                       <Icon className="size-5" />
@@ -469,35 +485,31 @@ function Landing() {
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1 text-xs font-black uppercase">
               <Sparkles className="size-3.5" />
-              <span>Ready to Level Up Your Rank?</span>
+              <span>Ready When You Are</span>
             </div>
             <h2 className="font-display text-3xl sm:text-5xl font-black tracking-tight leading-tight">
               Your Next Focused Hour Starts Right Here.
             </h2>
             <p className="text-sm sm:text-base font-semibold text-white/85 max-w-xl">
-              Join thousands of serious JEE & NEET aspirants. Start tracking chapters, solving precision PYQs, and building unstoppable momentum.
+              Turn your study time into unstoppable momentum. Join your circle, start your timer, and let your spark grow.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3">
-            <Button asChild size="lg" className="h-14 rounded-2xl bg-slate-950 px-8 text-base font-black text-white hover:bg-slate-900 shadow-xl active:scale-95 transition">
-              <Link to="/auth">
-                Enter Study Spark Free <ArrowRight className="size-5 ml-2" />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="secondary" className="h-14 rounded-2xl bg-white/20 hover:bg-white/30 text-white font-black text-base border border-white/30 active:scale-95 transition">
-              <Link to="/premium">
-                <Crown className="size-4 mr-2 text-amber-300" />
-                Get SparkX PRO
-              </Link>
-            </Button>
+            <MagneticButton strength={0.4} maxDistance={40}>
+              <Button asChild size="lg" className="h-14 rounded-2xl bg-slate-950 px-8 text-base font-black text-white hover:bg-slate-900 shadow-xl active:scale-95 transition">
+                <Link to="/auth">
+                  Enter Study Spark Free <ArrowRight className="size-5 ml-2" />
+                </Link>
+              </Button>
+            </MagneticButton>
           </div>
         </div>
       </section>
 
       {/* ── FOOTER ── */}
       <footer className="bg-cream border-t border-border/60 px-5 py-8 text-center text-xs font-bold text-ink/50 space-y-1">
-        <p>Made with passion for focused students. Keep your spark alive.</p>
-        <p className="text-[11px] text-ink/40">SparkPrep · Spark Engine · Spark AI · 21,300+ PYQs · NTA Authentic CBT Format</p>
+        <p>Made for focused students. Keep your spark alive.</p>
+        <p className="text-[11px] text-ink/40">Study Partner · Smart Timer · AI Assistance · Ghost Peer · 48 Evolution Companions</p>
       </footer>
     </main>
   );

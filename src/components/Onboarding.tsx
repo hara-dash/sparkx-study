@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
 import { useExamList } from "@/lib/exam-catalog";
+import { claimReferralCode, readPendingReferral } from "@/lib/referrals";
 import { Button } from "@/components/ui/button";
 
 /* ─── helpers ─────────────────────────────────────────────────────────── */
@@ -92,6 +93,11 @@ export function Onboarding() {
   const [picked, setPicked] = useState<string[]>([]);
   const [extra, setExtra] = useState("");
   const [busy, setBusy] = useState(false);
+  const [referralCode, setReferralCode] = useState<string>(() => readPendingReferral() || "");
+  const [showReferralInput, setShowReferralInput] = useState(false);
+  const [referralBusy, setReferralBusy] = useState(false);
+  const [referralApplied, setReferralApplied] = useState(false);
+  const [referralMsg, setReferralMsg] = useState("");
 
   const me = useQuery({
     queryKey: ["onboarded", user?.id],
@@ -120,8 +126,37 @@ export function Onboarding() {
     ]),
   ].slice(0, 30);
 
+  async function handleApplyReferral() {
+    const clean = referralCode.trim();
+    if (clean.length < 5) {
+      toast.error("Please enter a valid referral code");
+      return;
+    }
+    setReferralBusy(true);
+    try {
+      const res = await claimReferralCode(clean);
+      if (res.success) {
+        setReferralApplied(true);
+        setReferralMsg("Referral code applied! Welcome bonus unlocked 🎁");
+        toast.success("Referral applied! Bonus unlocked.");
+      } else {
+        setReferralMsg(res.error || "Could not apply referral code");
+        toast.error(res.error || "Could not apply referral code");
+      }
+    } catch {
+      setReferralMsg("Network error applying referral");
+    } finally {
+      setReferralBusy(false);
+    }
+  }
+
   async function finish(skip: boolean) {
     setBusy(true);
+    const codeToClaim = (referralCode.trim() || readPendingReferral() || "").trim();
+    if (codeToClaim.length >= 5 && !referralApplied) {
+      void claimReferralCode(codeToClaim).catch(() => {});
+    }
+
     const { error } = await supabase.rpc("complete_onboarding", {
       _exam: exam || "other",
       _date: (isoDate || null) as string,
@@ -413,6 +448,55 @@ export function Onboarding() {
             </div>
           )}
         </div>
+
+        {/* Subtle, non-intrusive referral code accordion */}
+        <div className="w-full text-center pt-1">
+          {!showReferralInput ? (
+            <button
+              type="button"
+              onClick={() => setShowReferralInput(true)}
+              className="text-xs font-semibold text-ink/40 hover:text-ink/80 transition-colors underline underline-offset-4"
+            >
+              Have a friend's referral code? (Optional)
+            </button>
+          ) : (
+            <div className="rounded-2xl border border-ink/10 bg-ink/5 p-3.5 text-left space-y-2 animate-in fade-in duration-200">
+              <div className="flex items-center justify-between text-xs font-bold text-ink/70">
+                <span>Enter Referral Code</span>
+                <button
+                  type="button"
+                  onClick={() => setShowReferralInput(false)}
+                  className="text-[11px] text-ink/40 hover:text-ink/80"
+                >
+                  Hide
+                </button>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  value={referralCode}
+                  onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                  placeholder="e.g. SPK-ABC123"
+                  className="flex-1 rounded-xl bg-cream px-3 py-2 text-xs font-mono font-bold uppercase outline-none focus:ring-2 focus:ring-brand text-ink"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={referralBusy || referralCode.trim().length < 5 || referralApplied}
+                  onClick={handleApplyReferral}
+                  className="rounded-xl px-3 text-xs font-extrabold"
+                >
+                  {referralApplied ? "Applied ✓" : referralBusy ? "..." : "Apply"}
+                </Button>
+              </div>
+              {referralMsg && (
+                <p className={`text-[11px] font-bold ${referralApplied ? "text-emerald-600" : "text-amber-600"}`}>
+                  {referralMsg}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
         <button
           onClick={() => void finish(false)}
           disabled={busy}
