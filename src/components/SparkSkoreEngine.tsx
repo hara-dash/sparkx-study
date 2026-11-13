@@ -158,12 +158,16 @@ export function SparkSkoreEngine() {
         year: yearFilter !== "all" ? yearFilter : undefined,
         type: typeFilter !== "all" ? typeFilter : undefined,
         query: searchQuery || undefined,
-        top_k: 20,
+        top_k: 40,
         page,
       });
 
       if (append) {
-        setQuestions((prev) => [...prev, ...res.hits]);
+        setQuestions((prev) => {
+          const ids = new Set(prev.map((q) => q.unique_id));
+          const newHits = res.hits.filter((q) => !ids.has(q.unique_id));
+          return [...prev, ...newHits];
+        });
       } else {
         setQuestions(res.hits);
         setActiveIndex(0);
@@ -174,7 +178,7 @@ export function SparkSkoreEngine() {
         setRevealedSolutions({});
       }
       setTotalCount(res.total);
-      setHasMore(res.hits.length === 20);
+      setHasMore(res.hits.length > 0);
       setCurrentPage(page);
     } catch {
       toast.error("Could not reach Spark Engine servers. Using verified local bank.");
@@ -183,12 +187,12 @@ export function SparkSkoreEngine() {
     }
   }, [examFilter, subjectFilter, topicFilter, yearFilter, typeFilter, searchQuery]);
 
-  // Auto-load when switching to practice tab
+  // Auto-load when switching to practice tab or changing any filter
   useEffect(() => {
     if (activeTab === "practice") {
       loadQuestions(1, false);
     }
-  }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [activeTab, examFilter, subjectFilter, topicFilter, yearFilter, typeFilter, loadQuestions]);
 
   // ── Keyboard shortcuts ──
   useEffect(() => {
@@ -673,7 +677,49 @@ export function SparkSkoreEngine() {
               <p className="text-sm font-semibold text-muted-foreground">Loading precision vectors from Spark Engine...</p>
             </div>
           ) : activeQuestion ? (
-            <div ref={questionRef} className="rounded-2xl border border-border/70 bg-card shadow-sm space-y-0 overflow-hidden">
+            <div className="space-y-3">
+              {/* Question Index Palette (NTA Exam Style) */}
+              {questions.length > 1 && (
+                <div className="rounded-xl border border-border/60 bg-card p-3 shadow-sm space-y-2">
+                  <div className="flex items-center justify-between text-xs font-bold text-muted-foreground">
+                    <span className="flex items-center gap-1.5">
+                      <Target className="size-3.5 text-primary" />
+                      <span>Question Navigator ({questions.length} loaded of {totalCount.toLocaleString()})</span>
+                    </span>
+                    <span className="text-[11px] text-primary">Click any number to jump</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
+                    {questions.map((q, idx) => {
+                      const isCurrent = idx === activeIndex;
+                      const isAnswered = !!selectedAnswers[q.unique_id] || !!numericalResults[q.unique_id];
+                      const isSaved = bookmarkedIds.includes(q.unique_id);
+                      return (
+                        <button
+                          key={q.unique_id}
+                          onClick={() => {
+                            setActiveIndex(idx);
+                            questionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                          }}
+                          className={`size-7 rounded-lg text-xs font-bold shrink-0 transition flex items-center justify-center relative ${
+                            isCurrent
+                              ? "bg-primary text-primary-foreground shadow ring-2 ring-primary/40 font-black"
+                              : isAnswered
+                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
+                              : "bg-muted/40 text-muted-foreground hover:bg-muted"
+                          }`}
+                        >
+                          {idx + 1}
+                          {isSaved && (
+                            <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-amber-500" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div ref={questionRef} className="rounded-2xl border border-border/70 bg-card shadow-sm space-y-0 overflow-hidden">
               {/* Question meta bar */}
               <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 bg-muted/20 border-b border-border/60">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -934,6 +980,7 @@ export function SparkSkoreEngine() {
                   </div>
                 )}
               </div>
+            </div>
             </div>
           ) : (
             <div className="rounded-2xl border border-border/60 bg-card p-16 text-center space-y-3">

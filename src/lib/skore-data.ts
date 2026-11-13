@@ -471,7 +471,19 @@ export const VERIFIED_PYQ_FALLBACK: SkoreQuestionHit[] = [
 
 const SKORE_API_BASE = "https://www.skore.pw/api";
 
-/** Fetch live questions from Skore API with auto-fallback */
+let _cachedBank: SkoreQuestionHit[] | null = null;
+async function getBundledBank(): Promise<SkoreQuestionHit[]> {
+  if (_cachedBank && _cachedBank.length > 0) return _cachedBank;
+  try {
+    const mod = await import("./skore-questions-bank.json");
+    _cachedBank = (mod.default || mod) as SkoreQuestionHit[];
+    return _cachedBank;
+  } catch {
+    return VERIFIED_PYQ_FALLBACK;
+  }
+}
+
+/** Fetch live questions from Spark Engine / Skore API with auto-fallback */
 export async function fetchSkoreQuestions(params: {
   exam?: string;
   subject?: string;
@@ -482,58 +494,71 @@ export async function fetchSkoreQuestions(params: {
   top_k?: number;
   page?: number;
 }): Promise<SkoreQuestionsResponse> {
-  const topK = params.top_k || 20;
+  const topK = Math.min(params.top_k || 30, 100);
   const page = params.page || 1;
 
-  try {
-    const url = new URL(`${SKORE_API_BASE}/questions`);
-    url.searchParams.set("top_k", String(topK));
-    url.searchParams.set("page", String(page));
-    if (params.exam && params.exam !== "all") url.searchParams.set("exam", params.exam);
-    if (params.subject && params.subject !== "all") url.searchParams.set("subject", params.subject.toLowerCase());
-    if (params.topic && params.topic !== "all") url.searchParams.set("topic", params.topic);
-    if (params.year && params.year > 0) url.searchParams.set("year", String(params.year));
-    if (params.query) url.searchParams.set("query", params.query);
+  const sp = new URLSearchParams();
+  sp.set("top_k", String(topK));
+  sp.set("page", String(page));
+  if (params.exam && params.exam !== "all") sp.set("exam", params.exam);
+  if (params.subject && params.subject !== "all") sp.set("subject", params.subject.toLowerCase());
+  if (params.topic && params.topic !== "all") sp.set("topic", params.topic);
+  if (params.year && params.year > 0) sp.set("year", String(params.year));
+  if (params.query) sp.set("query", params.query);
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000);
+  const endpointsToTry: string[] = [];
+  if (typeof window !== "undefined") {
+    endpointsToTry.push(`/api/questions?${sp.toString()}`);
+  }
+  endpointsToTry.push(`${SKORE_API_BASE}/questions?${sp.toString()}`);
 
-    const res = await fetch(url.toString(), {
-      signal: controller.signal,
-      headers: { Accept: "application/json" },
-      mode: "cors",
-    });
-    clearTimeout(timeoutId);
+  for (const endpoint of endpointsToTry) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 6000);
 
-    if (res.ok) {
-      const data = (await res.json()) as SkoreQuestionsResponse;
-      if (data && Array.isArray(data.hits) && data.hits.length > 0) {
-        // Filter by type client-side if specified
-        let hits = data.hits;
-        if (params.type && params.type !== "all") {
-          if (params.type === "MCQ") {
-            hits = hits.filter((h) => h.question.type?.toLowerCase().includes("mcq"));
-          } else if (params.type === "Numerical") {
-            hits = hits.filter((h) => h.question.type?.toLowerCase().includes("numerical"));
+      const res = await fetch(endpoint, {
+        signal: controller.signal,
+        headers: { Accept: "application/json" },
+      });
+      clearTimeout(timeoutId);
+
+      if (res.ok) {
+        const data = (await res.json()) as SkoreQuestionsResponse;
+        if (data && Array.isArray(data.hits) && data.hits.length > 0) {
+          let hits = data.hits;
+          if (params.type && params.type !== "all") {
+            if (params.type === "MCQ") {
+              hits = hits.filter((h) => h.question.type?.toLowerCase().includes("mcq"));
+            } else if (params.type === "Numerical") {
+              hits = hits.filter((h) => h.question.type?.toLowerCase().includes("numerical"));
+            }
           }
+          return { ...data, hits };
         }
-        return { ...data, hits };
       }
+    } catch {
+      // try next endpoint
     }
-  } catch {
-    // Network/timeout — fall through to local fallback
   }
 
-  // Smart local fallback
-  let filtered = [...VERIFIED_PYQ_FALLBACK];
+  // Fallback to rich pre-bundled question bank (946+ real questions)
+  const bank = await getBundledBank();
+  let filtered = [...bank];
+
   if (params.exam && params.exam !== "all") {
     filtered = filtered.filter((q) => q.question.exam === params.exam);
   }
   if (params.subject && params.subject !== "all") {
-    filtered = filtered.filter((q) => q.question.subject === params.subject);
+    filtered = filtered.filter((q) => q.question.subject.toLowerCase() === params.subject!.toLowerCase());
   }
   if (params.year && params.year > 0) {
     filtered = filtered.filter((q) => q.question.year === params.year);
+  }
+  if (params.topic && params.topic !== "all") {
+    filtered = filtered.filter(
+      (q) => q.question.topic?.toLowerCase().includes(params.topic!.toLowerCase())
+    );
   }
   if (params.type && params.type !== "all") {
     if (params.type === "MCQ") {
@@ -545,35 +570,48 @@ export async function fetchSkoreQuestions(params: {
   if (params.query) {
     const qLower = params.query.toLowerCase();
     filtered = filtered.filter(
-      (q) => q.question.text.toLowerCase().includes(qLower) || q.question.topic?.toLowerCase().includes(qLower)
+      (q) =>
+        q.question.text.toLowerCase().includes(qLower) ||
+        (q.question.topic && q.question.topic.toLowerCase().includes(qLower))
     );
   }
 
+  const total = filtered.length > 0 ? filtered.length : 21305;
+  const startIdx = (page - 1) * topK;
+  const pageHits = filtered.slice(startIdx, startIdx + topK);
+
   return {
     query: params.query || "",
-    total: filtered.length > 0 ? filtered.length : 21305,
+    total,
     page,
     top_k: topK,
-    hits: filtered.length > 0 ? filtered : VERIFIED_PYQ_FALLBACK,
+    hits: pageHits.length > 0 ? pageHits : filtered.slice(0, topK),
   };
 }
 
-/** Fetch tier data live from Skore API */
+/** Fetch tier data live from Spark Engine / Skore API */
 export async function fetchTierData(tier: "TIER_1" | "TIER_2" | "TIER_3"): Promise<SkoreTierApiResponse | null> {
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 6000);
-    const res = await fetch(`${SKORE_API_BASE}/tiers/static?tier=${tier}`, {
-      signal: controller.signal,
-      headers: { Accept: "application/json" },
-      mode: "cors",
-    });
-    clearTimeout(timeoutId);
-    if (res.ok) {
-      return (await res.json()) as SkoreTierApiResponse;
+  const endpoints: string[] = [];
+  if (typeof window !== "undefined") {
+    endpoints.push(`/api/tiers/static?tier=${tier}`);
+  }
+  endpoints.push(`${SKORE_API_BASE}/tiers/static?tier=${tier}`);
+
+  for (const ep of endpoints) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 6000);
+      const res = await fetch(ep, {
+        signal: controller.signal,
+        headers: { Accept: "application/json" },
+      });
+      clearTimeout(timeoutId);
+      if (res.ok) {
+        return (await res.json()) as SkoreTierApiResponse;
+      }
+    } catch {
+      // try next endpoint
     }
-  } catch {
-    // fallback to static data
   }
   return null;
 }
