@@ -24,11 +24,11 @@ import {
   HelpCircle,
   Ghost,
   Brain,
+  Target,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
 import { useUser, useIsAdmin } from "@/lib/auth";
 import { useConfig } from "@/lib/app-config";
 import { useSparkEconomyConfig } from "@/lib/spark-orbs";
@@ -58,7 +58,6 @@ export interface StoredActivationKey {
 }
 
 export const Route = createFileRoute("/premium")({
-  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "SparkX PRO — Official VIP Activation & Pricing" },
@@ -315,7 +314,7 @@ export function PremiumPage() {
 
         allSystemKeys = (Array.isArray(configMap["system_activation_keys"])
           ? configMap["system_activation_keys"]
-          : []) as unknown as StoredActivationKey[];
+          : []) as StoredActivationKey[];
 
         matchedIndex = allSystemKeys.findIndex((k) => k.key_hash === hashHex);
         if (matchedIndex !== -1) {
@@ -426,7 +425,7 @@ export function PremiumPage() {
 
         await supabase.from("app_config").upsert({
           key: "system_activation_keys",
-          value: allSystemKeys as unknown as Json,
+          value: allSystemKeys,
           updated_at: new Date().toISOString(),
         });
       } catch (appCfgErr) {
@@ -667,6 +666,12 @@ export function PremiumPage() {
                 <span className="text-[10px] font-bold text-muted-foreground">· Razorpay Verified</span>
               </div>
 
+              {/* GOAT Value Tagline - No one can beat this price */}
+              <div className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-500/20 via-rose-500/20 to-purple-500/20 px-3.5 py-1 text-xs font-black uppercase tracking-wider text-amber-500 dark:text-amber-400 border border-amber-500/40 shadow-sm">
+                <Crown className="size-3.5 text-amber-400 animate-bounce" />
+                <span>NO ONE CAN BEAT THIS PRICE WITH THIS MUCH FEATURES — THE GOAT PREP SUITE</span>
+              </div>
+
               <h1 className="font-display text-4xl sm:text-6xl font-black tracking-tight leading-[1.1]">
                 Crack Your Exam. <br />
                 <span className="bg-gradient-to-r from-brand via-amber-500 to-rose-500 bg-clip-text text-transparent">
@@ -675,7 +680,7 @@ export function PremiumPage() {
               </h1>
 
               <p className="text-sm sm:text-base font-semibold text-muted-foreground leading-relaxed max-w-xl mx-auto">
-                Official NTA CBT Exam Simulators, 10-Year Chapterwise PYQs with Step-by-Step AI Solutions, and Complete Topper Formulas.
+                Official NTA CBT Exam Simulators, 21,300+ Skore AI Precision PYQs with LaTeX Solutions, Tier 1/2/3 Target Vectors, and Complete Study Spark YPT Study Halls.
               </p>
             </div>
 
@@ -1003,6 +1008,29 @@ export function PremiumPage() {
                   <h3 className="font-display text-lg font-bold text-foreground">Smart Study Debrief</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     AI-powered daily analysis assessing your subject distribution, detecting potential burnout, and balancing your revision timetable.
+                  </p>
+                </div>
+
+                <div className="rounded-3xl bg-card p-6 ring-1 ring-amber-500/40 bg-gradient-to-b from-amber-500/10 via-card to-card space-y-3">
+                  <div className="size-11 rounded-2xl bg-amber-500/20 grid place-items-center text-amber-500 font-bold">
+                    <Target className="size-5" />
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-foreground flex items-center gap-1.5">
+                    <span>🎯 Skore AI Precision Engine</span>
+                    <span className="text-[10px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-black">21.3k PYQs</span>
+                  </h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    FAISS topic clustering & historical appearance probability (p_appear). Target Tier 1 (120 marks), Tier 2 (240 marks), or Tier 3 (280 marks) with ROI-ranked practice vectors.
+                  </p>
+                </div>
+
+                <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
+                  <div className="size-11 rounded-2xl bg-sky-500/15 grid place-items-center text-sky-500 font-bold">
+                    <BookOpen className="size-5" />
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-foreground">Pro Solving & Mistake Notebook</h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Lightning-fast keyboard shortcuts (A for answers, S for LaTeX derivations, B to bookmark), NTA Reduced Syllabus warnings, and re-test mistake queues.
                   </p>
                 </div>
               </div>

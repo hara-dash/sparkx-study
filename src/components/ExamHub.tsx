@@ -1,5 +1,6 @@
 import { PremiumGate, useIsPremium } from "@/components/PremiumGate";
 import { SparkPrepEngine } from "@/components/SparkPrepEngine";
+import { SparkSkoreEngine } from "@/components/SparkSkoreEngine";
 import { Block, BlockGroup, T } from "@/lib/studio";
 import { CustomCards } from "@/components/CustomCards";
 import { useMemo, useState } from "react";
@@ -43,7 +44,7 @@ function useSyllabusData(userId: string | undefined, exam: string | null) {
 }
 
 export function ExamHub() {
-  const [viewMode, setViewMode] = useState<"syllabus" | "practice">("syllabus");
+  const [viewMode, setViewMode] = useState<"syllabus" | "practice" | "skore">("syllabus");
   const isPremium = Boolean(useIsPremium().data);
   const confirmAction = useConfirmAction();
   const { user } = useUser();
@@ -184,7 +185,7 @@ export function ExamHub() {
 
       {/* Only show Mocks & PYQ toggle if user selected JEE or NEET */}
       {isCompetitive && (
-        <div className="flex rounded-2xl bg-card p-1 w-fit shadow-sm border border-border/60">
+        <div className="flex flex-wrap rounded-2xl bg-card p-1 w-fit shadow-sm border border-border/60 gap-1">
           <button
             onClick={() => setViewMode("syllabus")}
             className={`rounded-xl px-4 py-2 text-xs font-extrabold transition ${
@@ -208,10 +209,25 @@ export function ExamHub() {
               PRO
             </span>
           </button>
+          <button
+            onClick={() => setViewMode("skore")}
+            className={`rounded-xl px-4 py-2 text-xs font-extrabold transition flex items-center gap-1.5 ${
+              viewMode === "skore"
+                ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <span>🎯 Skore AI Precision (21.3k PYQs)</span>
+            <span className="rounded-full bg-amber-400 text-slate-950 px-1.5 py-0.2 text-[9px] font-black">
+              GOAT XPRO
+            </span>
+          </button>
         </div>
       )}
 
-      {isCompetitive && viewMode === "practice" ? (
+      {isCompetitive && viewMode === "skore" ? (
+        <SparkSkoreEngine />
+      ) : isCompetitive && viewMode === "practice" ? (
         <PremiumGate
           featureName="SparkPrep Mock Tests & PYQ Simulator"
           onBack={() => setViewMode("syllabus")}
