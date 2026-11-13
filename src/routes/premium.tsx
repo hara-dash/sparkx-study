@@ -680,7 +680,7 @@ export function PremiumPage() {
               </h1>
 
               <p className="text-sm sm:text-base font-semibold text-muted-foreground leading-relaxed max-w-xl mx-auto">
-                Official NTA CBT Exam Simulators, 21,300+ Skore AI Precision PYQs with LaTeX Solutions, Tier 1/2/3 Target Vectors, and Complete Study Spark YPT Study Halls.
+                Official NTA CBT Exam Simulators, 21,300+ Spark Engine Precision PYQs with LaTeX Solutions, Tier 1/2/3 Target Vectors, and Complete Study Spark YPT Study Halls.
               </p>
             </div>
 
@@ -1016,7 +1016,7 @@ export function PremiumPage() {
                     <Target className="size-5" />
                   </div>
                   <h3 className="font-display text-lg font-bold text-foreground flex items-center gap-1.5">
-                    <span>🎯 Skore AI Precision Engine</span>
+                    <span>⚡ Spark Engine (Precision PYQ Suite)</span>
                     <span className="text-[10px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-black">21.3k PYQs</span>
                   </h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">

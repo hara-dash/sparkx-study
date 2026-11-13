@@ -217,9 +217,9 @@ export function ExamHub() {
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <span>🎯 Skore AI Precision (21.3k PYQs)</span>
+            <span>⚡ Spark Engine (21.3k PYQs)</span>
             <span className="rounded-full bg-amber-400 text-slate-950 px-1.5 py-0.2 text-[9px] font-black">
-              GOAT XPRO
+              XPRO GOAT
             </span>
           </button>
         </div>

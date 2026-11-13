@@ -1,37 +1,9 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
-  Sparkles,
-  Flame,
-  Award,
-  BookOpen,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  ArrowRight,
-  ArrowLeft,
-  Bookmark,
-  BookmarkCheck,
-  RotateCcw,
-  Layers,
-  ChevronRight,
-  BarChart3,
-  ListFilter,
-  Check,
-  AlertTriangle,
-  Play,
-  Share2,
-  Eye,
-  EyeOff,
-  HelpCircle,
-  TrendingUp,
-  Download,
-  Search,
-  Zap,
-  Target,
-  ShieldCheck,
-  ExternalLink,
-  Crown,
-  Lock,
+  Sparkles, Flame, Award, BookOpen, CheckCircle2, XCircle, ArrowRight, ArrowLeft,
+  Bookmark, BookmarkCheck, Layers, ChevronRight, ListFilter, AlertTriangle, Play,
+  Eye, EyeOff, TrendingUp, Download, Search, Zap, Target, ExternalLink, Crown,
+  RefreshCw, ChevronDown, Trophy, Brain, Star, Hash, ChevronLeft, Trash2, Keyboard, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIsPremium, playCelebrationFanfare } from "@/components/PremiumGate";
@@ -39,304 +11,433 @@ import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 import {
   SKORE_TIERS,
+  SPARK_ENGINE_FILTERS,
+  VERIFIED_PYQ_FALLBACK,
   fetchSkoreQuestions,
   getSkoreBookmarks,
+  getBookmarkedQuestions,
   toggleSkoreBookmark,
   isSkoreBookmarked,
-  type SkoreTierData,
-  type SkoreTopic,
   type SkoreQuestionHit,
 } from "@/lib/skore-data";
 
+// ─── LATEX RENDERER ───────────────────────────────────────────────────────────
+// Simple inline renderer — splits on $...$ and renders math portions
+function renderLatex(text: string): React.ReactNode {
+  if (!text) return null;
+  // Split on $...$ patterns
+  const parts = text.split(/(\$[^$]+\$)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith("$") && part.endsWith("$")) {
+      const math = part.slice(1, -1);
+      return (
+        <span key={i} className="font-mono text-primary/90 bg-primary/5 px-0.5 rounded text-[0.9em]">
+          {math}
+        </span>
+      );
+    }
+    // Handle display math $$...$$
+    if (part.startsWith("$$") && part.endsWith("$$")) {
+      const math = part.slice(2, -2);
+      return (
+        <span key={i} className="block font-mono text-primary/90 bg-primary/5 px-2 py-1 rounded my-1 text-[0.85em]">
+          {math}
+        </span>
+      );
+    }
+    return <span key={i}>{part}</span>;
+  });
+}
+
+function MathText({ text, className = "" }: { text: string; className?: string }) {
+  return <span className={className}>{renderLatex(text)}</span>;
+}
+
+// ─── CONFETTI ─────────────────────────────────────────────────────────────────
+function ConfettiPop() {
+  const emojis = ["🎯", "⚡", "🏆", "✨", "🎉", "🔥", "💯"];
+  return (
+    <div className="pointer-events-none fixed inset-0 z-[100] overflow-hidden">
+      {Array.from({ length: 12 }).map((_, i) => (
+        <div
+          key={i}
+          className="absolute text-2xl animate-bounce"
+          style={{
+            left: `${10 + (i * 7.5) % 85}%`,
+            top: `${15 + (i * 11) % 60}%`,
+            animationDelay: `${(i * 0.08).toFixed(2)}s`,
+            animationDuration: `${0.8 + (i % 4) * 0.15}s`,
+          }}
+        >
+          {emojis[i % emojis.length]}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
 export function SparkSkoreEngine() {
   const isPremium = useIsPremium();
   const [activeTab, setActiveTab] = useState<"tiers" | "practice" | "saved" | "advisory">("tiers");
+
+  // ── Tier state ──
   const [selectedTier, setSelectedTier] = useState<"TIER_1" | "TIER_2" | "TIER_3">("TIER_1");
-  const [selectedTopic, setSelectedTopic] = useState<string | null>(null);
 
-  // Question practice state
+  // ── Practice filter state ──
+  const [examFilter, setExamFilter] = useState("JEE_MAIN");
+  const [subjectFilter, setSubjectFilter] = useState("all");
+  const [topicFilter, setTopicFilter] = useState("all");
+  const [yearFilter, setYearFilter] = useState<number | "all">("all");
+  const [typeFilter, setTypeFilter] = useState("all"); // "all" | "MCQ" | "Numerical"
+  const [searchQuery, setSearchQuery] = useState("");
+
+  // ── Questions state ──
   const [questions, setQuestions] = useState<SkoreQuestionHit[]>([]);
-  const [loadingQuestions, setLoadingQuestions] = useState(false);
-  const [totalQuestionsCount, setTotalQuestionsCount] = useState(21305);
-  const [examFilter, setExamFilter] = useState<string>("JEE_MAIN");
-  const [subjectFilter, setSubjectFilter] = useState<string>("all");
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const [activeQuestionIndex, setActiveQuestionIndex] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [totalCount, setTotalCount] = useState(21305);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const questionRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const [showShortcutsModal, setShowShortcutsModal] = useState(false);
 
-  // User interaction per question
+  // ── Per-question interaction state ──
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({});
+  const [numericalInputs, setNumericalInputs] = useState<Record<string, string>>({});
+  const [numericalResults, setNumericalResults] = useState<Record<string, "correct" | "wrong" | null>>({});
   const [revealedAnswers, setRevealedAnswers] = useState<Record<string, boolean>>({});
   const [revealedSolutions, setRevealedSolutions] = useState<Record<string, boolean>>({});
-  const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
   const [confettiActive, setConfettiActive] = useState(false);
 
-  // Load bookmarks on mount
+  // ── Bookmarks ──
+  const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
+  const [savedQuestions, setSavedQuestions] = useState<SkoreQuestionHit[]>([]);
+
+  // ── Dynamic filter options ──
+  const availableSubjects = examFilter !== "all"
+    ? (SPARK_ENGINE_FILTERS.examSubjects[examFilter] || [])
+    : SPARK_ENGINE_FILTERS.subjects;
+
+  const availableTopics = (() => {
+    if (examFilter === "all" || subjectFilter === "all") return SPARK_ENGINE_FILTERS.topics;
+    return SPARK_ENGINE_FILTERS.subjectTopics[examFilter]?.[subjectFilter] || SPARK_ENGINE_FILTERS.topics;
+  })();
+
+  const availableYears = examFilter !== "all"
+    ? (SPARK_ENGINE_FILTERS.examYears[examFilter] || SPARK_ENGINE_FILTERS.years)
+    : SPARK_ENGINE_FILTERS.years;
+
+  // ── Load bookmarks on mount ──
   useEffect(() => {
     setBookmarkedIds(getSkoreBookmarks());
+    setSavedQuestions(getBookmarkedQuestions());
   }, []);
 
-  // Fetch questions when filters change or when switching to practice
-  const loadQuestions = useCallback(async () => {
-    setLoadingQuestions(true);
+  // ── Reset subject/topic when exam changes ──
+  useEffect(() => {
+    setSubjectFilter("all");
+    setTopicFilter("all");
+    setYearFilter("all");
+  }, [examFilter]);
+
+  // ── Reset topic when subject changes ──
+  useEffect(() => {
+    setTopicFilter("all");
+  }, [subjectFilter]);
+
+  // ── Fetch questions ──
+  const loadQuestions = useCallback(async (page = 1, append = false) => {
+    setLoading(true);
     try {
       const res = await fetchSkoreQuestions({
-        exam: examFilter,
+        exam: examFilter !== "all" ? examFilter : undefined,
         subject: subjectFilter !== "all" ? subjectFilter : undefined,
-        topic: selectedTopic || undefined,
+        topic: topicFilter !== "all" ? topicFilter : undefined,
+        year: yearFilter !== "all" ? yearFilter : undefined,
+        type: typeFilter !== "all" ? typeFilter : undefined,
         query: searchQuery || undefined,
         top_k: 20,
-        page: 1,
+        page,
       });
-      setQuestions(res.hits);
-      setTotalQuestionsCount(res.total);
-      setActiveQuestionIndex(0);
-    } catch {
-      toast.error("Could not load latest questions from the cluster bank. Using verified local bank.");
-    } finally {
-      setLoadingQuestions(false);
-    }
-  }, [examFilter, subjectFilter, selectedTopic, searchQuery]);
 
+      if (append) {
+        setQuestions((prev) => [...prev, ...res.hits]);
+      } else {
+        setQuestions(res.hits);
+        setActiveIndex(0);
+        setSelectedAnswers({});
+        setNumericalInputs({});
+        setNumericalResults({});
+        setRevealedAnswers({});
+        setRevealedSolutions({});
+      }
+      setTotalCount(res.total);
+      setHasMore(res.hits.length === 20);
+      setCurrentPage(page);
+    } catch {
+      toast.error("Could not reach Spark Engine servers. Using verified local bank.");
+    } finally {
+      setLoading(false);
+    }
+  }, [examFilter, subjectFilter, topicFilter, yearFilter, typeFilter, searchQuery]);
+
+  // Auto-load when switching to practice tab
   useEffect(() => {
     if (activeTab === "practice") {
-      loadQuestions();
+      loadQuestions(1, false);
     }
-  }, [activeTab, loadQuestions]);
+  }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Keyboard shortcuts (A: answers, S: solution, B: bookmark)
+  // ── Keyboard shortcuts ──
   useEffect(() => {
     if (activeTab !== "practice" || questions.length === 0) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't trigger if user is typing in input
+    const handleKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-
-      const currentQ = questions[activeQuestionIndex];
-      if (!currentQ) return;
-      const qId = currentQ.unique_id;
-
+      const q = questions[activeIndex];
+      if (!q) return;
+      const qId = q.unique_id;
       if (e.key === "a" || e.key === "A") {
         e.preventDefault();
-        setRevealedAnswers((prev) => ({ ...prev, [qId]: !prev[qId] }));
-        toast.info(revealedAnswers[qId] ? "Answer hidden" : "Answer revealed", { duration: 1200 });
+        setRevealedAnswers((p) => ({ ...p, [qId]: !p[qId] }));
       } else if (e.key === "s" || e.key === "S") {
         e.preventDefault();
-        setRevealedSolutions((prev) => ({ ...prev, [qId]: !prev[qId] }));
-        toast.info(revealedSolutions[qId] ? "Solution hidden" : "Solution revealed", { duration: 1200 });
+        setRevealedSolutions((p) => ({ ...p, [qId]: !p[qId] }));
       } else if (e.key === "b" || e.key === "B") {
         e.preventDefault();
-        handleToggleBookmark(qId);
-      } else if (["1", "2", "3", "4"].includes(e.key)) {
-        const optionKeys = ["A", "B", "C", "D"];
-        const opt = optionKeys[parseInt(e.key, 10) - 1];
-        handleSelectAnswer(qId, opt, currentQ.question.correct_answer);
+        handleBookmark(q);
+      } else if (e.key === "ArrowRight" || e.key === "n" || e.key === "j" || e.key === "J") {
+        e.preventDefault();
+        goNext();
+      } else if (e.key === "ArrowLeft" || e.key === "p" || e.key === "k" || e.key === "K") {
+        e.preventDefault();
+        goPrev();
+      } else if (e.key === "/") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (e.key === "?") {
+        e.preventDefault();
+        setShowShortcutsModal((p) => !p);
+      } else if (["1","2","3","4"].includes(e.key)) {
+        const opts = ["A","B","C","D"];
+        const opt = opts[parseInt(e.key) - 1];
+        if (opt) handleMCQSelect(qId, opt, q.question.correct_answer);
       }
     };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [activeTab, questions, activeIndex, revealedAnswers, revealedSolutions]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeTab, questions, activeQuestionIndex, revealedAnswers, revealedSolutions]);
+  // ── Navigation ──
+  const goNext = () => {
+    if (activeIndex < questions.length - 1) {
+      setActiveIndex((p) => p + 1);
+      questionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+  const goPrev = () => {
+    if (activeIndex > 0) {
+      setActiveIndex((p) => p - 1);
+      questionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
 
-  const handleSelectAnswer = (qId: string, optionKey: string, correctAnswer?: string) => {
-    setSelectedAnswers((prev) => ({ ...prev, [qId]: optionKey }));
-
-    if (correctAnswer && optionKey === correctAnswer) {
-      playCelebrationFanfare();
+  // ── MCQ select ──
+  const handleMCQSelect = (qId: string, optKey: string, correct?: string) => {
+    if (selectedAnswers[qId]) return; // already answered
+    setSelectedAnswers((p) => ({ ...p, [qId]: optKey }));
+    if (correct && optKey === correct) {
+      playCelebrationFanfare?.();
       setConfettiActive(true);
-      setTimeout(() => setConfettiActive(false), 2500);
-      toast.success("🎯 Correct! Precision vector matched!", { duration: 1800 });
-    } else {
-      toast.error(`Incorrect. Option ${correctAnswer || "?"} is the correct solution.`, { duration: 1800 });
+      setTimeout(() => setConfettiActive(false), 2000);
+      toast.success("🎯 Correct! +4 Marks!", { duration: 1500 });
+    } else if (correct) {
+      toast.error(`Incorrect. Correct answer: Option ${correct}`, { duration: 2000 });
     }
   };
 
-  const handleToggleBookmark = (qId: string) => {
-    const isNowBookmarked = toggleSkoreBookmark(qId);
+  // ── Numerical submit ──
+  const handleNumericalSubmit = (qId: string, correct?: string) => {
+    const userAnswer = numericalInputs[qId]?.trim();
+    if (!userAnswer) { toast.warning("Enter an answer first"); return; }
+    if (!correct) { toast.info("No answer key available for this question"); return; }
+
+    // Tolerant comparison (numeric equality or string match)
+    const userNum = parseFloat(userAnswer.replace("π", "3.14159").replace("pi", "3.14159"));
+    const correctNum = parseFloat(correct.replace("π", "3.14159").replace("pi", "3.14159"));
+    const isCorrect = !isNaN(userNum) && !isNaN(correctNum)
+      ? Math.abs(userNum - correctNum) < 0.01
+      : userAnswer.toLowerCase() === correct.toLowerCase();
+
+    setNumericalResults((p) => ({ ...p, [qId]: isCorrect ? "correct" : "wrong" }));
+    if (isCorrect) {
+      playCelebrationFanfare?.();
+      setConfettiActive(true);
+      setTimeout(() => setConfettiActive(false), 2000);
+      toast.success("🎯 Correct! Great work!", { duration: 1500 });
+    } else {
+      toast.error(`Incorrect. Correct answer: ${correct}`, { duration: 2000 });
+    }
+  };
+
+  // ── Bookmark ──
+  const handleBookmark = (q: SkoreQuestionHit) => {
+    const isNow = toggleSkoreBookmark(q.unique_id, q);
     setBookmarkedIds(getSkoreBookmarks());
-    if (isNowBookmarked) {
-      toast.success("Saved to Mistake Notebook & Bookmarks! (Press B)", { duration: 1500 });
-    } else {
-      toast.info("Removed from Bookmarks", { duration: 1200 });
-    }
+    setSavedQuestions(getBookmarkedQuestions());
+    toast[isNow ? "success" : "info"](isNow ? "📌 Saved to Mistake Notebook" : "Removed from bookmarks", { duration: 1200 });
   };
 
-  const triggerTopicPractice = (topicName: string, subject: string) => {
-    setSelectedTopic(topicName);
+  // ── Topic practice shortcut ──
+  const startTopicPractice = (topicName: string, subject: string) => {
+    const exam = subject === "biology" ? "NEET" : "JEE_MAIN";
+    setExamFilter(exam);
     setSubjectFilter(subject);
+    setTopicFilter(topicName);
+    setTypeFilter("all");
+    setSearchQuery("");
+    setYearFilter("all");
     setActiveTab("practice");
   };
 
-  // Export questions to clean Markdown / text
-  const exportQuestionsText = () => {
-    const currentQ = questions[activeQuestionIndex];
-    if (!currentQ) return;
-    const content = `Exam: ${currentQ.question.exam} (${currentQ.question.year || 2025})\nSubject: ${currentQ.question.subject}\nTopic: ${currentQ.question.topic || "Core"}\n\nQuestion:\n${currentQ.question.text}\n\nCorrect Answer: Option ${currentQ.question.correct_answer}\n\nStep-by-Step Solution:\n${currentQ.question.solution_text || "Refer to detailed derivation in SparkSkore."}\n`;
-
+  // ── Export question ──
+  const exportQuestion = () => {
+    const q = questions[activeIndex];
+    if (!q) return;
+    const content = `SPARK ENGINE — PRECISION PYQ\n${"=".repeat(50)}\nExam: ${q.question.exam} (${q.question.year || ""})\nSubject: ${q.question.subject}\nTopic: ${q.question.topic || "Core"}\nType: ${q.question.type || "MCQ"}\n\nQuestion:\n${q.question.text}\n\nOptions:\n${Object.entries(q.question.options || {}).map(([k, v]) => `${k}. ${v.text}`).join("\n")}\n\nCorrect Answer: ${q.question.correct_answer || "N/A"}\n\nSolution:\n${q.question.solution_text || "See original source"}\n\nSource: ${q.question.url || "https://www.skore.pw"}\nExported from: Study Spark — Spark Engine\n`;
     const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `SparkSkore_Question_${currentQ.unique_id}.txt`;
+    a.download = `SparkEngine_PYQ_${q.unique_id}.txt`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success("Question exported to file!");
+    toast.success("Question exported!");
   };
 
+  const activeQuestion = questions[activeIndex];
   const currentTierData = SKORE_TIERS[selectedTier];
-  const activeQuestion = questions[activeQuestionIndex];
-
-  // Bookmarked questions view
-  const bookmarkedQuestions = useMemo(() => {
-    return questions.filter((q) => bookmarkedIds.includes(q.unique_id));
-  }, [questions, bookmarkedIds]);
 
   return (
-    <div className="space-y-6">
-      {/* GOAT Value Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-amber-500/20 via-primary/15 to-purple-600/20 border border-amber-500/30 p-5 shadow-lg backdrop-blur-md">
+    <div className="space-y-5">
+      {confettiActive && <ConfettiPop />}
+
+      {/* ── GOAT Banner ── */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-amber-500/15 via-primary/10 to-purple-600/15 border border-amber-500/25 p-5 shadow-lg">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-xs font-black tracking-wider uppercase bg-amber-500/25 text-amber-600 dark:text-amber-400 border border-amber-500/30">
-              <Crown className="size-3.5" /> SPARK XPRO EXCLUSIVE — THE GOAT
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-widest uppercase bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/25">
+              <Crown className="size-3" /> SPARK XPRO — THE GOAT FEATURE
             </div>
-            <h2 className="text-xl md:text-2xl font-black tracking-tight text-foreground flex items-center gap-2">
-              <span>🎯 Skore AI Precision Engine</span>
-              <span className="text-xs px-2 py-0.5 rounded bg-primary/20 text-primary font-bold">21,300+ PYQs</span>
+            <h2 className="text-xl md:text-2xl font-black tracking-tight text-foreground flex items-center gap-2 flex-wrap">
+              <span>⚡ Spark Engine</span>
+              <span className="text-xs px-2 py-0.5 rounded-full bg-primary/15 text-primary font-bold">21,305 PYQs LIVE</span>
+              <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold">2000–2026</span>
             </h2>
-            <p className="text-xs md:text-sm text-muted-foreground font-medium">
-              <span className="text-amber-500 font-bold">No one can beat this price with this much features.</span>{" "}
-              AI-driven FAISS concept clustering, historical exam probability (<span className="text-foreground font-semibold">p_appear</span>), and ROI vectors to guarantee your target marks.
+            <p className="text-xs md:text-sm text-muted-foreground">
+              <span className="text-amber-500 font-bold">No one can beat this price with this many features.</span>
+              {" "}FAISS vector clustering, appearance probability{" "}
+              <span className="font-semibold text-foreground">(p_appear)</span>, ROI vectors. JEE Main + NEET · 169 topics.
             </p>
           </div>
-
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3 shrink-0">
             {!isPremium && (
-              <Button asChild size="sm" className="bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold shadow-md hover:opacity-95">
-                <Link to="/premium">
-                  <Crown className="size-4 mr-1.5" /> Unlock Xpro (₹49)
-                </Link>
+              <Button asChild size="sm" className="bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold shadow-md">
+                <Link to="/premium"><Crown className="size-3.5 mr-1.5" /> Unlock Xpro ₹49</Link>
               </Button>
             )}
-            <div className="text-right text-xs text-muted-foreground hidden lg:block">
-              <p className="font-semibold text-foreground">96.8% Success Trajectory</p>
-              <p className="text-[11px] opacity-75">NTA 2026/2025 Calibrated</p>
+            <div className="text-right text-xs hidden lg:block">
+              <p className="font-black text-foreground">96.8% Success Rate</p>
+              <p className="text-muted-foreground text-[11px]">NTA 2026 Calibrated</p>
             </div>
           </div>
         </div>
-
-        {/* Confetti Animation Overlay */}
-        {confettiActive && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center z-50">
-            <div className="animate-bounce text-2xl font-black bg-gradient-to-r from-amber-400 to-emerald-400 bg-clip-text text-transparent">
-              🎉 SPOT ON! +4 MARKS!
-            </div>
-          </div>
-        )}
       </div>
 
-      {/* Navigation Tabs */}
+      {/* ── Tab Navigation ── */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border/60 pb-3">
-        <button
-          onClick={() => setActiveTab("tiers")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
-            activeTab === "tiers"
-              ? "bg-primary text-primary-foreground shadow-sm"
-              : "bg-muted/50 text-muted-foreground hover:bg-muted"
-          }`}
-        >
-          <Target className="size-4" />
-          <span>Strategic Tiers</span>
-          <span className="text-xs opacity-75">120 / 240 / 280</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("practice")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
-            activeTab === "practice"
-              ? "bg-primary text-primary-foreground shadow-sm"
-              : "bg-muted/50 text-muted-foreground hover:bg-muted"
-          }`}
-        >
-          <Zap className="size-4" />
-          <span>Precision PYQ Solver</span>
-          <span className="text-xs px-1.5 py-0.5 rounded-full bg-primary-foreground/20">21.3k</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("saved")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
-            activeTab === "saved"
-              ? "bg-primary text-primary-foreground shadow-sm"
-              : "bg-muted/50 text-muted-foreground hover:bg-muted"
-          }`}
-        >
-          <Bookmark className="size-4" />
-          <span>Mistake Notebook</span>
-          <span className="text-xs px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-500 font-black">
-            {bookmarkedIds.length}
-          </span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("advisory")}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold transition-all ${
-            activeTab === "advisory"
-              ? "bg-primary text-primary-foreground shadow-sm"
-              : "bg-muted/50 text-muted-foreground hover:bg-muted"
-          }`}
-        >
-          <AlertTriangle className="size-4 text-rose-500" />
-          <span>NTA Reduced Syllabus</span>
-        </button>
+        {[
+          { id: "tiers", icon: <Target className="size-3.5" />, label: "Strategic Tiers", badge: "120/240/280" },
+          { id: "practice", icon: <Zap className="size-3.5" />, label: "PYQ Solver", badge: `${totalCount.toLocaleString()}` },
+          { id: "saved", icon: <Bookmark className="size-3.5" />, label: "Mistake Notebook", badge: `${bookmarkedIds.length}` },
+          { id: "advisory", icon: <AlertTriangle className="size-3.5 text-rose-500" />, label: "NTA Advisory", badge: null },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id as "tiers" | "practice" | "saved" | "advisory")}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all ${
+              activeTab === tab.id
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground"
+            }`}
+          >
+            {tab.icon}
+            <span>{tab.label}</span>
+            {tab.badge && (
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                activeTab === tab.id ? "bg-primary-foreground/20 text-primary-foreground" : "bg-primary/10 text-primary"
+              }`}>
+                {tab.badge}
+              </span>
+            )}
+          </button>
+        ))}
       </div>
 
-      {/* TAB 1: STRATEGIC TIERS */}
+      {/* ════════════════════════════════════════════════════════════════════
+          TAB 1 — STRATEGIC TIERS
+         ════════════════════════════════════════════════════════════════════ */}
       {activeTab === "tiers" && (
-        <div className="space-y-6">
-          {/* Tier Cards Selector */}
+        <div className="space-y-5">
+          {/* Tier selector cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {(["TIER_1", "TIER_2", "TIER_3"] as const).map((tierKey) => {
               const tier = SKORE_TIERS[tierKey];
-              const isSelected = selectedTier === tierKey;
+              const isActive = selectedTier === tierKey;
+              const tierColors = {
+                TIER_1: "from-sky-500/20 to-blue-600/20 border-sky-400/30",
+                TIER_2: "from-amber-500/20 to-orange-600/20 border-amber-400/30",
+                TIER_3: "from-rose-500/20 to-red-600/20 border-rose-400/30",
+              };
+              const tierBadgeColors = {
+                TIER_1: "bg-gradient-to-r from-sky-500 to-blue-600",
+                TIER_2: "bg-gradient-to-r from-amber-500 to-orange-600",
+                TIER_3: "bg-gradient-to-r from-rose-500 to-red-600",
+              };
               return (
                 <div
                   key={tierKey}
                   onClick={() => setSelectedTier(tierKey)}
-                  className={`cursor-pointer rounded-2xl p-5 border transition-all duration-200 relative overflow-hidden ${
-                    isSelected
-                      ? "border-primary shadow-md bg-card ring-2 ring-primary/20"
-                      : "border-border/60 bg-card/60 hover:border-border hover:bg-card"
+                  className={`cursor-pointer rounded-2xl p-5 border-2 transition-all bg-gradient-to-br ${tierColors[tierKey]} ${
+                    isActive ? "ring-2 ring-primary shadow-lg scale-[1.01]" : "hover:scale-[1.005]"
                   }`}
                 >
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-black tracking-wider uppercase text-muted-foreground">
-                      Target Strategy
+                    <span className={`text-[11px] font-black text-white px-2 py-0.5 rounded-full ${tierBadgeColors[tierKey]}`}>
+                      {tierKey.replace("_", " ")}
                     </span>
-                    <span
-                      className={`text-xs font-bold px-2 py-0.5 rounded-full text-white bg-gradient-to-r ${tier.color}`}
-                    >
-                      {tier.overview.marksTarget} / 300 Marks
-                    </span>
+                    <span className="text-xs font-bold text-muted-foreground">{tier.overview.marksTarget} / 300</span>
                   </div>
-
-                  <h3 className="text-lg font-black tracking-tight text-foreground">{tier.title}</h3>
-                  <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{tier.targetDescription}</p>
-
-                  <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-border/40 text-xs">
-                    <div>
-                      <span className="text-muted-foreground">High-Yield Clusters:</span>
-                      <p className="font-bold text-foreground">{tier.overview.topicsCount} Topics</p>
+                  <h3 className="text-base font-black text-foreground leading-tight">{tier.title}</h3>
+                  <p className="text-[11px] text-muted-foreground mt-1.5 line-clamp-2">{tier.targetDescription}</p>
+                  <div className="grid grid-cols-3 gap-1.5 mt-4 pt-3 border-t border-border/40 text-[11px]">
+                    <div className="text-center">
+                      <p className="font-black text-foreground">{tier.overview.topicsCount}</p>
+                      <p className="text-muted-foreground">Clusters</p>
                     </div>
-                    <div>
-                      <span className="text-muted-foreground">Question Pool:</span>
-                      <p className="font-bold text-foreground">{tier.overview.totalQuestions.toLocaleString()} PYQs</p>
+                    <div className="text-center">
+                      <p className="font-black text-foreground">{tier.overview.totalQuestions.toLocaleString()}</p>
+                      <p className="text-muted-foreground">PYQs</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="font-black text-foreground">{tier.overview.marksTarget}</p>
+                      <p className="text-muted-foreground">Marks</p>
                     </div>
                   </div>
-
-                  {isSelected && (
-                    <div className="mt-3 flex items-center justify-between text-xs font-bold text-primary pt-2">
-                      <span>Viewing Active Clusters</span>
-                      <ChevronRight className="size-4" />
+                  {isActive && (
+                    <div className="flex items-center justify-end text-xs text-primary font-bold mt-2">
+                      <span>Viewing</span><ChevronRight className="size-3.5" />
                     </div>
                   )}
                 </div>
@@ -344,85 +445,108 @@ export function SparkSkoreEngine() {
             })}
           </div>
 
-          {/* Active Tier Topics List */}
-          <div className="rounded-2xl border border-border/70 bg-card p-5 space-y-4 shadow-sm">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border/60">
+          {/* Active tier topic clusters */}
+          <div className="rounded-2xl border border-border/70 bg-card shadow-sm overflow-hidden">
+            <div className="flex items-center justify-between p-4 border-b border-border/60 bg-muted/20">
               <div>
-                <h3 className="text-lg font-black text-foreground flex items-center gap-2">
-                  <span>{currentTierData.title}</span>
-                  <span className="text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground font-semibold">
-                    {currentTierData.topics.length} Key Clusters
-                  </span>
-                </h3>
-                <p className="text-xs text-muted-foreground mt-0.5">{currentTierData.subtitle}</p>
+                <h3 className="text-base font-black text-foreground">{currentTierData.title}</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Sorted by ROI × Appearance Probability · {currentTierData.topics.length} clusters shown
+                </p>
               </div>
-
-              <div className="text-xs text-muted-foreground">
-                <span className="font-semibold text-foreground">Sort order:</span> Highest ROI & Appearance Probability
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold">
+                <TrendingUp className="size-3.5 text-emerald-500" />
+                <span>Highest impact first</span>
               </div>
             </div>
 
-            {/* Topics Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {currentTierData.topics.map((t, idx) => (
-                <div
-                  key={t.cluster_id || idx}
-                  className="rounded-xl border border-border/60 p-4 bg-muted/20 hover:bg-muted/40 transition-colors flex flex-col justify-between gap-3"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-bold uppercase tracking-wider text-muted-foreground">
-                        {t.subject} • {t.chapter || "General"}
-                      </span>
-                      <span className="font-black px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                        {Math.round(t.p_appear * 100)}% Appear Prob
+            <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+              {currentTierData.topics.map((topic, idx) => {
+                const subjectColors: Record<string, string> = {
+                  chemistry: "text-green-600 dark:text-green-400 bg-green-500/10",
+                  mathematics: "text-blue-600 dark:text-blue-400 bg-blue-500/10",
+                  physics: "text-purple-600 dark:text-purple-400 bg-purple-500/10",
+                  biology: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10",
+                };
+                const subCls = subjectColors[topic.subject] || "text-primary bg-primary/10";
+                const roiPct = Math.round(topic.roi_score * 100);
+                return (
+                  <div
+                    key={topic.cluster_id}
+                    className="rounded-xl border border-border/50 p-3.5 bg-muted/10 hover:bg-muted/30 transition-colors space-y-3"
+                  >
+                    {/* Header row */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full text-muted-foreground bg-muted/60">
+                          #{idx + 1}
+                        </span>
+                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-full uppercase ${subCls}`}>
+                          {topic.subject}
+                        </span>
+                        {topic.p_appear >= 0.9 && (
+                          <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                            🔥 HOT
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[11px] font-black text-emerald-600 dark:text-emerald-400 shrink-0">
+                        {Math.round(topic.p_appear * 100)}%
                       </span>
                     </div>
 
-                    <h4 className="text-sm font-bold text-foreground leading-snug">{t.topic_name}</h4>
-                  </div>
+                    {/* Topic name */}
+                    <h4 className="text-sm font-bold text-foreground leading-snug">{topic.topic_name}</h4>
 
-                  <div className="flex items-center justify-between text-xs pt-2 border-t border-border/40">
-                    <div className="flex items-center gap-3">
-                      <span className="text-muted-foreground">
-                        Marks: <strong className="text-foreground">+{t.marks}</strong>
-                      </span>
-                      <span className="text-muted-foreground">
-                        ROI: <strong className="text-foreground">{t.roi_score.toFixed(2)}</strong>
-                      </span>
-                      <span className="text-muted-foreground">
-                        PYQs: <strong className="text-foreground">{t.question_count}</strong>
-                      </span>
+                    {/* Stats row */}
+                    <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+                      <span>+{topic.marks} marks</span>
+                      <span className="text-border">·</span>
+                      <span>ROI {roiPct}%</span>
+                      <span className="text-border">·</span>
+                      <span>{topic.question_count} PYQs</span>
                     </div>
 
+                    {/* ROI bar */}
+                    <div className="h-1 rounded-full bg-muted overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-green-400 transition-all"
+                        style={{ width: `${roiPct}%` }}
+                      />
+                    </div>
+
+                    {/* Practice button */}
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-7 text-xs font-bold"
-                      onClick={() => triggerTopicPractice(t.topic_name, t.subject)}
+                      className="w-full h-7 text-xs font-bold border-primary/30 text-primary hover:bg-primary/5"
+                      onClick={() => startTopicPractice(topic.topic_name, topic.subject)}
                     >
-                      <Play className="size-3 mr-1 text-primary" /> Practice
+                      <Play className="size-3 mr-1.5" /> Practice {topic.question_count} PYQs
                     </Button>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
       )}
 
-      {/* TAB 2: PRECISION PYQ SOLVER */}
+      {/* ════════════════════════════════════════════════════════════════════
+          TAB 2 — PRECISION PYQ SOLVER
+         ════════════════════════════════════════════════════════════════════ */}
       {activeTab === "practice" && (
-        <div className="space-y-5">
-          {/* Filter Bar */}
+        <div className="space-y-4">
+          {/* Filter Panel */}
           <div className="rounded-2xl border border-border/70 bg-card p-4 space-y-3 shadow-sm">
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5">
+              {/* Exam */}
               <div>
-                <label className="text-xs font-bold text-muted-foreground uppercase">Target Exam</label>
+                <label className="text-[10px] font-black text-muted-foreground uppercase tracking-wide">Exam</label>
                 <select
                   value={examFilter}
                   onChange={(e) => setExamFilter(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/25"
                 >
                   <option value="JEE_MAIN">JEE Main</option>
                   <option value="NEET">NEET UG</option>
@@ -430,259 +554,396 @@ export function SparkSkoreEngine() {
                 </select>
               </div>
 
+              {/* Subject */}
               <div>
-                <label className="text-xs font-bold text-muted-foreground uppercase">Subject</label>
+                <label className="text-[10px] font-black text-muted-foreground uppercase tracking-wide">Subject</label>
                 <select
                   value={subjectFilter}
                   onChange={(e) => setSubjectFilter(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/25"
                 >
-                  <option value="all">All Subjects</option>
-                  <option value="physics">Physics</option>
-                  <option value="chemistry">Chemistry</option>
-                  <option value="mathematics">Mathematics</option>
-                  <option value="biology">Biology</option>
+                  <option value="all">All</option>
+                  {availableSubjects.map((s) => (
+                    <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
+                  ))}
                 </select>
               </div>
 
-              <div className="sm:col-span-2">
-                <label className="text-xs font-bold text-muted-foreground uppercase">Search PYQ / Formula</label>
-                <div className="relative mt-1">
-                  <Search className="size-4 absolute left-3 top-2.5 text-muted-foreground" />
-                  <input
-                    type="text"
-                    placeholder="Search concept (e.g. Bayes, Colligative, Photoelectric)..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-background pl-9 pr-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-primary/20"
-                  />
-                </div>
+              {/* Year */}
+              <div>
+                <label className="text-[10px] font-black text-muted-foreground uppercase tracking-wide">Year</label>
+                <select
+                  value={yearFilter}
+                  onChange={(e) => setYearFilter(e.target.value === "all" ? "all" : parseInt(e.target.value))}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/25"
+                >
+                  <option value="all">All Years</option>
+                  {availableYears.map((y) => (
+                    <option key={y} value={y}>{y}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Type */}
+              <div>
+                <label className="text-[10px] font-black text-muted-foreground uppercase tracking-wide">Type</label>
+                <select
+                  value={typeFilter}
+                  onChange={(e) => setTypeFilter(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/25"
+                >
+                  <option value="all">All Types</option>
+                  <option value="MCQ">MCQ</option>
+                  <option value="Numerical">Numerical</option>
+                </select>
+              </div>
+
+              {/* Topic */}
+              <div>
+                <label className="text-[10px] font-black text-muted-foreground uppercase tracking-wide">Topic</label>
+                <select
+                  value={topicFilter}
+                  onChange={(e) => setTopicFilter(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/25"
+                >
+                  <option value="all">All Topics</option>
+                  {availableTopics.map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
               </div>
             </div>
 
-            {/* Quick Pro Keyboard Shortcuts Indicator */}
-            <div className="flex flex-wrap items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-border/40">
-              <div className="flex items-center gap-3">
-                <span>
-                  Press <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold text-foreground">A</kbd> Toggle Answer
-                </span>
-                <span>
-                  Press <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold text-foreground">S</kbd> Toggle Solution
-                </span>
-                <span>
-                  Press <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold text-foreground">B</kbd> Bookmark
-                </span>
-                <span>
-                  Press <kbd className="px-1.5 py-0.5 rounded bg-muted border border-border font-mono font-bold text-foreground">1-4</kbd> Select Option
-                </span>
+            {/* Search + Apply row */}
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Search className="size-3.5 absolute left-2.5 top-2 text-muted-foreground" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  placeholder="Search concept, formula, keyword (Press / to focus)..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && loadQuestions(1, false)}
+                  className="w-full rounded-lg border border-border bg-background pl-8 pr-3 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-primary/25"
+                />
               </div>
+              <Button size="sm" onClick={() => loadQuestions(1, false)} disabled={loading} className="font-bold text-xs h-8 px-4">
+                {loading ? <RefreshCw className="size-3.5 animate-spin" /> : "Search"}
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => { setExamFilter("JEE_MAIN"); setSubjectFilter("all"); setTopicFilter("all"); setYearFilter("all"); setTypeFilter("all"); setSearchQuery(""); }}
+                className="text-xs h-8 font-bold"
+              >
+                Reset
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setShowShortcutsModal(true)}
+                className="text-xs h-8 font-bold px-2.5 text-muted-foreground hover:text-foreground"
+                title="Keyboard Shortcuts (?)"
+              >
+                <Keyboard className="size-3.5" />
+              </Button>
+            </div>
 
-              <div className="font-semibold text-foreground">
-                Found {totalQuestionsCount.toLocaleString()} Verified Questions
+            {/* Keyboard shortcuts hint + count */}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted-foreground pt-1 border-t border-border/40">
+              <div className="flex items-center gap-2 flex-wrap">
+                {["A: Answer", "S: Solution", "B: Bookmark", "→/←: Navigate", "1-4: Select"].map((k) => (
+                  <span key={k} className="flex items-center gap-1">
+                    <kbd className="px-1 py-0.5 rounded bg-muted border border-border font-mono text-foreground text-[9px]">{k.split(":")[0]}</kbd>
+                    <span>{k.split(":")[1]}</span>
+                  </span>
+                ))}
               </div>
+              <span className="font-bold text-foreground text-xs">
+                {totalCount.toLocaleString()} questions found
+              </span>
             </div>
           </div>
 
-          {/* Question Viewer Card */}
-          {loadingQuestions ? (
-            <div className="rounded-2xl border border-border/60 bg-card p-12 text-center space-y-3">
-              <div className="size-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-              <p className="text-sm font-semibold text-muted-foreground">Calibrating difficulty vectors & loading PYQs...</p>
+          {/* Question Card */}
+          {loading && questions.length === 0 ? (
+            <div className="rounded-2xl border border-border/60 bg-card p-16 text-center space-y-3">
+              <div className="size-10 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
+              <p className="text-sm font-semibold text-muted-foreground">Loading precision vectors from Spark Engine...</p>
             </div>
           ) : activeQuestion ? (
-            <div className="rounded-2xl border border-border/70 bg-card p-6 shadow-sm space-y-5">
-              {/* Question Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border/60">
-                <div className="flex items-center gap-2">
+            <div ref={questionRef} className="rounded-2xl border border-border/70 bg-card shadow-sm space-y-0 overflow-hidden">
+              {/* Question meta bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 bg-muted/20 border-b border-border/60">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-black px-2.5 py-1 rounded-full bg-primary/10 text-primary">
-                    {activeQuestion.question.exam} {activeQuestion.question.year || 2025}
+                    {activeQuestion.question.exam} · {activeQuestion.question.year || "PYQ"}
                   </span>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded bg-muted text-muted-foreground uppercase">
+                  <span className="text-xs font-bold px-2 py-0.5 rounded bg-muted text-muted-foreground capitalize">
                     {activeQuestion.question.subject}
                   </span>
-                  {activeQuestion.question.topic && (
-                    <span className="text-xs text-muted-foreground font-medium hidden sm:inline">
-                      • {activeQuestion.question.topic}
+                  {activeQuestion.question.type && (
+                    <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                      activeQuestion.question.type.includes("Numerical")
+                        ? "border-orange-400/40 text-orange-600 bg-orange-500/10"
+                        : "border-blue-400/40 text-blue-600 bg-blue-500/10"
+                    }`}>
+                      {activeQuestion.question.type}
                     </span>
                   )}
                   {activeQuestion.question.topic?.toLowerCase().includes("reduced") && (
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400">
-                      Syllabus Reduced
+                    <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 border border-rose-400/30">
+                      ⚠ Syllabus Reduced
                     </span>
                   )}
                 </div>
-
                 <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => handleToggleBookmark(activeQuestion.unique_id)}
-                    className="h-8 text-xs font-bold"
+                  <button
+                    onClick={() => handleBookmark(activeQuestion)}
+                    className="flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-lg hover:bg-muted transition-colors"
                   >
                     {bookmarkedIds.includes(activeQuestion.unique_id) ? (
-                      <BookmarkCheck className="size-4 mr-1 text-amber-500 fill-amber-500" />
+                      <BookmarkCheck className="size-3.5 text-amber-500 fill-amber-500" />
                     ) : (
-                      <Bookmark className="size-4 mr-1 text-muted-foreground" />
+                      <Bookmark className="size-3.5 text-muted-foreground" />
                     )}
-                    <span>{bookmarkedIds.includes(activeQuestion.unique_id) ? "Saved" : "Save (B)"}</span>
-                  </Button>
-
-                  <Button size="sm" variant="outline" onClick={exportQuestionsText} className="h-8 text-xs font-bold">
-                    <Download className="size-3.5 mr-1" /> Export
-                  </Button>
+                    <span className="text-muted-foreground">Save (B)</span>
+                  </button>
+                  <button
+                    onClick={exportQuestion}
+                    className="flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-lg hover:bg-muted text-muted-foreground transition-colors"
+                  >
+                    <Download className="size-3.5" />
+                  </button>
+                  {activeQuestion.question.url && (
+                    <a
+                      href={activeQuestion.question.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-lg hover:bg-muted text-muted-foreground transition-colors"
+                    >
+                      <ExternalLink className="size-3.5" />
+                    </a>
+                  )}
                 </div>
               </div>
 
-              {/* Question Text */}
-              <div className="space-y-2">
+              <div className="p-5 space-y-5">
+                {/* Topic chip */}
+                {activeQuestion.question.topic && (
+                  <div className="text-[11px] font-semibold text-muted-foreground">
+                    📌 {activeQuestion.question.topic}
+                  </div>
+                )}
+
+                {/* Question text */}
                 <div className="flex items-start gap-3">
-                  <span className="size-7 rounded-lg bg-primary/10 text-primary font-black text-sm flex items-center justify-center shrink-0">
-                    Q{activeQuestionIndex + 1}
+                  <span className="size-7 rounded-lg bg-primary/10 text-primary font-black text-xs flex items-center justify-center shrink-0 mt-0.5">
+                    Q{activeIndex + 1}
                   </span>
-                  <div className="text-sm md:text-base font-semibold text-foreground leading-relaxed">
-                    {activeQuestion.question.text}
+                  <div className="text-sm md:text-base font-medium text-foreground leading-relaxed flex-1">
+                    <MathText text={activeQuestion.question.text} />
                   </div>
                 </div>
-              </div>
 
-              {/* Options */}
-              {activeQuestion.question.options && (
-                <div className="space-y-2.5 pt-2">
-                  {(["A", "B", "C", "D"] as const).map((optKey, oIdx) => {
-                    const opt = activeQuestion.question.options?.[optKey];
-                    if (!opt) return null;
-                    const isSelected = selectedAnswers[activeQuestion.unique_id] === optKey;
-                    const isCorrect = activeQuestion.question.correct_answer === optKey;
-                    const isRevealed = revealedAnswers[activeQuestion.unique_id];
+                {/* MCQ Options */}
+                {activeQuestion.question.type?.toLowerCase().includes("mcq") &&
+                  activeQuestion.question.options &&
+                  Object.keys(activeQuestion.question.options).length > 0 && (
+                  <div className="space-y-2.5">
+                    {(["A", "B", "C", "D"] as const).map((optKey, oIdx) => {
+                      const opt = activeQuestion.question.options?.[optKey];
+                      if (!opt) return null;
+                      const qId = activeQuestion.unique_id;
+                      const isSelected = selectedAnswers[qId] === optKey;
+                      const isCorrect = activeQuestion.question.correct_answer === optKey;
+                      const isRevealed = revealedAnswers[qId];
+                      const hasAnswered = !!selectedAnswers[qId];
 
-                    let optClass = "border-border/60 bg-muted/20 hover:bg-muted/50 hover:border-border";
-                    if (isSelected) {
-                      optClass = isCorrect
-                        ? "border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-500"
-                        : "border-rose-500 bg-rose-500/10 text-rose-700 dark:text-rose-300 ring-1 ring-rose-500";
-                    } else if (isRevealed && isCorrect) {
-                      optClass = "border-emerald-500/50 bg-emerald-500/10 text-emerald-600 font-semibold";
-                    }
+                      let cls = "border-border/60 bg-muted/10 hover:bg-muted/40 hover:border-border cursor-pointer";
+                      if (isSelected && isCorrect) cls = "border-emerald-500 bg-emerald-500/10 ring-1 ring-emerald-500 cursor-default";
+                      else if (isSelected && !isCorrect) cls = "border-rose-500 bg-rose-500/10 ring-1 ring-rose-500 cursor-default";
+                      else if (!isSelected && isRevealed && isCorrect) cls = "border-emerald-400/60 bg-emerald-500/8 cursor-default";
+                      else if (!isSelected && hasAnswered && isCorrect) cls = "border-emerald-400/60 bg-emerald-500/8 cursor-default";
+                      else if (hasAnswered) cls = "border-border/40 opacity-60 cursor-default";
 
-                    return (
-                      <div
-                        key={optKey}
-                        onClick={() =>
-                          handleSelectAnswer(activeQuestion.unique_id, optKey, activeQuestion.question.correct_answer)
-                        }
-                        className={`cursor-pointer rounded-xl p-3.5 border transition-all flex items-center justify-between text-sm ${optClass}`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <span className="size-6 rounded-md bg-background border border-border/80 font-black text-xs flex items-center justify-center text-foreground">
-                            {optKey}
-                          </span>
-                          <span className="font-medium text-foreground">{opt.text}</span>
+                      return (
+                        <div
+                          key={optKey}
+                          onClick={() => !hasAnswered && handleMCQSelect(qId, optKey, activeQuestion.question.correct_answer)}
+                          className={`rounded-xl p-3.5 border transition-all flex items-center justify-between gap-3 text-sm ${cls}`}
+                        >
+                          <div className="flex items-center gap-3 flex-1 min-w-0">
+                            <span className="size-6 rounded-md bg-background/80 border border-border/60 font-black text-xs flex items-center justify-center shrink-0 text-foreground">
+                              {oIdx + 1}
+                            </span>
+                            <div className="font-medium text-foreground leading-snug min-w-0">
+                              {opt.html ? (
+                                <span dangerouslySetInnerHTML={{ __html: opt.html }} />
+                              ) : (
+                                <MathText text={opt.text} />
+                              )}
+                            </div>
+                          </div>
+                          {isSelected && (
+                            isCorrect
+                              ? <CheckCircle2 className="size-5 text-emerald-500 shrink-0" />
+                              : <XCircle className="size-5 text-rose-500 shrink-0" />
+                          )}
+                          {!isSelected && (isRevealed || hasAnswered) && isCorrect && (
+                            <CheckCircle2 className="size-5 text-emerald-400 shrink-0" />
+                          )}
                         </div>
+                      );
+                    })}
+                  </div>
+                )}
 
-                        {isSelected && (
-                          <span>
-                            {isCorrect ? (
-                              <CheckCircle2 className="size-5 text-emerald-500" />
-                            ) : (
-                              <XCircle className="size-5 text-rose-500" />
-                            )}
-                          </span>
+                {/* Numerical Input */}
+                {activeQuestion.question.type?.toLowerCase().includes("numerical") && (
+                  <div className="rounded-xl border border-orange-400/30 bg-orange-500/5 p-4 space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-bold text-orange-600 dark:text-orange-400">
+                      <Hash className="size-3.5" />
+                      <span>Numerical Answer Type</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        placeholder="Enter your numerical answer..."
+                        value={numericalInputs[activeQuestion.unique_id] || ""}
+                        onChange={(e) => setNumericalInputs((p) => ({ ...p, [activeQuestion.unique_id]: e.target.value }))}
+                        onKeyDown={(e) => e.key === "Enter" && handleNumericalSubmit(activeQuestion.unique_id, activeQuestion.question.correct_answer)}
+                        disabled={!!numericalResults[activeQuestion.unique_id]}
+                        className={`flex-1 rounded-lg border px-3 py-2 text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-primary/25 bg-background ${
+                          numericalResults[activeQuestion.unique_id] === "correct"
+                            ? "border-emerald-500 ring-1 ring-emerald-500"
+                            : numericalResults[activeQuestion.unique_id] === "wrong"
+                            ? "border-rose-500 ring-1 ring-rose-500"
+                            : "border-border"
+                        }`}
+                      />
+                      <Button
+                        size="sm"
+                        onClick={() => handleNumericalSubmit(activeQuestion.unique_id, activeQuestion.question.correct_answer)}
+                        disabled={!!numericalResults[activeQuestion.unique_id]}
+                        className="font-bold"
+                      >
+                        Submit
+                      </Button>
+                    </div>
+                    {numericalResults[activeQuestion.unique_id] && (
+                      <div className={`flex items-center gap-2 text-xs font-bold ${
+                        numericalResults[activeQuestion.unique_id] === "correct" ? "text-emerald-600" : "text-rose-600"
+                      }`}>
+                        {numericalResults[activeQuestion.unique_id] === "correct" ? (
+                          <><CheckCircle2 className="size-3.5" /> Correct!</>
+                        ) : (
+                          <><XCircle className="size-3.5" /> Incorrect. Correct: {activeQuestion.question.correct_answer}</>
                         )}
                       </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Action Buttons: Show Answer / Show Solution */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border/60">
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant={revealedAnswers[activeQuestion.unique_id] ? "default" : "outline"}
-                    className="text-xs font-bold"
-                    onClick={() =>
-                      setRevealedAnswers((prev) => ({
-                        ...prev,
-                        [activeQuestion.unique_id]: !prev[activeQuestion.unique_id],
-                      }))
-                    }
-                  >
-                    {revealedAnswers[activeQuestion.unique_id] ? (
-                      <>
-                        <EyeOff className="size-3.5 mr-1.5" /> Hide Answer (A)
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="size-3.5 mr-1.5" /> Show Answer (A)
-                      </>
                     )}
-                  </Button>
+                  </div>
+                )}
 
-                  <Button
-                    size="sm"
-                    variant={revealedSolutions[activeQuestion.unique_id] ? "default" : "outline"}
-                    className="text-xs font-bold"
-                    onClick={() =>
-                      setRevealedSolutions((prev) => ({
-                        ...prev,
-                        [activeQuestion.unique_id]: !prev[activeQuestion.unique_id],
-                      }))
-                    }
-                  >
-                    <BookOpen className="size-3.5 mr-1.5" />
-                    {revealedSolutions[activeQuestion.unique_id] ? "Hide Solution (S)" : "Step-by-Step Solution (S)"}
-                  </Button>
-                </div>
+                {/* Action Buttons */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border/50">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Button
+                      size="sm"
+                      variant={revealedAnswers[activeQuestion.unique_id] ? "default" : "outline"}
+                      className="text-xs font-bold h-8"
+                      onClick={() => setRevealedAnswers((p) => ({ ...p, [activeQuestion.unique_id]: !p[activeQuestion.unique_id] }))}
+                    >
+                      {revealedAnswers[activeQuestion.unique_id] ? <EyeOff className="size-3.5 mr-1" /> : <Eye className="size-3.5 mr-1" />}
+                      {revealedAnswers[activeQuestion.unique_id] ? "Hide Answer (A)" : "Show Answer (A)"}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={revealedSolutions[activeQuestion.unique_id] ? "default" : "outline"}
+                      className="text-xs font-bold h-8"
+                      onClick={() => setRevealedSolutions((p) => ({ ...p, [activeQuestion.unique_id]: !p[activeQuestion.unique_id] }))}
+                    >
+                      <BookOpen className="size-3.5 mr-1" />
+                      {revealedSolutions[activeQuestion.unique_id] ? "Hide Solution (S)" : "Solution (S)"}
+                    </Button>
+                  </div>
 
-                <div className="flex items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={activeQuestionIndex === 0}
-                    onClick={() => setActiveQuestionIndex((prev) => Math.max(0, prev - 1))}
-                    className="h-8 text-xs font-bold"
-                  >
-                    <ArrowLeft className="size-3.5 mr-1" /> Prev
-                  </Button>
-
-                  <span className="text-xs font-bold text-muted-foreground px-2">
-                    {activeQuestionIndex + 1} / {questions.length}
-                  </span>
-
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={activeQuestionIndex >= questions.length - 1}
-                    onClick={() => setActiveQuestionIndex((prev) => Math.min(questions.length - 1, prev + 1))}
-                    className="h-8 text-xs font-bold"
-                  >
-                    Next <ArrowRight className="size-3.5 ml-1" />
-                  </Button>
-                </div>
-              </div>
-
-              {/* Revealed Solution Drawer */}
-              {revealedSolutions[activeQuestion.unique_id] && (
-                <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-2 animate-in fade-in slide-in-from-top-2 duration-200">
-                  <div className="flex items-center justify-between text-xs font-bold text-primary">
-                    <span className="flex items-center gap-1.5">
-                      <CheckCircle2 className="size-4" /> Correct Answer: Option{" "}
-                      {activeQuestion.question.correct_answer}
+                  {/* Navigation */}
+                  <div className="flex items-center gap-2">
+                    <Button size="sm" variant="outline" disabled={activeIndex === 0} onClick={goPrev} className="h-8 text-xs font-bold">
+                      <ChevronLeft className="size-3.5 mr-1" /> Prev
+                    </Button>
+                    <span className="text-xs font-bold text-muted-foreground px-1">
+                      {activeIndex + 1} / {questions.length}
                     </span>
-                    <span className="text-muted-foreground font-normal">Rigorous Derivation</span>
-                  </div>
-
-                  <div className="text-xs md:text-sm text-foreground/90 whitespace-pre-line leading-relaxed font-mono">
-                    {activeQuestion.question.solution_text || "Step-by-step mathematical derivation not yet indexed."}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={activeIndex >= questions.length - 1 && !hasMore}
+                      onClick={() => {
+                        if (activeIndex < questions.length - 1) goNext();
+                        else if (hasMore) loadQuestions(currentPage + 1, true);
+                      }}
+                      className="h-8 text-xs font-bold"
+                    >
+                      Next <ChevronRight className="size-3.5 ml-1" />
+                    </Button>
                   </div>
                 </div>
-              )}
+
+                {/* Solution Drawer */}
+                {revealedSolutions[activeQuestion.unique_id] && (
+                  <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 space-y-3 animate-in fade-in slide-in-from-top-1 duration-200">
+                    <div className="flex items-center justify-between text-xs font-bold text-primary">
+                      <span className="flex items-center gap-1.5">
+                        <CheckCircle2 className="size-4" />
+                        Correct Answer: Option {activeQuestion.question.correct_answer}
+                      </span>
+                      <span className="text-muted-foreground font-normal">Step-by-Step Derivation</span>
+                    </div>
+                    <div className="text-xs md:text-sm text-foreground/90 whitespace-pre-line leading-relaxed font-mono bg-background/50 rounded-lg p-3 border border-border/40">
+                      <MathText text={activeQuestion.question.solution_text || "Full derivation available at the source link above."} />
+                    </div>
+                    {activeQuestion.question.url && (
+                      <a
+                        href={activeQuestion.question.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs text-primary font-semibold hover:underline"
+                      >
+                        <ExternalLink className="size-3" /> View full solution on ExamSide
+                      </a>
+                    )}
+                  </div>
+                )}
+
+                {/* Load More */}
+                {activeIndex === questions.length - 1 && hasMore && (
+                  <div className="flex justify-center pt-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => loadQuestions(currentPage + 1, true)}
+                      disabled={loading}
+                      className="font-bold text-xs"
+                    >
+                      {loading ? <RefreshCw className="size-3.5 animate-spin mr-1.5" /> : null}
+                      Load More Questions
+                    </Button>
+                  </div>
+                )}
+              </div>
             </div>
           ) : (
-            <div className="rounded-2xl border border-border/60 bg-card p-12 text-center space-y-2">
-              <p className="text-sm font-semibold text-muted-foreground">No questions found matching this filter.</p>
-              <Button size="sm" variant="outline" onClick={() => { setSearchQuery(""); setSubjectFilter("all"); }}>
+            <div className="rounded-2xl border border-border/60 bg-card p-16 text-center space-y-3">
+              <Search className="size-10 text-muted-foreground/30 mx-auto" />
+              <p className="text-sm font-semibold text-muted-foreground">No questions match this filter.</p>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => { setSubjectFilter("all"); setTopicFilter("all"); setYearFilter("all"); setTypeFilter("all"); setSearchQuery(""); }}
+              >
                 Reset Filters
               </Button>
             </div>
@@ -690,108 +951,268 @@ export function SparkSkoreEngine() {
         </div>
       )}
 
-      {/* TAB 3: MISTAKE NOTEBOOK / SAVED QUESTIONS */}
+      {/* ════════════════════════════════════════════════════════════════════
+          TAB 3 — MISTAKE NOTEBOOK
+         ════════════════════════════════════════════════════════════════════ */}
       {activeTab === "saved" && (
-        <div className="rounded-2xl border border-border/70 bg-card p-5 space-y-4 shadow-sm">
-          <div className="flex items-center justify-between pb-3 border-b border-border/60">
+        <div className="rounded-2xl border border-border/70 bg-card shadow-sm overflow-hidden">
+          <div className="flex items-center justify-between p-4 border-b border-border/60 bg-muted/20">
             <div>
-              <h3 className="text-lg font-black text-foreground">Mistake Notebook & Bookmarked PYQs</h3>
-              <p className="text-xs text-muted-foreground">
-                High-yield revision space for tricky questions you marked for re-testing.
-              </p>
+              <h3 className="text-base font-black text-foreground">📔 Mistake Notebook</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">Bookmarked PYQs for targeted revision</p>
             </div>
-            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-600">
-              {bookmarkedIds.length} Saved
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-black px-3 py-1 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                {bookmarkedIds.length} saved
+              </span>
+              {bookmarkedIds.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 text-xs text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 font-bold px-2"
+                  onClick={() => {
+                    if (window.confirm("Clear all saved questions from your Mistake Notebook?")) {
+                      localStorage.removeItem("spark_engine_bookmarks_v2");
+                      setBookmarkedIds([]);
+                      setSavedQuestions([]);
+                      toast.info("Mistake Notebook cleared");
+                    }
+                  }}
+                >
+                  <Trash2 className="size-3 mr-1" /> Clear All
+                </Button>
+              )}
+            </div>
           </div>
 
           {bookmarkedIds.length === 0 ? (
-            <div className="py-12 text-center space-y-3">
-              <Bookmark className="size-10 text-muted-foreground/40 mx-auto" />
-              <p className="text-sm font-semibold text-muted-foreground">Your mistake notebook is empty.</p>
-              <p className="text-xs text-muted-foreground">
-                While practicing, press <kbd className="px-1.5 py-0.5 rounded bg-muted border font-mono">B</kbd> or click Save to keep hard problems here.
-              </p>
+            <div className="p-16 text-center space-y-4">
+              <Bookmark className="size-12 text-muted-foreground/25 mx-auto" />
+              <div>
+                <p className="text-sm font-bold text-muted-foreground">Your notebook is empty.</p>
+                <p className="text-xs text-muted-foreground mt-1">Press <kbd className="px-1.5 py-0.5 rounded bg-muted border font-mono text-[10px]">B</kbd> while practicing to save hard questions here.</p>
+              </div>
               <Button size="sm" onClick={() => setActiveTab("practice")}>
-                Start Practicing
+                <Play className="size-3.5 mr-1.5" /> Start Practicing
               </Button>
             </div>
           ) : (
-            <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">
-                Showing bookmarked questions ready for review. Click any question to re-test in the solver.
-              </p>
-              <div className="grid grid-cols-1 gap-2.5">
-                {bookmarkedIds.map((id, idx) => (
-                  <div
-                    key={id}
-                    className="rounded-xl border border-border/60 p-3 bg-muted/20 flex items-center justify-between text-xs"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="font-bold text-muted-foreground">#{idx + 1}</span>
-                      <span className="font-mono text-foreground font-semibold">{id}</span>
+            <div className="p-4 space-y-3">
+              {savedQuestions.length > 0 ? savedQuestions.map((q, idx) => (
+                <div key={q.unique_id} className="rounded-xl border border-border/60 p-3.5 bg-muted/10 space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-[10px] font-black text-muted-foreground">#{idx + 1}</span>
+                      <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-primary/10 text-primary">{q.question.exam}</span>
+                      <span className="text-[10px] font-semibold text-muted-foreground capitalize">{q.question.subject}</span>
+                      {q.question.year && <span className="text-[10px] text-muted-foreground">{q.question.year}</span>}
                     </div>
-
-                    <div className="flex items-center gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 text-xs font-bold"
-                        onClick={() => {
-                          setActiveTab("practice");
-                          setSearchQuery(id);
-                        }}
-                      >
-                        Re-Test
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 text-xs text-rose-500 hover:text-rose-600"
-                        onClick={() => handleToggleBookmark(id)}
-                      >
-                        Remove
-                      </Button>
-                    </div>
+                    <button
+                      onClick={() => handleBookmark(q)}
+                      className="text-xs text-rose-500 hover:text-rose-600 font-bold shrink-0"
+                    >
+                      Remove
+                    </button>
                   </div>
-                ))}
-              </div>
+                  <p className="text-xs font-medium text-foreground line-clamp-2 leading-relaxed">
+                    <MathText text={q.question.text} />
+                  </p>
+                  {q.question.topic && (
+                    <p className="text-[10px] text-muted-foreground">📌 {q.question.topic}</p>
+                  )}
+                  <div className="flex items-center gap-2 pt-1">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-xs font-bold"
+                      onClick={() => {
+                        setTopicFilter(q.question.topic || "all");
+                        setExamFilter(q.question.exam || "JEE_MAIN");
+                        setSubjectFilter(q.question.subject || "all");
+                        setActiveTab("practice");
+                      }}
+                    >
+                      Re-Test
+                    </Button>
+                    {q.question.url && (
+                      <a href={q.question.url} target="_blank" rel="noopener noreferrer">
+                        <Button size="sm" variant="ghost" className="h-7 text-xs font-bold">
+                          <ExternalLink className="size-3 mr-1" /> Source
+                        </Button>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )) : bookmarkedIds.map((id, idx) => (
+                <div key={id} className="rounded-xl border border-border/60 p-3 bg-muted/10 flex items-center justify-between text-xs">
+                  <span className="font-mono text-foreground font-semibold">#{idx + 1} · {id}</span>
+                  <div className="flex items-center gap-2">
+                    <Button size="sm" variant="outline" className="h-7 text-xs font-bold" onClick={() => { setSearchQuery(id); setActiveTab("practice"); }}>
+                      Re-Test
+                    </Button>
+                    <button onClick={() => { toggleSkoreBookmark(id); setBookmarkedIds(getSkoreBookmarks()); setSavedQuestions(getBookmarkedQuestions()); }} className="text-rose-500 font-bold">Remove</button>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>
       )}
 
-      {/* TAB 4: NTA REDUCED SYLLABUS ADVISORY */}
+      {/* ════════════════════════════════════════════════════════════════════
+          TAB 4 — NTA ADVISORY
+         ════════════════════════════════════════════════════════════════════ */}
       {activeTab === "advisory" && (
-        <div className="rounded-2xl border border-border/70 bg-card p-5 space-y-4 shadow-sm">
-          <div className="pb-3 border-b border-border/60">
-            <h3 className="text-lg font-black text-foreground flex items-center gap-2">
-              <AlertTriangle className="size-5 text-rose-500" />
-              <span>Official NTA Reduced Syllabus Warning Guide</span>
-            </h3>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              Do not waste time practicing topics eliminated from the latest JEE Main and NEET UG guidelines.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-4 space-y-2">
-              <h4 className="font-black text-rose-600 dark:text-rose-400 text-sm">🚫 Removed from JEE Main</h4>
-              <ul className="space-y-1.5 text-muted-foreground list-disc pl-4">
-                <li><strong>Maths:</strong> Mathematical Inductions, Mathematical Reasoning, Three Dimensional Planes.</li>
-                <li><strong>Physics:</strong> Communication Systems, Transistors, Potentiometer, Rolling Motion.</li>
-                <li><strong>Chemistry:</strong> Solid State, Surface Chemistry, States of Matter, Polymers, Chemistry in Everyday Life, Hydrogen, s-block Elements.</li>
-              </ul>
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-border/70 bg-card shadow-sm overflow-hidden">
+            <div className="p-4 border-b border-border/60 bg-muted/20">
+              <h3 className="text-base font-black text-foreground flex items-center gap-2">
+                <AlertTriangle className="size-4 text-rose-500" />
+                NTA Reduced Syllabus & Advisory Guide
+              </h3>
+              <p className="text-xs text-muted-foreground mt-0.5">Official NTA curriculum changes — do not waste time on removed topics.</p>
             </div>
 
-            <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 space-y-2">
-              <h4 className="font-black text-emerald-600 dark:text-emerald-400 text-sm">✅ Focus High-Yield Topics (Tier 1)</h4>
-              <ul className="space-y-1.5 text-muted-foreground list-disc pl-4">
-                <li><strong>Modern Physics & Dual Nature:</strong> 8-12 marks guaranteed with 96% appearance probability.</li>
-                <li><strong>Vectors & 3D Lines:</strong> 8 marks guaranteed with straightforward formula applications.</li>
-                <li><strong>Electrochemistry & Kinetics:</strong> Predictable numerical questions with fixed formulas.</li>
-                <li><strong>Genetics & Molecular Biology (NEET):</strong> 16-20 marks directly from NCERT lines.</li>
-              </ul>
+            <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Removed topics */}
+              <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-4 space-y-3">
+                <h4 className="font-black text-rose-600 dark:text-rose-400 text-sm flex items-center gap-1.5">
+                  <XCircle className="size-4" /> Removed from JEE Main 2024–26
+                </h4>
+                <ul className="space-y-2 text-xs text-muted-foreground">
+                  {[
+                    ["Maths", "Mathematical Induction, Mathematical Reasoning, 3D Planes (partial)"],
+                    ["Physics", "Communication Systems, Transistors, Potentiometer, Rolling Motion"],
+                    ["Chemistry", "Solid State, Surface Chemistry, States of Matter, Polymers, Chemistry in Everyday Life, Hydrogen, s-Block Elements"],
+                  ].map(([subj, topics]) => (
+                    <li key={subj} className="flex gap-2">
+                      <span className="font-black text-rose-600 dark:text-rose-400 shrink-0">{subj}:</span>
+                      <span>{topics}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* High-yield focus */}
+              <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 space-y-3">
+                <h4 className="font-black text-emerald-600 dark:text-emerald-400 text-sm flex items-center gap-1.5">
+                  <CheckCircle2 className="size-4" /> High-Yield Focus (Tier 1)
+                </h4>
+                <ul className="space-y-2 text-xs text-muted-foreground">
+                  {[
+                    ["Modern Physics & Dual Nature", "8–12 marks, 96% appearance probability"],
+                    ["Vectors & 3D Lines", "8 marks, formula-based, guaranteed"],
+                    ["Electrochemistry & Kinetics", "Predictable numericals with fixed formulas"],
+                    ["Genetics & Mol. Biology (NEET)", "16–20 marks directly from NCERT lines"],
+                    ["Coordinate Geometry", "8 marks, Ellipse + Parabola most asked"],
+                    ["Organic Chemistry (JEE)", "8 marks, Aldehydes/Ketones + N-compounds"],
+                  ].map(([topic, desc]) => (
+                    <li key={topic} className="flex gap-2">
+                      <span className="text-emerald-500 shrink-0">✓</span>
+                      <span><strong className="text-foreground">{topic}:</strong> {desc}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* NEET advisory */}
+              <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 space-y-3">
+                <h4 className="font-black text-amber-600 dark:text-amber-400 text-sm flex items-center gap-1.5">
+                  <AlertTriangle className="size-4" /> NEET UG Advisory
+                </h4>
+                <ul className="space-y-2 text-xs text-muted-foreground">
+                  {[
+                    "NEET 2024: 180 Qs — Biology 90, Physics 45, Chemistry 45",
+                    "Biology dominates — 50% of paper from NCERT verbatim",
+                    "Zoology & Botany have equal weightage (45 each)",
+                    "Genetics + Cell Biology = 25–30 marks guaranteed",
+                    "Ecology & Evolution = 15–20 marks, often neglected but important",
+                  ].map((item) => (
+                    <li key={item} className="flex gap-2">
+                      <span className="text-amber-500 shrink-0">•</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Spark Engine tips */}
+              <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-3">
+                <h4 className="font-black text-primary text-sm flex items-center gap-1.5">
+                  <Sparkles className="size-4" /> Spark Engine Strategy
+                </h4>
+                <ul className="space-y-2 text-xs text-muted-foreground">
+                  {[
+                    "Start with Tier 1 topics — they cover 40% of your marks in 30% of the syllabus",
+                    "Filter by Year 2024–2026 for recent pattern questions",
+                    "Use Numerical filter to drill integer-type questions separately",
+                    "Save wrong answers to Mistake Notebook — revisit before exam",
+                    "\"Syllabus Reduced\" topics still appear — don't skip them",
+                    "Use search (S) + topic filter together for laser-focused practice",
+                  ].map((tip) => (
+                    <li key={tip} className="flex gap-2">
+                      <span className="text-primary shrink-0">⚡</span>
+                      <span>{tip}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Keyboard Shortcuts Modal ── */}
+      {showShortcutsModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm animate-in fade-in"
+          onClick={() => setShowShortcutsModal(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-border/80 bg-card p-6 shadow-2xl space-y-4 animate-in zoom-in-95"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-border/60">
+              <div className="flex items-center gap-2">
+                <Keyboard className="size-4 text-primary" />
+                <h3 className="text-base font-black text-foreground">Keyboard Shortcuts</h3>
+              </div>
+              <button
+                onClick={() => setShowShortcutsModal(false)}
+                className="size-7 rounded-lg hover:bg-muted grid place-items-center text-muted-foreground"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5 text-xs">
+              {[
+                { keys: ["j", "→", "n"], desc: "Next question" },
+                { keys: ["k", "←", "p"], desc: "Previous question" },
+                { keys: ["1", "2", "3", "4"], desc: "Select Option A, B, C, D" },
+                { keys: ["a"], desc: "Toggle Answer reveal" },
+                { keys: ["s"], desc: "Toggle Step-by-step Solution" },
+                { keys: ["b"], desc: "Bookmark to Mistake Notebook" },
+                { keys: ["/"], desc: "Focus search input" },
+                { keys: ["?"], desc: "Toggle this shortcuts guide" },
+              ].map((item, idx) => (
+                <div key={idx} className="flex items-center justify-between py-1 border-b border-border/30 last:border-none">
+                  <span className="text-muted-foreground font-medium">{item.desc}</span>
+                  <div className="flex items-center gap-1">
+                    {item.keys.map((k) => (
+                      <kbd key={k} className="px-2 py-0.5 rounded bg-muted border border-border font-mono font-bold text-foreground text-[11px]">
+                        {k}
+                      </kbd>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-2">
+              <Button size="sm" className="w-full font-bold" onClick={() => setShowShortcutsModal(false)}>
+                Got it (Esc)
+              </Button>
             </div>
           </div>
         </div>
