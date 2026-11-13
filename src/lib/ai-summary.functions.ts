@@ -5,7 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 /** Owner-only: turn rough change notes into a friendly "What's new" summary. */
 export const writeUpdateSummary = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ notes: z.string().trim().min(3).max(3000) }).parse(d))
+  .validator((d: unknown) => z.object({ notes: z.string().trim().min(3).max(3000) }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: isAdmin } = await context.supabase.rpc("has_role", {
       _user_id: context.userId,

@@ -205,7 +205,7 @@ Study Smarter with SparkX!
   URL.revokeObjectURL(url);
 }
 
-export function PremiumPage() {
+function PremiumPage() {
   const { user } = useUser();
   const qc = useQueryClient();
   const config = useConfig();

@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 
 export const deleteMyAccount = createServerFn({method:'POST'})
   .middleware([requireSupabaseAuth])
-  .inputValidator((input:unknown)=>z.object({confirmation:z.literal('DELETE')}).parse(input))
+  .validator((input:unknown)=>z.object({confirmation:z.literal('DELETE')}).parse(input))
   .handler(async ({context})=>{
     const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
     const prefix=context.userId;

@@ -21,6 +21,8 @@ export default defineConfig({
         outDir: "dist/client",
         devOptions: { enabled: false },
         workbox: {
+          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+          globIgnores: ["**/node_modules/**/*", "**/skore-questions-bank-*.*"],
           globDirectory: "dist/client",
           swDest: "dist/client/sw.js",
           additionalManifestEntries: ["/focus", "/circles", "/you", "/hub"].map((url) => ({
