@@ -15,7 +15,6 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DmcaRouteImport } from './routes/dmca'
 import { Route as PremiumRouteImport } from './routes/premium'
 import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedBoardRouteImport } from './routes/_authenticated/board'
@@ -27,6 +26,7 @@ import { Route as AuthenticatedReferralsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedYouRouteImport } from './routes/_authenticated/you'
 import { Route as ApiCreateOrderRouteImport } from './routes/api/create-order'
+import { Route as ApiQuestionsRouteImport } from './routes/api/questions'
 import { Route as ApiReferralsRouteImport } from './routes/api/referrals'
 import { Route as ApiSparkAiRouteImport } from './routes/api/spark-ai'
 import { Route as ApiVerifyPaymentRouteImport } from './routes/api/verify-payment'
@@ -35,6 +35,8 @@ import { Route as AuthenticatedCircleSettingsCircleIdRouteImport } from './route
 import { Route as AuthenticatedCirclesIndexRouteImport } from './routes/_authenticated/circles.index'
 import { Route as AuthenticatedCirclesCircleIdRouteImport } from './routes/_authenticated/circles.$circleId'
 import { Route as AuthenticatedPSlugRouteImport } from './routes/_authenticated/p.$slug'
+import { Route as ApiQuestionsFiltersRouteImport } from './routes/api/questions.filters'
+import { Route as ApiTiersStaticRouteImport } from './routes/api/tiers.static'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -63,11 +65,6 @@ const PremiumRoute = PremiumRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SupportRoute = SupportRouteImport.update({
@@ -125,6 +122,11 @@ const ApiCreateOrderRoute = ApiCreateOrderRouteImport.update({
   path: '/api/create-order',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiQuestionsRoute = ApiQuestionsRouteImport.update({
+  id: '/api/questions',
+  path: '/api/questions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiReferralsRoute = ApiReferralsRouteImport.update({
   id: '/api/referrals',
   path: '/api/referrals',
@@ -168,6 +170,16 @@ const AuthenticatedPSlugRoute = AuthenticatedPSlugRouteImport.update({
   path: '/p/$slug',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiQuestionsFiltersRoute = ApiQuestionsFiltersRouteImport.update({
+  id: '/filters',
+  path: '/filters',
+  getParentRoute: () => ApiQuestionsRoute,
+} as any)
+const ApiTiersStaticRoute = ApiTiersStaticRouteImport.update({
+  id: '/api/tiers/static',
+  path: '/api/tiers/static',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -175,7 +187,6 @@ export interface FileRoutesByFullPath {
   '/dmca': typeof DmcaRoute
   '/premium': typeof PremiumRoute
   '/privacy': typeof PrivacyRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/board': typeof AuthenticatedBoardRoute
@@ -187,6 +198,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/you': typeof AuthenticatedYouRoute
   '/api/create-order': typeof ApiCreateOrderRoute
+  '/api/questions': typeof ApiQuestionsRouteWithChildren
   '/api/referrals': typeof ApiReferralsRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/api/verify-payment': typeof ApiVerifyPaymentRoute
@@ -194,6 +206,8 @@ export interface FileRoutesByFullPath {
   '/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
   '/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
   '/p/$slug': typeof AuthenticatedPSlugRoute
+  '/api/questions/filters': typeof ApiQuestionsFiltersRoute
+  '/api/tiers/static': typeof ApiTiersStaticRoute
   '/circles/': typeof AuthenticatedCirclesIndexRoute
 }
 export interface FileRoutesByTo {
@@ -202,7 +216,6 @@ export interface FileRoutesByTo {
   '/dmca': typeof DmcaRoute
   '/premium': typeof PremiumRoute
   '/privacy': typeof PrivacyRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/board': typeof AuthenticatedBoardRoute
@@ -214,6 +227,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/you': typeof AuthenticatedYouRoute
   '/api/create-order': typeof ApiCreateOrderRoute
+  '/api/questions': typeof ApiQuestionsRouteWithChildren
   '/api/referrals': typeof ApiReferralsRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/api/verify-payment': typeof ApiVerifyPaymentRoute
@@ -221,6 +235,8 @@ export interface FileRoutesByTo {
   '/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
   '/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
   '/p/$slug': typeof AuthenticatedPSlugRoute
+  '/api/questions/filters': typeof ApiQuestionsFiltersRoute
+  '/api/tiers/static': typeof ApiTiersStaticRoute
   '/circles': typeof AuthenticatedCirclesIndexRoute
 }
 export interface FileRoutesById {
@@ -231,7 +247,6 @@ export interface FileRoutesById {
   '/dmca': typeof DmcaRoute
   '/premium': typeof PremiumRoute
   '/privacy': typeof PrivacyRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/_authenticated/board': typeof AuthenticatedBoardRoute
@@ -243,6 +258,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/you': typeof AuthenticatedYouRoute
   '/api/create-order': typeof ApiCreateOrderRoute
+  '/api/questions': typeof ApiQuestionsRouteWithChildren
   '/api/referrals': typeof ApiReferralsRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/api/verify-payment': typeof ApiVerifyPaymentRoute
@@ -250,6 +266,8 @@ export interface FileRoutesById {
   '/_authenticated/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
   '/_authenticated/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
   '/_authenticated/p/$slug': typeof AuthenticatedPSlugRoute
+  '/api/questions/filters': typeof ApiQuestionsFiltersRoute
+  '/api/tiers/static': typeof ApiTiersStaticRoute
   '/_authenticated/circles/': typeof AuthenticatedCirclesIndexRoute
 }
 export interface FileRouteTypes {
@@ -260,7 +278,6 @@ export interface FileRouteTypes {
     | '/dmca'
     | '/premium'
     | '/privacy'
-    | '/sitemap.xml'
     | '/support'
     | '/terms'
     | '/board'
@@ -272,6 +289,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/you'
     | '/api/create-order'
+    | '/api/questions'
     | '/api/referrals'
     | '/api/spark-ai'
     | '/api/verify-payment'
@@ -279,6 +297,8 @@ export interface FileRouteTypes {
     | '/circle-settings/$circleId'
     | '/circles/$circleId'
     | '/p/$slug'
+    | '/api/questions/filters'
+    | '/api/tiers/static'
     | '/circles/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -287,7 +307,6 @@ export interface FileRouteTypes {
     | '/dmca'
     | '/premium'
     | '/privacy'
-    | '/sitemap.xml'
     | '/support'
     | '/terms'
     | '/board'
@@ -299,6 +318,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/you'
     | '/api/create-order'
+    | '/api/questions'
     | '/api/referrals'
     | '/api/spark-ai'
     | '/api/verify-payment'
@@ -306,6 +326,8 @@ export interface FileRouteTypes {
     | '/circle-settings/$circleId'
     | '/circles/$circleId'
     | '/p/$slug'
+    | '/api/questions/filters'
+    | '/api/tiers/static'
     | '/circles'
   id:
     | '__root__'
@@ -315,7 +337,6 @@ export interface FileRouteTypes {
     | '/dmca'
     | '/premium'
     | '/privacy'
-    | '/sitemap.xml'
     | '/support'
     | '/terms'
     | '/_authenticated/board'
@@ -327,6 +348,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/_authenticated/you'
     | '/api/create-order'
+    | '/api/questions'
     | '/api/referrals'
     | '/api/spark-ai'
     | '/api/verify-payment'
@@ -334,6 +356,8 @@ export interface FileRouteTypes {
     | '/_authenticated/circle-settings/$circleId'
     | '/_authenticated/circles/$circleId'
     | '/_authenticated/p/$slug'
+    | '/api/questions/filters'
+    | '/api/tiers/static'
     | '/_authenticated/circles/'
   fileRoutesById: FileRoutesById
 }
@@ -344,14 +368,15 @@ export interface RootRouteChildren {
   DmcaRoute: typeof DmcaRoute
   PremiumRoute: typeof PremiumRoute
   PrivacyRoute: typeof PrivacyRoute
-  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
   ApiCreateOrderRoute: typeof ApiCreateOrderRoute
+  ApiQuestionsRoute: typeof ApiQuestionsRouteWithChildren
   ApiReferralsRoute: typeof ApiReferralsRoute
   ApiSparkAiRoute: typeof ApiSparkAiRoute
   ApiVerifyPaymentRoute: typeof ApiVerifyPaymentRoute
   InviteTokenRoute: typeof InviteTokenRoute
+  ApiTiersStaticRoute: typeof ApiTiersStaticRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -396,13 +421,6 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/support': {
@@ -482,6 +500,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCreateOrderRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/questions': {
+      id: '/api/questions'
+      path: '/api/questions'
+      fullPath: '/api/questions'
+      preLoaderRoute: typeof ApiQuestionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/referrals': {
       id: '/api/referrals'
       path: '/api/referrals'
@@ -538,6 +563,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPSlugRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/questions/filters': {
+      id: '/api/questions/filters'
+      path: '/filters'
+      fullPath: '/api/questions/filters'
+      preLoaderRoute: typeof ApiQuestionsFiltersRouteImport
+      parentRoute: typeof ApiQuestionsRoute
+    }
+    '/api/tiers/static': {
+      id: '/api/tiers/static'
+      path: '/api/tiers/static'
+      fullPath: '/api/tiers/static'
+      preLoaderRoute: typeof ApiTiersStaticRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -575,6 +614,18 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface ApiQuestionsRouteChildren {
+  ApiQuestionsFiltersRoute: typeof ApiQuestionsFiltersRoute
+}
+
+const ApiQuestionsRouteChildren: ApiQuestionsRouteChildren = {
+  ApiQuestionsFiltersRoute: ApiQuestionsFiltersRoute,
+}
+
+const ApiQuestionsRouteWithChildren = ApiQuestionsRoute._addFileChildren(
+  ApiQuestionsRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
@@ -582,14 +633,15 @@ const rootRouteChildren: RootRouteChildren = {
   DmcaRoute: DmcaRoute,
   PremiumRoute: PremiumRoute,
   PrivacyRoute: PrivacyRoute,
-  SitemapDotxmlRoute: SitemapDotxmlRoute,
   SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
   ApiCreateOrderRoute: ApiCreateOrderRoute,
+  ApiQuestionsRoute: ApiQuestionsRouteWithChildren,
   ApiReferralsRoute: ApiReferralsRoute,
   ApiSparkAiRoute: ApiSparkAiRoute,
   ApiVerifyPaymentRoute: ApiVerifyPaymentRoute,
   InviteTokenRoute: InviteTokenRoute,
+  ApiTiersStaticRoute: ApiTiersStaticRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
