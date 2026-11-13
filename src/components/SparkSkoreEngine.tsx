@@ -91,6 +91,7 @@ export function SparkSkoreEngine() {
   const [yearFilter, setYearFilter] = useState<number | "all">("all");
   const [typeFilter, setTypeFilter] = useState("all"); // "all" | "MCQ" | "Numerical"
   const [searchQuery, setSearchQuery] = useState("");
+  const [batchSize, setBatchSize] = useState<number>(100);
 
   // ── Questions state ──
   const [questions, setQuestions] = useState<SkoreQuestionHit[]>([]);
@@ -135,64 +136,75 @@ export function SparkSkoreEngine() {
     setSavedQuestions(getBookmarkedQuestions());
   }, []);
 
-  // ── Reset subject/topic when exam changes ──
-  useEffect(() => {
-    setSubjectFilter("all");
-    setTopicFilter("all");
-    setYearFilter("all");
-  }, [examFilter]);
-
-  // ── Reset topic when subject changes ──
-  useEffect(() => {
-    setTopicFilter("all");
-  }, [subjectFilter]);
-
   // ── Fetch questions ──
-  const loadQuestions = useCallback(async (page = 1, append = false) => {
-    setLoading(true);
-    try {
-      const res = await fetchSkoreQuestions({
-        exam: examFilter !== "all" ? examFilter : undefined,
-        subject: subjectFilter !== "all" ? subjectFilter : undefined,
-        topic: topicFilter !== "all" ? topicFilter : undefined,
-        year: yearFilter !== "all" ? yearFilter : undefined,
-        type: typeFilter !== "all" ? typeFilter : undefined,
-        query: searchQuery || undefined,
-        top_k: 40,
-        page,
-      });
-
-      if (append) {
-        setQuestions((prev) => {
-          const ids = new Set(prev.map((q) => q.unique_id));
-          const newHits = res.hits.filter((q) => !ids.has(q.unique_id));
-          return [...prev, ...newHits];
-        });
-      } else {
-        setQuestions(res.hits);
-        setActiveIndex(0);
-        setSelectedAnswers({});
-        setNumericalInputs({});
-        setNumericalResults({});
-        setRevealedAnswers({});
-        setRevealedSolutions({});
+  const loadQuestions = useCallback(
+    async (
+      page = 1,
+      append = false,
+      overrides?: {
+        exam?: string;
+        subject?: string;
+        topic?: string;
+        year?: number | "all";
+        type?: string;
+        query?: string;
+        top_k?: number;
       }
-      setTotalCount(res.total);
-      setHasMore(res.hits.length > 0);
-      setCurrentPage(page);
-    } catch {
-      toast.error("Could not reach Spark Engine servers. Using verified local bank.");
-    } finally {
-      setLoading(false);
-    }
-  }, [examFilter, subjectFilter, topicFilter, yearFilter, typeFilter, searchQuery]);
+    ) => {
+      setLoading(true);
+      try {
+        const curExam = overrides?.exam !== undefined ? overrides.exam : examFilter;
+        const curSubj = overrides?.subject !== undefined ? overrides.subject : subjectFilter;
+        const curTopic = overrides?.topic !== undefined ? overrides.topic : topicFilter;
+        const curYear = overrides?.year !== undefined ? overrides.year : yearFilter;
+        const curType = overrides?.type !== undefined ? overrides.type : typeFilter;
+        const curQuery = overrides?.query !== undefined ? overrides.query : searchQuery;
+        const curTopK = overrides?.top_k !== undefined ? overrides.top_k : batchSize;
 
-  // Auto-load when switching to practice tab or changing any filter
+        const res = await fetchSkoreQuestions({
+          exam: curExam !== "all" ? curExam : undefined,
+          subject: curSubj !== "all" ? curSubj : undefined,
+          topic: curTopic !== "all" ? curTopic : undefined,
+          year: curYear !== "all" ? curYear : undefined,
+          type: curType !== "all" ? curType : undefined,
+          query: curQuery || undefined,
+          top_k: curTopK,
+          page,
+        });
+
+        if (append) {
+          setQuestions((prev) => {
+            const ids = new Set(prev.map((q) => q.unique_id));
+            const newHits = res.hits.filter((q) => !ids.has(q.unique_id));
+            return [...prev, ...newHits];
+          });
+        } else {
+          setQuestions(res.hits);
+          setActiveIndex(0);
+          setSelectedAnswers({});
+          setNumericalInputs({});
+          setNumericalResults({});
+          setRevealedAnswers({});
+          setRevealedSolutions({});
+        }
+        setTotalCount(res.total);
+        setHasMore(res.hits.length > 0 && res.hits.length < res.total);
+        setCurrentPage(page);
+      } catch {
+        toast.error("Could not reach Spark Engine servers. Using verified local bank.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [examFilter, subjectFilter, topicFilter, yearFilter, typeFilter, searchQuery, batchSize]
+  );
+
+  // Auto-load on initial switch to practice tab if no questions loaded yet
   useEffect(() => {
-    if (activeTab === "practice") {
+    if (activeTab === "practice" && questions.length === 0) {
       loadQuestions(1, false);
     }
-  }, [activeTab, examFilter, subjectFilter, topicFilter, yearFilter, typeFilter, loadQuestions]);
+  }, [activeTab, questions.length, loadQuestions]);
 
   // ── Keyboard shortcuts ──
   useEffect(() => {
@@ -294,15 +306,26 @@ export function SparkSkoreEngine() {
   };
 
   // ── Topic practice shortcut ──
-  const startTopicPractice = (topicName: string, subject: string) => {
+  const startTopicPractice = (topicName: string, subject: string, count?: number) => {
     const exam = subject === "biology" ? "NEET" : "JEE_MAIN";
+    const targetCount = count && count > 0 ? count : 150;
     setExamFilter(exam);
     setSubjectFilter(subject);
     setTopicFilter(topicName);
     setTypeFilter("all");
     setSearchQuery("");
     setYearFilter("all");
+    setBatchSize(targetCount);
     setActiveTab("practice");
+    void loadQuestions(1, false, {
+      exam,
+      subject,
+      topic: topicName,
+      year: "all",
+      type: "all",
+      query: "",
+      top_k: targetCount,
+    });
   };
 
   // ── Export question ──
@@ -523,8 +546,8 @@ export function SparkSkoreEngine() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="w-full h-7 text-xs font-bold border-primary/30 text-primary hover:bg-primary/5"
-                      onClick={() => startTopicPractice(topic.topic_name, topic.subject)}
+                      className="w-full h-7 text-xs font-bold border-primary/30 text-primary hover:bg-primary/5 active:scale-95 transition-transform"
+                      onClick={() => startTopicPractice(topic.topic_name, topic.subject, topic.question_count)}
                     >
                       <Play className="size-3 mr-1.5" /> Practice {topic.question_count} PYQs
                     </Button>
@@ -543,13 +566,19 @@ export function SparkSkoreEngine() {
         <div className="space-y-4">
           {/* Filter Panel */}
           <div className="rounded-2xl border border-border/70 bg-card p-4 space-y-3 shadow-sm">
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-2.5">
+            <div className="grid grid-cols-2 md:grid-cols-6 gap-2.5">
               {/* Exam */}
               <div>
                 <label className="text-[10px] font-black text-muted-foreground uppercase tracking-wide">Exam</label>
                 <select
                   value={examFilter}
-                  onChange={(e) => setExamFilter(e.target.value)}
+                  onChange={(e) => {
+                    const nextExam = e.target.value;
+                    setExamFilter(nextExam);
+                    setSubjectFilter("all");
+                    setTopicFilter("all");
+                    void loadQuestions(1, false, { exam: nextExam, subject: "all", topic: "all" });
+                  }}
                   className="mt-1 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/25"
                 >
                   <option value="JEE_MAIN">JEE Main</option>
@@ -563,10 +592,15 @@ export function SparkSkoreEngine() {
                 <label className="text-[10px] font-black text-muted-foreground uppercase tracking-wide">Subject</label>
                 <select
                   value={subjectFilter}
-                  onChange={(e) => setSubjectFilter(e.target.value)}
+                  onChange={(e) => {
+                    const nextSubj = e.target.value;
+                    setSubjectFilter(nextSubj);
+                    setTopicFilter("all");
+                    void loadQuestions(1, false, { subject: nextSubj, topic: "all" });
+                  }}
                   className="mt-1 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/25"
                 >
-                  <option value="all">All</option>
+                  <option value="all">All Subjects</option>
                   {availableSubjects.map((s) => (
                     <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
                   ))}
@@ -578,7 +612,11 @@ export function SparkSkoreEngine() {
                 <label className="text-[10px] font-black text-muted-foreground uppercase tracking-wide">Year</label>
                 <select
                   value={yearFilter}
-                  onChange={(e) => setYearFilter(e.target.value === "all" ? "all" : parseInt(e.target.value))}
+                  onChange={(e) => {
+                    const nextYear = e.target.value === "all" ? "all" : parseInt(e.target.value, 10);
+                    setYearFilter(nextYear);
+                    void loadQuestions(1, false, { year: nextYear });
+                  }}
                   className="mt-1 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/25"
                 >
                   <option value="all">All Years</option>
@@ -593,7 +631,11 @@ export function SparkSkoreEngine() {
                 <label className="text-[10px] font-black text-muted-foreground uppercase tracking-wide">Type</label>
                 <select
                   value={typeFilter}
-                  onChange={(e) => setTypeFilter(e.target.value)}
+                  onChange={(e) => {
+                    const nextType = e.target.value;
+                    setTypeFilter(nextType);
+                    void loadQuestions(1, false, { type: nextType });
+                  }}
                   className="mt-1 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/25"
                 >
                   <option value="all">All Types</option>
@@ -607,13 +649,39 @@ export function SparkSkoreEngine() {
                 <label className="text-[10px] font-black text-muted-foreground uppercase tracking-wide">Topic</label>
                 <select
                   value={topicFilter}
-                  onChange={(e) => setTopicFilter(e.target.value)}
+                  onChange={(e) => {
+                    const nextTopic = e.target.value;
+                    setTopicFilter(nextTopic);
+                    void loadQuestions(1, false, {
+                      topic: nextTopic,
+                      top_k: nextTopic !== "all" ? Math.max(batchSize, 250) : batchSize,
+                    });
+                  }}
                   className="mt-1 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/25"
                 >
-                  <option value="all">All Topics</option>
+                  <option value="all">All Topics (General)</option>
                   {availableTopics.map((t) => (
                     <option key={t} value={t}>{t}</option>
                   ))}
+                </select>
+              </div>
+
+              {/* Target Batch Size */}
+              <div>
+                <label className="text-[10px] font-black text-muted-foreground uppercase tracking-wide">Batch Size</label>
+                <select
+                  value={batchSize}
+                  onChange={(e) => {
+                    const sz = parseInt(e.target.value, 10);
+                    setBatchSize(sz);
+                    void loadQuestions(1, false, { top_k: sz });
+                  }}
+                  className="mt-1 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/25"
+                >
+                  <option value={40}>40 Questions</option>
+                  <option value={100}>100 Questions</option>
+                  <option value={200}>200 Questions</option>
+                  <option value={350}>All Topic PYQs (350+)</option>
                 </select>
               </div>
             </div>
@@ -1073,10 +1141,14 @@ export function SparkSkoreEngine() {
                       variant="outline"
                       className="h-7 text-xs font-bold"
                       onClick={() => {
-                        setTopicFilter(q.question.topic || "all");
-                        setExamFilter(q.question.exam || "JEE_MAIN");
-                        setSubjectFilter(q.question.subject || "all");
+                        const t = q.question.topic || "all";
+                        const e = q.question.exam || "JEE_MAIN";
+                        const s = q.question.subject || "all";
+                        setTopicFilter(t);
+                        setExamFilter(e);
+                        setSubjectFilter(s);
                         setActiveTab("practice");
+                        void loadQuestions(1, false, { exam: e, subject: s, topic: t });
                       }}
                     >
                       Re-Test

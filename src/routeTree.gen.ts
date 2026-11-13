@@ -37,6 +37,7 @@ import { Route as AuthenticatedCirclesCircleIdRouteImport } from './routes/_auth
 import { Route as AuthenticatedPSlugRouteImport } from './routes/_authenticated/p.$slug'
 import { Route as ApiQuestionsFiltersRouteImport } from './routes/api/questions.filters'
 import { Route as ApiTiersStaticRouteImport } from './routes/api/tiers.static'
+import { Route as ApiTiersStaticQuestionsRouteImport } from './routes/api/tiers.static.questions'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -180,6 +181,11 @@ const ApiTiersStaticRoute = ApiTiersStaticRouteImport.update({
   path: '/api/tiers/static',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTiersStaticQuestionsRoute = ApiTiersStaticQuestionsRouteImport.update({
+  id: '/questions',
+  path: '/questions',
+  getParentRoute: () => ApiTiersStaticRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -207,8 +213,9 @@ export interface FileRoutesByFullPath {
   '/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
   '/p/$slug': typeof AuthenticatedPSlugRoute
   '/api/questions/filters': typeof ApiQuestionsFiltersRoute
-  '/api/tiers/static': typeof ApiTiersStaticRoute
+  '/api/tiers/static': typeof ApiTiersStaticRouteWithChildren
   '/circles/': typeof AuthenticatedCirclesIndexRoute
+  '/api/tiers/static/questions': typeof ApiTiersStaticQuestionsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -236,8 +243,9 @@ export interface FileRoutesByTo {
   '/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
   '/p/$slug': typeof AuthenticatedPSlugRoute
   '/api/questions/filters': typeof ApiQuestionsFiltersRoute
-  '/api/tiers/static': typeof ApiTiersStaticRoute
+  '/api/tiers/static': typeof ApiTiersStaticRouteWithChildren
   '/circles': typeof AuthenticatedCirclesIndexRoute
+  '/api/tiers/static/questions': typeof ApiTiersStaticQuestionsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -267,8 +275,9 @@ export interface FileRoutesById {
   '/_authenticated/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
   '/_authenticated/p/$slug': typeof AuthenticatedPSlugRoute
   '/api/questions/filters': typeof ApiQuestionsFiltersRoute
-  '/api/tiers/static': typeof ApiTiersStaticRoute
+  '/api/tiers/static': typeof ApiTiersStaticRouteWithChildren
   '/_authenticated/circles/': typeof AuthenticatedCirclesIndexRoute
+  '/api/tiers/static/questions': typeof ApiTiersStaticQuestionsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -300,6 +309,7 @@ export interface FileRouteTypes {
     | '/api/questions/filters'
     | '/api/tiers/static'
     | '/circles/'
+    | '/api/tiers/static/questions'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -329,6 +339,7 @@ export interface FileRouteTypes {
     | '/api/questions/filters'
     | '/api/tiers/static'
     | '/circles'
+    | '/api/tiers/static/questions'
   id:
     | '__root__'
     | '/'
@@ -359,6 +370,7 @@ export interface FileRouteTypes {
     | '/api/questions/filters'
     | '/api/tiers/static'
     | '/_authenticated/circles/'
+    | '/api/tiers/static/questions'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -376,7 +388,7 @@ export interface RootRouteChildren {
   ApiSparkAiRoute: typeof ApiSparkAiRoute
   ApiVerifyPaymentRoute: typeof ApiVerifyPaymentRoute
   InviteTokenRoute: typeof InviteTokenRoute
-  ApiTiersStaticRoute: typeof ApiTiersStaticRoute
+  ApiTiersStaticRoute: typeof ApiTiersStaticRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -577,6 +589,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTiersStaticRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/tiers/static/questions': {
+      id: '/api/tiers/static/questions'
+      path: '/questions'
+      fullPath: '/api/tiers/static/questions'
+      preLoaderRoute: typeof ApiTiersStaticQuestionsRouteImport
+      parentRoute: typeof ApiTiersStaticRoute
+    }
   }
 }
 
@@ -626,6 +645,18 @@ const ApiQuestionsRouteWithChildren = ApiQuestionsRoute._addFileChildren(
   ApiQuestionsRouteChildren,
 )
 
+interface ApiTiersStaticRouteChildren {
+  ApiTiersStaticQuestionsRoute: typeof ApiTiersStaticQuestionsRoute
+}
+
+const ApiTiersStaticRouteChildren: ApiTiersStaticRouteChildren = {
+  ApiTiersStaticQuestionsRoute: ApiTiersStaticQuestionsRoute,
+}
+
+const ApiTiersStaticRouteWithChildren = ApiTiersStaticRoute._addFileChildren(
+  ApiTiersStaticRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
@@ -641,7 +672,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSparkAiRoute: ApiSparkAiRoute,
   ApiVerifyPaymentRoute: ApiVerifyPaymentRoute,
   InviteTokenRoute: InviteTokenRoute,
-  ApiTiersStaticRoute: ApiTiersStaticRoute,
+  ApiTiersStaticRoute: ApiTiersStaticRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

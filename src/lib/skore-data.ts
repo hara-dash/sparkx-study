@@ -471,6 +471,119 @@ export const VERIFIED_PYQ_FALLBACK: SkoreQuestionHit[] = [
 
 const SKORE_API_BASE = "https://www.skore.pw/api";
 
+export const TOPIC_API_ALIASES: Record<string, string[]> = {
+  "Modern Physics & Dual Nature": ["Dual Nature of Radiation Syllabus Reduced", "Atoms and Nuclei Syllabus Reduced"],
+  "Current Electricity & Circuits": ["Current Electricity Syllabus Reduced", "Current Electricity"],
+  "Semiconductor Devices & Logic": ["Semiconductor Syllabus Reduced"],
+  "Thermodynamics & Kinetic Theory": ["Thermodynamics"],
+  "Electrostatics & Capacitors": ["Electrostatics", "Capacitor"],
+  "Electromagnetic Induction & AC": ["Electromagnetic Induction", "Alternating Current Syllabus Reduced"],
+  "Ecosystem & Biodiversity": ["Ecosystem", "Biodiversity And Conservation"],
+  "Chemical Equilibrium & Ionic Equilibrium": ["Chemical Equilibrium", "Ionic Equilibrium"],
+};
+
+export function normalizeTierQuestionToHit(raw: any): SkoreQuestionHit {
+  const isBio = raw.subject?.toLowerCase() === "biology";
+  const exam = raw.exam || (isBio ? "NEET" : "JEE_MAIN");
+  const options: Record<string, SkoreQuestionOption> = {};
+
+  const rawOpts = raw.options_json || raw.options || {};
+  for (const [k, v] of Object.entries(rawOpts)) {
+    if (typeof v === "string") {
+      options[k] = { text: v };
+    } else if (v && typeof v === "object") {
+      const opt = v as any;
+      options[k] = {
+        text: opt.text || opt.text_raw || "",
+        html: opt.html,
+        latex: opt.latex,
+        images: opt.images,
+      };
+    }
+  }
+
+  const type =
+    raw.question_type ||
+    raw.type ||
+    (Object.keys(options).length > 0 ? "MCQ (Single Correct Answer)" : "Numerical");
+
+  return {
+    unique_id: raw.unique_id || String(Math.random()),
+    score: raw.score || raw.marks || 4,
+    rank: raw.rank || 1,
+    question: {
+      exam,
+      subject: raw.subject || "physics",
+      chapter: raw.chapter,
+      topic: raw.topic || raw.chapter,
+      year: raw.year || 2024,
+      type,
+      text: raw.question_text || raw.text || "",
+      options,
+      correct_answer: raw.correct_answer || "",
+      solution_text: raw.solution_text || "",
+      url: raw.url || `https://questions.examside.com/past-years/jee/question/${raw.unique_id}`,
+    },
+  };
+}
+
+export async function fetchTopicQuestions(
+  topicName: string,
+  pageSize: number = 300,
+  page: number = 1
+): Promise<{ total: number; hits: SkoreQuestionHit[] } | null> {
+  const topicsToQuery = TOPIC_API_ALIASES[topicName] || [topicName];
+  const allHits: SkoreQuestionHit[] = [];
+  let totalReported = 0;
+
+  for (const t of topicsToQuery) {
+    const endpoints: string[] = [];
+    if (typeof window !== "undefined") {
+      endpoints.push(`/api/tiers/static/questions?topic=${encodeURIComponent(t)}&page=${page}&page_size=${pageSize}`);
+    }
+    endpoints.push(`${SKORE_API_BASE}/tiers/static/questions?topic=${encodeURIComponent(t)}&page=${page}&page_size=${pageSize}`);
+
+    for (const ep of endpoints) {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
+        const res = await fetch(ep, {
+          signal: controller.signal,
+          headers: { Accept: "application/json" },
+        });
+        clearTimeout(timeoutId);
+
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.questions) && data.questions.length > 0) {
+            const hits = data.questions.map(normalizeTierQuestionToHit);
+            allHits.push(...hits);
+            totalReported += data.pagination?.total_questions || data.questions.length;
+            break;
+          }
+        }
+      } catch {
+        // try next
+      }
+    }
+  }
+
+  if (allHits.length > 0) {
+    const seen = new Set<string>();
+    const deduplicated = allHits.filter((q) => {
+      if (seen.has(q.unique_id)) return false;
+      seen.add(q.unique_id);
+      return true;
+    });
+    return {
+      total: Math.max(totalReported, deduplicated.length),
+      hits: deduplicated,
+    };
+  }
+
+  return null;
+}
+
 let _cachedBank: SkoreQuestionHit[] | null = null;
 async function getBundledBank(): Promise<SkoreQuestionHit[]> {
   if (_cachedBank && _cachedBank.length > 0) return _cachedBank;
@@ -494,15 +607,53 @@ export async function fetchSkoreQuestions(params: {
   top_k?: number;
   page?: number;
 }): Promise<SkoreQuestionsResponse> {
-  const topK = Math.min(params.top_k || 30, 100);
   const page = params.page || 1;
+  const targetCount = params.top_k || 50;
 
+  // 1. If topic is specified, fetch all questions from the topic precision engine
+  if (params.topic && params.topic !== "all") {
+    try {
+      const topicResult = await fetchTopicQuestions(params.topic, Math.max(targetCount, 150), page);
+      if (topicResult && topicResult.hits.length > 0) {
+        let hits = topicResult.hits;
+        if (params.type && params.type !== "all") {
+          if (params.type === "MCQ") {
+            hits = hits.filter((h) => h.question.type?.toLowerCase().includes("mcq") || (h.question.options && Object.keys(h.question.options).length > 0));
+          } else if (params.type === "Numerical") {
+            hits = hits.filter((h) => h.question.type?.toLowerCase().includes("numerical") || !h.question.options || Object.keys(h.question.options).length === 0);
+          }
+        }
+        if (params.year && params.year > 0) {
+          hits = hits.filter((h) => h.question.year === params.year);
+        }
+        if (params.query) {
+          const qLower = params.query.toLowerCase();
+          hits = hits.filter(
+            (h) =>
+              h.question.text.toLowerCase().includes(qLower) ||
+              (h.question.solution_text && h.question.solution_text.toLowerCase().includes(qLower))
+          );
+        }
+        return {
+          query: params.query || "",
+          total: topicResult.total,
+          page,
+          top_k: hits.length,
+          hits,
+        };
+      }
+    } catch {
+      // fallback
+    }
+  }
+
+  // 2. Generic query via /api/questions
+  const topK = Math.min(targetCount, 100);
   const sp = new URLSearchParams();
   sp.set("top_k", String(topK));
   sp.set("page", String(page));
   if (params.exam && params.exam !== "all") sp.set("exam", params.exam);
   if (params.subject && params.subject !== "all") sp.set("subject", params.subject.toLowerCase());
-  if (params.topic && params.topic !== "all") sp.set("topic", params.topic);
   if (params.year && params.year > 0) sp.set("year", String(params.year));
   if (params.query) sp.set("query", params.query);
 
@@ -542,7 +693,7 @@ export async function fetchSkoreQuestions(params: {
     }
   }
 
-  // Fallback to rich pre-bundled question bank (946+ real questions)
+  // 3. Fallback to rich pre-bundled question bank (946+ real questions)
   const bank = await getBundledBank();
   let filtered = [...bank];
 
@@ -577,15 +728,15 @@ export async function fetchSkoreQuestions(params: {
   }
 
   const total = filtered.length > 0 ? filtered.length : 21305;
-  const startIdx = (page - 1) * topK;
-  const pageHits = filtered.slice(startIdx, startIdx + topK);
+  const startIdx = (page - 1) * targetCount;
+  const pageHits = filtered.slice(startIdx, startIdx + targetCount);
 
   return {
     query: params.query || "",
     total,
     page,
-    top_k: topK,
-    hits: pageHits.length > 0 ? pageHits : filtered.slice(0, topK),
+    top_k: pageHits.length,
+    hits: pageHits.length > 0 ? pageHits : filtered.slice(0, targetCount),
   };
 }
 
@@ -593,9 +744,9 @@ export async function fetchSkoreQuestions(params: {
 export async function fetchTierData(tier: "TIER_1" | "TIER_2" | "TIER_3"): Promise<SkoreTierApiResponse | null> {
   const endpoints: string[] = [];
   if (typeof window !== "undefined") {
-    endpoints.push(`/api/tiers/static?tier=${tier}`);
+    endpoints.push(`/api/tiers/static?tier=${tier}&page=1&page_size=50`);
   }
-  endpoints.push(`${SKORE_API_BASE}/tiers/static?tier=${tier}`);
+  endpoints.push(`${SKORE_API_BASE}/tiers/static?tier=${tier}&page=1&page_size=50`);
 
   for (const ep of endpoints) {
     try {
