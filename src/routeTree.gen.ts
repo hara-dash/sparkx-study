@@ -31,6 +31,7 @@ import { Route as ApiReferralsRouteImport } from './routes/api/referrals'
 import { Route as ApiSparkAiRouteImport } from './routes/api/spark-ai'
 import { Route as ApiVerifyPaymentRouteImport } from './routes/api/verify-payment'
 import { Route as IndexBackupRouteImport } from './routes/index.backup'
+import { Route as IndexBackupVideoRouteImport } from './routes/index.backup-video'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AuthenticatedCircleSettingsCircleIdRouteImport } from './routes/_authenticated/circle-settings.$circleId'
 import { Route as AuthenticatedCirclesIndexRouteImport } from './routes/_authenticated/circles.index'
@@ -149,6 +150,11 @@ const IndexBackupRoute = IndexBackupRouteImport.update({
   path: '/index/backup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const IndexBackupVideoRoute = IndexBackupVideoRouteImport.update({
+  id: '/index/backup-video',
+  path: '/index/backup-video',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
@@ -215,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/api/verify-payment': typeof ApiVerifyPaymentRoute
   '/index/backup': typeof IndexBackupRoute
+  '/index/backup-video': typeof IndexBackupVideoRoute
   '/invite/$token': typeof InviteTokenRoute
   '/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
   '/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
@@ -246,6 +253,7 @@ export interface FileRoutesByTo {
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/api/verify-payment': typeof ApiVerifyPaymentRoute
   '/index/backup': typeof IndexBackupRoute
+  '/index/backup-video': typeof IndexBackupVideoRoute
   '/invite/$token': typeof InviteTokenRoute
   '/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
   '/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
@@ -279,6 +287,7 @@ export interface FileRoutesById {
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/api/verify-payment': typeof ApiVerifyPaymentRoute
   '/index/backup': typeof IndexBackupRoute
+  '/index/backup-video': typeof IndexBackupVideoRoute
   '/invite/$token': typeof InviteTokenRoute
   '/_authenticated/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
   '/_authenticated/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
@@ -312,6 +321,7 @@ export interface FileRouteTypes {
     | '/api/spark-ai'
     | '/api/verify-payment'
     | '/index/backup'
+    | '/index/backup-video'
     | '/invite/$token'
     | '/circle-settings/$circleId'
     | '/circles/$circleId'
@@ -343,6 +353,7 @@ export interface FileRouteTypes {
     | '/api/spark-ai'
     | '/api/verify-payment'
     | '/index/backup'
+    | '/index/backup-video'
     | '/invite/$token'
     | '/circle-settings/$circleId'
     | '/circles/$circleId'
@@ -375,6 +386,7 @@ export interface FileRouteTypes {
     | '/api/spark-ai'
     | '/api/verify-payment'
     | '/index/backup'
+    | '/index/backup-video'
     | '/invite/$token'
     | '/_authenticated/circle-settings/$circleId'
     | '/_authenticated/circles/$circleId'
@@ -400,6 +412,7 @@ export interface RootRouteChildren {
   ApiSparkAiRoute: typeof ApiSparkAiRoute
   ApiVerifyPaymentRoute: typeof ApiVerifyPaymentRoute
   IndexBackupRoute: typeof IndexBackupRoute
+  IndexBackupVideoRoute: typeof IndexBackupVideoRoute
   InviteTokenRoute: typeof InviteTokenRoute
   ApiTiersStaticRoute: typeof ApiTiersStaticRouteWithChildren
 }
@@ -560,6 +573,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexBackupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/index/backup-video': {
+      id: '/index/backup-video'
+      path: '/index/backup-video'
+      fullPath: '/index/backup-video'
+      preLoaderRoute: typeof IndexBackupVideoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/invite/$token': {
       id: '/invite/$token'
       path: '/invite/$token'
@@ -692,6 +712,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSparkAiRoute: ApiSparkAiRoute,
   ApiVerifyPaymentRoute: ApiVerifyPaymentRoute,
   IndexBackupRoute: IndexBackupRoute,
+  IndexBackupVideoRoute: IndexBackupVideoRoute,
   InviteTokenRoute: InviteTokenRoute,
   ApiTiersStaticRoute: ApiTiersStaticRouteWithChildren,
 }
