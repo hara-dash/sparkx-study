@@ -30,6 +30,7 @@ import { Route as ApiQuestionsRouteImport } from './routes/api/questions'
 import { Route as ApiReferralsRouteImport } from './routes/api/referrals'
 import { Route as ApiSparkAiRouteImport } from './routes/api/spark-ai'
 import { Route as ApiVerifyPaymentRouteImport } from './routes/api/verify-payment'
+import { Route as IndexBackupRouteImport } from './routes/index.backup'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as AuthenticatedCircleSettingsCircleIdRouteImport } from './routes/_authenticated/circle-settings.$circleId'
 import { Route as AuthenticatedCirclesIndexRouteImport } from './routes/_authenticated/circles.index'
@@ -143,6 +144,11 @@ const ApiVerifyPaymentRoute = ApiVerifyPaymentRouteImport.update({
   path: '/api/verify-payment',
   getParentRoute: () => rootRouteImport,
 } as any)
+const IndexBackupRoute = IndexBackupRouteImport.update({
+  id: '/index/backup',
+  path: '/index/backup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InviteTokenRoute = InviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
@@ -208,6 +214,7 @@ export interface FileRoutesByFullPath {
   '/api/referrals': typeof ApiReferralsRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/api/verify-payment': typeof ApiVerifyPaymentRoute
+  '/index/backup': typeof IndexBackupRoute
   '/invite/$token': typeof InviteTokenRoute
   '/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
   '/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
@@ -238,6 +245,7 @@ export interface FileRoutesByTo {
   '/api/referrals': typeof ApiReferralsRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/api/verify-payment': typeof ApiVerifyPaymentRoute
+  '/index/backup': typeof IndexBackupRoute
   '/invite/$token': typeof InviteTokenRoute
   '/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
   '/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
@@ -270,6 +278,7 @@ export interface FileRoutesById {
   '/api/referrals': typeof ApiReferralsRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/api/verify-payment': typeof ApiVerifyPaymentRoute
+  '/index/backup': typeof IndexBackupRoute
   '/invite/$token': typeof InviteTokenRoute
   '/_authenticated/circle-settings/$circleId': typeof AuthenticatedCircleSettingsCircleIdRoute
   '/_authenticated/circles/$circleId': typeof AuthenticatedCirclesCircleIdRoute
@@ -302,6 +311,7 @@ export interface FileRouteTypes {
     | '/api/referrals'
     | '/api/spark-ai'
     | '/api/verify-payment'
+    | '/index/backup'
     | '/invite/$token'
     | '/circle-settings/$circleId'
     | '/circles/$circleId'
@@ -332,6 +342,7 @@ export interface FileRouteTypes {
     | '/api/referrals'
     | '/api/spark-ai'
     | '/api/verify-payment'
+    | '/index/backup'
     | '/invite/$token'
     | '/circle-settings/$circleId'
     | '/circles/$circleId'
@@ -363,6 +374,7 @@ export interface FileRouteTypes {
     | '/api/referrals'
     | '/api/spark-ai'
     | '/api/verify-payment'
+    | '/index/backup'
     | '/invite/$token'
     | '/_authenticated/circle-settings/$circleId'
     | '/_authenticated/circles/$circleId'
@@ -387,6 +399,7 @@ export interface RootRouteChildren {
   ApiReferralsRoute: typeof ApiReferralsRoute
   ApiSparkAiRoute: typeof ApiSparkAiRoute
   ApiVerifyPaymentRoute: typeof ApiVerifyPaymentRoute
+  IndexBackupRoute: typeof IndexBackupRoute
   InviteTokenRoute: typeof InviteTokenRoute
   ApiTiersStaticRoute: typeof ApiTiersStaticRouteWithChildren
 }
@@ -540,6 +553,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiVerifyPaymentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/index/backup': {
+      id: '/index/backup'
+      path: '/index/backup'
+      fullPath: '/index/backup'
+      preLoaderRoute: typeof IndexBackupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/invite/$token': {
       id: '/invite/$token'
       path: '/invite/$token'
@@ -671,6 +691,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiReferralsRoute: ApiReferralsRoute,
   ApiSparkAiRoute: ApiSparkAiRoute,
   ApiVerifyPaymentRoute: ApiVerifyPaymentRoute,
+  IndexBackupRoute: IndexBackupRoute,
   InviteTokenRoute: InviteTokenRoute,
   ApiTiersStaticRoute: ApiTiersStaticRouteWithChildren,
 }
