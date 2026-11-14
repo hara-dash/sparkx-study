@@ -29,8 +29,6 @@ import { captureReferralFromUrl } from "@/lib/referrals";
 import { Brand } from "@/components/Brand";
 import { useTheme } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
-import { MagneticButton } from "@/components/ui/magnetic-button";
-import { CardBody, CardContainer, CardItem } from "@/components/ui/3d-card";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -224,7 +222,7 @@ const STAT_CARDS = [
   },
 ];
 
-/* ── Ambient Sound Synthesizer via Web Audio API (Starts strictly on-demand) ── */
+/* ── Ambient Sound Synthesizer via Web Audio API (Strictly On-Demand & Instantly Disposed) ── */
 class AmbientAudioEngine {
   private ctx: AudioContext | null = null;
   private noiseNode: AudioNode | null = null;
@@ -298,19 +296,15 @@ class AmbientAudioEngine {
     try {
       if (this.gainNode && this.ctx) {
         this.gainNode.gain.setValueAtTime(this.gainNode.gain.value, this.ctx.currentTime);
-        this.gainNode.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.5);
+        this.gainNode.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.3);
       }
-      setTimeout(() => {
-        try {
-          if (this.ctx && this.ctx.state !== "closed") {
-            this.ctx.close();
-          }
-        } catch {}
-        this.ctx = null;
-        this.noiseNode = null;
-        this.gainNode = null;
-      }, 550);
+      if (this.ctx && this.ctx.state !== "closed") {
+        void this.ctx.close();
+      }
     } catch {}
+    this.ctx = null;
+    this.noiseNode = null;
+    this.gainNode = null;
   }
 }
 
@@ -342,7 +336,7 @@ function Landing() {
     if (!loading && user) navigate({ to: "/focus", replace: true });
   }, [user, loading, navigate]);
 
-  // Throttled scroll listener: ONLY updates activeNav when section boundary is crossed (0% CPU scroll thrashing)
+  // Throttled scroll listener: only triggers state updates when crossing section boundaries
   useEffect(() => {
     let ticking = false;
     function handleScroll() {
@@ -575,12 +569,12 @@ function Landing() {
               style={{ transformOrigin: "200px 200px" }}
             />
 
-            {/* Middle Translucent Frosted Glass Disc */}
+            {/* Middle Translucent Frosted Glass Disc (Adapts to Light & Dark Theme) */}
             <circle
               cx="200"
               cy="200"
               r="158"
-              className="fill-card/40 dark:fill-card/75 stroke-border/60 dark:stroke-white/10"
+              className="fill-card/50 dark:fill-card/75 stroke-border/60 dark:stroke-white/10"
               strokeWidth="1"
             />
 
@@ -627,7 +621,7 @@ function Landing() {
       </div>
 
       {/* ── Viewport 1: Iconic Single-Viewport Screen (Header + Hero + Stats) ── */}
-      <div className="relative z-10 flex flex-col items-center justify-between min-h-[100vh] min-h-[100dvh] px-5 sm:px-8 py-5">
+      <div className="relative z-10 flex flex-col items-center justify-between min-h-[100vh] min-h-[100dvh] px-4 sm:px-8 py-5">
         {/* 1) Sticky Floating Header (With Brand, Pill Nav, Sign In & Tactile ThemeToggle) */}
         <header
           className="flex items-center justify-between max-w-6xl w-full gap-4 shrink-0 z-20"
@@ -726,7 +720,7 @@ function Landing() {
               onClick={toggleTheme}
               aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
               title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              className="grid size-10 place-items-center rounded-full bg-card border border-border/80 text-foreground transition active:scale-90 shadow-sm hover:border-brand/50"
+              className="grid size-10 place-items-center rounded-full bg-card border border-border/80 text-foreground transition active:scale-90 shadow-sm hover:border-brand/50 hover:bg-muted"
             >
               {isDark ? (
                 <Sun className="size-4.5 text-amber-400 fill-amber-400 transition-transform hover:rotate-45" />
@@ -800,9 +794,9 @@ function Landing() {
             </div>
           </div>
 
-          {/* Retro Dot-Matrix Display Headline */}
+          {/* Retro Dot-Matrix Display Headline (Fully Responsive on Low-End / Mobile) */}
           <h1
-            className="text-foreground text-[clamp(32px,6.8vw,84px)] tracking-[-0.04em] max-[720px]:tracking-[-0.07em] max-[420px]:tracking-[-0.08em] leading-[1.08] max-[720px]:leading-[1.04] whitespace-nowrap overflow-hidden m-0 select-none"
+            className="text-foreground text-[clamp(28px,6.5vw,84px)] tracking-[-0.04em] max-[720px]:tracking-[-0.06em] max-[420px]:tracking-[-0.07em] leading-[1.08] max-[720px]:leading-[1.04] whitespace-nowrap overflow-hidden m-0 select-none"
             style={{ fontFamily: '"BubbledotICG-FinePos", "Geist Pixel Circle", monospace' }}
           >
             <span
@@ -845,18 +839,16 @@ function Landing() {
               animationDelay: "0.38s",
             }}
           >
-            <MagneticButton strength={0.4} maxDistance={50} className="inline-block w-auto">
-              <Button
-                asChild
-                size="lg"
-                className="landing-cta h-13 rounded-full bg-brand text-brand-foreground hover:brightness-110 px-8 text-sm sm:text-base font-extrabold shadow-lg hover:shadow-brand/25 hover:-translate-y-0.5 transition-all active:scale-95"
-              >
-                <Link to="/auth" className="flex items-center gap-2">
-                  <span>Start Studying Free</span>
-                  <ArrowRight className="size-4" />
-                </Link>
-              </Button>
-            </MagneticButton>
+            <Button
+              asChild
+              size="lg"
+              className="landing-cta h-13 rounded-full bg-brand text-brand-foreground hover:brightness-110 px-8 text-sm sm:text-base font-extrabold shadow-lg hover:shadow-brand/25 hover:-translate-y-0.5 transition-all active:scale-95"
+            >
+              <Link to="/auth" className="flex items-center gap-2">
+                <span>Start Studying Free</span>
+                <ArrowRight className="size-4" />
+              </Link>
+            </Button>
 
             <button
               type="button"
@@ -961,7 +953,7 @@ function Landing() {
                 <ChevronRight className="size-4 text-muted-foreground" />
               </button>
 
-              {/* Mobile Theme Toggle Row */}
+              {/* Mobile Theme Toggle Row (Direct Light / Dark Switch) */}
               <button
                 type="button"
                 onClick={toggleTheme}
@@ -971,7 +963,7 @@ function Landing() {
                   {isDark ? <Sun className="size-4 text-amber-400" /> : <Moon className="size-4 text-brand" />}
                   <span>Theme: {isDark ? "Light Mode" : "Dark Mode"}</span>
                 </span>
-                <span className="text-xs font-bold text-muted-foreground px-2 py-0.5 rounded-full bg-muted">
+                <span className="text-xs font-bold text-muted-foreground px-2.5 py-1 rounded-full bg-muted">
                   Tap to switch
                 </span>
               </button>
@@ -1201,7 +1193,7 @@ function Landing() {
         </div>
       </section>
 
-      {/* ── Viewport 3: THE SIX FLAGSHIP PILLARS (INTERACTIVE 3D TILT CARDS) ── */}
+      {/* ── Viewport 3: THE SIX FLAGSHIP PILLARS (PURE HARDWARE-ACCELERATED CSS) ── */}
       <section
         id="features"
         className="relative z-10 bg-background border-t border-border/80 px-5 py-24 sm:px-8 sm:py-32"
@@ -1226,46 +1218,42 @@ function Landing() {
             {flagshipPillars.map((pillar) => {
               const Icon = pillar.icon;
               return (
-                <CardContainer key={pillar.title} containerClassName="py-0" className="w-full">
-                  <CardBody className="h-full w-full rounded-3xl border border-border/80 bg-card p-6 sm:p-7 shadow-sm hover:shadow-xl hover:border-brand/40 transition-all duration-300 space-y-4 group relative overflow-hidden backdrop-blur-xl">
-                    <div className="flex items-center justify-between">
-                      <CardItem
-                        translateZ={35}
-                        className={`size-12 rounded-2xl grid place-items-center font-bold border ${pillar.color} transition-transform group-hover:scale-110 shadow-sm`}
-                      >
-                        <Icon className="size-6" />
-                      </CardItem>
-                      <CardItem translateZ={25}>
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-muted text-muted-foreground border border-border/60">
-                          {pillar.badge}
-                        </span>
-                      </CardItem>
+                <div
+                  key={pillar.title}
+                  className="rounded-3xl border border-border/80 bg-card p-6 sm:p-7 shadow-sm hover:shadow-xl hover:border-brand/40 hover:-translate-y-1 transition-all duration-200 space-y-4 group relative overflow-hidden backdrop-blur-xl"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className={`size-12 rounded-2xl grid place-items-center font-bold border ${pillar.color} transition-transform group-hover:scale-110 shadow-sm`}>
+                      <Icon className="size-6" />
                     </div>
+                    <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-muted text-muted-foreground border border-border/60">
+                      {pillar.badge}
+                    </span>
+                  </div>
 
-                    <CardItem translateZ={30} className="space-y-1">
-                      <span className="text-[10px] font-black tracking-widest uppercase text-brand block">
-                        {pillar.tag}
-                      </span>
-                      <h3 className="text-xl font-black text-foreground group-hover:text-brand transition-colors">
-                        {pillar.title}
-                      </h3>
-                    </CardItem>
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-black tracking-widest uppercase text-brand block">
+                      {pillar.tag}
+                    </span>
+                    <h3 className="text-xl font-black text-foreground group-hover:text-brand transition-colors">
+                      {pillar.title}
+                    </h3>
+                  </div>
 
-                    <CardItem as="p" translateZ={20} className="text-xs sm:text-sm font-medium leading-relaxed text-muted-foreground">
-                      {pillar.copy}
-                    </CardItem>
-                  </CardBody>
-                </CardContainer>
+                  <p className="text-xs sm:text-sm font-medium leading-relaxed text-muted-foreground">
+                    {pillar.copy}
+                  </p>
+                </div>
               );
             })}
           </div>
         </div>
       </section>
 
-      {/* ── Viewport 4: 48 EVOLUTION COMPANIONS SHOWCASE ── */}
+      {/* ── Viewport 4: 48 EVOLUTION COMPANIONS SHOWCASE (HIGH CONTRAST & DEPTH) ── */}
       <section
         id="companions"
-        className="relative z-10 bg-card border-t border-border/80 px-5 py-24 sm:px-8 sm:py-32 overflow-hidden"
+        className="relative z-10 bg-background border-t border-border/80 px-5 py-24 sm:px-8 sm:py-32 overflow-hidden"
       >
         <div className="mx-auto max-w-6xl space-y-14 relative z-10">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
@@ -1285,7 +1273,7 @@ function Landing() {
             {companionStages.map((stage) => (
               <div
                 key={stage.stage}
-                className={`rounded-3xl border ${stage.border} bg-card p-6 space-y-4 shadow-sm hover:scale-[1.02] transition-transform duration-300`}
+                className={`rounded-3xl border ${stage.border} bg-card p-6 space-y-4 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200`}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">{stage.stage}</span>
@@ -1315,7 +1303,7 @@ function Landing() {
       {/* ── Viewport 5: EXAM HUB & 21,300+ PYQs SHOWCASE ── */}
       <section
         id="exam-hub"
-        className="relative z-10 bg-background border-t border-border/80 px-5 py-24 sm:px-8 sm:py-32"
+        className="relative z-10 bg-card border-t border-border/80 px-5 py-24 sm:px-8 sm:py-32"
       >
         <div className="mx-auto max-w-6xl space-y-14">
           <div className="grid lg:grid-cols-[1.1fr_0.9fr] gap-12 items-center">
@@ -1338,11 +1326,11 @@ function Landing() {
               </p>
 
               <div className="grid grid-cols-2 gap-4 pt-2">
-                <div className="rounded-2xl border border-border/80 bg-card p-4 space-y-1 shadow-sm">
+                <div className="rounded-2xl border border-border/80 bg-background p-4 space-y-1 shadow-sm">
                   <span className="text-2xl font-black text-foreground">130 & 250</span>
                   <p className="text-xs text-muted-foreground">Rapid Practice Drills with Timer</p>
                 </div>
-                <div className="rounded-2xl border border-border/80 bg-card p-4 space-y-1 shadow-sm">
+                <div className="rounded-2xl border border-border/80 bg-background p-4 space-y-1 shadow-sm">
                   <span className="text-2xl font-black text-brand">100% Verified</span>
                   <p className="text-xs text-muted-foreground">Mathematical Step-by-Step Derivations</p>
                 </div>
@@ -1356,7 +1344,7 @@ function Landing() {
             </div>
 
             {/* Exam Hub Mock UI Card */}
-            <div className="rounded-3xl border border-border/80 bg-card p-6 sm:p-8 backdrop-blur-2xl shadow-xl space-y-5">
+            <div className="rounded-3xl border border-border/80 bg-background p-6 sm:p-8 backdrop-blur-2xl shadow-xl space-y-5">
               <div className="flex items-center justify-between border-b border-border/60 pb-4">
                 <div className="flex items-center gap-2">
                   <span className="size-2.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -1400,7 +1388,7 @@ function Landing() {
       {/* ── Viewport 6: THE 4-STEP REPEATABLE STUDY LOOP ── */}
       <section
         id="study-loop"
-        className="relative z-10 bg-card px-5 py-24 sm:px-8 sm:py-32 border-t border-border/80"
+        className="relative z-10 bg-background px-5 py-24 sm:px-8 sm:py-32 border-t border-border/80"
       >
         <div className="mx-auto max-w-6xl space-y-14">
           <div className="text-center space-y-2 max-w-xl mx-auto">
@@ -1416,7 +1404,7 @@ function Landing() {
               return (
                 <div
                   key={step.title}
-                  className="rounded-3xl border border-border/80 bg-background p-6 space-y-3 relative group hover:border-brand/40 shadow-sm transition duration-200"
+                  className="rounded-3xl border border-border/80 bg-card p-6 space-y-3 relative group hover:border-brand/40 hover:shadow-lg hover:-translate-y-1 shadow-sm transition duration-200"
                 >
                   <div className="flex items-center justify-between">
                     <div className="size-11 rounded-2xl bg-brand/10 text-brand grid place-items-center font-bold">
@@ -1449,17 +1437,15 @@ function Landing() {
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3">
-            <MagneticButton strength={0.4} maxDistance={40}>
-              <Button
-                asChild
-                size="lg"
-                className="h-14 rounded-full bg-brand text-brand-foreground hover:brightness-110 px-8 text-base font-bold shadow-lg shadow-brand/25 active:scale-95 transition"
-              >
-                <Link to="/auth">
-                  Enter Study Spark Free <ArrowRight className="size-5 ml-2" />
-                </Link>
-              </Button>
-            </MagneticButton>
+            <Button
+              asChild
+              size="lg"
+              className="h-14 rounded-full bg-brand text-brand-foreground hover:brightness-110 px-8 text-base font-bold shadow-lg shadow-brand/25 active:scale-95 transition"
+            >
+              <Link to="/auth">
+                Enter Study Spark Free <ArrowRight className="size-5 ml-2" />
+              </Link>
+            </Button>
           </div>
         </div>
       </section>
