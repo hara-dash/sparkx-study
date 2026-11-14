@@ -499,44 +499,63 @@ function Landing() {
         className="pointer-events-none absolute inset-x-0 top-0 h-[100vh] h-[100dvh] flex items-center justify-center overflow-hidden z-0"
         aria-hidden="true"
       >
-        {/* Soft Ambient Theme Caustics (Warm coral & sunny amber) */}
-        <div className="absolute top-[20%] left-1/2 -translate-x-1/2 w-[720px] h-[480px] bg-gradient-to-b from-brand/12 via-accent/10 to-transparent blur-[130px] rounded-full pointer-events-none" />
-        <div className="absolute top-[45%] -left-32 w-[380px] h-[380px] bg-purple-500/8 blur-[120px] rounded-full pointer-events-none" />
-        <div className="absolute top-[50%] -right-32 w-[380px] h-[380px] bg-mint/10 blur-[120px] rounded-full pointer-events-none" />
+        {/* Soft Ambient Theme Caustics (Warm coral, sunny amber & mint jade) */}
+        <div className="absolute top-[18%] left-1/2 -translate-x-1/2 w-[760px] h-[520px] bg-gradient-to-tr from-brand/28 via-amber-400/25 to-mint/20 blur-[110px] rounded-full pointer-events-none dark:from-brand/15 dark:via-accent/12 dark:to-mint/10" />
+        <div className="absolute top-[42%] -left-28 w-[400px] h-[400px] bg-purple-500/15 blur-[120px] rounded-full pointer-events-none dark:bg-purple-500/8" />
+        <div className="absolute top-[48%] -right-28 w-[400px] h-[400px] bg-mint/25 blur-[120px] rounded-full pointer-events-none dark:bg-mint/10" />
 
         {/* Static Ambient Embers (Pure CSS hardware-cached dots, 0% CPU consumption) */}
-        <div className="absolute inset-0 pointer-events-none opacity-40 dark:opacity-65">
-          <div className="absolute top-[18%] left-[22%] size-1.5 rounded-full bg-brand/80 blur-[0.5px]" />
-          <div className="absolute top-[28%] right-[24%] size-2 rounded-full bg-accent/80 blur-[0.5px]" />
-          <div className="absolute top-[65%] left-[16%] size-1.5 rounded-full bg-amber-400/80" />
-          <div className="absolute top-[72%] right-[18%] size-2 rounded-full bg-mint/70 blur-[0.5px]" />
-          <div className="absolute top-[38%] left-[9%] size-1 rounded-full bg-brand/60" />
-          <div className="absolute top-[52%] right-[11%] size-1.5 rounded-full bg-purple-400/70" />
+        <div className="absolute inset-0 pointer-events-none opacity-55 dark:opacity-65">
+          <div className="absolute top-[18%] left-[22%] size-1.5 rounded-full bg-brand/90 blur-[0.5px]" />
+          <div className="absolute top-[28%] right-[24%] size-2 rounded-full bg-accent/90 blur-[0.5px]" />
+          <div className="absolute top-[65%] left-[16%] size-1.5 rounded-full bg-amber-500/80" />
+          <div className="absolute top-[72%] right-[18%] size-2 rounded-full bg-mint/80 blur-[0.5px]" />
+          <div className="absolute top-[38%] left-[9%] size-1 rounded-full bg-brand/75" />
+          <div className="absolute top-[52%] right-[11%] size-1.5 rounded-full bg-purple-500/70" />
         </div>
 
         {/* Exactly Centered Symmetrical Focus Chronometer (STILL: Cached once by GPU, 0% browser load) */}
         <div className="relative mx-auto flex items-center justify-center size-[clamp(340px,50vw,560px)]">
           {/* Subtle Ambient Dial Halo */}
-          <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-brand/20 via-accent/15 to-mint/15 blur-3xl opacity-70 dark:opacity-55" />
+          <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-brand/25 via-accent/20 to-mint/20 blur-3xl opacity-80 dark:opacity-55" />
 
           {/* Precision SVG Chronometer Dial (STILL - ZERO continuous redraws, crisp vector quality) */}
           <svg viewBox="0 0 400 400" className="relative size-full">
             <defs>
               <linearGradient id="themeChronoTrack" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="var(--brand)" stopOpacity="0.9" />
-                <stop offset="50%" stopColor="var(--accent)" stopOpacity="0.8" />
-                <stop offset="100%" stopColor="var(--mint)" stopOpacity="0.75" />
+                <stop offset="0%" stopColor="var(--brand)" stopOpacity="1" />
+                <stop offset="50%" stopColor="#f59e0b" stopOpacity="0.95" />
+                <stop offset="100%" stopColor="#10b981" stopOpacity="0.9" />
               </linearGradient>
+
+              {/* Radiant Light Mode Sapphire Crystal Dial Gradient */}
+              <radialGradient id="lightDialGlass" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.96" />
+                <stop offset="68%" stopColor="#ffffff" stopOpacity="0.82" />
+                <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.22" />
+              </radialGradient>
+
+              {/* Deep Obsidian Dark Mode Crystal Dial Gradient */}
+              <radialGradient id="darkDialGlass" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#252132" stopOpacity="0.85" />
+                <stop offset="70%" stopColor="#191624" stopOpacity="0.90" />
+                <stop offset="100%" stopColor="#100e18" stopOpacity="0.95" />
+              </radialGradient>
+
+              <filter id="chronoGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="var(--brand)" floodOpacity="0.5" />
+              </filter>
             </defs>
 
-            {/* Outermost Precision Bezel */}
-            <circle cx="200" cy="200" r="192" fill="none" stroke="currentColor" strokeOpacity="0.08" strokeWidth="1" />
+            {/* Outermost Precision Bezel (Crisp double rim) */}
+            <circle cx="200" cy="200" r="194" fill="none" stroke="currentColor" strokeOpacity="0.22" strokeWidth="1.2" className="dark:stroke-white/15" />
+            <circle cx="200" cy="200" r="191" fill="none" stroke="var(--brand)" strokeOpacity="0.4" strokeWidth="1" strokeDasharray="3 6" />
             
-            {/* 60 Symmetrical Radial Precision Notches */}
+            {/* 60 Symmetrical Radial Precision Notches (High contrast in Light Mode) */}
             {Array.from({ length: 60 }).map((_, i) => {
               const angle = (i * 6 * Math.PI) / 180;
               const isMajor = i % 5 === 0;
-              const r1 = isMajor ? 178 : 184;
+              const r1 = isMajor ? 176 : 183;
               const r2 = 190;
               const x1 = 200 + r1 * Math.sin(angle);
               const y1 = 200 - r1 * Math.cos(angle);
@@ -550,51 +569,66 @@ function Landing() {
                   x2={x2}
                   y2={y2}
                   stroke={isMajor ? "var(--brand)" : "currentColor"}
-                  strokeOpacity={isMajor ? 0.75 : 0.15}
-                  strokeWidth={isMajor ? 2 : 1}
+                  strokeOpacity={isMajor ? 0.95 : 0.38}
+                  strokeWidth={isMajor ? 2.5 : 1.2}
+                  className={isMajor ? "" : "dark:stroke-white/25"}
                 />
               );
             })}
 
-            {/* Glowing Luminous Focus Arc (STILL, crisp) */}
+            {/* Glowing Luminous Focus Arc (STILL, crisp, vibrant gradient) */}
             <circle
               cx="200"
               cy="200"
               r="170"
               fill="none"
               stroke="url(#themeChronoTrack)"
-              strokeWidth="2.5"
-              strokeDasharray="180 360"
+              strokeWidth="3.5"
+              strokeDasharray="210 360"
               strokeLinecap="round"
-              style={{ transformOrigin: "200px 200px" }}
+              filter="url(#chronoGlow)"
             />
 
             {/* Middle Translucent Frosted Glass Disc (Adapts to Light & Dark Theme) */}
             <circle
               cx="200"
               cy="200"
-              r="158"
-              className="fill-card/50 dark:fill-card/75 stroke-border/60 dark:stroke-white/10"
-              strokeWidth="1"
+              r="156"
+              fill="url(#lightDialGlass)"
+              className="dark:fill-[url(#darkDialGlass)] stroke-brand/30 dark:stroke-white/15"
+              strokeWidth="1.5"
             />
 
             {/* Concentric Radar Grid Rings */}
-            <circle cx="200" cy="200" r="125" fill="none" stroke="currentColor" strokeOpacity="0.06" strokeWidth="1" strokeDasharray="3 6" />
-            <circle cx="200" cy="200" r="92" fill="none" stroke="var(--brand)" strokeOpacity="0.2" strokeWidth="1.2" />
+            <circle cx="200" cy="200" r="126" fill="none" stroke="currentColor" strokeOpacity="0.18" strokeWidth="1" strokeDasharray="4 6" className="dark:stroke-white/15" />
+            <circle cx="200" cy="200" r="94" fill="none" stroke="var(--brand)" strokeOpacity="0.45" strokeWidth="1.5" />
+            <circle cx="200" cy="200" r="64" fill="none" stroke="var(--accent)" strokeOpacity="0.35" strokeWidth="1" strokeDasharray="2 4" />
 
-            {/* Cardinal Dots */}
-            <circle cx="200" cy="42" r="3.5" fill="var(--brand)" />
-            <circle cx="358" cy="200" r="3.5" fill="var(--accent)" />
-            <circle cx="200" cy="358" r="3.5" fill="var(--mint)" />
-            <circle cx="42" cy="200" r="3.5" fill="#a855f7" />
+            {/* Cardinal Dots with Glowing Halos */}
+            <circle cx="200" cy="26" r="4.5" fill="var(--brand)" />
+            <circle cx="200" cy="26" r="8" fill="none" stroke="var(--brand)" strokeOpacity="0.5" strokeWidth="1" />
+            <circle cx="374" cy="200" r="4.5" fill="var(--accent)" />
+            <circle cx="200" cy="374" r="4.5" fill="var(--mint)" />
+            <circle cx="26" cy="200" r="4.5" fill="#a855f7" />
+
+            {/* Aperture Window for Digital Focus Core (Clean contrast backdrop so it never clashes with hero text) */}
+            <rect
+              x="132"
+              y="178"
+              width="136"
+              height="50"
+              rx="25"
+              className="fill-card/85 dark:fill-card/90 stroke-brand/30 dark:stroke-white/10"
+              strokeWidth="1"
+            />
 
             {/* Central Symmetrical Digital Focus Core */}
             <text
               x="200"
-              y="208"
+              y="206"
               textAnchor="middle"
-              className="fill-foreground/35 dark:fill-white/35"
-              fontSize="34"
+              className="fill-brand font-black"
+              fontSize="28"
               fontWeight="900"
               letterSpacing="2"
               fontFamily='"BubbledotICG-FinePos", "Geist Pixel Circle", monospace'
@@ -604,20 +638,19 @@ function Landing() {
 
             <text
               x="200"
-              y="230"
+              y="221"
               textAnchor="middle"
-              className="fill-brand/75"
-              fontSize="10"
-              fontWeight="800"
-              letterSpacing="3"
+              className="fill-muted-foreground font-extrabold"
+              fontSize="8"
+              letterSpacing="2.5"
             >
-              FLOW CORE
+              FLOW CHRONO
             </text>
           </svg>
         </div>
 
-        {/* Soft Radial Vignette for Content Contrast */}
-        <div className="absolute inset-0 bg-radial-[circle_at_50%_45%] from-transparent via-background/40 to-background/90 pointer-events-none" />
+        {/* Soft Radial Vignette for Content Contrast (Preserves dial clarity in light mode) */}
+        <div className="absolute inset-0 bg-radial-[circle_at_50%_45%] from-transparent via-background/10 to-background/55 dark:via-background/35 dark:to-background/85 pointer-events-none" />
       </div>
 
       {/* ── Viewport 1: Iconic Single-Viewport Screen (Header + Hero + Stats) ── */}
@@ -983,14 +1016,14 @@ function Landing() {
         </div>
       )}
 
-      {/* ── Viewport 2: INTERACTIVE LIVE FOCUS SPRINT TIMER DEMO ── */}
+      {/* ── Viewport 2: INTERACTIVE LIVE FOCUS SPRINT TIMER DEMO (FULL GLASS EFFECT CONSOLE) ── */}
       <section
         id="demo-timer"
         className="relative z-10 px-5 py-24 sm:px-8 sm:py-32 border-t border-border/80 bg-background/80 backdrop-blur-3xl overflow-hidden"
       >
         <div className="mx-auto max-w-5xl space-y-14 relative z-10">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-brand/15 text-brand border border-brand/30">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-brand/15 text-brand border border-brand/30 shadow-sm">
               <span className="size-2 rounded-full bg-brand animate-ping" />
               <span>Interactive Flow State Simulator</span>
             </span>
@@ -1002,192 +1035,202 @@ function Landing() {
             </p>
           </div>
 
-          {/* Interactive Timer Console Card */}
-          <div className="mx-auto max-w-3xl rounded-[36px] border border-border/80 bg-card p-6 sm:p-10 shadow-xl backdrop-blur-2xl space-y-8">
-            {/* Mode Selectors */}
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => setTimerMode(25)}
-                className={`px-4 py-2 rounded-full text-xs font-extrabold tracking-wide transition ${
-                  selectedDuration === 25 * 60
-                    ? "bg-brand text-brand-foreground shadow-md shadow-brand/25"
-                    : "bg-muted text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                25m Pomodoro Sprint
-              </button>
-              <button
-                type="button"
-                onClick={() => setTimerMode(50)}
-                className={`px-4 py-2 rounded-full text-xs font-extrabold tracking-wide transition ${
-                  selectedDuration === 50 * 60
-                    ? "bg-brand text-brand-foreground shadow-md shadow-brand/25"
-                    : "bg-muted text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                50m Deep Grind
-              </button>
-              <button
-                type="button"
-                onClick={() => setTimerMode(5)}
-                className={`px-4 py-2 rounded-full text-xs font-extrabold tracking-wide transition ${
-                  selectedDuration === 5 * 60
-                    ? "bg-brand text-brand-foreground shadow-md shadow-brand/25"
-                    : "bg-muted text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                5m Recharge Break
-              </button>
-            </div>
+          {/* Interactive Timer Console Card (Total Glass Effect) */}
+          <div className="relative mx-auto max-w-3xl">
+            {/* Ambient Glowing Orbs behind the Glass Panel */}
+            <div className="absolute -top-12 -right-12 size-56 rounded-full bg-accent/35 dark:bg-accent/20 blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-12 -left-12 size-56 rotate-12 rounded-3xl bg-mint/40 dark:bg-mint/20 blur-3xl pointer-events-none" />
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-72 rounded-full bg-brand/20 dark:bg-brand/15 blur-3xl pointer-events-none" />
 
-            {/* Central Animated Dial */}
-            <div className="relative flex flex-col items-center justify-center py-4">
-              <div className="relative size-64 sm:size-72 grid place-items-center">
-                {/* SVG Progress Ring */}
-                <svg className="absolute inset-0 size-full -rotate-90" viewBox="0 0 200 200">
-                  <circle
-                    cx="100"
-                    cy="100"
-                    r="90"
-                    className="stroke-border/70"
-                    strokeWidth="8"
-                    fill="transparent"
-                  />
-                  <circle
-                    cx="100"
-                    cy="100"
-                    r="90"
-                    className="transition-all duration-1000 ease-linear stroke-brand"
-                    strokeWidth="8"
-                    strokeDasharray="565.48"
-                    strokeDashoffset={strokeDashoffset}
-                    strokeLinecap="round"
-                    fill="transparent"
-                  />
-                </svg>
+            <div className="glass-panel relative overflow-hidden rounded-[36px] border border-white/50 dark:border-white/15 bg-white/75 dark:bg-card/75 p-6 sm:p-10 shadow-[0_24px_70px_rgba(15,23,42,0.12)] dark:shadow-[0_24px_70px_rgba(0,0,0,0.6)] backdrop-blur-2xl space-y-8">
+              {/* Glass Header Status */}
+              <div className="flex items-center justify-between text-xs font-black uppercase tracking-wider text-muted-foreground border-b border-border/60 pb-4">
+                <span className="flex items-center gap-2">
+                  <span className="size-2 rounded-full bg-emerald-500 animate-ping" />
+                  <span className="text-foreground/90 font-black">Live Focus Sprint</span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-accent font-black px-3.5 py-1 rounded-full bg-accent/15 border border-accent/30 shadow-sm">
+                  <Flame className="size-4 fill-accent animate-bounce" /> Keep The Streak
+                </span>
+              </div>
 
-                {/* Tactile Timer Dial Button */}
-                <button
-                  type="button"
-                  onClick={toggleTimer}
-                  className={`relative size-52 sm:size-56 rounded-full bg-card border-2 border-border shadow-xl flex flex-col items-center justify-center transition-transform active:scale-95 hover:border-brand/50 ${
-                    isTimerRunning ? "shadow-[0_0_35px_rgba(243,95,44,0.3)] ring-2 ring-brand/40" : ""
-                  }`}
-                  aria-label={isTimerRunning ? "Pause Timer" : "Start Timer"}
-                >
-                  <span className="font-display text-5xl sm:text-6xl font-black tabular-nums tracking-tight text-foreground">
-                    {mm}:{ss}
-                  </span>
-                  <span className="mt-2 text-[11px] font-black uppercase tracking-[0.2em] text-brand flex items-center gap-1.5">
-                    {isTimerRunning ? (
-                      <>
-                        <Pause className="size-3.5 fill-brand" />
-                        <span>Tap to Pause</span>
-                      </>
-                    ) : (
-                      <>
-                        <Play className="size-3.5 fill-brand ml-0.5" />
-                        <span>Tap to Start</span>
-                      </>
+              {/* Mode Selector Pills */}
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                {[
+                  { mins: 25, label: "25m Pomodoro Sprint" },
+                  { mins: 50, label: "50m Deep Grind" },
+                  { mins: 5, label: "5m Recharge Break" },
+                ].map((mode) => (
+                  <button
+                    key={mode.mins}
+                    type="button"
+                    onClick={() => setTimerMode(mode.mins)}
+                    className={`px-4 py-2 rounded-full text-xs font-black tracking-wide transition-all duration-200 active:scale-95 ${
+                      selectedDuration === mode.mins * 60
+                        ? "bg-brand text-brand-foreground shadow-lg shadow-brand/30 border border-brand/50 scale-105"
+                        : "border border-border/80 dark:border-white/10 bg-white/60 dark:bg-white/5 text-foreground/80 hover:bg-white/90 dark:hover:bg-white/10 shadow-sm"
+                    }`}
+                  >
+                    {mode.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Central Animated Dial */}
+              <div className="relative flex flex-col items-center justify-center py-4">
+                <div className="relative size-64 sm:size-72 grid place-items-center">
+                  {/* SVG Progress Ring */}
+                  <svg className="absolute inset-0 size-full -rotate-90" viewBox="0 0 200 200">
+                    <circle
+                      cx="100"
+                      cy="100"
+                      r="90"
+                      className="stroke-border/60 dark:stroke-white/10"
+                      strokeWidth="8"
+                      fill="transparent"
+                    />
+                    <circle
+                      cx="100"
+                      cy="100"
+                      r="90"
+                      className="transition-all duration-1000 ease-linear stroke-brand"
+                      strokeWidth="8"
+                      strokeDasharray="565.48"
+                      strokeDashoffset={strokeDashoffset}
+                      strokeLinecap="round"
+                      fill="transparent"
+                    />
+                  </svg>
+
+                  {/* Tactile Timer Dial Knob Button (Total Glass Effect + 3D Press) */}
+                  <button
+                    type="button"
+                    onClick={toggleTimer}
+                    aria-label={isTimerRunning ? "Pause sample timer" : "Start sample timer"}
+                    className={`relative size-52 sm:size-56 rounded-full bg-gradient-to-b from-white/95 via-white/85 to-white/75 dark:from-[#242033] dark:to-[#13111d] border-2 border-white/70 dark:border-white/15 backdrop-blur-xl flex flex-col items-center justify-center transition-all duration-200 active:scale-95 hover:scale-[1.03] shadow-[0_14px_36px_rgba(15,23,42,0.14),0_8px_0_color-mix(in_oklab,var(--brand),var(--ink)_25%)] hover:border-brand/50 ${
+                      isTimerRunning
+                        ? "shadow-[0_0_40px_rgba(243,95,44,0.35),0_8px_0_color-mix(in_oklab,var(--brand),var(--ink)_25%)] ring-4 ring-brand/35"
+                        : ""
+                    }`}
+                  >
+                    {isTimerRunning && (
+                      <span className="pulse-ring absolute inset-0 rounded-full bg-brand/35 animate-ping pointer-events-none" />
                     )}
-                  </span>
+                    <span className="relative z-10 text-center">
+                      <span className="block font-display text-5xl sm:text-6xl font-black tabular-nums tracking-tight text-foreground drop-shadow-sm">
+                        {mm}:{ss}
+                      </span>
+                      <span className="mt-2 text-[11px] font-black uppercase tracking-[0.2em] text-brand flex items-center justify-center gap-1.5">
+                        {isTimerRunning ? (
+                          <>
+                            <Pause className="size-3.5 fill-brand" />
+                            <span>Tap to Pause</span>
+                          </>
+                        ) : (
+                          <>
+                            <Play className="size-3.5 fill-brand ml-0.5" />
+                            <span>Tap to Start</span>
+                          </>
+                        )}
+                      </span>
+                    </span>
+                  </button>
+                </div>
+
+                {/* Reset Control */}
+                <button
+                  type="button"
+                  onClick={resetTimer}
+                  className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition px-3 py-1.5 rounded-full hover:bg-muted"
+                >
+                  <RotateCcw className="size-3.5" />
+                  <span>Reset Interval</span>
                 </button>
               </div>
 
-              {/* Reset Control */}
-              <button
-                type="button"
-                onClick={resetTimer}
-                className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-muted-foreground hover:text-foreground transition"
-              >
-                <RotateCcw className="size-3.5" />
-                <span>Reset Interval</span>
-              </button>
-            </div>
+              {/* Ambient Sound Selector */}
+              <div className="border-t border-border/70 dark:border-white/10 pt-6 space-y-3 text-center">
+                <span className="text-xs font-black uppercase tracking-wider text-muted-foreground">
+                  Ambient Focus Audio Stream:
+                </span>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveSound("rain")}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all duration-150 flex items-center gap-1.5 ${
+                      activeSound === "rain"
+                        ? "bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 border-cyan-500/40 shadow-sm"
+                        : "border-border/80 dark:border-white/10 bg-white/50 dark:bg-white/5 text-muted-foreground hover:bg-white/80 dark:hover:bg-white/10 hover:text-foreground"
+                    }`}
+                  >
+                    <Volume2 className="size-3.5" />
+                    <span>Deep Rain 🌧️</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSound("lofi")}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all duration-150 flex items-center gap-1.5 ${
+                      activeSound === "lofi"
+                        ? "bg-purple-500/20 text-purple-600 dark:text-purple-400 border-purple-500/40 shadow-sm"
+                        : "border-border/80 dark:border-white/10 bg-white/50 dark:bg-white/5 text-muted-foreground hover:bg-white/80 dark:hover:bg-white/10 hover:text-foreground"
+                    }`}
+                  >
+                    <Volume2 className="size-3.5" />
+                    <span>Alpha Drone 🎧</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSound("whitenoise")}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all duration-150 flex items-center gap-1.5 ${
+                      activeSound === "whitenoise"
+                        ? "bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/40 shadow-sm"
+                        : "border-border/80 dark:border-white/10 bg-white/50 dark:bg-white/5 text-muted-foreground hover:bg-white/80 dark:hover:bg-white/10 hover:text-foreground"
+                    }`}
+                  >
+                    <Volume2 className="size-3.5" />
+                    <span>Brown Noise 📻</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSound("off")}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all duration-150 flex items-center gap-1.5 ${
+                      activeSound === "off"
+                        ? "bg-foreground/10 text-foreground border-border shadow-sm"
+                        : "border-border/80 dark:border-white/10 bg-white/50 dark:bg-white/5 text-muted-foreground hover:bg-white/80 dark:hover:bg-white/10 hover:text-foreground"
+                    }`}
+                  >
+                    <VolumeX className="size-3.5" />
+                    <span>Mute</span>
+                  </button>
+                </div>
+              </div>
 
-            {/* Ambient Sound Selector */}
-            <div className="border-t border-border/80 pt-6 space-y-3 text-center">
-              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Ambient Focus Audio Stream:
-              </span>
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setActiveSound("rain")}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 ${
-                    activeSound === "rain"
-                      ? "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/40"
-                      : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
-                  }`}
-                >
-                  <Volume2 className="size-3.5" />
-                  <span>Deep Rain 🌧️</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSound("lofi")}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 ${
-                    activeSound === "lofi"
-                      ? "bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/40"
-                      : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
-                  }`}
-                >
-                  <Volume2 className="size-3.5" />
-                  <span>Alpha Drone 🎧</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSound("whitenoise")}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 ${
-                    activeSound === "whitenoise"
-                      ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/40"
-                      : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
-                  }`}
-                >
-                  <Volume2 className="size-3.5" />
-                  <span>Brown Noise 📻</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveSound("off")}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 ${
-                    activeSound === "off"
-                      ? "bg-foreground/10 text-foreground border-border"
-                      : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
-                  }`}
-                >
-                  <VolumeX className="size-3.5" />
-                  <span>Mute</span>
-                </button>
+              {/* Live Session Multipliers Ticker */}
+              <div className="grid grid-cols-3 gap-3 border-t border-border/70 dark:border-white/10 pt-6 text-center">
+                <div className="rounded-2xl border border-white/60 dark:border-white/10 bg-white/55 dark:bg-card/55 p-3.5 shadow-sm backdrop-blur-md">
+                  <strong className="block text-xl font-black text-amber-600 dark:text-amber-400">+{sparksAccumulated}</strong>
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Sparks / Hr</span>
+                </div>
+                <div className="rounded-2xl border border-white/60 dark:border-white/10 bg-white/55 dark:bg-card/55 p-3.5 shadow-sm backdrop-blur-md">
+                  <strong className="block text-xl font-black text-brand">1 🔥</strong>
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Streak Synced</span>
+                </div>
+                <div className="rounded-2xl border border-white/60 dark:border-white/10 bg-white/55 dark:bg-card/55 p-3.5 shadow-sm backdrop-blur-md">
+                  <strong className="block text-xl font-black text-emerald-600 dark:text-emerald-400">{Math.round(companionXp)}%</strong>
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Egg Hatch XP</span>
+                </div>
               </div>
-            </div>
 
-            {/* Live Session Multipliers Ticker */}
-            <div className="grid grid-cols-3 gap-3 border-t border-border/80 pt-6 text-center">
-              <div className="rounded-2xl bg-muted/50 p-3 border border-border/60">
-                <strong className="block text-xl font-black text-amber-600 dark:text-amber-400">+{sparksAccumulated}</strong>
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Sparks / Hr</span>
+              {/* Direct App Launch Banner */}
+              <div className="rounded-2xl bg-gradient-to-r from-brand/15 via-amber-500/10 to-transparent p-4 border border-brand/25 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="text-center sm:text-left space-y-0.5">
+                  <p className="text-sm font-bold text-foreground">Save your hours & level up your companion.</p>
+                  <p className="text-xs text-muted-foreground">Unlock ghost peers, 24/7 AI tutor, and 21,300+ PYQs in the full app.</p>
+                </div>
+                <Button asChild size="sm" className="rounded-full bg-brand text-brand-foreground hover:brightness-110 font-bold px-5 shrink-0 shadow-sm">
+                  <Link to="/auth">Open Full App →</Link>
+                </Button>
               </div>
-              <div className="rounded-2xl bg-muted/50 p-3 border border-border/60">
-                <strong className="block text-xl font-black text-brand">1 🔥</strong>
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Streak Synced</span>
-              </div>
-              <div className="rounded-2xl bg-muted/50 p-3 border border-border/60">
-                <strong className="block text-xl font-black text-emerald-600 dark:text-emerald-400">{Math.round(companionXp)}%</strong>
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Egg Hatch XP</span>
-              </div>
-            </div>
-
-            {/* Direct App Launch Banner */}
-            <div className="rounded-2xl bg-gradient-to-r from-brand/15 via-amber-500/10 to-transparent p-4 border border-brand/25 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="text-center sm:text-left space-y-0.5">
-                <p className="text-sm font-bold text-foreground">Save your hours & level up your companion.</p>
-                <p className="text-xs text-muted-foreground">Unlock ghost peers, 24/7 AI tutor, and 21,300+ PYQs in the full app.</p>
-              </div>
-              <Button asChild size="sm" className="rounded-full bg-brand text-brand-foreground hover:brightness-110 font-bold px-5 shrink-0 shadow-sm">
-                <Link to="/auth">Open Full App →</Link>
-              </Button>
             </div>
           </div>
         </div>
