@@ -499,63 +499,44 @@ function Landing() {
         className="pointer-events-none absolute inset-x-0 top-0 h-[100vh] h-[100dvh] flex items-center justify-center overflow-hidden z-0"
         aria-hidden="true"
       >
-        {/* Soft Ambient Theme Caustics (Warm coral, sunny amber & mint jade) */}
-        <div className="absolute top-[18%] left-1/2 -translate-x-1/2 w-[760px] h-[520px] bg-gradient-to-tr from-brand/28 via-amber-400/25 to-mint/20 blur-[110px] rounded-full pointer-events-none dark:from-brand/15 dark:via-accent/12 dark:to-mint/10" />
-        <div className="absolute top-[42%] -left-28 w-[400px] h-[400px] bg-purple-500/15 blur-[120px] rounded-full pointer-events-none dark:bg-purple-500/8" />
-        <div className="absolute top-[48%] -right-28 w-[400px] h-[400px] bg-mint/25 blur-[120px] rounded-full pointer-events-none dark:bg-mint/10" />
+        {/* Soft Ambient Theme Caustics (Subtle, Atmospheric Background Glow) */}
+        <div className="absolute top-[20%] left-1/2 -translate-x-1/2 w-[720px] h-[480px] bg-gradient-to-b from-brand/12 via-accent/10 to-transparent blur-[120px] rounded-full pointer-events-none dark:from-brand/15 dark:via-accent/10 dark:to-transparent" />
+        <div className="absolute top-[45%] -left-32 w-[380px] h-[380px] bg-purple-500/8 blur-[120px] rounded-full pointer-events-none" />
+        <div className="absolute top-[50%] -right-32 w-[380px] h-[380px] bg-mint/10 blur-[120px] rounded-full pointer-events-none" />
 
         {/* Static Ambient Embers (Pure CSS hardware-cached dots, 0% CPU consumption) */}
-        <div className="absolute inset-0 pointer-events-none opacity-55 dark:opacity-65">
-          <div className="absolute top-[18%] left-[22%] size-1.5 rounded-full bg-brand/90 blur-[0.5px]" />
-          <div className="absolute top-[28%] right-[24%] size-2 rounded-full bg-accent/90 blur-[0.5px]" />
-          <div className="absolute top-[65%] left-[16%] size-1.5 rounded-full bg-amber-500/80" />
-          <div className="absolute top-[72%] right-[18%] size-2 rounded-full bg-mint/80 blur-[0.5px]" />
-          <div className="absolute top-[38%] left-[9%] size-1 rounded-full bg-brand/75" />
-          <div className="absolute top-[52%] right-[11%] size-1.5 rounded-full bg-purple-500/70" />
+        <div className="absolute inset-0 pointer-events-none opacity-40 dark:opacity-60">
+          <div className="absolute top-[18%] left-[22%] size-1.5 rounded-full bg-brand/70 blur-[0.5px]" />
+          <div className="absolute top-[28%] right-[24%] size-2 rounded-full bg-accent/70 blur-[0.5px]" />
+          <div className="absolute top-[65%] left-[16%] size-1.5 rounded-full bg-amber-400/60" />
+          <div className="absolute top-[72%] right-[18%] size-2 rounded-full bg-mint/60 blur-[0.5px]" />
+          <div className="absolute top-[38%] left-[9%] size-1 rounded-full bg-brand/50" />
+          <div className="absolute top-[52%] right-[11%] size-1.5 rounded-full bg-purple-400/60" />
         </div>
 
         {/* Exactly Centered Symmetrical Focus Chronometer (STILL: Cached once by GPU, 0% browser load) */}
         <div className="relative mx-auto flex items-center justify-center size-[clamp(340px,50vw,560px)]">
           {/* Subtle Ambient Dial Halo */}
-          <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-brand/25 via-accent/20 to-mint/20 blur-3xl opacity-80 dark:opacity-55" />
+          <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-brand/15 via-accent/10 to-mint/10 blur-3xl opacity-60 dark:opacity-50" />
 
           {/* Precision SVG Chronometer Dial (STILL - ZERO continuous redraws, crisp vector quality) */}
           <svg viewBox="0 0 400 400" className="relative size-full">
             <defs>
               <linearGradient id="themeChronoTrack" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="var(--brand)" stopOpacity="1" />
-                <stop offset="50%" stopColor="#f59e0b" stopOpacity="0.95" />
-                <stop offset="100%" stopColor="#10b981" stopOpacity="0.9" />
+                <stop offset="0%" stopColor="var(--brand)" stopOpacity="0.85" />
+                <stop offset="50%" stopColor="var(--accent)" stopOpacity="0.75" />
+                <stop offset="100%" stopColor="var(--mint)" stopOpacity="0.7" />
               </linearGradient>
-
-              {/* Radiant Light Mode Sapphire Crystal Dial Gradient */}
-              <radialGradient id="lightDialGlass" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#ffffff" stopOpacity="0.96" />
-                <stop offset="68%" stopColor="#ffffff" stopOpacity="0.82" />
-                <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.22" />
-              </radialGradient>
-
-              {/* Deep Obsidian Dark Mode Crystal Dial Gradient */}
-              <radialGradient id="darkDialGlass" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#252132" stopOpacity="0.85" />
-                <stop offset="70%" stopColor="#191624" stopOpacity="0.90" />
-                <stop offset="100%" stopColor="#100e18" stopOpacity="0.95" />
-              </radialGradient>
-
-              <filter id="chronoGlow" x="-20%" y="-20%" width="140%" height="140%">
-                <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="var(--brand)" floodOpacity="0.5" />
-              </filter>
             </defs>
 
-            {/* Outermost Precision Bezel (Crisp double rim) */}
-            <circle cx="200" cy="200" r="194" fill="none" stroke="currentColor" strokeOpacity="0.22" strokeWidth="1.2" className="dark:stroke-white/15" />
-            <circle cx="200" cy="200" r="191" fill="none" stroke="var(--brand)" strokeOpacity="0.4" strokeWidth="1" strokeDasharray="3 6" />
+            {/* Outermost Precision Bezel */}
+            <circle cx="200" cy="200" r="192" fill="none" stroke="currentColor" strokeOpacity="0.10" strokeWidth="1" className="dark:stroke-white/10" />
             
-            {/* 60 Symmetrical Radial Precision Notches (High contrast in Light Mode) */}
+            {/* 60 Symmetrical Radial Precision Notches (Subtle & balanced) */}
             {Array.from({ length: 60 }).map((_, i) => {
               const angle = (i * 6 * Math.PI) / 180;
               const isMajor = i % 5 === 0;
-              const r1 = isMajor ? 176 : 183;
+              const r1 = isMajor ? 178 : 184;
               const r2 = 190;
               const x1 = 200 + r1 * Math.sin(angle);
               const y1 = 200 - r1 * Math.cos(angle);
@@ -569,66 +550,52 @@ function Landing() {
                   x2={x2}
                   y2={y2}
                   stroke={isMajor ? "var(--brand)" : "currentColor"}
-                  strokeOpacity={isMajor ? 0.95 : 0.38}
-                  strokeWidth={isMajor ? 2.5 : 1.2}
-                  className={isMajor ? "" : "dark:stroke-white/25"}
+                  strokeOpacity={isMajor ? 0.65 : 0.15}
+                  strokeWidth={isMajor ? 1.8 : 1}
+                  className={isMajor ? "" : "dark:stroke-white/15"}
                 />
               );
             })}
 
-            {/* Glowing Luminous Focus Arc (STILL, crisp, vibrant gradient) */}
+            {/* Glowing Luminous Focus Arc (STILL, subtle gradient) */}
             <circle
               cx="200"
               cy="200"
               r="170"
               fill="none"
               stroke="url(#themeChronoTrack)"
-              strokeWidth="3.5"
-              strokeDasharray="210 360"
+              strokeWidth="2.5"
+              strokeDasharray="180 360"
               strokeLinecap="round"
-              filter="url(#chronoGlow)"
+              style={{ transformOrigin: "200px 200px" }}
             />
 
-            {/* Middle Translucent Frosted Glass Disc (Adapts to Light & Dark Theme) */}
+            {/* Middle Translucent Grey/Frosted Disc (Non-intrusive background depth) */}
             <circle
               cx="200"
               cy="200"
-              r="156"
-              fill="url(#lightDialGlass)"
-              className="dark:fill-[url(#darkDialGlass)] stroke-brand/30 dark:stroke-white/15"
-              strokeWidth="1.5"
-            />
-
-            {/* Concentric Radar Grid Rings */}
-            <circle cx="200" cy="200" r="126" fill="none" stroke="currentColor" strokeOpacity="0.18" strokeWidth="1" strokeDasharray="4 6" className="dark:stroke-white/15" />
-            <circle cx="200" cy="200" r="94" fill="none" stroke="var(--brand)" strokeOpacity="0.45" strokeWidth="1.5" />
-            <circle cx="200" cy="200" r="64" fill="none" stroke="var(--accent)" strokeOpacity="0.35" strokeWidth="1" strokeDasharray="2 4" />
-
-            {/* Cardinal Dots with Glowing Halos */}
-            <circle cx="200" cy="26" r="4.5" fill="var(--brand)" />
-            <circle cx="200" cy="26" r="8" fill="none" stroke="var(--brand)" strokeOpacity="0.5" strokeWidth="1" />
-            <circle cx="374" cy="200" r="4.5" fill="var(--accent)" />
-            <circle cx="200" cy="374" r="4.5" fill="var(--mint)" />
-            <circle cx="26" cy="200" r="4.5" fill="#a855f7" />
-
-            {/* Aperture Window for Digital Focus Core (Clean contrast backdrop so it never clashes with hero text) */}
-            <rect
-              x="132"
-              y="178"
-              width="136"
-              height="50"
-              rx="25"
-              className="fill-card/85 dark:fill-card/90 stroke-brand/30 dark:stroke-white/10"
+              r="158"
+              className="fill-foreground/[0.03] dark:fill-card/60 stroke-foreground/10 dark:stroke-white/10"
               strokeWidth="1"
             />
 
-            {/* Central Symmetrical Digital Focus Core */}
+            {/* Concentric Radar Grid Rings */}
+            <circle cx="200" cy="200" r="125" fill="none" stroke="currentColor" strokeOpacity="0.08" strokeWidth="1" strokeDasharray="3 6" className="dark:stroke-white/10" />
+            <circle cx="200" cy="200" r="92" fill="none" stroke="var(--brand)" strokeOpacity="0.22" strokeWidth="1.2" />
+
+            {/* Cardinal Dots */}
+            <circle cx="200" cy="42" r="3.5" fill="var(--brand)" />
+            <circle cx="358" cy="200" r="3.5" fill="var(--accent)" />
+            <circle cx="200" cy="358" r="3.5" fill="var(--mint)" />
+            <circle cx="42" cy="200" r="3.5" fill="#a855f7" />
+
+            {/* Subtle, Hidden Background Digital Focus Core (Quiet grey/muted watermark, non-distracting) */}
             <text
               x="200"
-              y="206"
+              y="208"
               textAnchor="middle"
-              className="fill-brand font-black"
-              fontSize="28"
+              className="fill-foreground/15 dark:fill-white/15"
+              fontSize="34"
               fontWeight="900"
               letterSpacing="2"
               fontFamily='"BubbledotICG-FinePos", "Geist Pixel Circle", monospace'
@@ -638,19 +605,20 @@ function Landing() {
 
             <text
               x="200"
-              y="221"
+              y="228"
               textAnchor="middle"
-              className="fill-muted-foreground font-extrabold"
-              fontSize="8"
-              letterSpacing="2.5"
+              className="fill-brand/40 dark:fill-brand/40"
+              fontSize="9"
+              fontWeight="800"
+              letterSpacing="3"
             >
-              FLOW CHRONO
+              FLOW CORE
             </text>
           </svg>
         </div>
 
-        {/* Soft Radial Vignette for Content Contrast (Preserves dial clarity in light mode) */}
-        <div className="absolute inset-0 bg-radial-[circle_at_50%_45%] from-transparent via-background/10 to-background/55 dark:via-background/35 dark:to-background/85 pointer-events-none" />
+        {/* Soft Radial Vignette for Content Contrast (Keeps background subtle and non-intrusive) */}
+        <div className="absolute inset-0 bg-radial-[circle_at_50%_45%] from-transparent via-background/30 to-background/85 pointer-events-none" />
       </div>
 
       {/* ── Viewport 1: Iconic Single-Viewport Screen (Header + Hero + Stats) ── */}
