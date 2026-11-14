@@ -351,30 +351,7 @@ export function BetaLanding() {
             <circle cx="200" cy="358" r="3.5" fill="var(--mint)" />
             <circle cx="42" cy="200" r="3.5" fill="#a855f7" />
 
-            <text
-              x="200"
-              y="208"
-              textAnchor="middle"
-              className="fill-foreground/[0.06] dark:fill-white/[0.06]"
-              fontSize="34"
-              fontWeight="900"
-              letterSpacing="2"
-              fontFamily='"BubbledotICG-FinePos", "Geist Pixel Circle", monospace'
-            >
-              25:00
-            </text>
-
-            <text
-              x="200"
-              y="228"
-              textAnchor="middle"
-              className="fill-brand/20 dark:fill-brand/20"
-              fontSize="9"
-              fontWeight="800"
-              letterSpacing="3"
-            >
-              FLOW CORE
-            </text>
+            
           </svg>
         </div>
 
@@ -546,7 +523,7 @@ export function BetaLanding() {
           </div>
 
           <h1
-            className="text-foreground text-[clamp(26px,6.5vw,84px)] tracking-[-0.04em] max-[720px]:tracking-[-0.06em] max-[420px]:tracking-[-0.07em] leading-[1.08] max-[720px]:leading-[1.04] whitespace-normal sm:whitespace-nowrap overflow-hidden m-0 select-none"
+            className="text-foreground text-[clamp(28px,6.5vw,84px)] tracking-[-0.04em] max-[720px]:tracking-[-0.06em] max-[420px]:tracking-[-0.07em] leading-[1.08] max-[720px]:leading-[1.04] whitespace-nowrap overflow-hidden m-0 select-none"
             style={{ fontFamily: '"BubbledotICG-FinePos", "Geist Pixel Circle", monospace' }}
           >
             <span

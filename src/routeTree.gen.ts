@@ -15,7 +15,6 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DmcaRouteImport } from './routes/dmca'
 import { Route as PremiumRouteImport } from './routes/premium'
 import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedBoardRouteImport } from './routes/_authenticated/board'
@@ -28,6 +27,7 @@ import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedYouRouteImport } from './routes/_authenticated/you'
 import { Route as ApiCreateOrderRouteImport } from './routes/api/create-order'
 import { Route as ApiQuestionsRouteImport } from './routes/api/questions'
+import { Route as ApiRedeemKeyRouteImport } from './routes/api/redeem-key'
 import { Route as ApiReferralsRouteImport } from './routes/api/referrals'
 import { Route as ApiSparkAiRouteImport } from './routes/api/spark-ai'
 import { Route as ApiVerifyPaymentRouteImport } from './routes/api/verify-payment'
@@ -69,11 +69,6 @@ const PremiumRoute = PremiumRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SupportRoute = SupportRouteImport.update({
@@ -134,6 +129,11 @@ const ApiCreateOrderRoute = ApiCreateOrderRouteImport.update({
 const ApiQuestionsRoute = ApiQuestionsRouteImport.update({
   id: '/api/questions',
   path: '/api/questions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRedeemKeyRoute = ApiRedeemKeyRouteImport.update({
+  id: '/api/redeem-key',
+  path: '/api/redeem-key',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiReferralsRoute = ApiReferralsRouteImport.update({
@@ -211,7 +211,6 @@ export interface FileRoutesByFullPath {
   '/dmca': typeof DmcaRoute
   '/premium': typeof PremiumRoute
   '/privacy': typeof PrivacyRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/board': typeof AuthenticatedBoardRoute
@@ -224,6 +223,7 @@ export interface FileRoutesByFullPath {
   '/you': typeof AuthenticatedYouRoute
   '/api/create-order': typeof ApiCreateOrderRoute
   '/api/questions': typeof ApiQuestionsRouteWithChildren
+  '/api/redeem-key': typeof ApiRedeemKeyRoute
   '/api/referrals': typeof ApiReferralsRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/api/verify-payment': typeof ApiVerifyPaymentRoute
@@ -244,7 +244,6 @@ export interface FileRoutesByTo {
   '/dmca': typeof DmcaRoute
   '/premium': typeof PremiumRoute
   '/privacy': typeof PrivacyRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/board': typeof AuthenticatedBoardRoute
@@ -257,6 +256,7 @@ export interface FileRoutesByTo {
   '/you': typeof AuthenticatedYouRoute
   '/api/create-order': typeof ApiCreateOrderRoute
   '/api/questions': typeof ApiQuestionsRouteWithChildren
+  '/api/redeem-key': typeof ApiRedeemKeyRoute
   '/api/referrals': typeof ApiReferralsRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/api/verify-payment': typeof ApiVerifyPaymentRoute
@@ -279,7 +279,6 @@ export interface FileRoutesById {
   '/dmca': typeof DmcaRoute
   '/premium': typeof PremiumRoute
   '/privacy': typeof PrivacyRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/_authenticated/board': typeof AuthenticatedBoardRoute
@@ -292,6 +291,7 @@ export interface FileRoutesById {
   '/_authenticated/you': typeof AuthenticatedYouRoute
   '/api/create-order': typeof ApiCreateOrderRoute
   '/api/questions': typeof ApiQuestionsRouteWithChildren
+  '/api/redeem-key': typeof ApiRedeemKeyRoute
   '/api/referrals': typeof ApiReferralsRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/api/verify-payment': typeof ApiVerifyPaymentRoute
@@ -314,7 +314,6 @@ export interface FileRouteTypes {
     | '/dmca'
     | '/premium'
     | '/privacy'
-    | '/sitemap.xml'
     | '/support'
     | '/terms'
     | '/board'
@@ -327,6 +326,7 @@ export interface FileRouteTypes {
     | '/you'
     | '/api/create-order'
     | '/api/questions'
+    | '/api/redeem-key'
     | '/api/referrals'
     | '/api/spark-ai'
     | '/api/verify-payment'
@@ -347,7 +347,6 @@ export interface FileRouteTypes {
     | '/dmca'
     | '/premium'
     | '/privacy'
-    | '/sitemap.xml'
     | '/support'
     | '/terms'
     | '/board'
@@ -360,6 +359,7 @@ export interface FileRouteTypes {
     | '/you'
     | '/api/create-order'
     | '/api/questions'
+    | '/api/redeem-key'
     | '/api/referrals'
     | '/api/spark-ai'
     | '/api/verify-payment'
@@ -381,7 +381,6 @@ export interface FileRouteTypes {
     | '/dmca'
     | '/premium'
     | '/privacy'
-    | '/sitemap.xml'
     | '/support'
     | '/terms'
     | '/_authenticated/board'
@@ -394,6 +393,7 @@ export interface FileRouteTypes {
     | '/_authenticated/you'
     | '/api/create-order'
     | '/api/questions'
+    | '/api/redeem-key'
     | '/api/referrals'
     | '/api/spark-ai'
     | '/api/verify-payment'
@@ -416,11 +416,11 @@ export interface RootRouteChildren {
   DmcaRoute: typeof DmcaRoute
   PremiumRoute: typeof PremiumRoute
   PrivacyRoute: typeof PrivacyRoute
-  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
   ApiCreateOrderRoute: typeof ApiCreateOrderRoute
   ApiQuestionsRoute: typeof ApiQuestionsRouteWithChildren
+  ApiRedeemKeyRoute: typeof ApiRedeemKeyRoute
   ApiReferralsRoute: typeof ApiReferralsRoute
   ApiSparkAiRoute: typeof ApiSparkAiRoute
   ApiVerifyPaymentRoute: typeof ApiVerifyPaymentRoute
@@ -472,13 +472,6 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/support': {
@@ -563,6 +556,13 @@ declare module '@tanstack/react-router' {
       path: '/api/questions'
       fullPath: '/api/questions'
       preLoaderRoute: typeof ApiQuestionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/redeem-key': {
+      id: '/api/redeem-key'
+      path: '/api/redeem-key'
+      fullPath: '/api/redeem-key'
+      preLoaderRoute: typeof ApiRedeemKeyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/referrals': {
@@ -724,11 +724,11 @@ const rootRouteChildren: RootRouteChildren = {
   DmcaRoute: DmcaRoute,
   PremiumRoute: PremiumRoute,
   PrivacyRoute: PrivacyRoute,
-  SitemapDotxmlRoute: SitemapDotxmlRoute,
   SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
   ApiCreateOrderRoute: ApiCreateOrderRoute,
   ApiQuestionsRoute: ApiQuestionsRouteWithChildren,
+  ApiRedeemKeyRoute: ApiRedeemKeyRoute,
   ApiReferralsRoute: ApiReferralsRoute,
   ApiSparkAiRoute: ApiSparkAiRoute,
   ApiVerifyPaymentRoute: ApiVerifyPaymentRoute,

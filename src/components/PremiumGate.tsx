@@ -55,7 +55,7 @@ export function useIsPremium() {
         const configMap = Object.fromEntries((configData ?? []).map((r) => [r.key, r.value]));
         globalPaused = configMap["keys_global_paused"] === true;
         if (Array.isArray(configMap["system_activation_keys"])) {
-          systemKeys = configMap["system_activation_keys"] as unknown as typeof systemKeys;
+          systemKeys = configMap["system_activation_keys"];
         }
       } catch (err) {
         console.warn("useIsPremium app_config fetch:", err);
@@ -273,129 +273,46 @@ export function PremiumGate({
     setActivating(true);
 
     try {
-      // 1. SHA-256 hash
-      const encoder = new TextEncoder();
-      const data = encoder.encode(cleanKey);
-      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-      const hashHex = Array.from(new Uint8Array(hashBuffer))
-        .map((b) => b.toString(16).padStart(2, "0"))
-        .join("");
+      const session = (await supabase.auth.getSession()).data.session;
+      const res = await fetch("/api/redeem-key", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
+        body: JSON.stringify({ key: cleanKey, userId: user.id }),
+      });
 
-      // 2. Check app_config keys
-      const { data: configData } = await supabase
-        .from("app_config")
-        .select("key,value")
-        .in("key", ["system_activation_keys", "keys_global_paused"]);
-
-      const configMap = Object.fromEntries((configData ?? []).map((r) => [r.key, r.value]));
-
-      if (configMap["keys_global_paused"] === true) {
-        toast.error("Key activation is temporarily paused by the administrator.");
+      const result = await res.json();
+      if (!res.ok || !result.success) {
+        toast.error(result.error || "Invalid activation key. Please check the code and try again.");
         setActivating(false);
         return;
       }
 
-      const allKeys = (Array.isArray(configMap["system_activation_keys"])
-        ? configMap["system_activation_keys"]
-        : []) as any[];
+      // Save local cache with verified status
+      localStorage.setItem(
+        `study_spark_premium_${user.id}`,
+        JSON.stringify({
+          tier: "premium",
+          expiresAt: result.expiresAt,
+          keyPrefix: result.keyPrefix,
+        }),
+      );
 
-      const matchedIndex = allKeys.findIndex((k) => k.key_hash === hashHex);
-      const keyItem = matchedIndex !== -1 ? allKeys[matchedIndex]! : null;
-
-      if (keyItem) {
-        if (keyItem.is_paused) {
-          toast.error("This activation key has been paused.");
-          setActivating(false);
-          return;
-        }
-
-        const maxUses = keyItem.max_uses || 1;
-        const usedBy = Array.isArray(keyItem.used_by) ? [...keyItem.used_by] : [];
-
-        if (usedBy.includes(user.id)) {
-          toast.info("You have already activated this key on this account.");
-        } else if (usedBy.length >= maxUses) {
-          toast.error("This activation key has reached its maximum allowed uses.");
-          setActivating(false);
-          return;
-        } else {
-          usedBy.push(user.id);
-          keyItem.used_by = usedBy;
-          keyItem.use_count = usedBy.length;
-          keyItem.is_used = usedBy.length >= maxUses;
-          keyItem.used_at = new Date().toISOString();
-          if (matchedIndex !== -1) {
-            allKeys[matchedIndex] = keyItem;
-          }
-
-          // Attempt updating app_config (succeeds for admin, caught safely for students)
-          try {
-            await supabase.from("app_config").upsert({
-              key: "system_activation_keys",
-              value: allKeys,
-              updated_at: new Date().toISOString(),
-            });
-          } catch {}
-        }
-
-        const days = keyItem.expires_days || 365;
-        const expiresAt = days >= 9999 ? null : new Date(Date.now() + days * 86400000).toISOString();
-
-        // Save local cache with key id and hash
-        localStorage.setItem(
-          `study_spark_premium_${user.id}`,
-          JSON.stringify({
-            tier: "premium",
-            expiresAt,
-            keyId: keyItem.id,
-            keyHash: hashHex,
-            keyPrefix: keyItem.display_prefix,
-          }),
-        );
-
-        // Fetch existing focus_layout to preserve other settings
-        const { data: profData } = await supabase
-          .from("profiles")
-          .select("focus_layout")
-          .eq("id", user.id)
-          .maybeSingle();
-
-        const curFl = (profData?.focus_layout && typeof profData.focus_layout === "object" ? profData.focus_layout : {}) as Record<string, unknown>;
-
-        // Update profile with verified key metadata
-        await supabase
-          .from("profiles")
-          .update({
-            focus_layout: {
-              ...curFl,
-              premium_tier: "premium",
-              premium_expires_at: expiresAt,
-              premium_key_id: keyItem.id,
-              premium_key_hash: hashHex,
-              premium_key_prefix: keyItem.display_prefix,
-              premium_redeemed_at: new Date().toISOString(),
-            },
-          } as any)
-          .eq("id", user.id);
-
-        playCelebrationFanfare();
-        toast.success("🎉 Key Activated! Full Premium access unlocked.");
-        setKeyInput("");
-        setForceLock(false);
-        try {
-          localStorage.removeItem("study-spark-force-lock");
-          localStorage.removeItem("study-spark-owner-preview-free");
-        } catch {}
-        void qc.invalidateQueries({ queryKey: ["premium-status"] });
-        void qc.invalidateQueries({ queryKey: ["my-premium-status"] });
-        void qc.invalidateQueries({ queryKey: ["app-config-activation-keys"] });
-        void qc.invalidateQueries({ queryKey: ["owner-all-profiles-keys"] });
-        void qc.invalidateQueries({ queryKey: ["app-config"] });
-        setActivating(false);
-        return;
-      }
-
-      toast.error("Invalid activation key. Please check the code and try again.");
+      playCelebrationFanfare();
+      toast.success("🎉 Key Activated! Full Premium access unlocked.");
+      setKeyInput("");
+      setForceLock(false);
+      try {
+        localStorage.removeItem("study-spark-force-lock");
+        localStorage.removeItem("study-spark-owner-preview-free");
+      } catch {}
+      void qc.invalidateQueries({ queryKey: ["premium-status"] });
+      void qc.invalidateQueries({ queryKey: ["my-premium-status"] });
+      void qc.invalidateQueries({ queryKey: ["app-config-activation-keys"] });
+      void qc.invalidateQueries({ queryKey: ["owner-all-profiles-keys"] });
+      void qc.invalidateQueries({ queryKey: ["app-config"] });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to activate key.");
     } finally {

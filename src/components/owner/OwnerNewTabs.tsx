@@ -2,11 +2,6 @@ import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
-import type { SupabaseClient } from "@supabase/supabase-js";
-
-// Tables not yet in the generated schema; queries fail gracefully at runtime.
-const untypedDb = supabase as unknown as SupabaseClient;
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -489,7 +484,7 @@ export function KeysAdmin() {
         .in("key", ["system_activation_keys", "keys_global_paused"]);
       if (error) throw error;
       const map = Object.fromEntries(data.map((r) => [r.key, r.value]));
-      const list = (Array.isArray(map["system_activation_keys"]) ? map["system_activation_keys"] : []) as unknown as StoredActivationKey[];
+      const list = (Array.isArray(map["system_activation_keys"]) ? map["system_activation_keys"] : []) as StoredActivationKey[];
       const globalPaused = map["keys_global_paused"] === true;
       return { list, globalPaused };
     },
@@ -606,7 +601,7 @@ export function KeysAdmin() {
 
       await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updatedKeys as unknown as Json,
+        value: updatedKeys,
         updated_at: new Date().toISOString(),
       });
     },
@@ -646,7 +641,7 @@ export function KeysAdmin() {
       if (changed) {
         await supabase.from("app_config").upsert({
           key: "system_activation_keys",
-          value: updatedKeys as unknown as Json,
+          value: updatedKeys,
           updated_at: new Date().toISOString(),
         });
       }
@@ -731,14 +726,14 @@ export function KeysAdmin() {
       // Save to app_config
       const { error: appConfigErr } = await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updated as unknown as Json,
+        value: updated,
         updated_at: new Date().toISOString(),
       });
       if (appConfigErr) throw appConfigErr;
 
       // Also attempt writing to activation_keys table if it exists (dual write)
       try {
-        await untypedDb.from("activation_keys").insert({
+        await supabase.from("activation_keys").insert({
           key_hash: hashHex,
           display_prefix: key.slice(0, 9) + "…",
           note: note.trim() || null,
@@ -766,7 +761,7 @@ export function KeysAdmin() {
       const updated = keysList.map((k) => (k.id === id ? { ...k, is_paused: paused } : k));
       const { error } = await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updated as unknown as Json,
+        value: updated,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;
@@ -784,7 +779,7 @@ export function KeysAdmin() {
       const updated = keysList.filter((k) => k.id !== id);
       const { error } = await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updated as unknown as Json,
+        value: updated,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;
@@ -1320,32 +1315,46 @@ export function ModerationAdmin() {
   const reports = useQuery({
     queryKey: ["chat-reports"],
     queryFn: async () => {
-      const { data, error } = await untypedDb
-        .from("chat_reports")
-        .select("id, message_content, violation_type, severity, reviewed, created_at, user_id")
-        .order("created_at", { ascending: false })
-        .limit(30);
-      if (error) throw error;
-      return data;
+      try {
+        const { data, error } = await supabase
+          .from("chat_reports")
+          .select("id, message_content, violation_type, severity, reviewed, created_at, user_id")
+          .order("created_at", { ascending: false })
+          .limit(30);
+        if (error) {
+          // Fallback if table doesn't exist yet
+          return [];
+        }
+        return data || [];
+      } catch {
+        return [];
+      }
     },
   });
 
   const bans = useQuery({
     queryKey: ["chat-bans"],
     queryFn: async () => {
-      const { data, error } = await untypedDb
-        .from("chat_bans")
-        .select("id, user_id, banned_until, is_permanent, reason, created_at")
-        .order("created_at", { ascending: false })
-        .limit(20);
-      if (error) throw error;
-      return data;
+      try {
+        const { data, error } = await supabase
+          .from("chat_bans")
+          .select("id, user_id, banned_until, is_permanent, reason, created_at")
+          .order("created_at", { ascending: false })
+          .limit(20);
+        if (error) {
+          // Fallback if table doesn't exist yet
+          return [];
+        }
+        return data || [];
+      } catch {
+        return [];
+      }
     },
   });
 
   const markReviewed = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await untypedDb.from("chat_reports").update({ reviewed: true }).eq("id", id);
+      const { error } = await supabase.from("chat_reports").update({ reviewed: true }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -1356,7 +1365,7 @@ export function ModerationAdmin() {
 
   const liftBan = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await untypedDb.from("chat_bans").delete().eq("id", id);
+      const { error } = await supabase.from("chat_bans").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -1458,20 +1467,26 @@ export function AnnouncementsAdmin() {
   const announcements = useQuery({
     queryKey: ["announcements"],
     queryFn: async () => {
-      const { data, error } = await untypedDb
-        .from("announcements")
-        .select("id, title, message, target_exam, is_active, created_at")
-        .order("created_at", { ascending: false })
-        .limit(10);
-      if (error) throw error;
-      return data;
+      try {
+        const { data, error } = await supabase
+          .from("announcements")
+          .select("id, title, message, target_exam, is_active, created_at")
+          .order("created_at", { ascending: false })
+          .limit(10);
+        if (error) {
+          return [];
+        }
+        return data || [];
+      } catch {
+        return [];
+      }
     },
   });
 
   const create = useMutation({
     mutationFn: async () => {
       if (!title.trim() || !message.trim()) throw new Error("Title and message required");
-      const { error } = await untypedDb.from("announcements").insert({
+      const { error } = await supabase.from("announcements").insert({
         title: title.trim(),
         message: message.trim(),
         target_exam: targetExam,
@@ -1490,7 +1505,7 @@ export function AnnouncementsAdmin() {
 
   const toggleActive = useMutation({
     mutationFn: async ({ id, val }: { id: string; val: boolean }) => {
-      const { error } = await untypedDb.from("announcements").update({ is_active: val }).eq("id", id);
+      const { error } = await supabase.from("announcements").update({ is_active: val }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["announcements"] }),

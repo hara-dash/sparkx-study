@@ -29,7 +29,6 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/_authenticated/owner")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Owner dashboard — Study Spark" },
@@ -142,7 +141,7 @@ function OwnerDashboard() {
 
   return (
     <AppShell>
-      <div className="min-w-0 space-y-4 md:p-4">
+      <div className="space-y-4 p-4">
         {/* Top Header */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>

@@ -13,9 +13,9 @@ import { useUser } from "@/lib/auth";
 import { activeExamId } from "@/lib/active-exam";
 import { Block, BlockGroup, T } from "@/lib/studio";
 import { MaterialRequestModal } from "@/components/MaterialRequestModal";
+import { FormulaSheetsDeck } from "@/components/materials/FormulaSheetsDeck";
 
 export const Route = createFileRoute("/_authenticated/materials")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "All materials — Study Spark" },
@@ -135,9 +135,9 @@ function Materials() {
               <button
                 type="button"
                 onClick={() => setReqOpen(true)}
-                className="inline-flex w-full max-w-full items-center justify-center gap-2 rounded-2xl bg-brand px-5 py-3 text-center text-sm font-extrabold text-brand-foreground shadow-sm transition active:scale-[0.98] hover:bg-brand/90 min-[420px]:w-auto"
+                className="inline-flex items-center gap-2 rounded-2xl bg-brand px-5 py-3 text-sm font-extrabold text-brand-foreground shadow-sm transition active:scale-[0.98] hover:bg-brand/90"
               >
-                <Sparkles className="size-4 shrink-0" /><span>Request Material or Share Feedback</span><span aria-hidden="true">→</span>
+                <Sparkles className="size-4" /> Request Material or Share Feedback →
               </button>
               <Link
                 to="/support"
@@ -161,7 +161,7 @@ function Materials() {
               <div className="flex items-center gap-2">
                 <label htmlFor="mat-search" className="sr-only">Search materials</label>
                 <input id="mat-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search notes, PYQs, formula sheets…"
-                  className="min-w-0 flex-1 rounded-2xl bg-card px-4 py-3 text-sm font-semibold outline-none placeholder:text-muted-foreground" />
+                  className="w-full rounded-2xl bg-card px-4 py-3 text-sm font-semibold outline-none placeholder:text-muted-foreground" />
                 <button
                   type="button"
                   onClick={() => setReqOpen(true)}
@@ -181,6 +181,12 @@ function Materials() {
                     className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-extrabold transition active:scale-95 ${onlyMine ? "bg-brand text-brand-foreground" : "bg-card text-muted-foreground"}`}>My exam only</button>
                 )}
               </div>
+
+              {cat === "Revision" && (
+                <div className="py-2">
+                  <FormulaSheetsDeck />
+                </div>
+              )}
 
               {items.isPending ? (
                 <p role="status" className="text-sm text-muted-foreground">Loading your spark…</p>

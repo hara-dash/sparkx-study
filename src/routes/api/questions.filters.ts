@@ -13,7 +13,6 @@ const jsonResponse = (status: number, data: unknown) =>
   });
 
 export const Route = createFileRoute("/api/questions/filters")({
-  staticData: { sitemap: false },
   server: {
     handlers: {
       OPTIONS: async () => {

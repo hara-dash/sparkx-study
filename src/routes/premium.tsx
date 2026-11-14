@@ -29,7 +29,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
 import { useUser, useIsAdmin } from "@/lib/auth";
 import { useConfig } from "@/lib/app-config";
 import { useSparkEconomyConfig } from "@/lib/spark-orbs";
@@ -42,6 +41,8 @@ import {
   type CommercialPricingConfig,
   type CommercialPlanConfig,
 } from "@/lib/razorpay";
+import { FormulaSheetsDeck } from "@/components/materials/FormulaSheetsDeck";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export interface StoredActivationKey {
   id: string;
@@ -59,7 +60,6 @@ export interface StoredActivationKey {
 }
 
 export const Route = createFileRoute("/premium")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "SparkX PRO — Official VIP Activation & Pricing" },
@@ -218,6 +218,7 @@ function PremiumPage() {
   const [activeExpiryDate, setActiveExpiryDate] = useState<string | null>(null);
   const [deliveredKey, setDeliveredKey] = useState<string | null>(null);
   const [copiedDeliveredKey, setCopiedDeliveredKey] = useState(false);
+  const [showFormulaVault, setShowFormulaVault] = useState(false);
 
   const isPremiumQuery = useIsPremium();
   const isAdmin = useIsAdmin();
@@ -289,150 +290,38 @@ function PremiumPage() {
     setActivating(true);
 
     try {
-      const encoder = new TextEncoder();
-      const data = encoder.encode(cleanKey);
-      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-      const hashHex = Array.from(new Uint8Array(hashBuffer))
-        .map((b) => b.toString(16).padStart(2, "0"))
-        .join("");
+      const session = (await supabase.auth.getSession()).data.session;
+      const res = await fetch("/api/redeem-key", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+        },
+        body: JSON.stringify({ key: cleanKey, userId: user.id }),
+      });
 
-      let foundKeyItem: StoredActivationKey | null = null;
-      let allSystemKeys: StoredActivationKey[] = [];
-      let matchedIndex = -1;
-
-      try {
-        const { data: configData } = await supabase
-          .from("app_config")
-          .select("key,value")
-          .in("key", ["system_activation_keys", "keys_global_paused"]);
-
-        const configMap = Object.fromEntries((configData ?? []).map((r) => [r.key, r.value]));
-
-        if (configMap["keys_global_paused"] === true) {
-          toast.error("Key activation is temporarily paused by the administrator.");
-          setActivating(false);
-          return;
-        }
-
-        allSystemKeys = (Array.isArray(configMap["system_activation_keys"])
-          ? configMap["system_activation_keys"]
-          : []) as unknown as StoredActivationKey[];
-
-        matchedIndex = allSystemKeys.findIndex((k) => k.key_hash === hashHex);
-        if (matchedIndex !== -1) {
-          foundKeyItem = allSystemKeys[matchedIndex]!;
-        }
-      } catch (err) {
-        console.warn("app_config read error:", err);
-      }
-
-      if (!foundKeyItem) {
-        toast.error("Invalid activation key. Please check the code or purchase an official key below.");
+      const result = await res.json();
+      if (!res.ok || !result.success) {
+        toast.error(result.error || "Invalid activation key. Please check the code or purchase an official key below.");
         setActivating(false);
         return;
       }
 
-      if (foundKeyItem.is_paused) {
-        toast.error("This activation key has been paused by the administrator.");
-        setActivating(false);
-        return;
-      }
-
-      if (foundKeyItem.max_uses > 0 && (foundKeyItem.use_count || 0) >= foundKeyItem.max_uses) {
-        toast.error("This activation key has already reached its redemption limit.");
-        setActivating(false);
-        return;
-      }
-
-      if (Array.isArray(foundKeyItem.used_by) && foundKeyItem.used_by.includes(user.id)) {
-        toast.error("You have already redeemed this activation key on this account.");
-        setActivating(false);
-        return;
-      }
-
-      const days = foundKeyItem.expires_days || 365;
-      const expiresAt =
-        days >= 9999
-          ? new Date(Date.now() + 3650 * 86400000).toISOString()
-          : new Date(Date.now() + days * 86400000).toISOString();
-
-      setActiveExpiryDate(expiresAt);
+      setActiveExpiryDate(result.expiresAt);
       setDeliveredKey(cleanKey);
 
       try {
         localStorage.setItem(
           `study_spark_premium_${user.id}`,
           JSON.stringify({
-            tier: days >= 9999 ? "lifetime" : "premium",
-            expiresAt,
-            keyId: foundKeyItem.id,
-            keyHash: hashHex,
-            keyPrefix: foundKeyItem.display_prefix,
+            tier: result.tier || "premium",
+            expiresAt: result.expiresAt,
+            keyPrefix: result.keyPrefix,
             activationKey: cleanKey,
             activatedAt: new Date().toISOString(),
-            days,
           }),
         );
       } catch {}
-
-      try {
-        const { data: prof } = await supabase
-          .from("profiles")
-          .select("focus_layout")
-          .eq("id", user.id)
-          .maybeSingle();
-
-        const curLayout =
-          prof?.focus_layout && typeof prof.focus_layout === "object"
-            ? (prof.focus_layout as Record<string, unknown>)
-            : {};
-
-        await supabase
-          .from("profiles")
-          .update({
-            focus_layout: {
-              ...curLayout,
-              premium_tier: days >= 9999 ? "lifetime" : "premium",
-              premium_expires_at: expiresAt,
-              premium_key_id: foundKeyItem.id,
-              premium_key_hash: hashHex,
-              premium_key_prefix: foundKeyItem.display_prefix,
-              premium_redeemed_at: new Date().toISOString(),
-            },
-          })
-          .eq("id", user.id);
-      } catch (profErr) {
-        console.warn("focus_layout sync warning:", profErr);
-      }
-
-      // Update app_config system_activation_keys
-      try {
-        const updatedUseCount = (foundKeyItem.use_count || 0) + 1;
-        const updatedUsedBy = [...(foundKeyItem.used_by || []), user.id];
-        const isNowUsed = foundKeyItem.max_uses > 0 && updatedUseCount >= foundKeyItem.max_uses;
-
-        const updatedKeyItem: StoredActivationKey = {
-          ...foundKeyItem,
-          use_count: updatedUseCount,
-          used_by: updatedUsedBy,
-          used_at: new Date().toISOString(),
-          is_used: isNowUsed,
-        };
-
-        if (matchedIndex !== -1) {
-          allSystemKeys[matchedIndex] = updatedKeyItem;
-        } else {
-          allSystemKeys.unshift(updatedKeyItem);
-        }
-
-        await supabase.from("app_config").upsert({
-          key: "system_activation_keys",
-          value: allSystemKeys as unknown as Json,
-          updated_at: new Date().toISOString(),
-        });
-      } catch (appCfgErr) {
-        console.warn("app_config keys update:", appCfgErr);
-      }
 
       playCelebrationFanfare();
       setActivatedSuccess(true);
@@ -470,7 +359,7 @@ function PremiumPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-8 space-y-10 relative z-10 sm:px-6 sm:py-10">
+      <main className="mx-auto max-w-5xl px-6 py-10 space-y-10 relative z-10">
         {/* Admin Testing Bar */}
         {isAdmin && (
           <div className="rounded-2xl bg-card text-card-foreground p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-md border border-brand/30">
@@ -937,14 +826,24 @@ function PremiumPage() {
                   </p>
                 </div>
 
-                <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
-                  <div className="size-11 rounded-2xl bg-emerald-500/15 grid place-items-center text-emerald-500 font-bold">
-                    <Layers className="size-5" />
+                <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3 flex flex-col justify-between">
+                  <div className="space-y-3">
+                    <div className="size-11 rounded-2xl bg-emerald-500/15 grid place-items-center text-emerald-500 font-bold">
+                      <Layers className="size-5" />
+                    </div>
+                    <h3 className="font-display text-lg font-bold text-foreground">Formula Vaults & Notes</h3>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      All topper formula sheets, memory maps, and high-yield revision cards for Physics, Chemistry, and Mathematics.
+                    </p>
                   </div>
-                  <h3 className="font-display text-lg font-bold text-foreground">Formula Vaults & Notes</h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    Unblur all topper formula sheets, memory maps, and high-yield revision cards for last-minute cramming.
-                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowFormulaVault(true)}
+                    className="w-full rounded-2xl border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-bold text-xs hover:bg-emerald-500/10 mt-2"
+                  >
+                    Open Formula Vault ⚡
+                  </Button>
                 </div>
 
                 <div className="rounded-3xl bg-card p-6 ring-1 ring-border/60 space-y-3">
@@ -1064,7 +963,7 @@ function PremiumPage() {
               </div>
 
               {/* ── UNBEATABLE VALUE COMPARISON TABLE ── */}
-              <div className="rounded-3xl bg-gradient-to-br from-card via-card to-brand/5 border-2 border-brand/20 p-4 sm:p-8 space-y-5 shadow-lg">
+              <div className="rounded-3xl bg-gradient-to-br from-card via-card to-brand/5 border-2 border-brand/20 p-6 sm:p-8 space-y-5 shadow-lg">
                 <div className="text-center space-y-1">
                   <span className="text-[11px] font-black uppercase tracking-widest text-brand px-3 py-1 rounded-full bg-brand/10 border border-brand/20">
                     👑 Unrivaled Price-to-Feature Ratio
@@ -1077,53 +976,52 @@ function PremiumPage() {
                   </p>
                 </div>
 
-                <div className="min-w-0 overflow-x-auto">
-                  <table className="w-full table-fixed text-left text-[9px] sm:text-xs">
-                    <colgroup><col className="w-[34%]" /><col className="w-[22%]" /><col className="w-[22%]" /><col className="w-[22%]" /></colgroup>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
                     <thead>
-                      <tr className="border-b border-border/80 text-[9px] font-black text-muted-foreground uppercase sm:text-[11px]">
-                        <th className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3">Feature Included</th>
-                        <th className="break-words px-1.5 py-2 align-top text-muted-foreground sm:px-3 sm:py-3">Traditional Test Series</th>
-                        <th className="break-words px-1.5 py-2 align-top text-muted-foreground sm:px-3 sm:py-3">Standard Timer Apps</th>
-                        <th className="break-words rounded-t-xl bg-brand/10 px-1.5 py-2 align-top font-black text-brand sm:px-3 sm:py-3">SparkX PRO</th>
+                      <tr className="border-b border-border/80 text-[11px] font-black text-muted-foreground uppercase">
+                        <th className="py-3 px-3">Feature Included</th>
+                        <th className="py-3 px-3 text-muted-foreground">Traditional Test Series</th>
+                        <th className="py-3 px-3 text-muted-foreground">Standard Timer Apps</th>
+                        <th className="py-3 px-3 text-brand font-black bg-brand/10 rounded-t-xl">SparkX PRO</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border/40 font-medium">
                       <tr>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 font-bold text-foreground">21,300+ PYQs & 160 Topic Clusters</td>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-rose-500">₹3,000–₹6,000 extra</td>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-muted-foreground">❌ Not Available</td>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-emerald-500 font-bold bg-brand/5">✓ Included Full Access</td>
+                        <td className="py-3 px-3 font-bold text-foreground">21,300+ PYQs & 160 Topic Clusters</td>
+                        <td className="py-3 px-3 text-rose-500">₹3,000–₹6,000 extra</td>
+                        <td className="py-3 px-3 text-muted-foreground">❌ Not Available</td>
+                        <td className="py-3 px-3 text-emerald-500 font-bold bg-brand/5">✓ Included Full Access</td>
                       </tr>
                       <tr>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 font-bold text-foreground">NTA CBT Full Test Simulators</td>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-rose-500">₹4,000/yr</td>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-muted-foreground">❌ Not Available</td>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-emerald-500 font-bold bg-brand/5">✓ Included Full Access</td>
+                        <td className="py-3 px-3 font-bold text-foreground">NTA CBT Full Test Simulators</td>
+                        <td className="py-3 px-3 text-rose-500">₹4,000/yr</td>
+                        <td className="py-3 px-3 text-muted-foreground">❌ Not Available</td>
+                        <td className="py-3 px-3 text-emerald-500 font-bold bg-brand/5">✓ Included Full Access</td>
                       </tr>
                       <tr>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 font-bold text-foreground">24/7 Spark AI Doubt Solver</td>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-rose-500">₹999/mo</td>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-muted-foreground">❌ Not Available</td>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-emerald-500 font-bold bg-brand/5">✓ Unlimited AI Tutor</td>
+                        <td className="py-3 px-3 font-bold text-foreground">24/7 Spark AI Doubt Solver</td>
+                        <td className="py-3 px-3 text-rose-500">₹999/mo</td>
+                        <td className="py-3 px-3 text-muted-foreground">❌ Not Available</td>
+                        <td className="py-3 px-3 text-emerald-500 font-bold bg-brand/5">✓ Unlimited AI Tutor</td>
                       </tr>
                       <tr>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 font-bold text-foreground">Ghost Study Peer & Rhythms</td>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-muted-foreground">❌ None</td>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-rose-500">₹499/mo</td>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-emerald-500 font-bold bg-brand/5">✓ Included Built-in</td>
+                        <td className="py-3 px-3 font-bold text-foreground">Ghost Study Peer & Rhythms</td>
+                        <td className="py-3 px-3 text-muted-foreground">❌ None</td>
+                        <td className="py-3 px-3 text-rose-500">₹499/mo</td>
+                        <td className="py-3 px-3 text-emerald-500 font-bold bg-brand/5">✓ Included Built-in</td>
                       </tr>
                       <tr>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 font-bold text-foreground">100% Ad-Free & Zero Distractions</td>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-amber-500">Partial</td>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-rose-500">Banner Ads</td>
-                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-emerald-500 font-bold bg-brand/5">✓ 100% Ad-Free</td>
+                        <td className="py-3 px-3 font-bold text-foreground">100% Ad-Free & Zero Distractions</td>
+                        <td className="py-3 px-3 text-amber-500">Partial</td>
+                        <td className="py-3 px-3 text-rose-500">Banner Ads</td>
+                        <td className="py-3 px-3 text-emerald-500 font-bold bg-brand/5">✓ 100% Ad-Free</td>
                       </tr>
                       <tr className="border-t-2 border-brand/30 bg-muted/20 font-black">
-                        <td className="break-words px-1.5 py-2.5 align-top sm:px-3 sm:py-3.5 text-sm text-foreground">Total Annual Cost</td>
-                        <td className="break-words px-1.5 py-2.5 align-top sm:px-3 sm:py-3.5 text-sm text-rose-600 line-through">₹8,000–₹12,000</td>
-                        <td className="break-words px-1.5 py-2.5 align-top sm:px-3 sm:py-3.5 text-sm text-rose-600 line-through">₹2,400+</td>
-                        <td className="break-words px-1.5 py-2.5 align-top sm:px-3 sm:py-3.5 text-base text-brand font-black bg-brand/15 rounded-b-xl">
+                        <td className="py-3.5 px-3 text-sm text-foreground">Total Annual Cost</td>
+                        <td className="py-3.5 px-3 text-sm text-rose-600 line-through">₹8,000–₹12,000</td>
+                        <td className="py-3.5 px-3 text-sm text-rose-600 line-through">₹2,400+</td>
+                        <td className="py-3.5 px-3 text-base text-brand font-black bg-brand/15 rounded-b-xl">
                           Starting at ₹{earlyBirdPrice} <span className="text-[10px] text-muted-foreground font-normal">(Launch Pass)</span>
                         </td>
                       </tr>
@@ -1207,6 +1105,15 @@ function PremiumPage() {
             </div>
           </>
         )}
+
+        <Dialog open={showFormulaVault} onOpenChange={setShowFormulaVault}>
+          <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto rounded-3xl p-6">
+            <DialogHeader className="sr-only">
+              <DialogTitle>Formula Sheets & Revision Vault</DialogTitle>
+            </DialogHeader>
+            <FormulaSheetsDeck />
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   );

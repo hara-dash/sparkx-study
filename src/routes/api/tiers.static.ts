@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+const tierCache = new Map<string, { time: number; data: unknown }>();
+const CACHE_TTL_MS = 1000 * 60 * 60 * 2; // 2 hours
+
 const jsonResponse = (status: number, data: unknown) =>
   new Response(JSON.stringify(data), {
     status,
@@ -13,7 +16,6 @@ const jsonResponse = (status: number, data: unknown) =>
   });
 
 export const Route = createFileRoute("/api/tiers/static")({
-  staticData: { sitemap: false },
   server: {
     handlers: {
       OPTIONS: async () => {
@@ -27,8 +29,15 @@ export const Route = createFileRoute("/api/tiers/static")({
         });
       },
       GET: async ({ request }) => {
+        const reqUrl = new URL(request.url);
+        const cacheKey = reqUrl.search || "tier1";
+
+        const cached = tierCache.get(cacheKey);
+        if (cached && Date.now() - cached.time < CACHE_TTL_MS) {
+          return jsonResponse(200, cached.data);
+        }
+
         try {
-          const reqUrl = new URL(request.url);
           const targetUrl = new URL("https://www.skore.pw/api/tiers/static");
           reqUrl.searchParams.forEach((val, key) => {
             targetUrl.searchParams.set(key, val);
@@ -39,12 +48,17 @@ export const Route = createFileRoute("/api/tiers/static")({
 
           const res = await fetch(targetUrl.toString(), {
             signal: controller.signal,
-            headers: { Accept: "application/json" },
+            headers: {
+              Accept: "application/json, text/plain, */*",
+              "User-Agent":
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            },
           });
           clearTimeout(timeout);
 
           if (res.ok) {
             const data = await res.json();
+            tierCache.set(cacheKey, { time: Date.now(), data });
             return jsonResponse(200, data);
           }
           return jsonResponse(res.status, { error: "Failed to fetch tier data" });
