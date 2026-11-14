@@ -24,6 +24,8 @@ import {
 } from "lucide-react";
 import { useUser } from "@/lib/auth";
 import { captureReferralFromUrl } from "@/lib/referrals";
+import { Brand } from "@/components/Brand";
+import { ThemeToggle } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { MagneticButton } from "@/components/ui/magnetic-button";
 import { CardBody, CardContainer, CardItem } from "@/components/ui/3d-card";
@@ -76,7 +78,7 @@ const flagshipPillars = [
     tag: "NEVER STUDY ALONE",
     copy: "Study accountability reimagined. Replay real focus rhythms of top students alongside you as a virtual desk rival to shatter procrastination.",
     badge: "Accountability",
-    color: "from-violet-500/20 to-cyan-500/20 text-violet-400 border-violet-500/30",
+    color: "from-violet-500/20 to-cyan-500/20 text-violet-500 border-violet-500/30",
   },
   {
     icon: Brain,
@@ -84,7 +86,7 @@ const flagshipPillars = [
     tag: "INSTANT STUDY CLARITY",
     copy: "Stuck on a tricky problem, formula derivation, or concept? Spark AI provides step-by-step breakdowns, explanations, and custom drill questions.",
     badge: "AI Powered",
-    color: "from-purple-500/20 to-pink-500/20 text-purple-400 border-purple-500/30",
+    color: "from-purple-500/20 to-pink-500/20 text-purple-500 border-purple-500/30",
   },
   {
     icon: Award,
@@ -92,7 +94,7 @@ const flagshipPillars = [
     tag: "GAMIFIED STUDY GRIND",
     copy: "Turn every focused study session into companion XP. Hatch mythical eggs and evolve them from trainees into God-Tier warriors like Cyber Ronin and Solar Phoenix.",
     badge: "48 Avatars",
-    color: "from-emerald-500/20 to-teal-500/20 text-emerald-400 border-emerald-500/30",
+    color: "from-emerald-500/20 to-teal-500/20 text-emerald-500 border-emerald-500/30",
   },
   {
     icon: Zap,
@@ -100,7 +102,7 @@ const flagshipPillars = [
     tag: "PRECISION EXAM PREP",
     copy: "Engineered for JEE, NEET & competitive rankers. Access 21,300+ topic PYQs, rate chapter mastery, and simulate real 3-hour timed NTA exams.",
     badge: "21.3k PYQs",
-    color: "from-amber-500/20 to-orange-500/20 text-amber-400 border-amber-500/30",
+    color: "from-amber-500/20 to-orange-500/20 text-amber-500 border-amber-500/30",
   },
   {
     icon: ShieldCheck,
@@ -108,7 +110,7 @@ const flagshipPillars = [
     tag: "ZERO DISTRACTIONS",
     copy: "Zero banner ads, zero video interruptions, zero sponsored spam. Enter an uninterrupted deep-work chamber designed for maximum retention.",
     badge: "Pure Focus",
-    color: "from-rose-500/20 to-red-500/20 text-rose-400 border-rose-500/30",
+    color: "from-rose-500/20 to-red-500/20 text-rose-500 border-rose-500/30",
   },
 ];
 
@@ -120,7 +122,7 @@ const companionStages = [
     tier: "Mythic Hatchling",
     xp: "0 - 5 Focus Hrs",
     desc: "A dormant core vibrating with primordial energy. Radiates warmth as you begin your study journey.",
-    gradient: "from-amber-500/20 via-orange-500/10 to-transparent",
+    gradient: "from-amber-500/15 via-orange-500/5 to-transparent",
     border: "border-amber-500/30",
     badge: "Level 1",
   },
@@ -130,7 +132,7 @@ const companionStages = [
     tier: "Awakened Warrior",
     xp: "5 - 25 Focus Hrs",
     desc: "A disciplined disciple mastering fundamentals. Gains battle aura with every Pomodoro completed.",
-    gradient: "from-cyan-500/20 via-blue-500/10 to-transparent",
+    gradient: "from-cyan-500/15 via-blue-500/5 to-transparent",
     border: "border-cyan-500/30",
     badge: "Level 10",
   },
@@ -140,7 +142,7 @@ const companionStages = [
     tier: "Master Assassin",
     xp: "25 - 75 Focus Hrs",
     desc: "Strikes through complex syllabi with lethal precision. Unlocks streak multiplier boosts.",
-    gradient: "from-violet-500/20 via-purple-500/10 to-transparent",
+    gradient: "from-violet-500/15 via-purple-500/5 to-transparent",
     border: "border-violet-500/30",
     badge: "Level 30",
   },
@@ -150,7 +152,7 @@ const companionStages = [
     tier: "Celestial Ranker",
     xp: "100+ Focus Hrs",
     desc: "Wreathed in divine cybernetic flames. Reserved exclusively for legendary focus marathons.",
-    gradient: "from-rose-500/20 via-amber-500/10 to-transparent",
+    gradient: "from-rose-500/15 via-amber-500/5 to-transparent",
     border: "border-rose-500/30",
     badge: "Level 50 (Apex)",
   },
@@ -359,15 +361,15 @@ function Landing() {
     };
     window.addEventListener("resize", handleResize);
 
-    const particleCount = 38;
+    const particleCount = 36;
     const particles = Array.from({ length: particleCount }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      radius: Math.random() * 2.2 + 0.6,
-      speedY: Math.random() * 0.45 + 0.15,
-      speedX: (Math.random() - 0.5) * 0.25,
-      opacity: Math.random() * 0.55 + 0.2,
-      hue: Math.random() > 0.4 ? 22 : 44, // coral & gold
+      radius: Math.random() * 2 + 0.6,
+      speedY: Math.random() * 0.4 + 0.15,
+      speedX: (Math.random() - 0.5) * 0.2,
+      opacity: Math.random() * 0.45 + 0.2,
+      hue: Math.random() > 0.4 ? 22 : 42,
     }));
 
     const render = () => {
@@ -386,9 +388,9 @@ function Landing() {
 
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fillStyle = `hsla(${p.hue}, 92%, 64%, ${p.opacity})`;
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = `hsla(${p.hue}, 90%, 55%, 0.8)`;
+        ctx.fillStyle = `hsla(${p.hue}, 90%, 60%, ${p.opacity})`;
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = `hsla(${p.hue}, 90%, 55%, 0.6)`;
         ctx.fill();
       }
 
@@ -556,57 +558,53 @@ function Landing() {
   const progressRatio = (selectedDuration - secondsLeft) / selectedDuration;
   const strokeDashoffset = 565.48 * (1 - progressRatio);
 
-  // Smooth scroll interpolation for background chronometer dial
+  // Strictly vertical Y-axis translation for the background chronometer dial
+  // Perfectly centered horizontally on all viewports without X-axis asymmetry
   const scrollProg = Math.min(scrollY / 500, 1);
-  const bgTimerTranslateY = scrollProg * 180;
-  const bgTimerScale = 1 + scrollProg * 0.18;
+  const bgTimerTranslateY = scrollProg * 160;
+  const bgTimerScale = 1 + scrollProg * 0.15;
   const bgTimerOpacity = 0.85 - scrollProg * 0.45;
 
   return (
-    <div className="landing-root bg-[#08080c] text-white min-h-screen relative font-sans selection:bg-brand/30 selection:text-white overflow-x-hidden">
-      {/* ── CINEMATIC AESTHETIC FOCUS BACKGROUND (NO HILLS, PURE ATMOSPHERE) ── */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0" aria-hidden="true">
-        {/* Deep rich obsidian base */}
-        <div className="absolute inset-0 bg-[#08080c]" />
-
-        {/* Ambient Warm Caustic Glows */}
-        <div className="absolute top-[15%] left-1/2 -translate-x-1/2 w-[850px] h-[550px] bg-gradient-to-b from-brand/22 via-amber-500/12 to-transparent blur-[140px] rounded-full" />
-        <div className="absolute top-[40%] -left-36 w-[450px] h-[450px] bg-purple-600/12 blur-[130px] rounded-full" />
-        <div className="absolute top-[50%] -right-36 w-[450px] h-[450px] bg-emerald-500/10 blur-[130px] rounded-full" />
+    <div className="landing-root bg-cream text-ink dark:bg-background dark:text-foreground min-h-screen relative font-sans selection:bg-brand/20 selection:text-brand overflow-x-hidden transition-colors duration-300">
+      {/* ── SYMMETRICALLY CENTERED AESTHETIC BACKGROUND FOCUS CHRONOMETER ── */}
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-[100vh] h-[100dvh] flex items-center justify-center overflow-hidden z-0"
+        aria-hidden="true"
+      >
+        {/* Soft Ambient Theme Caustics (Warm coral & sunny amber) */}
+        <div className="absolute top-[20%] left-1/2 -translate-x-1/2 w-[720px] h-[480px] bg-gradient-to-b from-brand/12 via-accent/10 to-transparent blur-[130px] rounded-full pointer-events-none" />
+        <div className="absolute top-[45%] -left-32 w-[380px] h-[380px] bg-purple-500/8 blur-[120px] rounded-full pointer-events-none" />
+        <div className="absolute top-[50%] -right-32 w-[380px] h-[380px] bg-mint/10 blur-[120px] rounded-full pointer-events-none" />
 
         {/* Floating Sparks Canvas Field */}
-        <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-60" />
+        <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-60 dark:opacity-75 pointer-events-none" />
 
-        {/* ── AESTHETIC BACKGROUND FOCUS CHRONOMETER (POPS AS USER SCROLLS) ── */}
+        {/* Exactly Centered Symmetrical Focus Chronometer (Pops Down on Scroll) */}
         <div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[clamp(340px,52vw,620px)] h-[clamp(340px,52vw,620px)] transition-transform duration-500 ease-out flex items-center justify-center"
+          className="relative mx-auto flex items-center justify-center size-[clamp(340px,50vw,560px)] transition-transform duration-500 ease-out"
           style={{
-            transform: `translate(-50%, calc(-50% + ${bgTimerTranslateY}px)) scale(${bgTimerScale})`,
+            transform: `translate3d(0, ${bgTimerTranslateY}px, 0) scale(${bgTimerScale})`,
             opacity: bgTimerOpacity,
           }}
         >
-          {/* Subtle Outer Glowing Halo */}
-          <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-brand/20 via-amber-400/15 to-emerald-400/10 blur-2xl" />
+          {/* Subtle Ambient Dial Halo */}
+          <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-brand/20 via-accent/15 to-mint/15 blur-3xl opacity-75 dark:opacity-60" />
 
-          {/* SVG Precision Dial */}
-          <svg viewBox="0 0 400 400" className="relative w-full h-full drop-shadow-[0_0_35px_rgba(243,95,44,0.25)]">
+          {/* Precision SVG Chronometer Dial */}
+          <svg viewBox="0 0 400 400" className="relative size-full drop-shadow-md dark:drop-shadow-[0_0_35px_rgba(243,95,44,0.25)]">
             <defs>
-              <linearGradient id="chronoTrack" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#f35f2c" stopOpacity="0.9" />
-                <stop offset="45%" stopColor="#ffd139" stopOpacity="0.8" />
-                <stop offset="100%" stopColor="#10b981" stopOpacity="0.7" />
+              <linearGradient id="themeChronoTrack" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="var(--brand)" stopOpacity="0.9" />
+                <stop offset="50%" stopColor="var(--accent)" stopOpacity="0.8" />
+                <stop offset="100%" stopColor="var(--mint)" stopOpacity="0.75" />
               </linearGradient>
-              <radialGradient id="smokedGlass" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#121219" stopOpacity="0.75" />
-                <stop offset="85%" stopColor="#0a0a0f" stopOpacity="0.9" />
-                <stop offset="100%" stopColor="#060609" stopOpacity="0.96" />
-              </radialGradient>
             </defs>
 
-            {/* Outermost Precision Bezel with 60 second ticks */}
-            <circle cx="200" cy="200" r="192" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
+            {/* Outermost Precision Bezel */}
+            <circle cx="200" cy="200" r="192" fill="none" stroke="currentColor" strokeOpacity="0.08" strokeWidth="1" />
             
-            {/* 60 Radial Precision Notches */}
+            {/* 60 Symmetrical Radial Precision Notches */}
             {Array.from({ length: 60 }).map((_, i) => {
               const angle = (i * 6 * Math.PI) / 180;
               const isMajor = i % 5 === 0;
@@ -623,7 +621,8 @@ function Landing() {
                   y1={y1}
                   x2={x2}
                   y2={y2}
-                  stroke={isMajor ? "rgba(255, 209, 57, 0.75)" : "rgba(255, 255, 255, 0.15)"}
+                  stroke={isMajor ? "var(--brand)" : "currentColor"}
+                  strokeOpacity={isMajor ? 0.75 : 0.15}
                   strokeWidth={isMajor ? 2 : 1}
                 />
               );
@@ -635,7 +634,7 @@ function Landing() {
               cy="200"
               r="170"
               fill="none"
-              stroke="url(#chronoTrack)"
+              stroke="url(#themeChronoTrack)"
               strokeWidth="2.5"
               strokeDasharray="180 360"
               strokeLinecap="round"
@@ -643,25 +642,31 @@ function Landing() {
               style={{ transformOrigin: "200px 200px" }}
             />
 
-            {/* Middle Glass Disk Layer */}
-            <circle cx="200" cy="200" r="158" fill="url(#smokedGlass)" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
+            {/* Middle Translucent Frosted Glass Disc */}
+            <circle
+              cx="200"
+              cy="200"
+              r="158"
+              className="fill-card/40 dark:fill-card/75 stroke-border/60 dark:stroke-white/10"
+              strokeWidth="1"
+            />
 
             {/* Concentric Radar Grid Rings */}
-            <circle cx="200" cy="200" r="125" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="1" strokeDasharray="3 6" />
-            <circle cx="200" cy="200" r="92" fill="none" stroke="rgba(243,95,44,0.15)" strokeWidth="1" />
+            <circle cx="200" cy="200" r="125" fill="none" stroke="currentColor" strokeOpacity="0.06" strokeWidth="1" strokeDasharray="3 6" />
+            <circle cx="200" cy="200" r="92" fill="none" stroke="var(--brand)" strokeOpacity="0.2" strokeWidth="1.2" />
 
             {/* Cardinal Dots */}
-            <circle cx="200" cy="42" r="3" fill="#f35f2c" />
-            <circle cx="358" cy="200" r="3" fill="#ffd139" />
-            <circle cx="200" cy="358" r="3" fill="#10b981" />
-            <circle cx="42" cy="200" r="3" fill="#a855f7" />
+            <circle cx="200" cy="42" r="3.5" fill="var(--brand)" />
+            <circle cx="358" cy="200" r="3.5" fill="var(--accent)" />
+            <circle cx="200" cy="358" r="3.5" fill="var(--mint)" />
+            <circle cx="42" cy="200" r="3.5" fill="#a855f7" />
 
-            {/* Central Glowing Digital Focus Glyph */}
+            {/* Central Symmetrical Digital Focus Core */}
             <text
               x="200"
               y="208"
               textAnchor="middle"
-              fill="rgba(255, 255, 255, 0.32)"
+              className="fill-foreground/35 dark:fill-white/35"
               fontSize="34"
               fontWeight="900"
               letterSpacing="2"
@@ -674,7 +679,7 @@ function Landing() {
               x="200"
               y="230"
               textAnchor="middle"
-              fill="rgba(243, 95, 44, 0.65)"
+              className="fill-brand/75"
               fontSize="10"
               fontWeight="800"
               letterSpacing="3"
@@ -684,48 +689,38 @@ function Landing() {
           </svg>
         </div>
 
-        {/* Soft Vignette Overlay ensuring foreground headline readability */}
-        <div className="absolute inset-0 bg-radial-[circle_at_50%_45%] from-transparent via-[#08080c]/60 to-[#08080c] pointer-events-none" />
+        {/* Soft Radial Vignette for Content Contrast */}
+        <div className="absolute inset-0 bg-radial-[circle_at_50%_45%] from-transparent via-background/40 to-background/90 pointer-events-none" />
       </div>
 
       {/* ── Viewport 1: Iconic Single-Viewport Screen (Header + Hero + Stats) ── */}
-      <div className="relative z-10 flex flex-col items-center justify-between min-h-[100vh] min-h-[100dvh] px-[clamp(14px,3vw,32px)] py-[clamp(16px,2.4vh,28px)]">
-        {/* 1) Sticky Floating Header */}
+      <div className="relative z-10 flex flex-col items-center justify-between min-h-[100vh] min-h-[100dvh] px-5 sm:px-8 py-5">
+        {/* 1) Sticky Floating Header (With Brand & ThemeToggle) */}
         <header
-          className="flex items-center justify-center max-w-[760px] w-full gap-[clamp(16px,2.5vw,26px)] shrink-0 z-20 max-[768px]:justify-between"
+          className="flex items-center justify-between max-w-6xl w-full gap-4 shrink-0 z-20"
           style={{ animation: "slideDown 0.7s cubic-bezier(0.22, 1, 0.36, 1) both" }}
         >
-          {/* Logo (circular button) */}
-          <Link
-            to="/"
-            className="group relative size-[clamp(42px,4.5vw,48px)] rounded-full bg-white shadow-[0_4px_18px_rgba(0,0,0,0.25)] grid place-items-center shrink-0 transition-transform duration-250 hover:scale-[1.05]"
-            aria-label="Study Spark Home"
-          >
-            <img
-              src="/assets/logo.webp"
-              alt=""
-              width={52}
-              height={52}
-              className="w-[72%] h-[72%] object-contain block transition-transform group-hover:scale-105"
-            />
-          </Link>
+          {/* Left: Official Brand Component */}
+          <div className="shrink-0">
+            <Brand />
+          </div>
 
-          {/* Desktop Nav Pill (White) — Wired to Real Distinct Sections */}
+          {/* Center: Desktop Nav Pill (Styled with theme tokens) */}
           <nav
-            className="hidden min-[769px]:flex items-center justify-between bg-white h-[clamp(44px,5.2vw,48px)] max-w-[480px] flex-1 px-3.5 rounded-full shadow-[0_4px_18px_rgba(0,0,0,0.22)]"
+            className="hidden md:flex items-center justify-between bg-card/85 dark:bg-card/70 border border-border/70 dark:border-white/10 h-12 max-w-[480px] flex-1 px-3.5 rounded-full shadow-sm backdrop-blur-xl"
             aria-label="Main Navigation"
           >
             <button
               type="button"
               onClick={() => scrollToSection("demo-timer")}
-              className={`relative px-3 py-1.5 font-semibold text-[clamp(13px,1.4vw,14.5px)] text-[#222] transition-opacity ${
-                activeNav === "timer" ? "opacity-100" : "opacity-60 hover:opacity-90"
+              className={`relative px-3 py-1.5 font-bold text-xs tracking-wide transition-opacity ${
+                activeNav === "timer" ? "text-foreground opacity-100" : "text-muted-foreground opacity-70 hover:opacity-100"
               }`}
             >
               Live Timer
               {activeNav === "timer" && (
                 <span
-                  className="absolute bottom-[4px] left-1/2 -translate-x-1/2 w-[3px] h-[3px] rounded-full bg-black shadow-[-5px_0_0_#000,5px_0_0_#000]"
+                  className="absolute bottom-[4px] left-1/2 -translate-x-1/2 w-[3px] h-[3px] rounded-full bg-brand shadow-[-5px_0_0_var(--brand),5px_0_0_var(--brand)]"
                   aria-hidden="true"
                 />
               )}
@@ -734,14 +729,14 @@ function Landing() {
             <button
               type="button"
               onClick={() => scrollToSection("features")}
-              className={`relative px-3 py-1.5 font-semibold text-[clamp(13px,1.4vw,14.5px)] text-[#222] transition-opacity ${
-                activeNav === "features" ? "opacity-100" : "opacity-60 hover:opacity-90"
+              className={`relative px-3 py-1.5 font-bold text-xs tracking-wide transition-opacity ${
+                activeNav === "features" ? "text-foreground opacity-100" : "text-muted-foreground opacity-70 hover:opacity-100"
               }`}
             >
               Features
               {activeNav === "features" && (
                 <span
-                  className="absolute bottom-[4px] left-1/2 -translate-x-1/2 w-[3px] h-[3px] rounded-full bg-black shadow-[-5px_0_0_#000,5px_0_0_#000]"
+                  className="absolute bottom-[4px] left-1/2 -translate-x-1/2 w-[3px] h-[3px] rounded-full bg-brand shadow-[-5px_0_0_var(--brand),5px_0_0_var(--brand)]"
                   aria-hidden="true"
                 />
               )}
@@ -750,14 +745,14 @@ function Landing() {
             <button
               type="button"
               onClick={() => scrollToSection("companions")}
-              className={`relative px-3 py-1.5 font-semibold text-[clamp(13px,1.4vw,14.5px)] text-[#222] transition-opacity ${
-                activeNav === "companions" ? "opacity-100" : "opacity-60 hover:opacity-90"
+              className={`relative px-3 py-1.5 font-bold text-xs tracking-wide transition-opacity ${
+                activeNav === "companions" ? "text-foreground opacity-100" : "text-muted-foreground opacity-70 hover:opacity-100"
               }`}
             >
               Companions
               {activeNav === "companions" && (
                 <span
-                  className="absolute bottom-[4px] left-1/2 -translate-x-1/2 w-[3px] h-[3px] rounded-full bg-black shadow-[-5px_0_0_#000,5px_0_0_#000]"
+                  className="absolute bottom-[4px] left-1/2 -translate-x-1/2 w-[3px] h-[3px] rounded-full bg-brand shadow-[-5px_0_0_var(--brand),5px_0_0_var(--brand)]"
                   aria-hidden="true"
                 />
               )}
@@ -766,54 +761,45 @@ function Landing() {
             <button
               type="button"
               onClick={() => scrollToSection("exam-hub")}
-              className={`relative px-3 py-1.5 font-semibold text-[clamp(13px,1.4vw,14.5px)] text-[#222] transition-opacity ${
-                activeNav === "exam-hub" ? "opacity-100" : "opacity-60 hover:opacity-90"
+              className={`relative px-3 py-1.5 font-bold text-xs tracking-wide transition-opacity ${
+                activeNav === "exam-hub" ? "text-foreground opacity-100" : "text-muted-foreground opacity-70 hover:opacity-100"
               }`}
             >
               Exam Hub
               {activeNav === "exam-hub" && (
                 <span
-                  className="absolute bottom-[4px] left-1/2 -translate-x-1/2 w-[3px] h-[3px] rounded-full bg-black shadow-[-5px_0_0_#000,5px_0_0_#000]"
+                  className="absolute bottom-[4px] left-1/2 -translate-x-1/2 w-[3px] h-[3px] rounded-full bg-brand shadow-[-5px_0_0_var(--brand),5px_0_0_var(--brand)]"
                   aria-hidden="true"
                 />
               )}
             </button>
           </nav>
 
-          {/* Desktop Sign In / Open App Pill */}
-          <Button
-            asChild
-            className="hidden min-[769px]:inline-flex items-center justify-center bg-[#222225] text-[#e0e0e0] hover:bg-[#2d2d32] hover:text-white h-[clamp(44px,5.2vw,48px)] px-[clamp(20px,2.4vw,26px)] rounded-full shadow-[0_4px_16px_rgba(0,0,0,0.25)] font-semibold text-[clamp(13px,1.4vw,14.5px)] border border-white/10 transition duration-200 hover:-translate-y-0.5"
-          >
-            <Link to={user ? "/focus" : "/auth"}>{user ? "Launch App" : "Sign In"}</Link>
-          </Button>
+          {/* Right: Enter App / Sign In + Theme Toggle */}
+          <div className="flex items-center gap-2.5">
+            <Button
+              asChild
+              size="sm"
+              className="hidden sm:inline-flex items-center justify-center bg-brand text-brand-foreground hover:brightness-110 h-10 px-5 rounded-full font-extrabold text-xs shadow-sm transition active:scale-95"
+            >
+              <Link to={user ? "/focus" : "/auth"}>
+                {user ? "Enter Sanctuary" : "Sign In"}
+              </Link>
+            </Button>
+            <ThemeToggle />
 
-          {/* Mobile Menu Button (<=768px) */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((v) => !v)}
-            className={`min-[769px]:hidden size-11 rounded-full shadow-[0_4px_14px_rgba(0,0,0,0.25)] border border-white/15 flex flex-col items-center justify-center gap-1.5 transition-colors ${
-              mobileMenuOpen ? "bg-white text-black" : "bg-[#222225] text-white"
-            }`}
-            aria-label="Toggle navigation menu"
-            aria-expanded={mobileMenuOpen}
-          >
-            <span
-              className={`w-[18px] h-[1.5px] rounded-sm transition-all duration-250 ${
-                mobileMenuOpen ? "bg-black translate-y-[8px] rotate-45" : "bg-white"
-              }`}
-            />
-            <span
-              className={`w-[18px] h-[1.5px] rounded-sm transition-all duration-250 ${
-                mobileMenuOpen ? "opacity-0" : "bg-white"
-              }`}
-            />
-            <span
-              className={`w-[18px] h-[1.5px] rounded-sm transition-all duration-250 ${
-                mobileMenuOpen ? "bg-black -translate-y-[8px] -rotate-45" : "bg-white"
-              }`}
-            />
-          </button>
+            {/* Mobile Burger */}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="md:hidden size-10 rounded-full bg-card border border-border shadow-sm flex flex-col items-center justify-center gap-1.5 transition active:scale-90"
+              aria-label="Toggle navigation menu"
+            >
+              <span className={`w-4 h-0.5 rounded-sm bg-foreground transition-all duration-200 ${mobileMenuOpen ? "translate-y-[6px] rotate-45" : ""}`} />
+              <span className={`w-4 h-0.5 rounded-sm bg-foreground transition-all duration-200 ${mobileMenuOpen ? "opacity-0" : ""}`} />
+              <span className={`w-4 h-0.5 rounded-sm bg-foreground transition-all duration-200 ${mobileMenuOpen ? "-translate-y-[6px] -rotate-45" : ""}`} />
+            </button>
+          </div>
         </header>
 
         {/* 2) Hero (Center) */}
@@ -829,7 +815,7 @@ function Landing() {
             <div className="inline-flex items-center">
               {/* Avatar 1: Daily Streak Icon */}
               <div
-                className="size-[clamp(36px,4.5vw,42px)] max-[420px]:size-[34px] rounded-full bg-[#242428] border border-brand/50 p-[4px] grid place-items-center shrink-0 z-10 transition-transform duration-350 hover:-translate-y-1 shadow-lg"
+                className="size-[clamp(36px,4.5vw,42px)] max-[420px]:size-[34px] rounded-full bg-card border border-brand/40 p-[4px] grid place-items-center shrink-0 z-10 transition-transform duration-350 hover:-translate-y-1 shadow-sm"
                 title="Study Streak Active"
               >
                 <div className="w-full h-full rounded-full bg-gradient-to-tr from-brand to-amber-500 grid place-items-center">
@@ -839,7 +825,7 @@ function Landing() {
 
               {/* Avatar 2: Focus Ranker */}
               <div
-                className="size-[clamp(36px,4.5vw,42px)] max-[420px]:size-[34px] rounded-full bg-[#242428] border border-violet-500/50 p-[4px] grid place-items-center shrink-0 z-20 -ml-[clamp(14px,1.8vw,16px)] transition-transform duration-350 hover:-translate-y-1 shadow-lg"
+                className="size-[clamp(36px,4.5vw,42px)] max-[420px]:size-[34px] rounded-full bg-card border border-violet-500/40 p-[4px] grid place-items-center shrink-0 z-20 -ml-[clamp(14px,1.8vw,16px)] transition-transform duration-350 hover:-translate-y-1 shadow-sm"
                 title="Exam Prep Aspirant"
               >
                 <div className="w-full h-full rounded-full bg-gradient-to-tr from-violet-600 to-indigo-500 grid place-items-center">
@@ -849,7 +835,7 @@ function Landing() {
 
               {/* Avatar 3: Evolving Companion Master */}
               <div
-                className="size-[clamp(36px,4.5vw,42px)] max-[420px]:size-[34px] rounded-full bg-[#242428] border border-emerald-500/50 p-[4px] grid place-items-center shrink-0 z-30 -ml-[clamp(14px,1.8vw,16px)] transition-transform duration-350 hover:-translate-y-1 shadow-lg"
+                className="size-[clamp(36px,4.5vw,42px)] max-[420px]:size-[34px] rounded-full bg-card border border-emerald-500/40 p-[4px] grid place-items-center shrink-0 z-30 -ml-[clamp(14px,1.8vw,16px)] transition-transform duration-350 hover:-translate-y-1 shadow-sm"
                 title="Deep Work Companion"
               >
                 <div className="w-full h-full rounded-full bg-gradient-to-tr from-emerald-600 to-teal-400 grid place-items-center">
@@ -859,9 +845,9 @@ function Landing() {
             </div>
 
             {/* Trust Pill — 100% Genuine, No Fake Student Numbers */}
-            <div className="h-[clamp(36px,4.5vw,42px)] max-[420px]:h-[34px] bg-[#202025]/90 border border-white/20 backdrop-blur-xl rounded-full -ml-[clamp(14px,1.8vw,16px)] pl-[clamp(20px,2.5vw,24px)] pr-[clamp(16px,2vw,20px)] inline-flex items-center text-[#d2d2d6] text-[clamp(12px,1.4vw,13.5px)] max-[420px]:text-[12px] font-semibold whitespace-nowrap shadow-md">
+            <div className="h-[clamp(36px,4.5vw,42px)] max-[420px]:h-[34px] bg-card/90 border border-border/80 backdrop-blur-xl rounded-full -ml-[clamp(14px,1.8vw,16px)] pl-[clamp(20px,2.5vw,24px)] pr-[clamp(16px,2vw,20px)] inline-flex items-center text-foreground/80 text-[clamp(12px,1.4vw,13.5px)] max-[420px]:text-[12px] font-semibold whitespace-nowrap shadow-sm">
               <span className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
                 <span>Trusted by Students</span>
               </span>
             </div>
@@ -869,7 +855,7 @@ function Landing() {
 
           {/* Retro Dot-Matrix Display Headline */}
           <h1
-            className="text-white text-[clamp(32px,6.8vw,84px)] tracking-[-0.04em] max-[720px]:tracking-[-0.07em] max-[420px]:tracking-[-0.08em] leading-[1.08] max-[720px]:leading-[1.04] whitespace-nowrap overflow-hidden m-0 select-none drop-shadow-[0_4px_24px_rgba(243,95,44,0.18)]"
+            className="text-foreground text-[clamp(32px,6.8vw,84px)] tracking-[-0.04em] max-[720px]:tracking-[-0.07em] max-[420px]:tracking-[-0.08em] leading-[1.08] max-[720px]:leading-[1.04] whitespace-nowrap overflow-hidden m-0 select-none"
             style={{ fontFamily: '"BubbledotICG-FinePos", "Geist Pixel Circle", monospace' }}
           >
             <span
@@ -882,7 +868,7 @@ function Landing() {
               MAKE FOCUS FEEL
             </span>
             <span
-              className="block opacity-0 bg-gradient-to-r from-white via-cream to-amber-200 bg-clip-text text-transparent"
+              className="block opacity-0 bg-gradient-to-r from-brand via-amber-500 to-accent bg-clip-text text-transparent"
               style={{
                 animation: "headlineFade 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards",
                 animationDelay: "0.28s",
@@ -894,7 +880,7 @@ function Landing() {
 
           {/* Subtitle */}
           <p
-            className="max-w-[min(540px,94%)] text-[#c5c5cb] text-[clamp(14px,1.6vw,17px)] leading-[1.58] font-normal my-[clamp(14px,2vh,22px)] mx-auto"
+            className="max-w-[min(540px,94%)] text-muted-foreground text-[clamp(14px,1.6vw,17px)] leading-[1.58] font-medium my-[clamp(14px,2vh,22px)] mx-auto"
             style={{
               animation: "reveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards",
               animationDelay: "0.26s",
@@ -915,7 +901,8 @@ function Landing() {
             <MagneticButton strength={0.4} maxDistance={50} className="inline-block w-auto">
               <Button
                 asChild
-                className="h-auto bg-white text-black hover:bg-white hover:text-black font-bold text-[clamp(14px,1.5vw,15px)] py-[clamp(12px,1.6vh,14px)] px-[clamp(24px,3vw,30px)] rounded-full border-0 cursor-pointer shadow-[0_0_0_1px_rgba(255,255,255,0.2),0_0_24px_rgba(255,255,255,0.35),0_0_48px_rgba(255,255,255,0.15)] hover:shadow-[0_0_0_1px_rgba(255,255,255,0.3),0_0_32px_rgba(255,255,255,0.5),0_0_60px_rgba(255,255,255,0.25)] hover:-translate-y-0.5 hover:scale-[1.02] transition-all duration-250 active:scale-95"
+                size="lg"
+                className="landing-cta h-13 rounded-full bg-brand text-brand-foreground hover:brightness-110 px-8 text-sm sm:text-base font-extrabold shadow-lg hover:shadow-brand/25 hover:-translate-y-0.5 transition-all active:scale-95"
               >
                 <Link to="/auth" className="flex items-center gap-2">
                   <span>Start Studying Free</span>
@@ -927,7 +914,7 @@ function Landing() {
             <button
               type="button"
               onClick={() => scrollToSection("demo-timer")}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-full text-xs font-black uppercase tracking-wider bg-white/10 text-white hover:bg-white/15 border border-white/20 backdrop-blur-xl transition hover:-translate-y-0.5 active:scale-95"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full text-xs font-black uppercase tracking-wider bg-card text-foreground hover:bg-muted border border-border/80 backdrop-blur-xl transition hover:-translate-y-0.5 active:scale-95 shadow-sm"
             >
               <TimerReset className="size-4 text-brand" />
               <span>Test Drive Timer ↓</span>
@@ -936,7 +923,7 @@ function Landing() {
         </main>
 
         {/* 3) Stats Footer (4 Metrics with Ease-Out Count Up) */}
-        <footer className="w-full max-w-[960px] shrink-0 z-10 mx-auto">
+        <footer className="w-full max-w-5xl shrink-0 z-10 mx-auto pt-4">
           <div className="grid grid-cols-4 max-[720px]:grid-cols-2 gap-[clamp(12px,2vw,24px)] w-full">
             {STAT_CARDS.map((stat, i) => (
               <div
@@ -948,16 +935,16 @@ function Landing() {
                 }}
               >
                 <div
-                  className="text-white text-[clamp(22px,3vw,33px)] leading-none"
+                  className="text-brand text-[clamp(22px,3vw,33px)] leading-none"
                   style={{ fontFamily: '"BubbledotICG-FinePos", "Geist Pixel Circle", monospace' }}
                   aria-hidden="true"
                 >
                   {stat.glyph}
                 </div>
-                <div className="text-white text-[clamp(18px,2.2vw,26px)] font-bold tracking-[-0.025em] tabular-nums leading-tight font-sans">
+                <div className="text-foreground text-[clamp(18px,2.2vw,26px)] font-black tracking-[-0.025em] tabular-nums leading-tight font-sans">
                   {animatedStats[i]}
                 </div>
-                <div className="text-[#96969e] text-[clamp(11px,1.2vw,12.5px)] font-medium">
+                <div className="text-muted-foreground text-[clamp(11px,1.2vw,12.5px)] font-bold">
                   {stat.label}
                 </div>
               </div>
@@ -969,12 +956,12 @@ function Landing() {
       {/* ── Mobile Navigation Sheet (<=768px) ── */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex flex-col items-center"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-md flex flex-col items-center"
           style={{ animation: "overlayIn 0.28s ease forwards" }}
           onClick={() => setMobileMenuOpen(false)}
         >
           <div
-            className="w-[min(440px,calc(100vw-32px))] mt-[clamp(70px,12vh,90px)] bg-white rounded-[28px] p-[22px_18px_20px] shadow-[0_24px_70px_rgba(0,0,0,0.6)]"
+            className="w-[min(440px,calc(100vw-32px))] mt-[clamp(70px,12vh,90px)] bg-card rounded-[28px] p-[22px_18px_20px] border border-border shadow-2xl"
             style={{ animation: "menuIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards" }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -982,55 +969,55 @@ function Landing() {
               <button
                 type="button"
                 onClick={() => scrollToSection("demo-timer")}
-                className="py-3 px-4 font-bold text-[15px] text-black rounded-xl hover:bg-black/5 text-left flex items-center justify-between"
+                className="py-3 px-4 font-bold text-[15px] text-foreground rounded-xl hover:bg-muted text-left flex items-center justify-between"
               >
                 <span className="flex items-center gap-2">
                   <TimerReset className="size-4 text-brand" />
                   <span>Live Timer Demo</span>
                 </span>
-                <ChevronRight className="size-4 text-black/40" />
+                <ChevronRight className="size-4 text-muted-foreground" />
               </button>
 
               <button
                 type="button"
                 onClick={() => scrollToSection("features")}
-                className="py-3 px-4 font-bold text-[15px] text-[#222] rounded-xl hover:bg-black/5 text-left flex items-center justify-between"
+                className="py-3 px-4 font-bold text-[15px] text-foreground rounded-xl hover:bg-muted text-left flex items-center justify-between"
               >
                 <span className="flex items-center gap-2">
                   <Sparkles className="size-4 text-amber-500" />
                   <span>Six Flagship Pillars</span>
                 </span>
-                <ChevronRight className="size-4 text-black/40" />
+                <ChevronRight className="size-4 text-muted-foreground" />
               </button>
 
               <button
                 type="button"
                 onClick={() => scrollToSection("companions")}
-                className="py-3 px-4 font-bold text-[15px] text-[#222] rounded-xl hover:bg-black/5 text-left flex items-center justify-between"
+                className="py-3 px-4 font-bold text-[15px] text-foreground rounded-xl hover:bg-muted text-left flex items-center justify-between"
               >
                 <span className="flex items-center gap-2">
                   <Award className="size-4 text-emerald-500" />
                   <span>48 Evolution Companions</span>
                 </span>
-                <ChevronRight className="size-4 text-black/40" />
+                <ChevronRight className="size-4 text-muted-foreground" />
               </button>
 
               <button
                 type="button"
                 onClick={() => scrollToSection("exam-hub")}
-                className="py-3 px-4 font-bold text-[15px] text-[#222] rounded-xl hover:bg-black/5 text-left flex items-center justify-between"
+                className="py-3 px-4 font-bold text-[15px] text-foreground rounded-xl hover:bg-muted text-left flex items-center justify-between"
               >
                 <span className="flex items-center gap-2">
                   <Target className="size-4 text-violet-500" />
                   <span>Exam Hub (21.3k PYQs)</span>
                 </span>
-                <ChevronRight className="size-4 text-black/40" />
+                <ChevronRight className="size-4 text-muted-foreground" />
               </button>
 
               <div className="pt-2">
                 <Button
                   asChild
-                  className="w-full h-12 rounded-full bg-[#18181b] hover:bg-[#27272a] text-white font-bold text-[15px] border-0"
+                  className="w-full h-12 rounded-full bg-brand text-brand-foreground hover:brightness-110 font-bold text-[15px] shadow-sm"
                 >
                   <Link to={user ? "/focus" : "/auth"}>
                     {user ? "Enter Study Sanctuary" : "Sign In / Start Free"}
@@ -1045,27 +1032,24 @@ function Landing() {
       {/* ── Viewport 2: INTERACTIVE LIVE FOCUS SPRINT TIMER DEMO ── */}
       <section
         id="demo-timer"
-        className="relative z-10 px-5 py-24 sm:px-8 sm:py-32 border-t border-white/10 bg-[#08080c]/95 backdrop-blur-3xl overflow-hidden"
+        className="relative z-10 px-5 py-24 sm:px-8 sm:py-32 border-t border-border/80 bg-background/80 backdrop-blur-3xl overflow-hidden"
       >
-        {/* Ambient glow behind interactive timer */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-brand/12 blur-[130px] rounded-full pointer-events-none" />
-
         <div className="mx-auto max-w-5xl space-y-14 relative z-10">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-brand/20 text-brand border border-brand/35">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-brand/15 text-brand border border-brand/30">
               <span className="size-2 rounded-full bg-brand animate-ping" />
               <span>Interactive Flow State Simulator</span>
             </span>
-            <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
+            <h2 className="text-3xl sm:text-5xl font-black text-foreground tracking-tight">
               Test Drive Your First Focus Sprint.
             </h2>
-            <p className="text-sm sm:text-base font-normal text-[#96969e] leading-relaxed">
+            <p className="text-sm sm:text-base font-normal text-muted-foreground leading-relaxed">
               No sign-up required to test. Tap the dial, pick an ambient focus audio soundscape, and watch your focus multiplier ignite.
             </p>
           </div>
 
           {/* Interactive Timer Console Card */}
-          <div className="mx-auto max-w-3xl rounded-[36px] border border-white/15 bg-white/[0.03] p-6 sm:p-10 shadow-2xl backdrop-blur-2xl space-y-8">
+          <div className="mx-auto max-w-3xl rounded-[36px] border border-border/80 bg-card p-6 sm:p-10 shadow-xl backdrop-blur-2xl space-y-8">
             {/* Mode Selectors */}
             <div className="flex flex-wrap items-center justify-center gap-2">
               <button
@@ -1073,8 +1057,8 @@ function Landing() {
                 onClick={() => setTimerMode(25)}
                 className={`px-4 py-2 rounded-full text-xs font-extrabold tracking-wide transition ${
                   selectedDuration === 25 * 60
-                    ? "bg-brand text-white shadow-md shadow-brand/30"
-                    : "bg-white/5 text-white/70 hover:bg-white/10"
+                    ? "bg-brand text-brand-foreground shadow-md shadow-brand/25"
+                    : "bg-muted text-muted-foreground hover:text-foreground"
                 }`}
               >
                 25m Pomodoro Sprint
@@ -1084,8 +1068,8 @@ function Landing() {
                 onClick={() => setTimerMode(50)}
                 className={`px-4 py-2 rounded-full text-xs font-extrabold tracking-wide transition ${
                   selectedDuration === 50 * 60
-                    ? "bg-brand text-white shadow-md shadow-brand/30"
-                    : "bg-white/5 text-white/70 hover:bg-white/10"
+                    ? "bg-brand text-brand-foreground shadow-md shadow-brand/25"
+                    : "bg-muted text-muted-foreground hover:text-foreground"
                 }`}
               >
                 50m Deep Grind
@@ -1095,8 +1079,8 @@ function Landing() {
                 onClick={() => setTimerMode(5)}
                 className={`px-4 py-2 rounded-full text-xs font-extrabold tracking-wide transition ${
                   selectedDuration === 5 * 60
-                    ? "bg-brand text-white shadow-md shadow-brand/30"
-                    : "bg-white/5 text-white/70 hover:bg-white/10"
+                    ? "bg-brand text-brand-foreground shadow-md shadow-brand/25"
+                    : "bg-muted text-muted-foreground hover:text-foreground"
                 }`}
               >
                 5m Recharge Break
@@ -1112,7 +1096,7 @@ function Landing() {
                     cx="100"
                     cy="100"
                     r="90"
-                    className="stroke-white/10"
+                    className="stroke-border/70"
                     strokeWidth="8"
                     fill="transparent"
                   />
@@ -1133,12 +1117,12 @@ function Landing() {
                 <button
                   type="button"
                   onClick={toggleTimer}
-                  className={`relative size-52 sm:size-56 rounded-full bg-gradient-to-b from-[#18181f] to-[#0e0e13] border-2 border-white/10 flex flex-col items-center justify-center transition-transform active:scale-95 hover:border-brand/50 shadow-2xl ${
-                    isTimerRunning ? "shadow-[0_0_40px_rgba(243,95,44,0.3)]" : ""
+                  className={`relative size-52 sm:size-56 rounded-full bg-card border-2 border-border shadow-xl flex flex-col items-center justify-center transition-transform active:scale-95 hover:border-brand/50 ${
+                    isTimerRunning ? "shadow-[0_0_35px_rgba(243,95,44,0.3)] ring-2 ring-brand/40" : ""
                   }`}
                   aria-label={isTimerRunning ? "Pause Timer" : "Start Timer"}
                 >
-                  <span className="font-display text-5xl sm:text-6xl font-black tabular-nums tracking-tight text-white">
+                  <span className="font-display text-5xl sm:text-6xl font-black tabular-nums tracking-tight text-foreground">
                     {mm}:{ss}
                   </span>
                   <span className="mt-2 text-[11px] font-black uppercase tracking-[0.2em] text-brand flex items-center gap-1.5">
@@ -1161,7 +1145,7 @@ function Landing() {
               <button
                 type="button"
                 onClick={resetTimer}
-                className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-white/50 hover:text-white transition"
+                className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-muted-foreground hover:text-foreground transition"
               >
                 <RotateCcw className="size-3.5" />
                 <span>Reset Interval</span>
@@ -1169,8 +1153,8 @@ function Landing() {
             </div>
 
             {/* Ambient Sound Selector */}
-            <div className="border-t border-white/10 pt-6 space-y-3 text-center">
-              <span className="text-xs font-bold uppercase tracking-wider text-white/60">
+            <div className="border-t border-border/80 pt-6 space-y-3 text-center">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 Ambient Focus Audio Stream:
               </span>
               <div className="flex flex-wrap items-center justify-center gap-2">
@@ -1179,8 +1163,8 @@ function Landing() {
                   onClick={() => setActiveSound("rain")}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 ${
                     activeSound === "rain"
-                      ? "bg-cyan-500/20 text-cyan-400 border-cyan-500/40"
-                      : "bg-white/5 text-white/70 border-white/10 hover:bg-white/10"
+                      ? "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/40"
+                      : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
                   }`}
                 >
                   <Volume2 className="size-3.5" />
@@ -1191,8 +1175,8 @@ function Landing() {
                   onClick={() => setActiveSound("lofi")}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 ${
                     activeSound === "lofi"
-                      ? "bg-purple-500/20 text-purple-400 border-purple-500/40"
-                      : "bg-white/5 text-white/70 border-white/10 hover:bg-white/10"
+                      ? "bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/40"
+                      : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
                   }`}
                 >
                   <Volume2 className="size-3.5" />
@@ -1203,8 +1187,8 @@ function Landing() {
                   onClick={() => setActiveSound("whitenoise")}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 ${
                     activeSound === "whitenoise"
-                      ? "bg-amber-500/20 text-amber-400 border-amber-500/40"
-                      : "bg-white/5 text-white/70 border-white/10 hover:bg-white/10"
+                      ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/40"
+                      : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
                   }`}
                 >
                   <Volume2 className="size-3.5" />
@@ -1215,8 +1199,8 @@ function Landing() {
                   onClick={() => setActiveSound("off")}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition flex items-center gap-1.5 ${
                     activeSound === "off"
-                      ? "bg-white/20 text-white border-white/40"
-                      : "bg-white/5 text-white/70 border-white/10 hover:bg-white/10"
+                      ? "bg-foreground/10 text-foreground border-border"
+                      : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
                   }`}
                 >
                   <VolumeX className="size-3.5" />
@@ -1226,28 +1210,28 @@ function Landing() {
             </div>
 
             {/* Live Session Multipliers Ticker */}
-            <div className="grid grid-cols-3 gap-3 border-t border-white/10 pt-6 text-center">
-              <div className="rounded-2xl bg-white/[0.02] p-3 border border-white/5">
-                <strong className="block text-xl font-black text-amber-400">+{sparksAccumulated}</strong>
-                <span className="text-[10px] font-bold text-white/50 uppercase tracking-wider">Sparks / Hr</span>
+            <div className="grid grid-cols-3 gap-3 border-t border-border/80 pt-6 text-center">
+              <div className="rounded-2xl bg-muted/50 p-3 border border-border/60">
+                <strong className="block text-xl font-black text-amber-600 dark:text-amber-400">+{sparksAccumulated}</strong>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Sparks / Hr</span>
               </div>
-              <div className="rounded-2xl bg-white/[0.02] p-3 border border-white/5">
+              <div className="rounded-2xl bg-muted/50 p-3 border border-border/60">
                 <strong className="block text-xl font-black text-brand">1 🔥</strong>
-                <span className="text-[10px] font-bold text-white/50 uppercase tracking-wider">Streak Synced</span>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Streak Synced</span>
               </div>
-              <div className="rounded-2xl bg-white/[0.02] p-3 border border-white/5">
-                <strong className="block text-xl font-black text-emerald-400">{Math.round(companionXp)}%</strong>
-                <span className="text-[10px] font-bold text-white/50 uppercase tracking-wider">Egg Hatch XP</span>
+              <div className="rounded-2xl bg-muted/50 p-3 border border-border/60">
+                <strong className="block text-xl font-black text-emerald-600 dark:text-emerald-400">{Math.round(companionXp)}%</strong>
+                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Egg Hatch XP</span>
               </div>
             </div>
 
             {/* Direct App Launch Banner */}
             <div className="rounded-2xl bg-gradient-to-r from-brand/15 via-amber-500/10 to-transparent p-4 border border-brand/25 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="text-center sm:text-left space-y-0.5">
-                <p className="text-sm font-bold text-white">Save your hours & level up your companion.</p>
-                <p className="text-xs text-white/60">Unlock ghost peers, 24/7 AI tutor, and 21,300+ PYQs in the full app.</p>
+                <p className="text-sm font-bold text-foreground">Save your hours & level up your companion.</p>
+                <p className="text-xs text-muted-foreground">Unlock ghost peers, 24/7 AI tutor, and 21,300+ PYQs in the full app.</p>
               </div>
-              <Button asChild size="sm" className="rounded-full bg-white text-black hover:bg-white/90 font-bold px-5 shrink-0">
+              <Button asChild size="sm" className="rounded-full bg-brand text-brand-foreground hover:brightness-110 font-bold px-5 shrink-0 shadow-sm">
                 <Link to="/auth">Open Full App →</Link>
               </Button>
             </div>
@@ -1258,7 +1242,7 @@ function Landing() {
       {/* ── Viewport 3: THE SIX FLAGSHIP PILLARS (INTERACTIVE 3D TILT CARDS) ── */}
       <section
         id="features"
-        className="relative z-10 bg-[#08080c] border-t border-white/10 px-5 py-24 sm:px-8 sm:py-32"
+        className="relative z-10 bg-background border-t border-border/80 px-5 py-24 sm:px-8 sm:py-32"
       >
         <div className="mx-auto max-w-6xl space-y-14">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
@@ -1266,11 +1250,11 @@ function Landing() {
               <span className="text-xs font-black uppercase tracking-widest text-brand px-3 py-1 rounded-full bg-brand/10 border border-brand/25">
                 The Study Spark Arsenal
               </span>
-              <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
+              <h2 className="text-3xl sm:text-5xl font-black text-foreground tracking-tight">
                 Six Pillars. Zero Compromises.
               </h2>
             </div>
-            <p className="text-xs sm:text-sm font-medium text-[#96969e] max-w-md leading-relaxed">
+            <p className="text-xs sm:text-sm font-medium text-muted-foreground max-w-md leading-relaxed">
               Every tool inside Study Spark is engineered to eliminate distraction, enforce personal accountability,
               and make intense study sessions fly by effortlessly.
             </p>
@@ -1281,7 +1265,7 @@ function Landing() {
               const Icon = pillar.icon;
               return (
                 <CardContainer key={pillar.title} containerClassName="py-0" className="w-full">
-                  <CardBody className="h-full w-full rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:p-7 shadow-2xl hover:border-white/30 transition-all duration-300 space-y-4 group relative overflow-hidden backdrop-blur-xl">
+                  <CardBody className="h-full w-full rounded-3xl border border-border/80 bg-card p-6 sm:p-7 shadow-sm hover:shadow-xl hover:border-brand/40 transition-all duration-300 space-y-4 group relative overflow-hidden backdrop-blur-xl">
                     <div className="flex items-center justify-between">
                       <CardItem
                         translateZ={35}
@@ -1290,7 +1274,7 @@ function Landing() {
                         <Icon className="size-6" />
                       </CardItem>
                       <CardItem translateZ={25}>
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/5 text-white/70 border border-white/10">
+                        <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-muted text-muted-foreground border border-border/60">
                           {pillar.badge}
                         </span>
                       </CardItem>
@@ -1300,12 +1284,12 @@ function Landing() {
                       <span className="text-[10px] font-black tracking-widest uppercase text-brand block">
                         {pillar.tag}
                       </span>
-                      <h3 className="text-xl font-black text-white group-hover:text-amber-300 transition-colors">
+                      <h3 className="text-xl font-black text-foreground group-hover:text-brand transition-colors">
                         {pillar.title}
                       </h3>
                     </CardItem>
 
-                    <CardItem as="p" translateZ={20} className="text-xs sm:text-sm font-normal leading-relaxed text-[#96969e]">
+                    <CardItem as="p" translateZ={20} className="text-xs sm:text-sm font-medium leading-relaxed text-muted-foreground">
                       {pillar.copy}
                     </CardItem>
                   </CardBody>
@@ -1319,20 +1303,18 @@ function Landing() {
       {/* ── Viewport 4: 48 EVOLUTION COMPANIONS SHOWCASE ── */}
       <section
         id="companions"
-        className="relative z-10 bg-[#09090e] border-t border-white/10 px-5 py-24 sm:px-8 sm:py-32 overflow-hidden"
+        className="relative z-10 bg-card border-t border-border/80 px-5 py-24 sm:px-8 sm:py-32 overflow-hidden"
       >
-        <div className="absolute top-1/3 -right-20 w-96 h-96 bg-emerald-500/10 blur-[130px] rounded-full pointer-events-none" />
-
         <div className="mx-auto max-w-6xl space-y-14 relative z-10">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              <Award className="size-3.5 text-emerald-400" />
+            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+              <Award className="size-3.5 text-emerald-500" />
               <span>48 Evolution Avatars</span>
             </span>
-            <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
+            <h2 className="text-3xl sm:text-5xl font-black text-foreground tracking-tight">
               Gamify Your Study Hours into Legend.
             </h2>
-            <p className="text-sm sm:text-base font-normal text-[#96969e] leading-relaxed">
+            <p className="text-sm sm:text-base font-normal text-muted-foreground leading-relaxed">
               Every focus minute turns into companion XP. Watch your mythical pet hatch from a dormant egg into awakened guardians like Cyber Ronin and Solar Phoenix.
             </p>
           </div>
@@ -1341,27 +1323,27 @@ function Landing() {
             {companionStages.map((stage) => (
               <div
                 key={stage.stage}
-                className={`rounded-3xl border ${stage.border} bg-gradient-to-b ${stage.gradient} bg-white/[0.02] p-6 space-y-4 backdrop-blur-xl hover:scale-[1.02] transition-transform duration-300`}
+                className={`rounded-3xl border ${stage.border} bg-card p-6 space-y-4 shadow-sm hover:scale-[1.02] transition-transform duration-300`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-black uppercase tracking-wider text-white/50">{stage.stage}</span>
-                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-white/10 text-white">{stage.badge}</span>
+                  <span className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">{stage.stage}</span>
+                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-muted text-foreground">{stage.badge}</span>
                 </div>
                 <div>
-                  <h3 className="text-lg font-black text-white">{stage.name}</h3>
-                  <span className="text-xs font-semibold text-amber-400">{stage.tier}</span>
+                  <h3 className="text-lg font-black text-foreground">{stage.name}</h3>
+                  <span className="text-xs font-bold text-amber-600 dark:text-amber-400">{stage.tier}</span>
                 </div>
-                <p className="text-xs text-[#96969e] leading-relaxed">{stage.desc}</p>
-                <div className="border-t border-white/10 pt-3 flex items-center justify-between text-[11px] font-bold text-white/70">
+                <p className="text-xs text-muted-foreground leading-relaxed">{stage.desc}</p>
+                <div className="border-t border-border/60 pt-3 flex items-center justify-between text-[11px] font-bold text-foreground">
                   <span>Requirement:</span>
-                  <span className="text-emerald-400">{stage.xp}</span>
+                  <span className="text-emerald-600 dark:text-emerald-400">{stage.xp}</span>
                 </div>
               </div>
             ))}
           </div>
 
           <div className="text-center pt-2">
-            <Button asChild size="lg" className="rounded-full bg-white text-black hover:bg-white/90 font-bold px-8 shadow-lg">
+            <Button asChild size="lg" className="rounded-full bg-brand text-brand-foreground hover:brightness-110 font-bold px-8 shadow-md">
               <Link to="/auth">Hatch Your First Companion Egg →</Link>
             </Button>
           </div>
@@ -1371,81 +1353,81 @@ function Landing() {
       {/* ── Viewport 5: EXAM HUB & 21,300+ PYQs SHOWCASE ── */}
       <section
         id="exam-hub"
-        className="relative z-10 bg-[#08080c] border-t border-white/10 px-5 py-24 sm:px-8 sm:py-32"
+        className="relative z-10 bg-background border-t border-border/80 px-5 py-24 sm:px-8 sm:py-32"
       >
         <div className="mx-auto max-w-6xl space-y-14">
           <div className="grid lg:grid-cols-[1.1fr_0.9fr] gap-12 items-center">
             <div className="space-y-6">
-              <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                <Target className="size-3.5 text-amber-400" />
+              <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+                <Target className="size-3.5 text-amber-500" />
                 <span>Engineered for Competitive Exams</span>
               </span>
 
-              <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
+              <h2 className="text-3xl sm:text-5xl font-black text-foreground tracking-tight leading-tight">
                 21,300+ Authentic PYQs. <br />
-                <span className="bg-gradient-to-r from-amber-400 via-brand to-rose-400 bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-amber-500 via-brand to-rose-500 bg-clip-text text-transparent">
                   Zero Generic Filler.
                 </span>
               </h2>
 
-              <p className="text-sm sm:text-base font-normal text-[#96969e] leading-relaxed">
+              <p className="text-sm sm:text-base font-normal text-muted-foreground leading-relaxed">
                 Filter by chapter, topic, difficulty, and year across JEE Main, JEE Advanced, and NEET.
                 Get instant step-by-step derivations and complete 3-hour NTA timed mock simulations.
               </p>
 
               <div className="grid grid-cols-2 gap-4 pt-2">
-                <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 space-y-1">
-                  <span className="text-2xl font-black text-white">130 & 250</span>
-                  <p className="text-xs text-[#96969e]">Rapid Practice Drills with Timer</p>
+                <div className="rounded-2xl border border-border/80 bg-card p-4 space-y-1 shadow-sm">
+                  <span className="text-2xl font-black text-foreground">130 & 250</span>
+                  <p className="text-xs text-muted-foreground">Rapid Practice Drills with Timer</p>
                 </div>
-                <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 space-y-1">
-                  <span className="text-2xl font-black text-amber-400">100% Verified</span>
-                  <p className="text-xs text-[#96969e]">Mathematical Step-by-Step Derivations</p>
+                <div className="rounded-2xl border border-border/80 bg-card p-4 space-y-1 shadow-sm">
+                  <span className="text-2xl font-black text-brand">100% Verified</span>
+                  <p className="text-xs text-muted-foreground">Mathematical Step-by-Step Derivations</p>
                 </div>
               </div>
 
               <div className="pt-2">
-                <Button asChild size="lg" className="rounded-full bg-white text-black hover:bg-white/90 font-bold px-7">
+                <Button asChild size="lg" className="rounded-full bg-brand text-brand-foreground hover:brightness-110 font-bold px-7 shadow-md">
                   <Link to="/auth">Launch Exam Hub Simulator →</Link>
                 </Button>
               </div>
             </div>
 
             {/* Exam Hub Mock UI Card */}
-            <div className="rounded-3xl border border-white/15 bg-white/[0.03] p-6 sm:p-8 backdrop-blur-2xl shadow-2xl space-y-5">
-              <div className="flex items-center justify-between border-b border-white/10 pb-4">
+            <div className="rounded-3xl border border-border/80 bg-card p-6 sm:p-8 backdrop-blur-2xl shadow-xl space-y-5">
+              <div className="flex items-center justify-between border-b border-border/60 pb-4">
                 <div className="flex items-center gap-2">
-                  <span className="size-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span className="text-xs font-black uppercase tracking-wider text-white">NTA CBT Simulator Live</span>
+                  <span className="size-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="text-xs font-black uppercase tracking-wider text-foreground">NTA CBT Simulator Live</span>
                 </div>
-                <span className="text-xs font-mono font-bold text-amber-400">02:59:45 Remaining</span>
+                <span className="text-xs font-mono font-bold text-brand">02:59:45 Remaining</span>
               </div>
 
               <div className="space-y-3">
-                <div className="inline-block px-2.5 py-1 rounded-md text-[10px] font-black bg-white/10 text-white uppercase">
+                <div className="inline-block px-2.5 py-1 rounded-md text-[10px] font-black bg-muted text-foreground uppercase">
                   Physics · Rotational Dynamics · JEE Adv
                 </div>
-                <p className="text-sm font-semibold text-white/90 leading-relaxed">
+                <p className="text-sm font-semibold text-foreground/90 leading-relaxed">
                   A uniform solid cylinder of mass M and radius R rolls without slipping down an inclined plane of angle θ. Determine its linear acceleration.
                 </p>
               </div>
 
               <div className="grid grid-cols-2 gap-2 pt-1">
-                <div className="p-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-xs font-bold text-emerald-300">
+                <div className="p-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-xs font-bold text-emerald-600 dark:text-emerald-300">
                   Option A: (2/3) g sin θ (Correct)
                 </div>
-                <div className="p-2.5 rounded-xl border border-white/10 bg-white/5 text-xs text-white/70">
+                <div className="p-2.5 rounded-xl border border-border bg-muted/40 text-xs text-muted-foreground">
                   Option B: (1/2) g sin θ
                 </div>
-                <div className="p-2.5 rounded-xl border border-white/10 bg-white/5 text-xs text-white/70">
+                <div className="p-2.5 rounded-xl border border-border bg-muted/40 text-xs text-muted-foreground">
                   Option C: (3/4) g sin θ
                 </div>
-                <div className="p-2.5 rounded-xl border border-white/10 bg-white/5 text-xs text-white/70">
+                <div className="p-2.5 rounded-xl border border-border bg-muted/40 text-xs text-muted-foreground">
                   Option D: (5/7) g sin θ
                 </div>
               </div>
 
-              <div className="rounded-xl bg-white/5 p-3 text-[11px] font-medium text-white/70">
+              <div className="rounded-xl bg-muted/50 p-3 text-[11px] font-medium text-muted-foreground">
                 💡 <strong>Spark AI Instant Solution:</strong> Using a = (g sin θ) / [1 + I/(M R²)] with I = ½ M R², gives a = (2/3) g sin θ.
               </div>
             </div>
@@ -1456,12 +1438,12 @@ function Landing() {
       {/* ── Viewport 6: THE 4-STEP REPEATABLE STUDY LOOP ── */}
       <section
         id="study-loop"
-        className="relative z-10 bg-[#09090e] px-5 py-24 sm:px-8 sm:py-32 border-t border-white/10"
+        className="relative z-10 bg-card px-5 py-24 sm:px-8 sm:py-32 border-t border-border/80"
       >
         <div className="mx-auto max-w-6xl space-y-14">
           <div className="text-center space-y-2 max-w-xl mx-auto">
             <span className="text-xs font-black uppercase tracking-widest text-brand">The Daily Habit</span>
-            <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
+            <h2 className="text-3xl sm:text-5xl font-black text-foreground tracking-tight">
               One Focused Session at a Time.
             </h2>
           </div>
@@ -1472,16 +1454,16 @@ function Landing() {
               return (
                 <div
                   key={step.title}
-                  className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 space-y-3 relative group hover:border-white/30 hover:bg-white/[0.06] transition duration-200"
+                  className="rounded-3xl border border-border/80 bg-background p-6 space-y-3 relative group hover:border-brand/40 shadow-sm transition duration-200"
                 >
                   <div className="flex items-center justify-between">
-                    <div className="size-11 rounded-2xl bg-white/10 text-white grid place-items-center font-bold">
+                    <div className="size-11 rounded-2xl bg-brand/10 text-brand grid place-items-center font-bold">
                       <Icon className="size-5" />
                     </div>
-                    <span className="text-2xl font-black text-white/20">{step.step}</span>
+                    <span className="text-2xl font-black text-muted-foreground/30">{step.step}</span>
                   </div>
-                  <h3 className="text-lg font-black text-white pt-2">{step.title}</h3>
-                  <p className="text-xs font-normal leading-relaxed text-[#96969e]">{step.copy}</p>
+                  <h3 className="text-lg font-black text-foreground pt-2">{step.title}</h3>
+                  <p className="text-xs font-medium leading-relaxed text-muted-foreground">{step.copy}</p>
                 </div>
               );
             })}
@@ -1490,17 +1472,17 @@ function Landing() {
       </section>
 
       {/* ── Closing Banner ── */}
-      <section className="relative z-10 bg-white/[0.03] border-t border-white/10 px-5 py-20 text-white sm:px-8 sm:py-24 backdrop-blur-2xl">
+      <section className="relative z-10 bg-muted/30 border-t border-border/80 px-5 py-20 sm:px-8 sm:py-24 backdrop-blur-2xl">
         <div className="mx-auto grid max-w-6xl items-center gap-8 lg:grid-cols-[1fr_auto]">
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 rounded-full bg-brand/20 px-3.5 py-1 text-xs font-black uppercase border border-brand/30 text-brand">
+            <div className="inline-flex items-center gap-2 rounded-full bg-brand/15 px-3.5 py-1 text-xs font-black uppercase border border-brand/30 text-brand">
               <Sparkles className="size-3.5 text-brand" />
               <span>Ready When You Are</span>
             </div>
-            <h2 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
+            <h2 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight text-foreground">
               Your Next Focused Hour Starts Right Here.
             </h2>
-            <p className="text-sm sm:text-base font-normal text-[#96969e] max-w-xl">
+            <p className="text-sm sm:text-base font-normal text-muted-foreground max-w-xl">
               Turn your study time into unstoppable momentum. Start your timer, test your limits, and let your spark grow.
             </p>
           </div>
@@ -1509,7 +1491,7 @@ function Landing() {
               <Button
                 asChild
                 size="lg"
-                className="h-14 rounded-full bg-white text-black hover:bg-white hover:text-black px-8 text-base font-bold shadow-[0_0_24px_rgba(255,255,255,0.35)] hover:scale-[1.02] active:scale-95 transition"
+                className="h-14 rounded-full bg-brand text-brand-foreground hover:brightness-110 px-8 text-base font-bold shadow-lg shadow-brand/25 active:scale-95 transition"
               >
                 <Link to="/auth">
                   Enter Study Spark Free <ArrowRight className="size-5 ml-2" />
@@ -1521,9 +1503,9 @@ function Landing() {
       </section>
 
       {/* ── Footer ── */}
-      <footer className="relative z-10 bg-[#08080c] border-t border-white/10 px-5 py-8 text-center text-xs text-[#96969e] space-y-1">
+      <footer className="relative z-10 bg-background border-t border-border/80 px-5 py-8 text-center text-xs text-muted-foreground space-y-1">
         <p>Made for focused students and rankers. Keep your spark alive.</p>
-        <p className="text-[11px] text-[#96969e]/60">
+        <p className="text-[11px] opacity-70">
           Smart Focus Timer · Ghost Study Peer · Spark AI Tutor · 48 Evolution Companions · 21.3k PYQs · 100% Ad-Free
         </p>
       </footer>
