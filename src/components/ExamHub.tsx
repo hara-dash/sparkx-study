@@ -6,7 +6,7 @@ import { CustomCards } from "@/components/CustomCards";
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Eye, EyeOff, Plus, Star, Trash2, AlertTriangle } from "lucide-react";
+import { Eye, EyeOff, Plus, Star, Trash2, AlertTriangle, BookOpen, TimerReset, Database } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
@@ -172,54 +172,69 @@ export function ExamHub() {
   return (
     <section className="space-y-4">
       {pickerDialog}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 sm:flex sm:flex-wrap sm:justify-between">
+        <div className="min-w-0">
           <h2 className="font-display text-2xl font-bold"><T k="hub.title">Exam Hub</T></h2>
           <p className="text-sm text-muted-foreground"><T k="hub.sub">Rate every chapter, spot weak ones, shape your own syllabus.</T></p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="rounded-full bg-brand px-4 py-1.5 text-sm font-extrabold text-brand-foreground">{examName}</span>
-          <Button size="sm" variant="secondary" className="rounded-full" onClick={() => setChanging(true)}>Change exam</Button>
+        <div className="col-span-full flex min-w-0 flex-wrap items-center gap-2 sm:col-span-1">
+          <span className="min-w-0 max-w-full break-words rounded-full bg-brand px-4 py-1.5 text-sm font-extrabold text-brand-foreground">{examName}</span>
+          <Button size="sm" variant="secondary" className="shrink-0 rounded-full" onClick={() => setChanging(true)}>Change exam</Button>
         </div>
       </div>
 
       {/* Only show Mocks & PYQ toggle if user selected JEE or NEET */}
       {isCompetitive && (
-        <div className="flex flex-wrap rounded-2xl bg-card p-1 w-fit shadow-sm border border-border/60 gap-1">
+        <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label="Exam Hub features">
           <button
             onClick={() => setViewMode("syllabus")}
-            className={`rounded-xl px-4 py-2 text-xs font-extrabold transition ${
+            aria-pressed={viewMode === "syllabus"}
+            className={`flex min-w-0 items-center gap-3 rounded-2xl border p-3 text-left transition ${
               viewMode === "syllabus"
-                ? "bg-brand text-brand-foreground shadow"
-                : "text-muted-foreground hover:text-foreground"
+                ? "border-brand bg-brand text-brand-foreground shadow-sm"
+                : "border-border/60 bg-card text-foreground hover:border-brand/40"
             }`}
           >
-            📖 Syllabus Checklist
+            <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${viewMode === "syllabus" ? "bg-brand-foreground/15" : "bg-brand/10 text-brand"}`}>
+              <BookOpen className="size-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-extrabold">Syllabus Checklist</span>
+              <span className={`mt-0.5 block text-[11px] font-semibold ${viewMode === "syllabus" ? "text-brand-foreground/75" : "text-muted-foreground"}`}>Rate chapters & track mastery</span>
+            </span>
           </button>
           <button
             onClick={() => setViewMode("practice")}
-            className={`rounded-xl px-4 py-2 text-xs font-extrabold transition flex items-center gap-1.5 ${
+            aria-pressed={viewMode === "practice"}
+            className={`flex min-w-0 items-center gap-3 rounded-2xl border p-3 text-left transition ${
               viewMode === "practice"
-                ? "bg-brand text-brand-foreground shadow"
-                : "text-muted-foreground hover:text-foreground"
+                ? "border-brand bg-brand text-brand-foreground shadow-sm"
+                : "border-border/60 bg-card text-foreground hover:border-brand/40"
             }`}
           >
-            <span>⚡ SparkPrep CBT Mocks</span>
-            <span className="rounded-full bg-accent px-1.5 py-0.2 text-[9px] font-black text-accent-foreground">
-              PRO
+            <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${viewMode === "practice" ? "bg-brand-foreground/15" : "bg-accent/25 text-brand"}`}>
+              <TimerReset className="size-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-1.5 text-sm font-extrabold">SparkPrep CBT Mocks <span className="rounded-full bg-accent px-1.5 py-0.5 text-[9px] font-black text-accent-foreground">PRO</span></span>
+              <span className={`mt-0.5 block text-[11px] font-semibold ${viewMode === "practice" ? "text-brand-foreground/75" : "text-muted-foreground"}`}>Timed exam simulations</span>
             </span>
           </button>
           <button
             onClick={() => setViewMode("skore")}
-            className={`rounded-xl px-4 py-2 text-xs font-extrabold transition flex items-center gap-1.5 ${
+            aria-pressed={viewMode === "skore"}
+            className={`flex min-w-0 items-center gap-3 rounded-2xl border p-3 text-left transition ${
               viewMode === "skore"
-                ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md"
-                : "text-muted-foreground hover:text-foreground"
+                ? "border-brand bg-brand text-brand-foreground shadow-sm"
+                : "border-border/60 bg-card text-foreground hover:border-brand/40"
             }`}
           >
-            <span>⚡ SparkPrep (21.3k PYQs & Precision Engine)</span>
-            <span className="rounded-full bg-amber-400 text-slate-950 px-1.5 py-0.2 text-[9px] font-black">
-              XPRO
+            <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${viewMode === "skore" ? "bg-brand-foreground/15" : "bg-accent/25 text-brand"}`}>
+              <Database className="size-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-1.5 text-sm font-extrabold">SparkPrep PYQ Engine <span className="rounded-full bg-accent px-1.5 py-0.5 text-[9px] font-black text-accent-foreground">XPRO</span></span>
+              <span className={`mt-0.5 block text-[11px] font-semibold ${viewMode === "skore" ? "text-brand-foreground/75" : "text-muted-foreground"}`}>21.3k questions & solutions</span>
             </span>
           </button>
         </div>
@@ -261,7 +276,7 @@ export function ExamHub() {
                   Real NTA exam hall timer & scoring, 160 FAISS topic clusters, Tier 1/2/3 target marks vectors, and instant step-by-step LaTeX derivations.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex min-w-0 flex-wrap items-center gap-2 md:shrink-0">
                 {isPremium ? (
                   <>
                     <Button

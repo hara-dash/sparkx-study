@@ -890,21 +890,23 @@ function FocusPage() {
           <div className="pointer-events-none absolute -right-8 -top-8 size-32 rounded-full bg-brand/30 md:size-48" />
           <div className="pointer-events-none absolute -left-6 bottom-4 size-20 rounded-full bg-accent/20 md:size-28" />
 
-          <div className="relative flex items-center justify-between gap-2">
-            <span className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-accent">
-              {!isPomo ? "Stopwatch" : mode === "focus" ? "Focus session" : "Break"}
-            </span>
-            <div className="flex items-center gap-2">
+          <div className="relative flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-accent">
+                {!isPomo ? "Stopwatch" : mode === "focus" ? "Focus session" : "Break"}
+              </span>
               {isPomo && (
-                <span className="text-[11px] font-bold text-cream/60">
+                <span className="shrink-0 text-[11px] font-bold text-cream/60">
                   {round} of {settings.rounds}
                 </span>
               )}
+            </div>
+            <div className="grid w-full min-w-0 grid-cols-3 gap-2 min-[480px]:flex min-[480px]:w-auto">
               <button
                 onClick={alerts.toggle}
                 aria-label={alerts.enabled ? "Turn phase alerts off" : "Turn phase alerts on"}
                 title="Chime when a phase ends"
-                className="rounded-full bg-cream/10 px-2.5 py-1.5 text-[11px] font-extrabold transition active:scale-95"
+                className="grid min-h-9 place-items-center rounded-xl bg-cream/10 px-2 py-1.5 text-[11px] font-extrabold transition active:scale-95"
               >
                 {alerts.enabled ? "🔔" : "🔕"}
               </button>
@@ -912,18 +914,18 @@ function FocusPage() {
                 onClick={togglePip}
                 aria-label="Pop out floating mini timer over other tabs & apps"
                 title="Pop out floating mini timer (Always-on-top over Notion, PDFs, YouTube, etc.)"
-                className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold transition active:scale-95 flex items-center gap-1.5 ${
+                className={`flex min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-[10px] font-extrabold whitespace-nowrap transition active:scale-95 ${
                   isPipActive ? "bg-accent text-ink" : "bg-cream/10 text-cream hover:bg-cream/20"
                 }`}
               >
-                <ExternalLink className="size-3" />
-                <span>{isPipActive ? "Mini Timer On" : "Pop-Out PiP"}</span>
+                <ExternalLink className="size-3 shrink-0" />
+                <span className="truncate">{isPipActive ? "Mini Timer On" : "Pop-Out PiP"}</span>
               </button>
               <button
                 onClick={enterFocus}
                 aria-label="Open focus mode"
                 title="Focus mode (fullscreen)"
-                className="rounded-full bg-cream/10 px-3 py-1.5 text-[11px] font-extrabold transition active:scale-95"
+                className="min-w-0 whitespace-nowrap rounded-xl bg-cream/10 px-2 py-2 text-[10px] font-extrabold transition active:scale-95"
               >
                 ⛶ Focus mode
               </button>
@@ -1040,10 +1042,10 @@ function FocusPage() {
           {isPomo && <div className="mb-4">{roundDots}</div>}
 
           <div className="relative flex gap-3">
-            <MagneticButton strength={0.35} maxDistance={40}>
+            <MagneticButton strength={0.35} maxDistance={40} className="min-w-0 flex-1">
               <button
                 onClick={toggleRun}
-                className="w-full rounded-2xl bg-accent px-10 py-3.5 text-base font-extrabold text-ink transition active:scale-95 md:py-4 md:text-lg"
+                className="w-full rounded-2xl bg-accent px-4 py-3.5 text-base font-extrabold text-ink transition active:scale-95 md:py-4 md:text-lg"
               >
                 {runLabel}
               </button>

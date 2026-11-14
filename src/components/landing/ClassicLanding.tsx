@@ -187,15 +187,15 @@ export function ClassicLanding() {
 
           {/* CTAs */}
           <div className="flex flex-col sm:flex-row gap-3 sm:justify-center lg:justify-start pt-2">
-            <MagneticButton strength={0.4} maxDistance={50} className="inline-block w-auto">
-              <Button asChild size="lg" className="landing-cta h-14 rounded-2xl px-7 text-base font-black shadow-lg hover:brightness-110 active:scale-95 transition">
+            <MagneticButton strength={0.4} maxDistance={50} className="w-full sm:w-auto">
+              <Button asChild size="lg" className="landing-cta min-h-14 w-full rounded-2xl px-7 text-base font-black shadow-lg hover:brightness-110 active:scale-95 transition sm:w-auto">
                 <Link to="/auth">
                   Start Your First Session <ArrowRight className="size-5 ml-2" />
                 </Link>
               </Button>
             </MagneticButton>
 
-            <Button asChild size="lg" variant="outline" className="h-14 rounded-2xl border-2 border-brand/30 bg-card px-6 text-base font-black text-foreground hover:bg-brand/5 shadow-sm active:scale-95 transition">
+            <Button asChild size="lg" variant="outline" className="min-h-14 w-full rounded-2xl border-2 border-brand/30 bg-card px-6 text-base font-black text-foreground hover:bg-brand/5 shadow-sm active:scale-95 transition sm:w-auto">
               <a href="#features" className="flex items-center gap-2">
                 <Target className="size-4 text-brand" />
                 <span>Explore Features</span>
@@ -218,7 +218,7 @@ export function ClassicLanding() {
           <div className="absolute -right-8 -top-8 size-32 rounded-full bg-accent/35 blur-3xl pointer-events-none" />
           <div className="absolute -bottom-6 -left-6 size-24 rotate-12 rounded-2xl bg-mint/70 blur-2xl pointer-events-none" />
           <div className="relative overflow-hidden rounded-[36px] border-2 border-ink bg-ink p-6 text-cream shadow-[10px_10px_0_var(--accent)] sm:p-8">
-            <div className="flex items-center justify-between text-xs font-black uppercase tracking-wider text-cream/70">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-black uppercase tracking-wider text-cream/70 sm:text-xs">
               <span className="flex items-center gap-1.5">
                 <span className="size-2 rounded-full bg-emerald-400 animate-ping" />
                 Live Focus Sprint

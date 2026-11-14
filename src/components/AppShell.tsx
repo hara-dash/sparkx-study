@@ -79,7 +79,7 @@ function OwnerEditPill() {
     <button
       type="button"
       onClick={() => studio.setEditing(!studio.editing)}
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold transition shadow-sm ${
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-extrabold transition shadow-sm ${
         studio.editing
           ? "bg-brand text-white ring-2 ring-brand/40 animate-pulse"
           : "bg-ink/5 text-ink/75 hover:bg-ink/10"
@@ -87,7 +87,7 @@ function OwnerEditPill() {
       title={studio.editing ? "Exit Edit Mode" : "Click to edit page layout and elements"}
     >
       <Pencil className="size-3 text-accent" />
-      {studio.editing ? "Done" : "Edit App"}
+      <span className="max-[370px]:hidden">{studio.editing ? "Done" : "Edit App"}</span>
     </button>
   );
 }
@@ -292,11 +292,11 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
         <FloatingMiniTimer />
         <Sidebar action={action} />
         <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col md:max-w-6xl md:px-6 lg:px-10">
-        <header className="pt-safe flex items-center justify-between gap-2 px-4 pb-3 md:hidden">
-          <Link to="/focus" className="flex items-center gap-2.5">
-            <Brand />
+        <header className="pt-safe grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 px-4 pb-3 md:hidden">
+          <Link to="/focus" className="flex min-w-0 items-center gap-2 [&_.brand-mark]:size-9 [&_.brand-name]:text-[15px] sm:[&_.brand-name]:text-[17px]">
+            <Brand compact />
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center justify-end gap-1">
             {action}
             <OwnerEditPill />
             <StreakChip />
@@ -313,15 +313,15 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
             <Link
               key={tab.to}
               to={tab.to as NonNullable<LinkProps["to"]>}
-              className="group flex min-w-16 flex-col items-center gap-1 py-1 text-ink/40"
+              className="group flex min-w-0 flex-1 flex-col items-center gap-1 py-1 text-ink/40"
               activeProps={{
-                className: "group flex min-w-16 flex-col items-center gap-1 py-1 text-brand",
+                className: "group flex min-w-0 flex-1 flex-col items-center gap-1 py-1 text-brand",
               }}
             >
               {({ isActive }) => (
                 <>
                   <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} size="sm" />
-                  <span className="text-[10px] font-extrabold">{tab.label}</span>
+                  <span className="max-w-full text-center text-[10px] font-extrabold leading-tight">{tab.label}</span>
                 </>
               )}
             </Link>

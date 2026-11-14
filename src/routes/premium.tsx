@@ -470,7 +470,7 @@ function PremiumPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-6 py-10 space-y-10 relative z-10">
+      <main className="mx-auto max-w-5xl px-4 py-8 space-y-10 relative z-10 sm:px-6 sm:py-10">
         {/* Admin Testing Bar */}
         {isAdmin && (
           <div className="rounded-2xl bg-card text-card-foreground p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-md border border-brand/30">
@@ -1064,7 +1064,7 @@ function PremiumPage() {
               </div>
 
               {/* ── UNBEATABLE VALUE COMPARISON TABLE ── */}
-              <div className="rounded-3xl bg-gradient-to-br from-card via-card to-brand/5 border-2 border-brand/20 p-6 sm:p-8 space-y-5 shadow-lg">
+              <div className="rounded-3xl bg-gradient-to-br from-card via-card to-brand/5 border-2 border-brand/20 p-4 sm:p-8 space-y-5 shadow-lg">
                 <div className="text-center space-y-1">
                   <span className="text-[11px] font-black uppercase tracking-widest text-brand px-3 py-1 rounded-full bg-brand/10 border border-brand/20">
                     👑 Unrivaled Price-to-Feature Ratio
@@ -1077,52 +1077,53 @@ function PremiumPage() {
                   </p>
                 </div>
 
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
+                <div className="min-w-0 overflow-x-auto">
+                  <table className="w-full table-fixed text-left text-[9px] sm:text-xs">
+                    <colgroup><col className="w-[34%]" /><col className="w-[22%]" /><col className="w-[22%]" /><col className="w-[22%]" /></colgroup>
                     <thead>
-                      <tr className="border-b border-border/80 text-[11px] font-black text-muted-foreground uppercase">
-                        <th className="py-3 px-3">Feature Included</th>
-                        <th className="py-3 px-3 text-muted-foreground">Traditional Test Series</th>
-                        <th className="py-3 px-3 text-muted-foreground">Standard Timer Apps</th>
-                        <th className="py-3 px-3 text-brand font-black bg-brand/10 rounded-t-xl">SparkX PRO</th>
+                      <tr className="border-b border-border/80 text-[9px] font-black text-muted-foreground uppercase sm:text-[11px]">
+                        <th className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3">Feature Included</th>
+                        <th className="break-words px-1.5 py-2 align-top text-muted-foreground sm:px-3 sm:py-3">Traditional Test Series</th>
+                        <th className="break-words px-1.5 py-2 align-top text-muted-foreground sm:px-3 sm:py-3">Standard Timer Apps</th>
+                        <th className="break-words rounded-t-xl bg-brand/10 px-1.5 py-2 align-top font-black text-brand sm:px-3 sm:py-3">SparkX PRO</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border/40 font-medium">
                       <tr>
-                        <td className="py-3 px-3 font-bold text-foreground">21,300+ PYQs & 160 Topic Clusters</td>
-                        <td className="py-3 px-3 text-rose-500">₹3,000–₹6,000 extra</td>
-                        <td className="py-3 px-3 text-muted-foreground">❌ Not Available</td>
-                        <td className="py-3 px-3 text-emerald-500 font-bold bg-brand/5">✓ Included Full Access</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 font-bold text-foreground">21,300+ PYQs & 160 Topic Clusters</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-rose-500">₹3,000–₹6,000 extra</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-muted-foreground">❌ Not Available</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-emerald-500 font-bold bg-brand/5">✓ Included Full Access</td>
                       </tr>
                       <tr>
-                        <td className="py-3 px-3 font-bold text-foreground">NTA CBT Full Test Simulators</td>
-                        <td className="py-3 px-3 text-rose-500">₹4,000/yr</td>
-                        <td className="py-3 px-3 text-muted-foreground">❌ Not Available</td>
-                        <td className="py-3 px-3 text-emerald-500 font-bold bg-brand/5">✓ Included Full Access</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 font-bold text-foreground">NTA CBT Full Test Simulators</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-rose-500">₹4,000/yr</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-muted-foreground">❌ Not Available</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-emerald-500 font-bold bg-brand/5">✓ Included Full Access</td>
                       </tr>
                       <tr>
-                        <td className="py-3 px-3 font-bold text-foreground">24/7 Spark AI Doubt Solver</td>
-                        <td className="py-3 px-3 text-rose-500">₹999/mo</td>
-                        <td className="py-3 px-3 text-muted-foreground">❌ Not Available</td>
-                        <td className="py-3 px-3 text-emerald-500 font-bold bg-brand/5">✓ Unlimited AI Tutor</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 font-bold text-foreground">24/7 Spark AI Doubt Solver</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-rose-500">₹999/mo</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-muted-foreground">❌ Not Available</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-emerald-500 font-bold bg-brand/5">✓ Unlimited AI Tutor</td>
                       </tr>
                       <tr>
-                        <td className="py-3 px-3 font-bold text-foreground">Ghost Study Peer & Rhythms</td>
-                        <td className="py-3 px-3 text-muted-foreground">❌ None</td>
-                        <td className="py-3 px-3 text-rose-500">₹499/mo</td>
-                        <td className="py-3 px-3 text-emerald-500 font-bold bg-brand/5">✓ Included Built-in</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 font-bold text-foreground">Ghost Study Peer & Rhythms</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-muted-foreground">❌ None</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-rose-500">₹499/mo</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-emerald-500 font-bold bg-brand/5">✓ Included Built-in</td>
                       </tr>
                       <tr>
-                        <td className="py-3 px-3 font-bold text-foreground">100% Ad-Free & Zero Distractions</td>
-                        <td className="py-3 px-3 text-amber-500">Partial</td>
-                        <td className="py-3 px-3 text-rose-500">Banner Ads</td>
-                        <td className="py-3 px-3 text-emerald-500 font-bold bg-brand/5">✓ 100% Ad-Free</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 font-bold text-foreground">100% Ad-Free & Zero Distractions</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-amber-500">Partial</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-rose-500">Banner Ads</td>
+                        <td className="break-words px-1.5 py-2 align-top sm:px-3 sm:py-3 text-emerald-500 font-bold bg-brand/5">✓ 100% Ad-Free</td>
                       </tr>
                       <tr className="border-t-2 border-brand/30 bg-muted/20 font-black">
-                        <td className="py-3.5 px-3 text-sm text-foreground">Total Annual Cost</td>
-                        <td className="py-3.5 px-3 text-sm text-rose-600 line-through">₹8,000–₹12,000</td>
-                        <td className="py-3.5 px-3 text-sm text-rose-600 line-through">₹2,400+</td>
-                        <td className="py-3.5 px-3 text-base text-brand font-black bg-brand/15 rounded-b-xl">
+                        <td className="break-words px-1.5 py-2.5 align-top sm:px-3 sm:py-3.5 text-sm text-foreground">Total Annual Cost</td>
+                        <td className="break-words px-1.5 py-2.5 align-top sm:px-3 sm:py-3.5 text-sm text-rose-600 line-through">₹8,000–₹12,000</td>
+                        <td className="break-words px-1.5 py-2.5 align-top sm:px-3 sm:py-3.5 text-sm text-rose-600 line-through">₹2,400+</td>
+                        <td className="break-words px-1.5 py-2.5 align-top sm:px-3 sm:py-3.5 text-base text-brand font-black bg-brand/15 rounded-b-xl">
                           Starting at ₹{earlyBirdPrice} <span className="text-[10px] text-muted-foreground font-normal">(Launch Pass)</span>
                         </td>
                       </tr>

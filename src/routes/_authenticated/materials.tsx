@@ -135,9 +135,9 @@ function Materials() {
               <button
                 type="button"
                 onClick={() => setReqOpen(true)}
-                className="inline-flex items-center gap-2 rounded-2xl bg-brand px-5 py-3 text-sm font-extrabold text-brand-foreground shadow-sm transition active:scale-[0.98] hover:bg-brand/90"
+                className="inline-flex w-full max-w-full items-center justify-center gap-2 rounded-2xl bg-brand px-5 py-3 text-center text-sm font-extrabold text-brand-foreground shadow-sm transition active:scale-[0.98] hover:bg-brand/90 min-[420px]:w-auto"
               >
-                <Sparkles className="size-4" /> Request Material or Share Feedback →
+                <Sparkles className="size-4 shrink-0" /><span>Request Material or Share Feedback</span><span aria-hidden="true">→</span>
               </button>
               <Link
                 to="/support"
@@ -161,7 +161,7 @@ function Materials() {
               <div className="flex items-center gap-2">
                 <label htmlFor="mat-search" className="sr-only">Search materials</label>
                 <input id="mat-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search notes, PYQs, formula sheets…"
-                  className="w-full rounded-2xl bg-card px-4 py-3 text-sm font-semibold outline-none placeholder:text-muted-foreground" />
+                  className="min-w-0 flex-1 rounded-2xl bg-card px-4 py-3 text-sm font-semibold outline-none placeholder:text-muted-foreground" />
                 <button
                   type="button"
                   onClick={() => setReqOpen(true)}

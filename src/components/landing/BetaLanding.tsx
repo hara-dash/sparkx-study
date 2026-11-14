@@ -546,7 +546,7 @@ export function BetaLanding() {
           </div>
 
           <h1
-            className="text-foreground text-[clamp(28px,6.5vw,84px)] tracking-[-0.04em] max-[720px]:tracking-[-0.06em] max-[420px]:tracking-[-0.07em] leading-[1.08] max-[720px]:leading-[1.04] whitespace-nowrap overflow-hidden m-0 select-none"
+            className="text-foreground text-[clamp(26px,6.5vw,84px)] tracking-[-0.04em] max-[720px]:tracking-[-0.06em] max-[420px]:tracking-[-0.07em] leading-[1.08] max-[720px]:leading-[1.04] whitespace-normal sm:whitespace-nowrap overflow-hidden m-0 select-none"
             style={{ fontFamily: '"BubbledotICG-FinePos", "Geist Pixel Circle", monospace' }}
           >
             <span

@@ -641,14 +641,14 @@ function YouPage() {
       ) : (
         <Link
           to="/premium"
-          className="group flex items-center justify-between rounded-2xl bg-card border border-border/70 px-4 py-3.5 transition hover:border-brand/50 hover:shadow-sm"
+          className="group flex min-w-0 items-center justify-between gap-2 rounded-2xl bg-card border border-border/70 px-4 py-3.5 transition hover:border-brand/50 hover:shadow-sm"
         >
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <div className="grid size-8 place-items-center rounded-xl bg-brand/10 text-brand">
               <Crown className="size-4" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-bold text-foreground">SparkX Pro Pass</span>
                 <span className="rounded-full bg-brand/15 px-2 py-0.2 text-[10px] font-extrabold text-brand">
                   ₹{earlyBirdPrice} Early Bird
