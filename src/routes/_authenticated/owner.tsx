@@ -24,11 +24,11 @@ import { AvatarAndEconomyStudio } from "@/components/owner/AvatarAndEconomyStudi
 import { OwnerRewards } from "@/components/owner/OwnerRewards";
 import { OwnerStats, Moderation } from "@/components/owner/OwnerExtras";
 import { FeedbackInbox } from "@/components/FeedbackInbox";
+import { LandingPageStudio } from "@/components/owner/LandingPageStudio";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/_authenticated/owner")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Owner dashboard — Study Spark" },
@@ -44,6 +44,7 @@ type GroupKey = "creative" | "students" | "content" | "studio" | "monetise" | "s
 
 type TabKey =
   | "creative"
+  | "landing"
   | "users"
   | "circles"
   | "feedback"
@@ -67,6 +68,7 @@ type TabKey =
 
 const TAB_LABELS: Record<TabKey, string> = {
   creative: "Creative Mode Forge ⚡",
+  landing: "Landing Page 🚀",
   users: "Students & Stats",
   circles: "Circles",
   feedback: "Feedback",
@@ -93,7 +95,7 @@ const GROUPS: { key: GroupKey; label: string; tabs: [TabKey, ...TabKey[]] }[] = 
   { key: "creative", label: "Creative Mode ⚡", tabs: ["creative"] },
   { key: "students", label: "Students", tabs: ["users", "circles", "feedback", "moderation"] },
   { key: "content", label: "Content", tabs: ["materials", "exams", "ai"] },
-  { key: "studio", label: "Studio", tabs: ["layout", "announcements", "control", "branding", "pages", "fields"] },
+  { key: "studio", label: "Studio", tabs: ["landing", "layout", "announcements", "control", "branding", "pages", "fields"] },
   { key: "monetise", label: "Monetise", tabs: ["pricing", "avatars", "keys", "freemium", "donations", "rewards"] },
   { key: "system", label: "System", tabs: ["stats"] },
 ];
@@ -205,6 +207,7 @@ function OwnerDashboard() {
         {tab === "materials" && <MaterialsAdmin />}
         {tab === "exams" && <OwnerExams />}
         {tab === "ai" && <SparkAiStudio />}
+        {tab === "landing" && <LandingPageStudio />}
         {tab === "layout" && <AppLayoutStudio />}
         {tab === "announcements" && <BroadcastStudio />}
         {tab === "control" && <ControlCenter />}

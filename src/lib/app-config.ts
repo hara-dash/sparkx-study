@@ -217,6 +217,7 @@ export function useConfig() {
     },
     freemiumEnabled,
     donations,
+    landingVersion: (raw["landing_version"] === "beta" ? "beta" : "classic") as "classic" | "beta",
   };
 }
 
@@ -251,6 +252,9 @@ export function useFreemium() {
 }
 export function useDonations() {
   return useConfig().donations;
+}
+export function useLandingVersion(): "classic" | "beta" {
+  return useConfig().landingVersion ?? "classic";
 }
 
 export function useNav() {
