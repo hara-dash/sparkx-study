@@ -173,7 +173,7 @@ const studyLoopSteps = [
   {
     step: "03",
     title: "Practice Precision PYQs",
-    copy: "Solve high-yield topic clusters with instant LaTeX step-by-step derivations and full CBT mocks.",
+    copy: "Solve high-yield topic clusters with instant step-by-step derivations and full CBT mocks.",
     icon: Target,
   },
   {
@@ -245,7 +245,6 @@ class AmbientAudioEngine {
         let b2 = 0;
         for (let i = 0; i < bufferSize; i++) {
           const white = Math.random() * 2 - 1;
-          // Pink/brown filtered noise
           b0 = 0.99 * b0 + white * 0.05;
           b1 = 0.95 * b1 + white * 0.1;
           b2 = 0.85 * b2 + white * 0.15;
@@ -267,7 +266,6 @@ class AmbientAudioEngine {
         whiteNoise.start(0);
         this.noiseNode = whiteNoise;
       } else if (type === "lofi") {
-        // Binaural relaxation drone: 196Hz + 206Hz (10Hz alpha wave)
         const osc1 = this.ctx.createOscillator();
         const osc2 = this.ctx.createOscillator();
         osc1.type = "sine";
@@ -288,7 +286,7 @@ class AmbientAudioEngine {
         this.noiseNode = osc1;
       }
     } catch {
-      // Audio autoplay policy fallback
+      // Graceful fallback
     }
   }
 
@@ -317,6 +315,7 @@ const ambientAudio = new AmbientAudioEngine();
 function Landing() {
   const { user, loading } = useUser();
   const navigate = useNavigate();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   /* ── Interactive Timer State ── */
   const [selectedDuration, setSelectedDuration] = useState<number>(25 * 60);
@@ -342,13 +341,74 @@ function Landing() {
     if (!loading && user) navigate({ to: "/focus", replace: true });
   }, [user, loading, navigate]);
 
+  // Canvas floating embers animation (Study Spark atmospheric field)
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let animationFrameId: number;
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
+
+    const handleResize = () => {
+      if (!canvas) return;
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    };
+    window.addEventListener("resize", handleResize);
+
+    const particleCount = 38;
+    const particles = Array.from({ length: particleCount }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      radius: Math.random() * 2.2 + 0.6,
+      speedY: Math.random() * 0.45 + 0.15,
+      speedX: (Math.random() - 0.5) * 0.25,
+      opacity: Math.random() * 0.55 + 0.2,
+      hue: Math.random() > 0.4 ? 22 : 44, // coral & gold
+    }));
+
+    const render = () => {
+      ctx.clearRect(0, 0, width, height);
+
+      for (const p of particles) {
+        p.y -= p.speedY;
+        p.x += p.speedX;
+
+        if (p.y < -15) {
+          p.y = height + 15;
+          p.x = Math.random() * width;
+        }
+        if (p.x < -15) p.x = width + 15;
+        if (p.x > width + 15) p.x = -15;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `hsla(${p.hue}, 92%, 64%, ${p.opacity})`;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = `hsla(${p.hue}, 90%, 55%, 0.8)`;
+        ctx.fill();
+      }
+
+      animationFrameId = requestAnimationFrame(render);
+    };
+
+    render();
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, []);
+
   // Scroll listener for dynamic background timer morph & active nav tracking
   useEffect(() => {
     function handleScroll() {
       const currentScroll = window.scrollY;
       setScrollY(currentScroll);
 
-      // Active section detection
       const timerSec = document.getElementById("demo-timer");
       const featSec = document.getElementById("features");
       const compSec = document.getElementById("companions");
@@ -394,7 +454,6 @@ function Landing() {
         return prev - 1;
       });
 
-      // Increment live Sparks and XP micro-progress
       setSparksAccumulated((prev) => (Math.random() > 0.6 ? prev + 1 : prev));
       setCompanionXp((prev) => (prev < 100 ? prev + 0.2 : 40));
     }, 1000);
@@ -404,7 +463,6 @@ function Landing() {
     };
   }, [isTimerRunning, selectedDuration, activeSound]);
 
-  // Handle preset mode change
   function setTimerMode(mins: number) {
     setSelectedDuration(mins * 60);
     setSecondsLeft(mins * 60);
@@ -422,7 +480,6 @@ function Landing() {
     ambientAudio.stop();
   }
 
-  // Smooth scroll helper for nav
   function scrollToSection(id: string) {
     setActiveNav(id);
     setMobileMenuOpen(false);
@@ -455,7 +512,7 @@ function Landing() {
           start ||= timestamp;
           const elapsed = timestamp - start;
           const progress = Math.min(elapsed / duration, 1);
-          const eased = 1 - Math.pow(1 - progress, 3); // easeOutCubic
+          const eased = 1 - Math.pow(1 - progress, 3);
           const cur = eased * stat.target;
 
           setAnimatedStats((prev) => {
@@ -479,7 +536,6 @@ function Landing() {
     });
   }, []);
 
-  // Close mobile menu on escape or resize
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") setMobileMenuOpen(false);
@@ -500,74 +556,136 @@ function Landing() {
   const progressRatio = (selectedDuration - secondsLeft) / selectedDuration;
   const strokeDashoffset = 565.48 * (1 - progressRatio);
 
-  // Background timer dial scale/opacity calculated from scroll
-  const heroScrollFactor = Math.min(scrollY / 600, 1);
-  const bgTimerScale = 1 + heroScrollFactor * 0.25;
-  const bgTimerOpacity = Math.max(0.65 - heroScrollFactor * 0.5, 0.15);
+  // Smooth scroll interpolation for background chronometer dial
+  const scrollProg = Math.min(scrollY / 500, 1);
+  const bgTimerTranslateY = scrollProg * 180;
+  const bgTimerScale = 1 + scrollProg * 0.18;
+  const bgTimerOpacity = 0.85 - scrollProg * 0.45;
 
   return (
-    <div className="landing-root bg-[#07070a] text-white min-h-screen relative font-sans selection:bg-brand/30 selection:text-white overflow-x-hidden">
-      {/* ── AMBIENT CYBERNETIC BACKGROUND FOCUS CHRONOMETER (REPLACING HILLS VIDEO) ── */}
+    <div className="landing-root bg-[#08080c] text-white min-h-screen relative font-sans selection:bg-brand/30 selection:text-white overflow-x-hidden">
+      {/* ── CINEMATIC AESTHETIC FOCUS BACKGROUND (NO HILLS, PURE ATMOSPHERE) ── */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none z-0" aria-hidden="true">
-        {/* Deep atmospheric mesh & theme gradients */}
-        <div className="absolute inset-0 bg-gradient-to-b from-[#09090e] via-[#050508] to-[#040406]" />
-        <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[550px] bg-gradient-to-b from-brand/20 via-amber-500/10 to-transparent blur-[140px] rounded-full" />
-        <div className="absolute top-[35%] -left-32 w-96 h-96 bg-purple-600/10 blur-[130px] rounded-full" />
-        <div className="absolute top-[50%] -right-32 w-96 h-96 bg-cyan-500/10 blur-[130px] rounded-full" />
+        {/* Deep rich obsidian base */}
+        <div className="absolute inset-0 bg-[#08080c]" />
 
-        {/* Ambient Holographic Focus Chronometer SVG */}
+        {/* Ambient Warm Caustic Glows */}
+        <div className="absolute top-[15%] left-1/2 -translate-x-1/2 w-[850px] h-[550px] bg-gradient-to-b from-brand/22 via-amber-500/12 to-transparent blur-[140px] rounded-full" />
+        <div className="absolute top-[40%] -left-36 w-[450px] h-[450px] bg-purple-600/12 blur-[130px] rounded-full" />
+        <div className="absolute top-[50%] -right-36 w-[450px] h-[450px] bg-emerald-500/10 blur-[130px] rounded-full" />
+
+        {/* Floating Sparks Canvas Field */}
+        <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-60" />
+
+        {/* ── AESTHETIC BACKGROUND FOCUS CHRONOMETER (POPS AS USER SCROLLS) ── */}
         <div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[720px] h-[720px] max-w-[95vw] max-h-[95vw] transition-transform duration-700 ease-out"
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[clamp(340px,52vw,620px)] h-[clamp(340px,52vw,620px)] transition-transform duration-500 ease-out flex items-center justify-center"
           style={{
-            transform: `translate(-50%, -50%) scale(${bgTimerScale}) rotate(${scrollY * 0.08}deg)`,
+            transform: `translate(-50%, calc(-50% + ${bgTimerTranslateY}px)) scale(${bgTimerScale})`,
             opacity: bgTimerOpacity,
           }}
         >
-          <svg viewBox="0 0 400 400" className="w-full h-full">
+          {/* Subtle Outer Glowing Halo */}
+          <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-brand/20 via-amber-400/15 to-emerald-400/10 blur-2xl" />
+
+          {/* SVG Precision Dial */}
+          <svg viewBox="0 0 400 400" className="relative w-full h-full drop-shadow-[0_0_35px_rgba(243,95,44,0.25)]">
             <defs>
-              <linearGradient id="chronometerGlow" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#f35f2c" stopOpacity="0.8" />
-                <stop offset="50%" stopColor="#ffd139" stopOpacity="0.7" />
-                <stop offset="100%" stopColor="#10b981" stopOpacity="0.6" />
+              <linearGradient id="chronoTrack" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#f35f2c" stopOpacity="0.9" />
+                <stop offset="45%" stopColor="#ffd139" stopOpacity="0.8" />
+                <stop offset="100%" stopColor="#10b981" stopOpacity="0.7" />
               </linearGradient>
-              <filter id="bloom" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="6" result="blur" />
-                <feComposite in="SourceGraphic" in2="blur" operator="over" />
-              </filter>
+              <radialGradient id="smokedGlass" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#121219" stopOpacity="0.75" />
+                <stop offset="85%" stopColor="#0a0a0f" stopOpacity="0.9" />
+                <stop offset="100%" stopColor="#060609" stopOpacity="0.96" />
+              </radialGradient>
             </defs>
 
-            {/* Outermost Orbit with 60 micro-ticks */}
-            <circle cx="200" cy="200" r="190" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
+            {/* Outermost Precision Bezel with 60 second ticks */}
+            <circle cx="200" cy="200" r="192" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1" />
+            
+            {/* 60 Radial Precision Notches */}
+            {Array.from({ length: 60 }).map((_, i) => {
+              const angle = (i * 6 * Math.PI) / 180;
+              const isMajor = i % 5 === 0;
+              const r1 = isMajor ? 178 : 184;
+              const r2 = 190;
+              const x1 = 200 + r1 * Math.sin(angle);
+              const y1 = 200 - r1 * Math.cos(angle);
+              const x2 = 200 + r2 * Math.sin(angle);
+              const y2 = 200 - r2 * Math.cos(angle);
+              return (
+                <line
+                  key={i}
+                  x1={x1}
+                  y1={y1}
+                  x2={x2}
+                  y2={y2}
+                  stroke={isMajor ? "rgba(255, 209, 57, 0.75)" : "rgba(255, 255, 255, 0.15)"}
+                  strokeWidth={isMajor ? 2 : 1}
+                />
+              );
+            })}
+
+            {/* Glowing Luminous Focus Arc */}
             <circle
               cx="200"
               cy="200"
-              r="178"
+              r="170"
               fill="none"
-              stroke="url(#chronometerGlow)"
-              strokeWidth="1.5"
-              strokeDasharray="4 8"
-              filter="url(#bloom)"
-              opacity="0.6"
+              stroke="url(#chronoTrack)"
+              strokeWidth="2.5"
+              strokeDasharray="180 360"
+              strokeLinecap="round"
+              className="animate-[spin_40s_linear_infinite]"
+              style={{ transformOrigin: "200px 200px" }}
             />
 
-            {/* Concentric Cardinal Markers */}
-            <circle cx="200" cy="200" r="150" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="1" strokeDasharray="1 14" />
-            <circle cx="200" cy="200" r="120" fill="none" stroke="rgba(243,95,44,0.15)" strokeWidth="1.5" />
+            {/* Middle Glass Disk Layer */}
+            <circle cx="200" cy="200" r="158" fill="url(#smokedGlass)" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
+
+            {/* Concentric Radar Grid Rings */}
+            <circle cx="200" cy="200" r="125" fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="1" strokeDasharray="3 6" />
+            <circle cx="200" cy="200" r="92" fill="none" stroke="rgba(243,95,44,0.15)" strokeWidth="1" />
 
             {/* Cardinal Dots */}
-            <circle cx="200" cy="22" r="3.5" fill="#f35f2c" filter="url(#bloom)" />
-            <circle cx="378" cy="200" r="3.5" fill="#ffd139" filter="url(#bloom)" />
-            <circle cx="200" cy="378" r="3.5" fill="#10b981" filter="url(#bloom)" />
-            <circle cx="22" cy="200" r="3.5" fill="#a855f7" filter="url(#bloom)" />
+            <circle cx="200" cy="42" r="3" fill="#f35f2c" />
+            <circle cx="358" cy="200" r="3" fill="#ffd139" />
+            <circle cx="200" cy="358" r="3" fill="#10b981" />
+            <circle cx="42" cy="200" r="3" fill="#a855f7" />
 
-            {/* Central Holographic Pulse Core */}
-            <circle cx="200" cy="200" r="80" fill="rgba(243,95,44,0.03)" stroke="rgba(255,255,255,0.12)" strokeWidth="1" />
-            <circle cx="200" cy="200" r="50" fill="rgba(255,255,255,0.02)" stroke="rgba(255,209,57,0.2)" strokeWidth="1" strokeDasharray="6 4" />
+            {/* Central Glowing Digital Focus Glyph */}
+            <text
+              x="200"
+              y="208"
+              textAnchor="middle"
+              fill="rgba(255, 255, 255, 0.32)"
+              fontSize="34"
+              fontWeight="900"
+              letterSpacing="2"
+              fontFamily='"BubbledotICG-FinePos", "Geist Pixel Circle", monospace'
+            >
+              {mm}:{ss}
+            </text>
+
+            <text
+              x="200"
+              y="230"
+              textAnchor="middle"
+              fill="rgba(243, 95, 44, 0.65)"
+              fontSize="10"
+              fontWeight="800"
+              letterSpacing="3"
+            >
+              FLOW CORE
+            </text>
           </svg>
         </div>
 
-        {/* Soft radial vignette to ensure text contrast */}
-        <div className="absolute inset-0 bg-radial-[circle_at_50%_45%] from-transparent via-[#07070a]/65 to-[#07070a] pointer-events-none" />
+        {/* Soft Vignette Overlay ensuring foreground headline readability */}
+        <div className="absolute inset-0 bg-radial-[circle_at_50%_45%] from-transparent via-[#08080c]/60 to-[#08080c] pointer-events-none" />
       </div>
 
       {/* ── Viewport 1: Iconic Single-Viewport Screen (Header + Hero + Stats) ── */}
@@ -700,7 +818,7 @@ function Landing() {
 
         {/* 2) Hero (Center) */}
         <main className="flex-1 flex flex-col items-center justify-center text-center max-w-[920px] w-full my-auto z-10 py-6">
-          {/* Trust Row — Real Student Ranker Badges (No Misleading Corporate Logos) */}
+          {/* Trust Row — Truthful (No Fake Numbers) */}
           <div
             className="inline-flex items-center mb-[clamp(16px,2.5vh,26px)] select-none"
             style={{
@@ -709,30 +827,30 @@ function Landing() {
             }}
           >
             <div className="inline-flex items-center">
-              {/* Avatar 1: Daily Streak Legend */}
+              {/* Avatar 1: Daily Streak Icon */}
               <div
                 className="size-[clamp(36px,4.5vw,42px)] max-[420px]:size-[34px] rounded-full bg-[#242428] border border-brand/50 p-[4px] grid place-items-center shrink-0 z-10 transition-transform duration-350 hover:-translate-y-1 shadow-lg"
-                title="64-Day Study Streak Active"
+                title="Study Streak Active"
               >
                 <div className="w-full h-full rounded-full bg-gradient-to-tr from-brand to-amber-500 grid place-items-center">
                   <Flame className="size-4 text-white fill-white" />
                 </div>
               </div>
 
-              {/* Avatar 2: AIR Ranker */}
+              {/* Avatar 2: Focus Ranker */}
               <div
                 className="size-[clamp(36px,4.5vw,42px)] max-[420px]:size-[34px] rounded-full bg-[#242428] border border-violet-500/50 p-[4px] grid place-items-center shrink-0 z-20 -ml-[clamp(14px,1.8vw,16px)] transition-transform duration-350 hover:-translate-y-1 shadow-lg"
-                title="JEE & NEET High Percentile Ranker"
+                title="Exam Prep Aspirant"
               >
                 <div className="w-full h-full rounded-full bg-gradient-to-tr from-violet-600 to-indigo-500 grid place-items-center">
                   <Zap className="size-4 text-white fill-white" />
                 </div>
               </div>
 
-              {/* Avatar 3: God-Tier Companion Master */}
+              {/* Avatar 3: Evolving Companion Master */}
               <div
                 className="size-[clamp(36px,4.5vw,42px)] max-[420px]:size-[34px] rounded-full bg-[#242428] border border-emerald-500/50 p-[4px] grid place-items-center shrink-0 z-30 -ml-[clamp(14px,1.8vw,16px)] transition-transform duration-350 hover:-translate-y-1 shadow-lg"
-                title="Evolved Companion Master"
+                title="Deep Work Companion"
               >
                 <div className="w-full h-full rounded-full bg-gradient-to-tr from-emerald-600 to-teal-400 grid place-items-center">
                   <Brain className="size-4 text-white" />
@@ -740,11 +858,11 @@ function Landing() {
               </div>
             </div>
 
-            {/* Trust Pill */}
+            {/* Trust Pill — 100% Genuine, No Fake Student Numbers */}
             <div className="h-[clamp(36px,4.5vw,42px)] max-[420px]:h-[34px] bg-[#202025]/90 border border-white/20 backdrop-blur-xl rounded-full -ml-[clamp(14px,1.8vw,16px)] pl-[clamp(20px,2.5vw,24px)] pr-[clamp(16px,2vw,20px)] inline-flex items-center text-[#d2d2d6] text-[clamp(12px,1.4vw,13.5px)] max-[420px]:text-[12px] font-semibold whitespace-nowrap shadow-md">
               <span className="flex items-center gap-1.5">
                 <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Trusted by 10,000+ Focused Students & Rankers</span>
+                <span>Trusted by Students</span>
               </span>
             </div>
           </div>
@@ -927,10 +1045,10 @@ function Landing() {
       {/* ── Viewport 2: INTERACTIVE LIVE FOCUS SPRINT TIMER DEMO ── */}
       <section
         id="demo-timer"
-        className="relative z-10 px-5 py-24 sm:px-8 sm:py-32 border-t border-white/10 bg-[#07070a]/90 backdrop-blur-3xl overflow-hidden"
+        className="relative z-10 px-5 py-24 sm:px-8 sm:py-32 border-t border-white/10 bg-[#08080c]/95 backdrop-blur-3xl overflow-hidden"
       >
         {/* Ambient glow behind interactive timer */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-brand/10 blur-[130px] rounded-full pointer-events-none" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-brand/12 blur-[130px] rounded-full pointer-events-none" />
 
         <div className="mx-auto max-w-5xl space-y-14 relative z-10">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
@@ -1140,7 +1258,7 @@ function Landing() {
       {/* ── Viewport 3: THE SIX FLAGSHIP PILLARS (INTERACTIVE 3D TILT CARDS) ── */}
       <section
         id="features"
-        className="relative z-10 bg-[#07070a] border-t border-white/10 px-5 py-24 sm:px-8 sm:py-32"
+        className="relative z-10 bg-[#08080c] border-t border-white/10 px-5 py-24 sm:px-8 sm:py-32"
       >
         <div className="mx-auto max-w-6xl space-y-14">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
@@ -1253,7 +1371,7 @@ function Landing() {
       {/* ── Viewport 5: EXAM HUB & 21,300+ PYQs SHOWCASE ── */}
       <section
         id="exam-hub"
-        className="relative z-10 bg-[#07070a] border-t border-white/10 px-5 py-24 sm:px-8 sm:py-32"
+        className="relative z-10 bg-[#08080c] border-t border-white/10 px-5 py-24 sm:px-8 sm:py-32"
       >
         <div className="mx-auto max-w-6xl space-y-14">
           <div className="grid lg:grid-cols-[1.1fr_0.9fr] gap-12 items-center">
@@ -1272,7 +1390,7 @@ function Landing() {
 
               <p className="text-sm sm:text-base font-normal text-[#96969e] leading-relaxed">
                 Filter by chapter, topic, difficulty, and year across JEE Main, JEE Advanced, and NEET.
-                Get instant step-by-step LaTeX derivations and complete 3-hour NTA timed mock simulations.
+                Get instant step-by-step derivations and complete 3-hour NTA timed mock simulations.
               </p>
 
               <div className="grid grid-cols-2 gap-4 pt-2">
@@ -1281,7 +1399,7 @@ function Landing() {
                   <p className="text-xs text-[#96969e]">Rapid Practice Drills with Timer</p>
                 </div>
                 <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 space-y-1">
-                  <span className="text-2xl font-black text-amber-400">100% LaTeX</span>
+                  <span className="text-2xl font-black text-amber-400">100% Verified</span>
                   <p className="text-xs text-[#96969e]">Mathematical Step-by-Step Derivations</p>
                 </div>
               </div>
@@ -1403,7 +1521,7 @@ function Landing() {
       </section>
 
       {/* ── Footer ── */}
-      <footer className="relative z-10 bg-[#07070a] border-t border-white/10 px-5 py-8 text-center text-xs text-[#96969e] space-y-1">
+      <footer className="relative z-10 bg-[#08080c] border-t border-white/10 px-5 py-8 text-center text-xs text-[#96969e] space-y-1">
         <p>Made for focused students and rankers. Keep your spark alive.</p>
         <p className="text-[11px] text-[#96969e]/60">
           Smart Focus Timer · Ghost Study Peer · Spark AI Tutor · 48 Evolution Companions · 21.3k PYQs · 100% Ad-Free
