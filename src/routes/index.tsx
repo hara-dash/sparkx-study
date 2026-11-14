@@ -10,9 +10,6 @@ import {
   Flame,
   Ghost,
   Moon,
-  Pause,
-  Play,
-  RotateCcw,
   ShieldCheck,
   Sparkles,
   Star,
@@ -20,8 +17,6 @@ import {
   Target,
   TimerReset,
   Trophy,
-  Volume2,
-  VolumeX,
   Zap,
 } from "lucide-react";
 import { useUser } from "@/lib/auth";
@@ -222,106 +217,14 @@ const STAT_CARDS = [
   },
 ];
 
-/* ── Ambient Sound Synthesizer via Web Audio API (Strictly On-Demand & Instantly Disposed) ── */
-class AmbientAudioEngine {
-  private ctx: AudioContext | null = null;
-  private noiseNode: AudioNode | null = null;
-  private gainNode: GainNode | null = null;
-
-  start(type: "rain" | "lofi" | "whitenoise") {
-    this.stop();
-    try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      this.ctx = new AudioCtx();
-      this.gainNode = this.ctx.createGain();
-      this.gainNode.gain.setValueAtTime(0.01, this.ctx.currentTime);
-      this.gainNode.gain.exponentialRampToValueAtTime(0.18, this.ctx.currentTime + 1.2);
-      this.gainNode.connect(this.ctx.destination);
-
-      if (type === "whitenoise" || type === "rain") {
-        const bufferSize = this.ctx.sampleRate * 2;
-        const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-        const output = noiseBuffer.getChannelData(0);
-        let b0 = 0;
-        let b1 = 0;
-        let b2 = 0;
-        for (let i = 0; i < bufferSize; i++) {
-          const white = Math.random() * 2 - 1;
-          b0 = 0.99 * b0 + white * 0.05;
-          b1 = 0.95 * b1 + white * 0.1;
-          b2 = 0.85 * b2 + white * 0.15;
-          output[i] = (b0 + b1 + b2) * (type === "rain" ? 0.35 : 0.25);
-        }
-        const whiteNoise = this.ctx.createBufferSource();
-        whiteNoise.buffer = noiseBuffer;
-        whiteNoise.loop = true;
-
-        if (type === "rain") {
-          const filter = this.ctx.createBiquadFilter();
-          filter.type = "lowpass";
-          filter.frequency.setValueAtTime(650, this.ctx.currentTime);
-          whiteNoise.connect(filter);
-          filter.connect(this.gainNode);
-        } else {
-          whiteNoise.connect(this.gainNode);
-        }
-        whiteNoise.start(0);
-        this.noiseNode = whiteNoise;
-      } else if (type === "lofi") {
-        const osc1 = this.ctx.createOscillator();
-        const osc2 = this.ctx.createOscillator();
-        osc1.type = "sine";
-        osc1.frequency.setValueAtTime(196, this.ctx.currentTime);
-        osc2.type = "sine";
-        osc2.frequency.setValueAtTime(206, this.ctx.currentTime);
-
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = "lowpass";
-        filter.frequency.setValueAtTime(450, this.ctx.currentTime);
-
-        osc1.connect(filter);
-        osc2.connect(filter);
-        filter.connect(this.gainNode);
-
-        osc1.start();
-        osc2.start();
-        this.noiseNode = osc1;
-      }
-    } catch {
-      // Graceful fallback
-    }
-  }
-
-  stop() {
-    try {
-      if (this.gainNode && this.ctx) {
-        this.gainNode.gain.setValueAtTime(this.gainNode.gain.value, this.ctx.currentTime);
-        this.gainNode.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.3);
-      }
-      if (this.ctx && this.ctx.state !== "closed") {
-        void this.ctx.close();
-      }
-    } catch {}
-    this.ctx = null;
-    this.noiseNode = null;
-    this.gainNode = null;
-  }
-}
-
-const ambientAudio = new AmbientAudioEngine();
-
 function Landing() {
   const { user, loading } = useUser();
   const navigate = useNavigate();
   const { dark: isDark, toggle: toggleTheme } = useTheme();
 
-  /* ── Interactive Timer State ── */
-  const [selectedDuration, setSelectedDuration] = useState<number>(25 * 60);
-  const [secondsLeft, setSecondsLeft] = useState<number>(25 * 60);
-  const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
-  const [activeSound, setActiveSound] = useState<"rain" | "lofi" | "whitenoise" | "off">("rain");
-  const [sparksAccumulated, setSparksAccumulated] = useState<number>(10);
-  const [companionXp, setCompanionXp] = useState<number>(42);
+  /* ── Interactive Classic Timer State ── */
+  const [demoSeconds, setDemoSeconds] = useState<number>(25 * 60);
+  const [running, setRunning] = useState<boolean>(false);
 
   /* ── Nav & UI State ── */
   const [activeNav, setActiveNav] = useState<string>("timer");
@@ -335,6 +238,21 @@ function Landing() {
   useEffect(() => {
     if (!loading && user) navigate({ to: "/focus", replace: true });
   }, [user, loading, navigate]);
+
+  // Classic timer interval countdown
+  useEffect(() => {
+    if (!running) return;
+    const interval = window.setInterval(() => {
+      setDemoSeconds((prev) => {
+        if (prev <= 1) {
+          setRunning(false);
+          return 25 * 60;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [running]);
 
   // Throttled scroll listener: only triggers state updates when crossing section boundaries
   useEffect(() => {
@@ -369,52 +287,7 @@ function Landing() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Timer interval countdown
-  useEffect(() => {
-    if (!isTimerRunning) {
-      ambientAudio.stop();
-      return;
-    }
 
-    if (activeSound !== "off") {
-      ambientAudio.start(activeSound);
-    }
-
-    const interval = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setIsTimerRunning(false);
-          ambientAudio.stop();
-          return selectedDuration;
-        }
-        return prev - 1;
-      });
-
-      setSparksAccumulated((prev) => (Math.random() > 0.6 ? prev + 1 : prev));
-      setCompanionXp((prev) => (prev < 100 ? prev + 0.2 : 40));
-    }, 1000);
-
-    return () => {
-      window.clearInterval(interval);
-    };
-  }, [isTimerRunning, selectedDuration, activeSound]);
-
-  function setTimerMode(mins: number) {
-    setSelectedDuration(mins * 60);
-    setSecondsLeft(mins * 60);
-    setIsTimerRunning(false);
-    ambientAudio.stop();
-  }
-
-  function toggleTimer() {
-    setIsTimerRunning((prev) => !prev);
-  }
-
-  function resetTimer() {
-    setIsTimerRunning(false);
-    setSecondsLeft(selectedDuration);
-    ambientAudio.stop();
-  }
 
   function scrollToSection(id: string) {
     setActiveNav(id);
@@ -487,10 +360,8 @@ function Landing() {
     };
   }, []);
 
-  const mm = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-  const ss = String(secondsLeft % 60).padStart(2, "0");
-  const progressRatio = (selectedDuration - secondsLeft) / selectedDuration;
-  const strokeDashoffset = 565.48 * (1 - progressRatio);
+  const mm = String(Math.floor(demoSeconds / 60)).padStart(2, "0");
+  const ss = String(demoSeconds % 60).padStart(2, "0");
 
   return (
     <div className="landing-root bg-cream text-ink dark:bg-background dark:text-foreground min-h-screen relative font-sans selection:bg-brand/20 selection:text-brand overflow-x-hidden transition-colors duration-300">
@@ -594,7 +465,7 @@ function Landing() {
               x="200"
               y="208"
               textAnchor="middle"
-              className="fill-foreground/15 dark:fill-white/15"
+              className="fill-foreground/[0.06] dark:fill-white/[0.06]"
               fontSize="34"
               fontWeight="900"
               letterSpacing="2"
@@ -607,7 +478,7 @@ function Landing() {
               x="200"
               y="228"
               textAnchor="middle"
-              className="fill-brand/40 dark:fill-brand/40"
+              className="fill-brand/20 dark:fill-brand/20"
               fontSize="9"
               fontWeight="800"
               letterSpacing="3"
@@ -984,12 +855,12 @@ function Landing() {
         </div>
       )}
 
-      {/* ── Viewport 2: INTERACTIVE LIVE FOCUS SPRINT TIMER DEMO (FULL GLASS EFFECT CONSOLE) ── */}
+      {/* ── Viewport 2: CLASSIC STUDY SPARK LIVE FOCUS TIMER DEMO ── */}
       <section
         id="demo-timer"
-        className="relative z-10 px-5 py-24 sm:px-8 sm:py-32 border-t border-border/80 bg-background/80 backdrop-blur-3xl overflow-hidden"
+        className="relative z-10 px-5 py-20 sm:px-8 sm:py-28 border-t border-border/80 bg-background/80 backdrop-blur-3xl overflow-hidden"
       >
-        <div className="mx-auto max-w-5xl space-y-14 relative z-10">
+        <div className="mx-auto max-w-5xl space-y-10 relative z-10">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
             <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider bg-brand/15 text-brand border border-brand/30 shadow-sm">
               <span className="size-2 rounded-full bg-brand animate-ping" />
@@ -999,206 +870,53 @@ function Landing() {
               Test Drive Your First Focus Sprint.
             </h2>
             <p className="text-sm sm:text-base font-normal text-muted-foreground leading-relaxed">
-              No sign-up required to test. Tap the dial, pick an ambient focus audio soundscape, and watch your focus multiplier ignite.
+              No sign-up required to test. Tap the dial to experience the flow rhythm.
             </p>
           </div>
 
-          {/* Interactive Timer Console Card (Total Glass Effect) */}
-          <div className="relative mx-auto max-w-3xl">
-            {/* Ambient Glowing Orbs behind the Glass Panel */}
-            <div className="absolute -top-12 -right-12 size-56 rounded-full bg-accent/35 dark:bg-accent/20 blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-12 -left-12 size-56 rotate-12 rounded-3xl bg-mint/40 dark:bg-mint/20 blur-3xl pointer-events-none" />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 size-72 rounded-full bg-brand/20 dark:bg-brand/15 blur-3xl pointer-events-none" />
+          {/* Classic Study Spark Timer Widget Card */}
+          <div className="relative mx-auto w-full max-w-md">
+            {/* Ambient Glowing Orbs */}
+            <div className="absolute -right-8 -top-8 size-32 rounded-full bg-accent/35 blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-6 -left-6 size-24 rotate-12 rounded-2xl bg-mint/70 blur-2xl pointer-events-none" />
 
-            <div className="glass-panel relative overflow-hidden rounded-[36px] border border-white/50 dark:border-white/15 bg-white/75 dark:bg-card/75 p-6 sm:p-10 shadow-[0_24px_70px_rgba(15,23,42,0.12)] dark:shadow-[0_24px_70px_rgba(0,0,0,0.6)] backdrop-blur-2xl space-y-8">
-              {/* Glass Header Status */}
-              <div className="flex items-center justify-between text-xs font-black uppercase tracking-wider text-muted-foreground border-b border-border/60 pb-4">
-                <span className="flex items-center gap-2">
-                  <span className="size-2 rounded-full bg-emerald-500 animate-ping" />
-                  <span className="text-foreground/90 font-black">Live Focus Sprint</span>
+            <div className="glass-panel relative overflow-hidden rounded-[36px] border-2 border-ink bg-ink p-6 text-cream shadow-[10px_10px_0_var(--accent)] sm:p-8">
+              <div className="flex items-center justify-between text-xs font-black uppercase tracking-wider text-cream/70">
+                <span className="flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-emerald-400 animate-ping" />
+                  Live Focus Sprint
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-accent font-black px-3.5 py-1 rounded-full bg-accent/15 border border-accent/30 shadow-sm">
+                <span className="inline-flex items-center gap-1 text-accent">
                   <Flame className="size-4 fill-accent animate-bounce" /> Keep The Streak
                 </span>
               </div>
 
-              {/* Mode Selector Pills */}
-              <div className="flex flex-wrap items-center justify-center gap-2.5">
-                {[
-                  { mins: 25, label: "25m Pomodoro Sprint" },
-                  { mins: 50, label: "50m Deep Grind" },
-                  { mins: 5, label: "5m Recharge Break" },
-                ].map((mode) => (
-                  <button
-                    key={mode.mins}
-                    type="button"
-                    onClick={() => setTimerMode(mode.mins)}
-                    className={`px-4 py-2 rounded-full text-xs font-black tracking-wide transition-all duration-200 active:scale-95 ${
-                      selectedDuration === mode.mins * 60
-                        ? "bg-brand text-brand-foreground shadow-lg shadow-brand/30 border border-brand/50 scale-105"
-                        : "border border-border/80 dark:border-white/10 bg-white/60 dark:bg-white/5 text-foreground/80 hover:bg-white/90 dark:hover:bg-white/10 shadow-sm"
-                    }`}
-                  >
-                    {mode.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Central Animated Dial */}
-              <div className="relative flex flex-col items-center justify-center py-4">
-                <div className="relative size-64 sm:size-72 grid place-items-center">
-                  {/* SVG Progress Ring */}
-                  <svg className="absolute inset-0 size-full -rotate-90" viewBox="0 0 200 200">
-                    <circle
-                      cx="100"
-                      cy="100"
-                      r="90"
-                      className="stroke-border/60 dark:stroke-white/10"
-                      strokeWidth="8"
-                      fill="transparent"
-                    />
-                    <circle
-                      cx="100"
-                      cy="100"
-                      r="90"
-                      className="transition-all duration-1000 ease-linear stroke-brand"
-                      strokeWidth="8"
-                      strokeDasharray="565.48"
-                      strokeDashoffset={strokeDashoffset}
-                      strokeLinecap="round"
-                      fill="transparent"
-                    />
-                  </svg>
-
-                  {/* Tactile Timer Dial Knob Button (Total Glass Effect + 3D Press) */}
-                  <button
-                    type="button"
-                    onClick={toggleTimer}
-                    aria-label={isTimerRunning ? "Pause sample timer" : "Start sample timer"}
-                    className={`relative size-52 sm:size-56 rounded-full bg-gradient-to-b from-white/95 via-white/85 to-white/75 dark:from-[#242033] dark:to-[#13111d] border-2 border-white/70 dark:border-white/15 backdrop-blur-xl flex flex-col items-center justify-center transition-all duration-200 active:scale-95 hover:scale-[1.03] shadow-[0_14px_36px_rgba(15,23,42,0.14),0_8px_0_color-mix(in_oklab,var(--brand),var(--ink)_25%)] hover:border-brand/50 ${
-                      isTimerRunning
-                        ? "shadow-[0_0_40px_rgba(243,95,44,0.35),0_8px_0_color-mix(in_oklab,var(--brand),var(--ink)_25%)] ring-4 ring-brand/35"
-                        : ""
-                    }`}
-                  >
-                    {isTimerRunning && (
-                      <span className="pulse-ring absolute inset-0 rounded-full bg-brand/35 animate-ping pointer-events-none" />
-                    )}
-                    <span className="relative z-10 text-center">
-                      <span className="block font-display text-5xl sm:text-6xl font-black tabular-nums tracking-tight text-foreground drop-shadow-sm">
-                        {mm}:{ss}
-                      </span>
-                      <span className="mt-2 text-[11px] font-black uppercase tracking-[0.2em] text-brand flex items-center justify-center gap-1.5">
-                        {isTimerRunning ? (
-                          <>
-                            <Pause className="size-3.5 fill-brand" />
-                            <span>Tap to Pause</span>
-                          </>
-                        ) : (
-                          <>
-                            <Play className="size-3.5 fill-brand ml-0.5" />
-                            <span>Tap to Start</span>
-                          </>
-                        )}
-                      </span>
+              {/* Interactive Timer Knob */}
+              <Button
+                type="button"
+                onClick={() => setRunning((value) => !value)}
+                aria-label={running ? "Pause sample timer" : "Start sample timer"}
+                variant="ghost"
+                className="relative mx-auto mt-7 grid h-52 w-52 place-items-center rounded-full p-0 hover:bg-transparent"
+              >
+                {running && <span className="pulse-ring absolute inset-0 rounded-full bg-brand/35 animate-ping" />}
+                <span className="relative grid size-44 place-items-center rounded-full bg-brand text-brand-foreground shadow-[0_8px_0_color-mix(in_oklab,var(--brand),var(--ink)_35%)] transition-transform duration-200 hover:scale-[1.03] active:scale-95">
+                  <span>
+                    <span className="block font-display text-5xl font-black tabular-nums tracking-tight">
+                      {mm}:{ss}
                     </span>
-                  </button>
-                </div>
-
-                {/* Reset Control */}
-                <button
-                  type="button"
-                  onClick={resetTimer}
-                  className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-muted-foreground hover:text-foreground transition px-3 py-1.5 rounded-full hover:bg-muted"
-                >
-                  <RotateCcw className="size-3.5" />
-                  <span>Reset Interval</span>
-                </button>
-              </div>
-
-              {/* Ambient Sound Selector */}
-              <div className="border-t border-border/70 dark:border-white/10 pt-6 space-y-3 text-center">
-                <span className="text-xs font-black uppercase tracking-wider text-muted-foreground">
-                  Ambient Focus Audio Stream:
+                    <span className="mt-2 block text-[10px] font-black uppercase tracking-[0.2em] opacity-80">
+                      {running ? "Tap to pause" : "Tap to test focus"}
+                    </span>
+                  </span>
                 </span>
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveSound("rain")}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all duration-150 flex items-center gap-1.5 ${
-                      activeSound === "rain"
-                        ? "bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 border-cyan-500/40 shadow-sm"
-                        : "border-border/80 dark:border-white/10 bg-white/50 dark:bg-white/5 text-muted-foreground hover:bg-white/80 dark:hover:bg-white/10 hover:text-foreground"
-                    }`}
-                  >
-                    <Volume2 className="size-3.5" />
-                    <span>Deep Rain 🌧️</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveSound("lofi")}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all duration-150 flex items-center gap-1.5 ${
-                      activeSound === "lofi"
-                        ? "bg-purple-500/20 text-purple-600 dark:text-purple-400 border-purple-500/40 shadow-sm"
-                        : "border-border/80 dark:border-white/10 bg-white/50 dark:bg-white/5 text-muted-foreground hover:bg-white/80 dark:hover:bg-white/10 hover:text-foreground"
-                    }`}
-                  >
-                    <Volume2 className="size-3.5" />
-                    <span>Alpha Drone 🎧</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveSound("whitenoise")}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all duration-150 flex items-center gap-1.5 ${
-                      activeSound === "whitenoise"
-                        ? "bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/40 shadow-sm"
-                        : "border-border/80 dark:border-white/10 bg-white/50 dark:bg-white/5 text-muted-foreground hover:bg-white/80 dark:hover:bg-white/10 hover:text-foreground"
-                    }`}
-                  >
-                    <Volume2 className="size-3.5" />
-                    <span>Brown Noise 📻</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveSound("off")}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-all duration-150 flex items-center gap-1.5 ${
-                      activeSound === "off"
-                        ? "bg-foreground/10 text-foreground border-border shadow-sm"
-                        : "border-border/80 dark:border-white/10 bg-white/50 dark:bg-white/5 text-muted-foreground hover:bg-white/80 dark:hover:bg-white/10 hover:text-foreground"
-                    }`}
-                  >
-                    <VolumeX className="size-3.5" />
-                    <span>Mute</span>
-                  </button>
-                </div>
-              </div>
+              </Button>
+            </div>
 
-              {/* Live Session Multipliers Ticker */}
-              <div className="grid grid-cols-3 gap-3 border-t border-border/70 dark:border-white/10 pt-6 text-center">
-                <div className="rounded-2xl border border-white/60 dark:border-white/10 bg-white/55 dark:bg-card/55 p-3.5 shadow-sm backdrop-blur-md">
-                  <strong className="block text-xl font-black text-amber-600 dark:text-amber-400">+{sparksAccumulated}</strong>
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Sparks / Hr</span>
-                </div>
-                <div className="rounded-2xl border border-white/60 dark:border-white/10 bg-white/55 dark:bg-card/55 p-3.5 shadow-sm backdrop-blur-md">
-                  <strong className="block text-xl font-black text-brand">1 🔥</strong>
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Streak Synced</span>
-                </div>
-                <div className="rounded-2xl border border-white/60 dark:border-white/10 bg-white/55 dark:bg-card/55 p-3.5 shadow-sm backdrop-blur-md">
-                  <strong className="block text-xl font-black text-emerald-600 dark:text-emerald-400">{Math.round(companionXp)}%</strong>
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Egg Hatch XP</span>
-                </div>
-              </div>
-
-              {/* Direct App Launch Banner */}
-              <div className="rounded-2xl bg-gradient-to-r from-brand/15 via-amber-500/10 to-transparent p-4 border border-brand/25 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="text-center sm:text-left space-y-0.5">
-                  <p className="text-sm font-bold text-foreground">Save your hours & level up your companion.</p>
-                  <p className="text-xs text-muted-foreground">Unlock ghost peers, 24/7 AI tutor, and 21,300+ PYQs in the full app.</p>
-                </div>
-                <Button asChild size="sm" className="rounded-full bg-brand text-brand-foreground hover:brightness-110 font-bold px-5 shrink-0 shadow-sm">
-                  <Link to="/auth">Open Full App →</Link>
-                </Button>
-              </div>
+            <div className="mt-8 text-center">
+              <Button asChild size="lg" className="rounded-full bg-brand text-brand-foreground hover:brightness-110 font-black px-8 shadow-md">
+                <Link to="/auth">Start Full Focus Sprint →</Link>
+              </Button>
             </div>
           </div>
         </div>
