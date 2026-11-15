@@ -284,8 +284,8 @@ export function BetaLanding() {
           <div className="absolute top-[52%] right-[11%] size-1.5 rounded-full bg-purple-400/60" />
         </div>
 
-        {/* Exactly Centered Symmetrical Focus Chronometer */}
-        <div className="relative mx-auto flex items-center justify-center size-[clamp(340px,50vw,560px)]">
+        {/* Subtle Ambient Focus Chronometer (Low Power & Balanced) */}
+        <div className="relative mx-auto flex items-center justify-center size-[clamp(320px,46vw,520px)] opacity-25 dark:opacity-20 pointer-events-none select-none">
           <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-brand/15 via-accent/10 to-mint/10 blur-3xl opacity-60 dark:opacity-50" />
 
           <svg viewBox="0 0 400 400" className="relative size-full">

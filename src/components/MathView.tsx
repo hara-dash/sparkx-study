@@ -14,12 +14,18 @@ interface MathViewProps {
 function cleanLatexMath(raw: string): string {
   if (!raw) return "";
   return raw
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
     // Clean \mathrm{~d} or similar tilde-separated symbols
     .replace(/\\mathrm\{~([a-zA-Z0-9]+)\}/g, "\\mathrm{ $1 }")
     .replace(/\\mathrm\{([a-zA-Z0-9]+)~/g, "\\mathrm{ $1 }")
     .replace(/~\s*\\mathrm\{/g, " \\mathrm{")
+    .replace(/\\mathrm\{~\s*/g, "\\mathrm{")
     // Fix single backslash vs double backslash for common tags
-    .replace(/\\\\([a-zA-Z]+)/g, "\\$1");
+    .replace(/\\\\([a-zA-Z]+)/g, "\\$1")
+    .replace(/\\degree/g, "^\\circ");
 }
 
 /**
@@ -28,10 +34,15 @@ function cleanLatexMath(raw: string): string {
 export function renderMathToHtml(text: string): string {
   if (!text) return "";
 
+  // Normalize HTML entities in text
+  let normalized = text
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&");
+
   // Delimiter regex: $$...$$, $...$, \[...\], \(...\)
   const mathRegex = /(\$\$[\s\S]*?\$\$|\$[^\$]+?\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))/g;
 
-  return text.replace(mathRegex, (match) => {
+  return normalized.replace(mathRegex, (match) => {
     const isDisplay = match.startsWith("$$") || match.startsWith("\\[");
     let inner = isDisplay
       ? match.startsWith("$$")

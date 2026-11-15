@@ -80,11 +80,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "google-site-verification", content: "5q0c6eGIvdpqG-oVivhTxRWPFaD8ud6qOGbsE0vJN4s" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "Study Spark — study timer, circles and community" },
       {
@@ -111,6 +109,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Nunito:wght@400;600;700;800&family=Outfit:wght@500;600;700;800&family=Space+Grotesk:wght@500;700;800&display=swap",
+      },
+      {
+        rel: "stylesheet",
+        href: "https://cdn.jsdelivr.net/npm/katex@0.16.21/dist/katex.min.css",
       },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "apple-touch-icon", href: "/icon-192.png" },

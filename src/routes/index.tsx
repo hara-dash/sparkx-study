@@ -42,8 +42,6 @@ function LandingRoot() {
     if (typeof window !== "undefined") {
       const param = new URLSearchParams(window.location.search).get("v");
       if (param === "classic" || param === "beta") return param;
-      const stored = localStorage.getItem("studyspark_landing_version");
-      if (stored === "classic" || stored === "beta") return stored;
     }
     return serverVersion || "classic";
   });
