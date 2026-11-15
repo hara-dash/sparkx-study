@@ -1673,13 +1673,22 @@ export function SparkPrepEngine({
                           <span>{m.subject} {m.chapter ? `· ${m.chapter}` : ""}</span>
                           <span className="text-rose-400 font-extrabold">Incorrect</span>
                         </div>
-                        <p className="font-semibold text-foreground">{m.question}</p>
-                        <div className="rounded-xl bg-muted/40 p-3 space-y-1">
-                          <p className="text-[11px] text-rose-400 font-bold">Your Choice: {m.userAnswer}</p>
-                          <p className="text-[11px] text-mint font-bold">Correct Answer: {m.correctAnswer}</p>
-                          <p className="text-[11px] text-muted-foreground pt-1 border-t border-border/40">
-                            💡 {m.explanation}
-                          </p>
+                        <div className="font-semibold text-foreground">
+                          <MathView text={m.question} />
+                        </div>
+                        <div className="rounded-xl bg-muted/40 p-3 space-y-1.5">
+                          <div className="text-[11px] text-rose-400 font-bold flex items-center gap-1.5">
+                            <span>Your Choice:</span>
+                            <MathView text={m.userAnswer} isOption />
+                          </div>
+                          <div className="text-[11px] text-mint font-bold flex items-center gap-1.5">
+                            <span>Correct Answer:</span>
+                            <MathView text={m.correctAnswer} isOption />
+                          </div>
+                          <div className="text-[11px] text-muted-foreground pt-1 border-t border-border/40 space-y-1">
+                            <span className="font-bold text-foreground">💡 Explanation:</span>
+                            <MathView text={m.explanation} />
+                          </div>
                         </div>
                       </div>
                     ))}

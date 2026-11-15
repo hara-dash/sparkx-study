@@ -118,143 +118,137 @@ function Materials() {
 
   return (
     <AppShell>
-      <h1 className="font-display text-xl"><T k="materials.title">All materials</T></h1>
-      <BlockGroup>
-        <Block id="materials.bot" page="materials">
-          <div className="relative overflow-hidden rounded-[28px] bg-ink p-6 text-cream shadow-sm">
-            <div className="pointer-events-none absolute -right-10 -top-10 size-36 rounded-full bg-brand/30" />
-            <div className="pointer-events-none absolute -bottom-10 -left-10 size-36 rounded-full bg-accent/20" />
-            <p className="relative text-[11px] font-extrabold uppercase tracking-[0.15em] text-accent">
-              Study Spark Official Library
-            </p>
-            <p className="relative mt-2 font-display text-2xl font-bold">Need Custom Material?</p>
-            <p className="relative mt-1 text-[13px] font-semibold text-cream/75">
-              Looking for specific coaching modules, handwritten formula sheets, or PYQ sets? Submit a request to the study team or email directly.
-            </p>
-            <div className="relative mt-4 flex flex-wrap gap-2.5">
-              <a
-                href="https://t.me/JeE227_bot"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-2xl bg-brand px-5 py-3 text-sm font-extrabold text-brand-foreground shadow-sm transition active:scale-[0.98] hover:bg-brand/90"
-              >
-                <Sparkles className="size-4" /> Open Official Telegram Study Bot (@JeE227_bot) →
-              </a>
-              <Link
-                to="/support"
-                className="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-sm font-extrabold text-cream backdrop-blur transition active:scale-[0.98] hover:bg-white/20"
-              >
-                <HelpCircle className="size-4" /> Support Desk
-              </Link>
-              <a
-                href="mailto:studysparkx@yahoo.com?subject=Study%20Material%20Request"
-                className="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-sm font-extrabold text-cream backdrop-blur transition active:scale-[0.98] hover:bg-white/20"
-              >
-                <Mail className="size-4 text-accent" /> studysparkx@yahoo.com
-              </a>
-            </div>
-          </div>
-        </Block>
-
-        <Block id="materials.list" page="materials">
-          <PremiumGate featureName="Study Materials & Notes">
-            <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <label htmlFor="mat-search" className="sr-only">Search materials</label>
-                <input id="mat-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search notes, PYQs, formula sheets…"
-                  className="w-full rounded-2xl bg-card px-4 py-3 text-sm font-semibold outline-none placeholder:text-muted-foreground" />
-                <a
-                  href="https://t.me/JeE227_bot"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="shrink-0 flex items-center gap-1.5 rounded-2xl bg-ink text-cream px-4 py-3 text-xs font-extrabold transition active:scale-95 hover:bg-ink/90"
-                >
-                  <PlusCircle className="size-4 text-brand" /> Ask Bot (@JeE227_bot)
-                </a>
-              </div>
-
-              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Category">
-                {CATEGORIES.map((c) => (
-                  <button key={c} aria-pressed={cat === c} onClick={() => setCat(c)}
-                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-extrabold transition active:scale-95 ${cat === c ? "bg-ink text-cream" : "bg-card text-muted-foreground"}`}>{c}</button>
-                ))}
-                {exam && !useFallback && (
-                  <button aria-pressed={onlyMine} onClick={() => setOnlyMine((v) => !v)}
-                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-extrabold transition active:scale-95 ${onlyMine ? "bg-brand text-brand-foreground" : "bg-card text-muted-foreground"}`}>My exam only</button>
-                )}
-              </div>
-
-              {cat === "Revision" && (
-                <div className="py-2">
-                  <FormulaSheetsDeck />
+      <div className="space-y-4">
+        <h1 className="font-display text-xl"><T k="materials.title">All materials</T></h1>
+        <PremiumGate featureName="Study Materials & Topper Notes">
+          <BlockGroup>
+            <Block id="materials.bot" page="materials">
+              <div className="relative overflow-hidden rounded-[28px] bg-ink p-6 text-cream shadow-sm">
+                <div className="pointer-events-none absolute -right-10 -top-10 size-36 rounded-full bg-brand/30" />
+                <div className="pointer-events-none absolute -bottom-10 -left-10 size-36 rounded-full bg-accent/20" />
+                <p className="relative text-[11px] font-extrabold uppercase tracking-[0.15em] text-accent">
+                  Study Spark Official Library
+                </p>
+                <p className="relative mt-2 font-display text-2xl font-bold">Need Custom Material?</p>
+                <p className="relative mt-1 text-[13px] font-semibold text-cream/75">
+                  Looking for specific coaching modules, handwritten formula sheets, or PYQ sets? Dispatched directly to your device upon request.
+                </p>
+                <div className="relative mt-4 flex flex-wrap gap-2.5">
+                  <a
+                    href="https://t.me/JeE227_bot"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-2xl bg-brand px-5 py-3 text-sm font-extrabold text-brand-foreground shadow-sm transition active:scale-[0.98] hover:bg-brand/90"
+                  >
+                    <Sparkles className="size-4" /> Download Complete Study Package →
+                  </a>
+                  <Link
+                    to="/support"
+                    className="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-sm font-extrabold text-cream backdrop-blur transition active:scale-[0.98] hover:bg-white/20"
+                  >
+                    <HelpCircle className="size-4" /> Support Desk
+                  </Link>
+                  <a
+                    href="mailto:studysparkx@yahoo.com?subject=Study%20Material%20Request"
+                    className="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-sm font-extrabold text-cream backdrop-blur transition active:scale-[0.98] hover:bg-white/20"
+                  >
+                    <Mail className="size-4 text-accent" /> studysparkx@yahoo.com
+                  </a>
                 </div>
-              )}
+              </div>
+            </Block>
 
-              {items.isPending ? (
-                <p role="status" className="text-sm text-muted-foreground">Loading your spark…</p>
-              ) : useFallback || items.isError ? (
-                fallback.length ? (
-                  <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-                    {fallback.map((k) => (
-                      <a key={k.t} href="https://t.me/JeE227_bot" target="_blank" rel="noopener noreferrer" className="rounded-3xl bg-card p-4 text-left transition active:scale-95 hover:shadow-sm">
-                        <span className="text-[10px] font-extrabold uppercase tracking-wide text-brand">{k.c}</span>
-                        <p className="mt-1 font-display text-[14px] font-bold">{k.t}</p>
-                        <p className="mt-1 text-[12px] font-semibold text-muted-foreground">{k.d}</p>
+            <Block id="materials.list" page="materials">
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <label htmlFor="mat-search" className="sr-only">Search materials</label>
+                  <input id="mat-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search notes, PYQs, formula sheets…"
+                    className="w-full rounded-2xl bg-card px-4 py-3 text-sm font-semibold outline-none placeholder:text-muted-foreground" />
+                  <a
+                    href="https://t.me/JeE227_bot"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0 flex items-center gap-1.5 rounded-2xl bg-ink text-cream px-4 py-3 text-xs font-extrabold transition active:scale-95 hover:bg-ink/90"
+                  >
+                    <PlusCircle className="size-4 text-brand" /> Request Notes
+                  </a>
+                </div>
+
+                <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Category">
+                  {CATEGORIES.map((c) => (
+                    <button key={c} aria-pressed={cat === c} onClick={() => setCat(c)}
+                      className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-extrabold transition active:scale-95 ${cat === c ? "bg-ink text-cream" : "bg-card text-muted-foreground"}`}>{c}</button>
+                  ))}
+                  {exam && !useFallback && (
+                    <button aria-pressed={onlyMine} onClick={() => setOnlyMine((v) => !v)}
+                      className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-extrabold transition active:scale-95 ${onlyMine ? "bg-brand text-brand-foreground" : "bg-card text-muted-foreground"}`}>My exam only</button>
+                  )}
+                </div>
+
+                {cat === "Revision" && (
+                  <div className="py-2">
+                    <FormulaSheetsDeck />
+                  </div>
+                )}
+
+                {items.isPending ? (
+                  <p role="status" className="text-sm text-muted-foreground">Loading your spark…</p>
+                ) : useFallback || items.isError ? (
+                  fallback.length ? (
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+                      {fallback.map((k) => (
+                        <a key={k.t} href="https://t.me/JeE227_bot" target="_blank" rel="noopener noreferrer" className="rounded-3xl bg-card p-4 text-left transition active:scale-95 hover:shadow-sm">
+                          <span className="text-[10px] font-extrabold uppercase tracking-wide text-brand">{k.c}</span>
+                          <p className="mt-1 font-display text-[14px] font-bold">{k.t}</p>
+                          <p className="mt-1 text-[12px] font-semibold text-muted-foreground">{k.d}</p>
+                        </a>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded-3xl bg-card p-5 text-center">
+                      <p className="text-[13px] font-semibold text-muted-foreground">Nothing matches “{q}”.</p>
+                      <a
+                        href="https://t.me/JeE227_bot"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-3 inline-flex items-center gap-2 rounded-2xl bg-brand px-5 py-2.5 text-xs font-extrabold text-brand-foreground shadow-sm transition active:scale-95"
+                      >
+                        <Sparkles className="size-3.5" /> Request &ldquo;{q}&rdquo; to be added
                       </a>
+                    </div>
+                  )
+                ) : list.length ? (
+                  <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+                    {list.map((m) => (
+                      <button key={m.id} onClick={() => void openMaterial(m)} className="rounded-3xl bg-card p-4 text-left transition active:scale-95">
+                        <span className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide text-brand">
+                          <BookOpen className="size-3" /> {m.category}
+                        </span>
+                        <p className="mt-1 font-display text-[14px] font-bold">{m.title}</p>
+                        <p className="mt-1 text-[12px] font-semibold text-muted-foreground">{m.description ?? "No description"}</p>
+                        <div className="mt-3 flex items-center justify-between text-[11px] font-bold text-ink/60">
+                          <span>{m.subject ?? "General"}</span>
+                          <span className="text-brand">Open →</span>
+                        </div>
+                      </button>
                     ))}
                   </div>
                 ) : (
-                  <div className="rounded-3xl bg-card p-5 text-center">
-                    <p className="text-[13px] font-semibold text-muted-foreground">Nothing matches “{q}”.</p>
-                    <a
-                      href="https://t.me/JeE227_bot"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-3 inline-flex items-center gap-2 rounded-2xl bg-brand px-5 py-2.5 text-xs font-extrabold text-brand-foreground shadow-sm transition active:scale-95"
-                    >
-                      <Sparkles className="size-3.5" /> Request &ldquo;{q}&rdquo; on Telegram Bot
-                    </a>
-                  </div>
-                )
-              ) : list.length ? (
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-                  {list.map((m) => (
-                    <button key={m.id} onClick={() => void openMaterial(m)} className="rounded-3xl bg-card p-4 text-left transition active:scale-95">
-                      <span className="flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wide text-brand">
-                        {m.file_path ? <FileText className="size-3" /> : <Link2 className="size-3" />}
-                        {m.category}{m.subject ? ` · ${m.subject}` : ""}
-                      </span>
-                      <p className="mt-1 font-display text-[14px] font-bold">{m.title}</p>
-                      {m.description && <p className="mt-1 text-[12px] font-semibold text-muted-foreground">{m.description}</p>}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <div className="rounded-3xl bg-card p-5 text-center">
-                  <p className="text-[13px] font-semibold text-muted-foreground">
-                    Nothing matches{q ? ` “${q}”` : ""}. Try “All” or request this material directly.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setReqOpen(true)}
-                    className="mt-3 inline-flex items-center gap-2 rounded-2xl bg-brand px-5 py-2.5 text-xs font-extrabold text-brand-foreground shadow-sm transition active:scale-95"
-                  >
-                    <Sparkles className="size-3.5" /> Request &ldquo;{q || "New Material"}&rdquo;
-                  </button>
-                </div>
-              )}
-            </div>
-          </PremiumGate>
-        </Block>
+                  <p className="text-center text-sm text-muted-foreground py-8">No materials found in this category.</p>
+                )}
+              </div>
+            </Block>
 
-        <Block id="materials.maker" page="materials"><MessageMaker /></Block>
-      </BlockGroup>
+            <Block id="materials.maker" page="materials"><MessageMaker /></Block>
+          </BlockGroup>
+        </PremiumGate>
 
-      <MaterialRequestModal
-        open={reqOpen}
-        onOpenChange={setReqOpen}
-        initialQuery={q}
-      />
+        <MaterialRequestModal
+          open={reqOpen}
+          onOpenChange={setReqOpen}
+          initialQuery={q}
+        />
+      </div>
     </AppShell>
   );
 }
