@@ -55,10 +55,7 @@ export function useIsPremium() {
         const configMap = Object.fromEntries((configData ?? []).map((r) => [r.key, r.value]));
         globalPaused = configMap["keys_global_paused"] === true;
         if (Array.isArray(configMap["system_activation_keys"])) {
-          systemKeys = configMap["system_activation_keys"].filter(
-            (value): value is (typeof systemKeys)[number] =>
-              value !== null && typeof value === "object" && !Array.isArray(value),
-          );
+          systemKeys = configMap["system_activation_keys"];
         }
       } catch (err) {
         console.warn("useIsPremium app_config fetch:", err);

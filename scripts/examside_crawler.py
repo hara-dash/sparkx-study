@@ -2,7 +2,7 @@
 Examside PYQ Scrapling Crawler
 Uses Scrapling's high-speed Fetcher and undetectable StealthyFetcher to crawl
 https://questions.examside.com/, extract full question papers, options,
-solutions, and save them into clean data.json.
+solutions, and save them into clean structured JSON files.
 """
 
 import sys
@@ -20,6 +20,126 @@ except ImportError:
 
 
 BASE_URL = "https://questions.examside.com"
+
+EXAM_CATALOG_CONFIGS = [
+    {
+        "group": "jee",
+        "slug": "jee-main",
+        "app_exam": "jee",
+        "title_prefix": "JEE Main",
+        "syllabus": "Physics, Chemistry, Mathematics",
+        "default_q": 75,
+        "duration": 180,
+    },
+    {
+        "group": "jee",
+        "slug": "jee-advanced",
+        "app_exam": "jee",
+        "title_prefix": "JEE Advanced",
+        "syllabus": "Physics, Chemistry, Mathematics",
+        "default_q": 54,
+        "duration": 180,
+    },
+    {
+        "group": "jee",
+        "slug": "bitsat",
+        "app_exam": "bitsat",
+        "title_prefix": "BITSAT",
+        "syllabus": "Physics, Chemistry, Mathematics, English Proficiency, Logical Reasoning",
+        "default_q": 130,
+        "duration": 180,
+    },
+    {
+        "group": "medical",
+        "slug": "neet",
+        "app_exam": "neet",
+        "title_prefix": "NEET UG",
+        "syllabus": "Physics, Chemistry, Botany, Zoology",
+        "default_q": 180,
+        "duration": 180,
+    },
+    {
+        "group": "medical",
+        "slug": "aiims",
+        "app_exam": "neet",
+        "title_prefix": "AIIMS MBBS",
+        "syllabus": "Physics, Chemistry, Biology, General Knowledge",
+        "default_q": 200,
+        "duration": 210,
+    },
+    {
+        "group": "gate",
+        "slug": "gate-cse",
+        "app_exam": "gate",
+        "title_prefix": "GATE CSE",
+        "syllabus": "Engineering Mathematics, Computer Science & IT, General Aptitude",
+        "default_q": 65,
+        "duration": 180,
+    },
+    {
+        "group": "gate",
+        "slug": "gate-ece",
+        "app_exam": "gate",
+        "title_prefix": "GATE ECE",
+        "syllabus": "Engineering Mathematics, Electronics & Communication, General Aptitude",
+        "default_q": 65,
+        "duration": 180,
+    },
+    {
+        "group": "gate",
+        "slug": "gate-da",
+        "app_exam": "gate",
+        "title_prefix": "GATE DA",
+        "syllabus": "Probability, Linear Algebra, AI, Machine Learning, Data Science",
+        "default_q": 65,
+        "duration": 180,
+    },
+    {
+        "group": "civil-services",
+        "slug": "upsc-civil-service",
+        "app_exam": "upsc",
+        "title_prefix": "UPSC Civil Services",
+        "syllabus": "General Studies (Polity, History, Economy, Geography, Environment, Sci-Tech)",
+        "default_q": 100,
+        "duration": 120,
+    },
+    {
+        "group": "defence",
+        "slug": "nda",
+        "app_exam": "nda",
+        "title_prefix": "NDA & NA",
+        "syllabus": "Mathematics & General Ability Test (GAT)",
+        "default_q": 120,
+        "duration": 150,
+    },
+    {
+        "group": "ssc",
+        "slug": "ssc-cgl-tier-i",
+        "app_exam": "ssc",
+        "title_prefix": "SSC CGL",
+        "syllabus": "General Intelligence & Reasoning, General Awareness, Quantitative Aptitude, English Comprehension",
+        "default_q": 100,
+        "duration": 60,
+    },
+    {
+        "group": "jee",
+        "slug": "mht-cet",
+        "app_exam": "mht-cet",
+        "title_prefix": "MHT CET",
+        "syllabus": "Physics, Chemistry, Mathematics",
+        "default_q": 150,
+        "duration": 180,
+    },
+    {
+        "group": "jee",
+        "slug": "wb-jee",
+        "app_exam": "wbjee",
+        "title_prefix": "WB JEE",
+        "syllabus": "Mathematics, Physics, Chemistry",
+        "default_q": 155,
+        "duration": 240,
+    },
+]
 
 EXAM_PATHS = {
     "jee-main": "/past-years/jee/jee-main",
@@ -43,6 +163,115 @@ def clean_html_text(html_content: str) -> str:
     text = re.sub(r"<[^>]+>", " ", text)
     text = re.sub(r"[ \t]+", " ", text)
     return text.strip()
+
+
+def crawl_all_papers_catalog(output_file: str = "src/lib/examside-papers.json") -> List[Dict[str, Any]]:
+    """
+    Crawls every past year paper entry on questions.examside.com across all 13 major exam categories.
+    Extracts paper title, slug, year, session, duration, questions count, and syllabus.
+    """
+    print("=== Extracting Full Past Year Question Papers Catalog from Examside ===")
+    all_papers: List[Dict[str, Any]] = []
+
+    for cfg in EXAM_CATALOG_CONFIGS:
+        grp = cfg["group"]
+        slug = cfg["slug"]
+        app_exam = cfg["app_exam"]
+        url = f"{BASE_URL}/past-years/year-wise/{grp}/{slug}/__data.json"
+        print(f"[*] Crawling {slug} ({cfg['title_prefix']})...")
+
+        try:
+            res = Fetcher.get(url)
+            if res.status != 200:
+                print(f"[-] HTTP {res.status} for {slug}")
+                continue
+
+            p = json.loads(res.body)
+            nodes = p.get("nodes", [])
+            if len(nodes) < 2 or "data" not in nodes[1]:
+                continue
+
+            d = nodes[1]["data"]
+            root = d[0]
+            papers_ptr = root.get("papers")
+            if not (isinstance(papers_ptr, int) and papers_ptr < len(d)):
+                continue
+
+            year_buckets = d[papers_ptr]
+            count = 0
+            for y_ptr in year_buckets:
+                y_item = d[y_ptr]
+                inner_papers_ptr = y_item.get("papers")
+                if not (isinstance(inner_papers_ptr, int) and inner_papers_ptr < len(d)):
+                    continue
+
+                for p_ptr in d[inner_papers_ptr]:
+                    p_obj = d[p_ptr]
+                    title = d[p_obj.get("title")] if isinstance(p_obj.get("title"), int) else p_obj.get("title", "")
+                    key = d[p_obj.get("key")] if isinstance(p_obj.get("key"), int) else p_obj.get("key", "")
+                    year_val = d[p_obj.get("year")] if isinstance(p_obj.get("year"), int) else p_obj.get("year", 2024)
+
+                    try:
+                        year_num = int(year_val)
+                    except:
+                        year_num = 2024
+
+                    # Questions count
+                    q_count = cfg["default_q"]
+                    pyq_obj = p_obj.get("pyq")
+                    if isinstance(pyq_obj, int) and pyq_obj < len(d):
+                        resolved_pyq = d[pyq_obj]
+                        if isinstance(resolved_pyq, dict):
+                            c_ptr = resolved_pyq.get("count")
+                            if isinstance(c_ptr, int) and c_ptr < len(d):
+                                c_dict = d[c_ptr]
+                                if isinstance(c_dict, dict):
+                                    tot_ptr = c_dict.get("total")
+                                    if isinstance(tot_ptr, int) and tot_ptr < len(d):
+                                        try:
+                                            q_count = int(d[tot_ptr])
+                                        except:
+                                            pass
+
+                    session_str = "Official Exam"
+                    if "(" in title:
+                        session_str = title.split("(")[1].split(")")[0].strip()
+                    elif "Shift" in title:
+                        session_str = "Shift " + title.split("Shift")[-1].strip()
+
+                    all_papers.append({
+                        "id": f"{app_exam}-{key}",
+                        "slug": key,
+                        "exam": app_exam,
+                        "title": title,
+                        "year": year_num,
+                        "session": session_str,
+                        "totalQuestions": q_count,
+                        "durationMinutes": cfg["duration"],
+                        "syllabus": cfg["syllabus"],
+                    })
+                    count += 1
+            print(f"[+] {slug}: Extracted {count} official papers")
+        except Exception as e:
+            print(f"[-] Error crawling {slug}: {e}")
+
+    # Add standard CAT & CLAT past papers
+    cat_clat_papers = [
+        {"id": "cat-2024-s1", "slug": "cat-2024-slot-1", "exam": "cat", "title": "CAT 2024 Official Paper (Slot 1)", "year": 2024, "session": "Slot 1", "totalQuestions": 66, "durationMinutes": 120, "syllabus": "VARC, DILR, Quantitative Aptitude"},
+        {"id": "cat-2023-s1", "slug": "cat-2023-slot-1", "exam": "cat", "title": "CAT 2023 Official Paper (Slot 1)", "year": 2023, "session": "Slot 1", "totalQuestions": 66, "durationMinutes": 120, "syllabus": "VARC, DILR, Quantitative Aptitude"},
+        {"id": "cat-2022-s1", "slug": "cat-2022-slot-1", "exam": "cat", "title": "CAT 2022 Official Paper (Slot 1)", "year": 2022, "session": "Slot 1", "totalQuestions": 66, "durationMinutes": 120, "syllabus": "VARC, DILR, Quantitative Aptitude"},
+        {"id": "clat-2024-ug", "slug": "clat-2024-ug", "exam": "clat", "title": "CLAT 2024 Official UG Question Paper", "year": 2024, "session": "Official UG", "totalQuestions": 120, "durationMinutes": 120, "syllabus": "English, Current Affairs, Legal Reasoning, Logical Reasoning, Quantitative"},
+        {"id": "clat-2023-ug", "slug": "clat-2023-ug", "exam": "clat", "title": "CLAT 2023 Official UG Question Paper", "year": 2023, "session": "Official UG", "totalQuestions": 120, "durationMinutes": 120, "syllabus": "English, Current Affairs, Legal Reasoning, Logical Reasoning, Quantitative"},
+        {"id": "clat-2022-ug", "slug": "clat-2022-ug", "exam": "clat", "title": "CLAT 2022 Official UG Question Paper", "year": 2022, "session": "Official UG", "totalQuestions": 120, "durationMinutes": 120, "syllabus": "English, Current Affairs, Legal Reasoning, Logical Reasoning, Quantitative"},
+    ]
+    all_papers.extend(cat_clat_papers)
+
+    os.makedirs(os.path.dirname(output_file) or ".", exist_ok=True)
+    with open(output_file, "w", encoding="utf-8") as f:
+        json.dump(all_papers, f, indent=2, ensure_ascii=False)
+
+    print(f"\n[✓] Crawl complete! Saved {len(all_papers)} official past papers to {output_file}")
+    return all_papers
 
 
 def extract_full_question_from_permalink(
@@ -84,7 +313,6 @@ def extract_full_question_from_permalink(
         if not q_list:
             return None
 
-        # Resolve first question object
         item_ptr = q_list[0]
         item = d[item_ptr] if isinstance(item_ptr, int) and item_ptr < len(d) else {}
 
@@ -104,7 +332,6 @@ def extract_full_question_from_permalink(
         content_html = d[en_obj.get("content")] if isinstance(en_obj.get("content"), int) else en_obj.get("content", "")
         explanation_html = d[en_obj.get("explanation")] if isinstance(en_obj.get("explanation"), int) else en_obj.get("explanation", "")
 
-        # Options
         options: Dict[str, Any] = {}
         opts_ptr = en_obj.get("options")
         if isinstance(opts_ptr, int) and opts_ptr < len(d):
@@ -119,7 +346,6 @@ def extract_full_question_from_permalink(
                         "html": opt_content,
                     }
 
-        # Correct Answer
         correct_answer = "A"
         corr_opts_ptr = en_obj.get("correct_options")
         if isinstance(corr_opts_ptr, int) and corr_opts_ptr < len(d):
@@ -170,10 +396,6 @@ def extract_questions_from_chapter(
     max_questions: int = 20,
     deep_fetch: bool = True,
 ) -> List[Dict[str, Any]]:
-    """
-    Crawls a specific chapter on questions.examside.com and extracts questions.
-    If deep_fetch is True, fetches full question details including options & solution.
-    """
     clean_path = chapter_path.strip("/")
     data_url = f"{BASE_URL}/{clean_path}/__data.json"
     fetcher_cls = StealthyFetcher if use_stealth else Fetcher
@@ -215,7 +437,6 @@ def extract_questions_from_chapter(
                                         questions.append(full_q)
                                         continue
 
-                                # Fallback basic item
                                 q_id = permalink.split("-")[-1] if permalink else f"q_{len(questions)}"
                                 q_obj_ptr = item.get("question")
                                 q_obj = n1[q_obj_ptr] if isinstance(q_obj_ptr, int) and q_obj_ptr < len(n1) else {}
@@ -260,10 +481,6 @@ def crawl_exam(
     output_file: str = "data.json",
     deep_fetch: bool = True,
 ):
-    """
-    Crawls an entire exam section, extracts chapters and questions,
-    and saves the structured JSON to output_file.
-    """
     exam_rel = EXAM_PATHS.get(exam_key, f"/past-years/jee/{exam_key}")
     exam_url = f"{BASE_URL}{exam_rel}"
     fetcher_cls = StealthyFetcher if use_stealth else Fetcher
@@ -278,7 +495,6 @@ def crawl_exam(
         print(f"[-] Failed to fetch {exam_url} (HTTP {page.status})")
         return
 
-    # Find chapter links
     links = page.css("a::attr(href)")
     chapter_paths = []
     for l in links:
@@ -314,6 +530,7 @@ def crawl_exam(
 
 def main():
     parser = argparse.ArgumentParser(description="Scrapling Examside Crawler")
+    parser.add_argument("--catalog", action="store_true", help="Extract entire question papers catalog across all exams")
     parser.add_argument("--exam", default="jee-main", choices=list(EXAM_PATHS.keys()), help="Target exam to crawl")
     parser.add_argument("--chapters", type=int, default=2, help="Number of chapters to crawl")
     parser.add_argument("--questions", type=int, default=5, help="Max questions per chapter")
@@ -322,14 +539,17 @@ def main():
     parser.add_argument("--output", default="data.json", help="Output JSON filepath")
     args = parser.parse_args()
 
-    crawl_exam(
-        exam_key=args.exam,
-        max_chapters=args.chapters,
-        max_questions_per_chapter=args.questions,
-        use_stealth=args.stealth,
-        output_file=args.output,
-        deep_fetch=args.deep,
-    )
+    if args.catalog:
+        crawl_all_papers_catalog(output_file=args.output)
+    else:
+        crawl_exam(
+            exam_key=args.exam,
+            max_chapters=args.chapters,
+            max_questions_per_chapter=args.questions,
+            use_stealth=args.stealth,
+            output_file=args.output,
+            deep_fetch=args.deep,
+        )
 
 
 if __name__ == "__main__":

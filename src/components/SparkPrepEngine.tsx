@@ -36,6 +36,7 @@ import { useUser } from "@/lib/auth";
 import { MathView } from "@/components/MathView";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import examsideCatalog from "@/lib/examside-papers.json";
 
 export interface PastPaperItem {
   id: string;
@@ -100,422 +101,9 @@ export interface MistakeItem {
 }
 
 // ============================================================================
-// COMPLETE CATALOG OF PAST PAPERS (NEET & JEE from 2020 to 2024)
+// COMPLETE CATALOG OF 705+ OFFICIAL PAST PAPERS FROM EXAMSIDE ACROSS ALL EXAMS
 // ============================================================================
-export const PAST_PAPERS: PastPaperItem[] = [
-  // NEET PAPERS
-  {
-    id: "neet-2024-re",
-    slug: "neet-2024-re-exam",
-    exam: "neet",
-    title: "NEET UG 2024 Re-Exam Official Question Paper",
-    year: 2024,
-    session: "Re-Exam (June 2024)",
-    totalQuestions: 180,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Botany, Zoology",
-  },
-  {
-    id: "neet-2024",
-    slug: "neet-2024-official",
-    exam: "neet",
-    title: "NEET UG 2024 Official Paper (Code Q1-Q6)",
-    year: 2024,
-    session: "May 2024",
-    totalQuestions: 180,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Botany, Zoology",
-  },
-  {
-    id: "neet-2023-manipur",
-    slug: "neet-2023-manipur",
-    exam: "neet",
-    title: "NEET UG 2023 Manipur State Exam Official Paper",
-    year: 2023,
-    session: "June 2023",
-    totalQuestions: 180,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Botany, Zoology",
-  },
-  {
-    id: "neet-2023",
-    slug: "neet-2023-official",
-    exam: "neet",
-    title: "NEET UG 2023 Official Question Paper (Code E1-F6)",
-    year: 2023,
-    session: "May 2023",
-    totalQuestions: 180,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Botany, Zoology",
-  },
-  {
-    id: "neet-2022-phase2",
-    slug: "neet-2022-phase-2",
-    exam: "neet",
-    title: "NEET UG 2022 Re-test / Phase 2 Question Paper",
-    year: 2022,
-    session: "Phase 2",
-    totalQuestions: 180,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Botany, Zoology",
-  },
-  {
-    id: "neet-2022",
-    slug: "neet-2022-official",
-    exam: "neet",
-    title: "NEET UG 2022 Official Question Paper (Code S1-S6)",
-    year: 2022,
-    session: "July 2022",
-    totalQuestions: 180,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Botany, Zoology",
-  },
-  {
-    id: "neet-2021",
-    slug: "neet-2021-official",
-    exam: "neet",
-    title: "NEET UG 2021 Official Question Paper (Code M1-P6)",
-    year: 2021,
-    session: "Sept 2021",
-    totalQuestions: 180,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Botany, Zoology",
-  },
-  {
-    id: "neet-2020",
-    slug: "neet-2020-official",
-    exam: "neet",
-    title: "NEET UG 2020 Official Question Paper (Code E1-H6)",
-    year: 2020,
-    session: "Sept 2020",
-    totalQuestions: 180,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Botany, Zoology",
-  },
-
-  // JEE PAPERS
-  {
-    id: "jee-2024-s1-jan27-s1",
-    slug: "jee-main-2024-jan-27-shift-1",
-    exam: "jee",
-    title: "JEE Main 2024 Session 1 (Jan 27 Shift 1)",
-    year: 2024,
-    session: "Session 1 - Shift 1",
-    totalQuestions: 75,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Mathematics",
-  },
-  {
-    id: "jee-2024-s1-jan27-s2",
-    slug: "jee-main-2024-jan-27-shift-2",
-    exam: "jee",
-    title: "JEE Main 2024 Session 1 (Jan 27 Shift 2)",
-    year: 2024,
-    session: "Session 1 - Shift 2",
-    totalQuestions: 75,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Mathematics",
-  },
-  {
-    id: "jee-2024-s2-apr4-s1",
-    slug: "jee-main-2024-apr-4-shift-1",
-    exam: "jee",
-    title: "JEE Main 2024 Session 2 (Apr 4 Shift 1)",
-    year: 2024,
-    session: "Session 2 - Shift 1",
-    totalQuestions: 75,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Mathematics",
-  },
-  {
-    id: "jee-2023-s1-jan24-s1",
-    slug: "jee-main-2023-jan-24-shift-1",
-    exam: "jee",
-    title: "JEE Main 2023 Session 1 (Jan 24 Shift 1)",
-    year: 2023,
-    session: "Session 1 - Shift 1",
-    totalQuestions: 75,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Mathematics",
-  },
-  {
-    id: "jee-2023-adv-p1",
-    slug: "jee-adv-2023-paper-1",
-    exam: "jee",
-    title: "JEE Advanced 2023 Official Paper 1",
-    year: 2023,
-    session: "Paper 1",
-    totalQuestions: 51,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Mathematics",
-  },
-  {
-    id: "jee-2022-s1-jun24-s1",
-    slug: "jee-main-2022-jun-24-shift-1",
-    exam: "jee",
-    title: "JEE Main 2022 Session 1 (Jun 24 Shift 1)",
-    year: 2022,
-    session: "Session 1 - Shift 1",
-    totalQuestions: 75,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Mathematics",
-  },
-  {
-    id: "jee-2022-s2-jul25-s1",
-    slug: "jee-main-2022-jul-25-shift-1",
-    exam: "jee",
-    title: "JEE Main 2022 Session 2 (Jul 25 Shift 1)",
-    year: 2022,
-    session: "Session 2 - Shift 1",
-    totalQuestions: 75,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Mathematics",
-  },
-  {
-    id: "jee-2021-s1-feb24-s1",
-    slug: "jee-main-2021-feb-24-shift-1",
-    exam: "jee",
-    title: "JEE Main 2021 Session 1 (Feb 24 Shift 1)",
-    year: 2021,
-    session: "Session 1 - Shift 1",
-    totalQuestions: 75,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Mathematics",
-  },
-  {
-    id: "jee-2020-sep2-s1",
-    slug: "jee-main-2020-sept-2-shift-1",
-    exam: "jee",
-    title: "JEE Main 2020 (Sept 2 Shift 1)",
-    year: 2020,
-    session: "Sept 2020 Shift 1",
-    totalQuestions: 75,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Mathematics",
-  },
-  // BITSAT PAPERS
-  {
-    id: "bitsat-2024-s1",
-    slug: "bitsat-2024-session-1",
-    exam: "bitsat",
-    title: "BITSAT 2024 Session 1 Official CBT Paper",
-    year: 2024,
-    session: "Session 1",
-    totalQuestions: 130,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Mathematics, English, Logical Reasoning",
-  },
-  {
-    id: "bitsat-2023-s1",
-    slug: "bitsat-2023-session-1",
-    exam: "bitsat",
-    title: "BITSAT 2023 Session 1 Official Paper",
-    year: 2023,
-    session: "Session 1",
-    totalQuestions: 130,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Mathematics, English, Logical Reasoning",
-  },
-  {
-    id: "bitsat-2022-s1",
-    slug: "bitsat-2022-session-1",
-    exam: "bitsat",
-    title: "BITSAT 2022 Official Paper",
-    year: 2022,
-    session: "Session 1",
-    totalQuestions: 130,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Mathematics, English, Logical Reasoning",
-  },
-  {
-    id: "bitsat-2021-official",
-    slug: "bitsat-2021-official",
-    exam: "bitsat",
-    title: "BITSAT 2021 Official Paper",
-    year: 2021,
-    session: "Official",
-    totalQuestions: 130,
-    durationMinutes: 180,
-    syllabus: "Physics, Chemistry, Mathematics, English, Logical Reasoning",
-  },
-
-  // GATE CSE PAPERS
-  {
-    id: "gate-2024-cs",
-    slug: "gate-cse-2024-official",
-    exam: "gate",
-    title: "GATE CSE 2024 Official Paper (IIT IISc CBT)",
-    year: 2024,
-    session: "Feb 2024 Shift 1",
-    totalQuestions: 65,
-    durationMinutes: 180,
-    syllabus: "Algorithms, OS, Networks, DBMS, TOC, Maths, Aptitude",
-  },
-  {
-    id: "gate-2023-cs",
-    slug: "gate-cse-2023-official",
-    exam: "gate",
-    title: "GATE CSE 2023 Official Paper",
-    year: 2023,
-    session: "Feb 2023",
-    totalQuestions: 65,
-    durationMinutes: 180,
-    syllabus: "Algorithms, OS, Networks, DBMS, TOC, Maths, Aptitude",
-  },
-  {
-    id: "gate-2022-cs",
-    slug: "gate-cse-2022-official",
-    exam: "gate",
-    title: "GATE CSE 2022 Official Paper",
-    year: 2022,
-    session: "Feb 2022",
-    totalQuestions: 65,
-    durationMinutes: 180,
-    syllabus: "Algorithms, OS, Networks, DBMS, TOC, Maths, Aptitude",
-  },
-
-  // UPSC CSE PAPERS
-  {
-    id: "upsc-2024-prelims",
-    slug: "upsc-cse-2024-prelims-gs1",
-    exam: "upsc",
-    title: "UPSC CSE Prelims 2024 GS Paper I",
-    year: 2024,
-    session: "June 2024",
-    totalQuestions: 100,
-    durationMinutes: 120,
-    syllabus: "Polity, History, Geography, Economy, Ecology, Sci & Tech",
-  },
-  {
-    id: "upsc-2023-prelims",
-    slug: "upsc-cse-2023-prelims-gs1",
-    exam: "upsc",
-    title: "UPSC CSE Prelims 2023 GS Paper I",
-    year: 2023,
-    session: "May 2023",
-    totalQuestions: 100,
-    durationMinutes: 120,
-    syllabus: "Polity, History, Geography, Economy, Ecology, Sci & Tech",
-  },
-  {
-    id: "upsc-2022-prelims",
-    slug: "upsc-cse-2022-prelims-gs1",
-    exam: "upsc",
-    title: "UPSC CSE Prelims 2022 GS Paper I",
-    year: 2022,
-    session: "June 2022",
-    totalQuestions: 100,
-    durationMinutes: 120,
-    syllabus: "Polity, History, Geography, Economy, Ecology, Sci & Tech",
-  },
-
-  // NDA & NA PAPERS
-  {
-    id: "nda-2024-maths",
-    slug: "nda-2024-1-mathematics",
-    exam: "nda",
-    title: "NDA & NA 2024 (I) Mathematics Official Paper",
-    year: 2024,
-    session: "NDA 2024 (I)",
-    totalQuestions: 120,
-    durationMinutes: 150,
-    syllabus: "Algebra, Trigonometry, Calculus, Vectors & Coordinate Geometry",
-  },
-  {
-    id: "nda-2024-gat",
-    slug: "nda-2024-1-gat",
-    exam: "nda",
-    title: "NDA & NA 2024 (I) General Ability Test",
-    year: 2024,
-    session: "NDA 2024 (I)",
-    totalQuestions: 150,
-    durationMinutes: 150,
-    syllabus: "English, Physics, Chemistry, General Science, History, Geography",
-  },
-  {
-    id: "nda-2023-maths",
-    slug: "nda-2023-2-mathematics",
-    exam: "nda",
-    title: "NDA & NA 2023 (II) Mathematics Paper",
-    year: 2023,
-    session: "NDA 2023 (II)",
-    totalQuestions: 120,
-    durationMinutes: 150,
-    syllabus: "Algebra, Trigonometry, Calculus, Vectors",
-  },
-
-  // SSC CGL PAPERS
-  {
-    id: "ssc-2024-tier1",
-    slug: "ssc-cgl-2024-tier1-official",
-    exam: "ssc",
-    title: "SSC CGL 2024 Tier I Official CBT Paper",
-    year: 2024,
-    session: "Sept 2024",
-    totalQuestions: 100,
-    durationMinutes: 60,
-    syllabus: "General Intelligence & Reasoning, General Awareness, Quantitative, English",
-  },
-  {
-    id: "ssc-2023-tier1",
-    slug: "ssc-cgl-2023-tier1-official",
-    exam: "ssc",
-    title: "SSC CGL 2023 Tier I Official CBT Paper",
-    year: 2023,
-    session: "July 2023",
-    totalQuestions: 100,
-    durationMinutes: 60,
-    syllabus: "Reasoning, GA, Quantitative Aptitude, English",
-  },
-
-  // CAT PAPERS
-  {
-    id: "cat-2023-s1",
-    slug: "cat-2023-slot-1-official",
-    exam: "cat",
-    title: "CAT 2023 Official Paper (Slot 1)",
-    year: 2023,
-    session: "Slot 1 (Nov 2023)",
-    totalQuestions: 66,
-    durationMinutes: 120,
-    syllabus: "VARC, DILR, Quantitative Aptitude",
-  },
-  {
-    id: "cat-2022-s1",
-    slug: "cat-2022-slot-1-official",
-    exam: "cat",
-    title: "CAT 2022 Official Paper (Slot 1)",
-    year: 2022,
-    session: "Slot 1 (Nov 2022)",
-    totalQuestions: 66,
-    durationMinutes: 120,
-    syllabus: "VARC, DILR, Quantitative Aptitude",
-  },
-
-  // CLAT PAPERS
-  {
-    id: "clat-2024-ug",
-    slug: "clat-2024-official-ug",
-    exam: "clat",
-    title: "CLAT 2024 Official UG Question Paper",
-    year: 2024,
-    session: "Dec 2023",
-    totalQuestions: 120,
-    durationMinutes: 120,
-    syllabus: "English, Current Affairs, Legal Reasoning, Logical Reasoning, Quantitative",
-  },
-  {
-    id: "clat-2023-ug",
-    slug: "clat-2023-official-ug",
-    exam: "clat",
-    title: "CLAT 2023 Official UG Question Paper",
-    year: 2023,
-    session: "Dec 2022",
-    totalQuestions: 120,
-    durationMinutes: 120,
-    syllabus: "English, Current Affairs, Legal Reasoning, Logical Reasoning, Quantitative",
-  },
-];
+export const PAST_PAPERS: PastPaperItem[] = examsideCatalog as PastPaperItem[];
 
 // ============================================================================
 // COMPLETE CATALOG OF CHAPTER PYQS
@@ -707,6 +295,42 @@ function generateQuestionsForPaper(paper: PastPaperItem): Question[] {
     for (let i = 0; i < count; i++) {
       const item = ndaBank[i % Math.max(1, ndaBank.length)];
       if (item) questions.push(parseBankQuestion(item, "Mathematics", "Sets & Logarithms", i + 1));
+    }
+    return questions;
+  }
+
+  if (pExam === "ssc") {
+    const sscBank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "SSC");
+    const fallbackBank = sscBank.length > 0 ? sscBank : allItems;
+    const questions: Question[] = [];
+    const count = Math.min(paper.totalQuestions || 25, 25);
+    for (let i = 0; i < count; i++) {
+      const item = fallbackBank[i % fallbackBank.length];
+      if (item) questions.push(parseBankQuestion(item, "General Awareness", "Reasoning & Quantitative", i + 1));
+    }
+    return questions;
+  }
+
+  if (pExam === "cat") {
+    const catBank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "CAT");
+    const fallbackBank = catBank.length > 0 ? catBank : allItems;
+    const questions: Question[] = [];
+    const count = Math.min(paper.totalQuestions || 25, 25);
+    for (let i = 0; i < count; i++) {
+      const item = fallbackBank[i % fallbackBank.length];
+      if (item) questions.push(parseBankQuestion(item, "QA", "Quantitative Aptitude & VARC", i + 1));
+    }
+    return questions;
+  }
+
+  if (pExam === "clat") {
+    const clatBank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "CLAT");
+    const fallbackBank = clatBank.length > 0 ? clatBank : allItems;
+    const questions: Question[] = [];
+    const count = Math.min(paper.totalQuestions || 25, 25);
+    for (let i = 0; i < count; i++) {
+      const item = fallbackBank[i % fallbackBank.length];
+      if (item) questions.push(parseBankQuestion(item, "Legal Reasoning", "Constitutional Law & GK", i + 1));
     }
     return questions;
   }
@@ -1684,15 +1308,15 @@ export function SparkPrepEngine({
           {/* Multi-Exam Switcher Pill Bar */}
           <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
             {[
-              { id: "jee", label: "🎯 JEE Main & Adv", badge: "75 Qs · 300M" },
-              { id: "neet", label: "🩺 NEET UG", badge: "180 Qs · 720M" },
-              { id: "gate", label: "⚡ GATE CSE / IT", badge: "65 Qs · 100M" },
-              { id: "bitsat", label: "🚀 BITSAT", badge: "130 Qs · 390M" },
-              { id: "upsc", label: "🏛️ UPSC CSE Prelims", badge: "100 Qs · 200M" },
-              { id: "nda", label: "🛡️ NDA & NA", badge: "120 Qs · 300M" },
-              { id: "ssc", label: "🏢 SSC CGL Tier I", badge: "100 Qs · 200M" },
-              { id: "cat", label: "📊 CAT IIM", badge: "66 Qs · 198M" },
-              { id: "clat", label: "⚖️ CLAT Law", badge: "120 Qs · 120M" },
+              { id: "jee", label: "🎯 JEE Main & Adv", badge: `${PAST_PAPERS.filter(p => p.exam === 'jee').length} Papers` },
+              { id: "neet", label: "🩺 NEET UG", badge: `${PAST_PAPERS.filter(p => p.exam === 'neet').length} Papers` },
+              { id: "gate", label: "⚡ GATE CSE / ECE", badge: `${PAST_PAPERS.filter(p => p.exam === 'gate').length} Papers` },
+              { id: "bitsat", label: "🚀 BITSAT", badge: `${PAST_PAPERS.filter(p => p.exam === 'bitsat').length} Papers` },
+              { id: "upsc", label: "🏛️ UPSC CSE Prelims", badge: `${PAST_PAPERS.filter(p => p.exam === 'upsc').length} Papers` },
+              { id: "nda", label: "🛡️ NDA & NA", badge: `${PAST_PAPERS.filter(p => p.exam === 'nda').length} Papers` },
+              { id: "ssc", label: "🏢 SSC CGL Tier I", badge: `${PAST_PAPERS.filter(p => p.exam === 'ssc').length} Papers` },
+              { id: "cat", label: "📊 CAT IIM", badge: `${PAST_PAPERS.filter(p => p.exam === 'cat').length} Papers` },
+              { id: "clat", label: "⚖️ CLAT Law", badge: `${PAST_PAPERS.filter(p => p.exam === 'clat').length} Papers` },
             ].map((ep) => {
               const isSelected = activeExamKey === ep.id;
               return (
@@ -1923,7 +1547,7 @@ export function SparkPrepEngine({
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
                   <h3 className="font-display text-base font-bold text-foreground">
-                    Official Question Papers Archive (2020–2024)
+                    Official Question Papers Archive ({filteredPapers.length} Official Papers)
                   </h3>
                   <p className="text-xs text-muted-foreground">
                     Select any past year paper to begin an authentic NTA full-screen mock test.

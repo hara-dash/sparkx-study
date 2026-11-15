@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { optionalOwnerClient } from "@/lib/optional-owner-tables";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -441,7 +440,7 @@ export function DonationsAdmin() {
    - Global Freeze Switch to halt all activations site-wide
 ───────────────────────────────────────────────────────────────────────── */
 
-export type StoredActivationKey = {
+export interface StoredActivationKey {
   id: string;
   key_hash: string;
   display_prefix: string;
@@ -734,7 +733,7 @@ export function KeysAdmin() {
 
       // Also attempt writing to activation_keys table if it exists (dual write)
       try {
-        await optionalOwnerClient.from("activation_keys").insert({
+        await supabase.from("activation_keys").insert({
           key_hash: hashHex,
           display_prefix: key.slice(0, 9) + "…",
           note: note.trim() || null,
@@ -1317,7 +1316,7 @@ export function ModerationAdmin() {
     queryKey: ["chat-reports"],
     queryFn: async () => {
       try {
-        const { data, error } = await optionalOwnerClient
+        const { data, error } = await supabase
           .from("chat_reports")
           .select("id, message_content, violation_type, severity, reviewed, created_at, user_id")
           .order("created_at", { ascending: false })
@@ -1337,7 +1336,7 @@ export function ModerationAdmin() {
     queryKey: ["chat-bans"],
     queryFn: async () => {
       try {
-        const { data, error } = await optionalOwnerClient
+        const { data, error } = await supabase
           .from("chat_bans")
           .select("id, user_id, banned_until, is_permanent, reason, created_at")
           .order("created_at", { ascending: false })
@@ -1355,7 +1354,7 @@ export function ModerationAdmin() {
 
   const markReviewed = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await optionalOwnerClient.from("chat_reports").update({ reviewed: true }).eq("id", id);
+      const { error } = await supabase.from("chat_reports").update({ reviewed: true }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -1366,7 +1365,7 @@ export function ModerationAdmin() {
 
   const liftBan = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await optionalOwnerClient.from("chat_bans").delete().eq("id", id);
+      const { error } = await supabase.from("chat_bans").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -1435,7 +1434,7 @@ export function ModerationAdmin() {
               <div>
                 <p className="text-sm font-bold text-ink font-mono">{b.user_id.slice(0, 8)}…</p>
                 <p className="text-xs text-ink/50">
-                  {b.is_permanent ? "🔴 Permanent ban" : b.banned_until ? `Until ${new Date(b.banned_until).toLocaleString()}` : "No end date"}
+                  {b.is_permanent ? "🔴 Permanent ban" : `Until ${new Date(b.banned_until!).toLocaleString()}`}
                 </p>
                 {b.reason && <p className="text-xs text-ink/40">Reason: {b.reason}</p>}
               </div>
@@ -1469,7 +1468,7 @@ export function AnnouncementsAdmin() {
     queryKey: ["announcements"],
     queryFn: async () => {
       try {
-        const { data, error } = await optionalOwnerClient
+        const { data, error } = await supabase
           .from("announcements")
           .select("id, title, message, target_exam, is_active, created_at")
           .order("created_at", { ascending: false })
@@ -1487,7 +1486,7 @@ export function AnnouncementsAdmin() {
   const create = useMutation({
     mutationFn: async () => {
       if (!title.trim() || !message.trim()) throw new Error("Title and message required");
-      const { error } = await optionalOwnerClient.from("announcements").insert({
+      const { error } = await supabase.from("announcements").insert({
         title: title.trim(),
         message: message.trim(),
         target_exam: targetExam,
@@ -1506,7 +1505,7 @@ export function AnnouncementsAdmin() {
 
   const toggleActive = useMutation({
     mutationFn: async ({ id, val }: { id: string; val: boolean }) => {
-      const { error } = await optionalOwnerClient.from("announcements").update({ is_active: val }).eq("id", id);
+      const { error } = await supabase.from("announcements").update({ is_active: val }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["announcements"] }),

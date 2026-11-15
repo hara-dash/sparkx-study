@@ -11,9 +11,6 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
-    optimizeDeps: {
-      include: ["katex"],
-    },
     plugins: [
       VitePWA({
         strategies: "generateSW",

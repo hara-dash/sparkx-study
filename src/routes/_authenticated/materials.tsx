@@ -16,7 +16,6 @@ import { MaterialRequestModal } from "@/components/MaterialRequestModal";
 import { FormulaSheetsDeck } from "@/components/materials/FormulaSheetsDeck";
 
 export const Route = createFileRoute("/_authenticated/materials")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "All materials — Study Spark" },
