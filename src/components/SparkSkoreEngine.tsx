@@ -343,7 +343,12 @@ export function SparkSkoreEngine() {
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
-            {!isPremium && (
+            {isPremium ? (
+              <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold text-xs flex items-center gap-1.5 border border-emerald-500/25">
+                <Crown className="size-3.5 text-amber-500" />
+                <span>XPRO Unlocked</span>
+              </span>
+            ) : (
               <Button asChild size="sm" className="bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold shadow-md">
                 <Link to="/premium"><Crown className="size-3.5 mr-1.5" /> Unlock Xpro ₹49</Link>
               </Button>

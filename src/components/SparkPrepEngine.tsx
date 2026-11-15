@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Lock, Crown } from "lucide-react";
-import { useIsPremium, formatKeyInput, playCelebrationFanfare } from "@/components/PremiumGate";
+import { useIsPremium } from "@/components/PremiumGate";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
 import { MathView } from "@/components/MathView";
@@ -408,18 +408,6 @@ export function SparkPrepEngine({
   const isPremiumQuery = useIsPremium();
   const isPremium = !!isPremiumQuery.data;
 
-  const [ownerForceLock, setOwnerForceLock] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    const isFreePreview = localStorage.getItem("study-spark-owner-preview-free") === "true";
-    const saved = localStorage.getItem("study-spark-force-lock");
-    return isFreePreview || saved === "true";
-  });
-  const effectivePremium = isPremium && !ownerForceLock;
-
-  const [lockedModal, setLockedModal] = useState<{ title: string; onUnlock?: () => void } | null>(null);
-  const [modalKeyInput, setModalKeyInput] = useState("");
-  const [modalActivating, setModalActivating] = useState(false);
-
   // Subtabs
   const [subTab, setSubTab] = useState<"overview" | "papers" | "pyqs" | "analytics" | "mistakes" | "bookmarks">("overview");
 
@@ -490,117 +478,6 @@ export function SparkPrepEngine({
   }, [activeExamKey]);
 
   
-  const handleModalActivate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) {
-      toast.error("Please sign in first to activate your key.");
-      return;
-    }
-    const clean = modalKeyInput.trim().toUpperCase();
-    if (clean.length < 15) {
-      toast.error("Please enter a valid 16-character key (SPKX-XXXX-XXXX-XXXX-XXXX)");
-      return;
-    }
-    setModalActivating(true);
-    try {
-      const encoder = new TextEncoder();
-      const data = encoder.encode(clean);
-      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-      const hashHex = Array.from(new Uint8Array(hashBuffer)).map((b) => b.toString(16).padStart(2, "0")).join("");
-
-      const { data: configData } = await supabase.from("app_config").select("key,value").in("key", ["system_activation_keys", "keys_global_paused"]);
-      const configMap = Object.fromEntries((configData ?? []).map((r) => [r.key, r.value]));
-
-      if (configMap["keys_global_paused"] === true) {
-        toast.error("Key activation is temporarily paused by the administrator.");
-        setModalActivating(false);
-        return;
-      }
-
-      const allKeys = (Array.isArray(configMap["system_activation_keys"]) ? configMap["system_activation_keys"] : []) as any[];
-      const matchedIdx = allKeys.findIndex((k) => k.key_hash === hashHex);
-      const item = matchedIdx !== -1 ? allKeys[matchedIdx]! : null;
-
-      if (item) {
-        if (item.is_paused) {
-          toast.error("This activation key has been paused.");
-          setModalActivating(false);
-          return;
-        }
-        const usedBy = Array.isArray(item.used_by) ? [...item.used_by] : [];
-        if (!usedBy.includes(user.id)) {
-          usedBy.push(user.id);
-          item.used_by = usedBy;
-          item.use_count = usedBy.length;
-          item.is_used = item.max_uses > 0 && usedBy.length >= item.max_uses;
-          if (matchedIdx !== -1) {
-            allKeys[matchedIdx] = item;
-          }
-          try {
-            await supabase.from("app_config").upsert({ key: "system_activation_keys", value: allKeys, updated_at: new Date().toISOString() });
-          } catch {}
-        }
-        const days = item.expires_days || 365;
-        const expiresAt = days >= 9999 ? null : new Date(Date.now() + days * 86400000).toISOString();
-        localStorage.setItem(
-          `study_spark_premium_${user.id}`,
-          JSON.stringify({
-            tier: "premium",
-            expiresAt,
-            keyId: item.id,
-            keyHash: hashHex,
-            keyPrefix: item.display_prefix,
-          }),
-        );
-        localStorage.setItem("study-spark-force-lock", "false");
-        setOwnerForceLock(false);
-
-        // Fetch existing focus_layout to preserve layout settings
-        const { data: profData } = await supabase
-          .from("profiles")
-          .select("focus_layout")
-          .eq("id", user.id)
-          .maybeSingle();
-
-        const curFl = (profData?.focus_layout && typeof profData.focus_layout === "object" ? profData.focus_layout : {}) as Record<string, unknown>;
-
-        await supabase.from("profiles").update({
-          focus_layout: {
-            ...curFl,
-            premium_tier: "premium",
-            premium_expires_at: expiresAt,
-            premium_key_id: item.id,
-            premium_key_hash: hashHex,
-            premium_key_prefix: item.display_prefix,
-            premium_redeemed_at: new Date().toISOString(),
-          },
-        } as any).eq("id", user.id);
-
-        playCelebrationFanfare();
-        toast.success("🎉 Key Activated! Starting Full Mock Test...");
-        try {
-          localStorage.removeItem("study-spark-force-lock");
-          localStorage.removeItem("study-spark-owner-preview-free");
-        } catch {}
-        void qc.invalidateQueries({ queryKey: ["premium-status"] });
-        void qc.invalidateQueries({ queryKey: ["my-premium-status"] });
-        void qc.invalidateQueries({ queryKey: ["app-config-activation-keys"] });
-        void qc.invalidateQueries({ queryKey: ["owner-all-profiles-keys"] });
-        void qc.invalidateQueries({ queryKey: ["app-config"] });
-        setModalKeyInput("");
-        const cb = lockedModal?.onUnlock;
-        setLockedModal(null);
-        cb?.();
-        return;
-      }
-      toast.error("Invalid activation key. Please verify the code.");
-    } catch (err) {
-      toast.error("Activation failed. Please try again.");
-    } finally {
-      setModalActivating(false);
-    }
-  };
-
   // Countdown timer for active CBT test
   useEffect(() => {
     if (!isTestActive) return;
@@ -1579,60 +1456,31 @@ export function SparkPrepEngine({
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredPapers.map((paper, idx) => {
-                  const isFreeSample = idx === 0;
-                  const isLocked = !effectivePremium && !isFreeSample;
-
+                {filteredPapers.map((paper) => {
                   return (
                     <div
                       key={paper.id}
-                      className={`rounded-3xl p-5 transition flex flex-col justify-between space-y-4 shadow-sm ${
-                        isLocked
-                          ? "bg-card/70 border-2 border-amber-500/25 ring-1 ring-amber-500/10 hover:border-amber-500/40"
-                          : "bg-card ring-1 ring-border/60 hover:ring-brand/40"
-                      }`}
+                      className="rounded-3xl p-5 transition flex flex-col justify-between space-y-4 shadow-sm bg-card ring-1 ring-border/60 hover:ring-brand/40"
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between text-xs">
                           <span className="rounded-lg bg-brand/10 px-2 py-0.5 font-mono text-[11px] font-black text-brand">
                             {paper.year}
                           </span>
-                          {isLocked ? (
-                            <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-black text-amber-700 dark:text-amber-400 flex items-center gap-1 border border-amber-500/30">
-                              <Lock className="size-2.5" /> PRO Locked
-                            </span>
-                          ) : isFreeSample ? (
-                            <span className="rounded-full bg-mint/20 px-2.5 py-0.5 text-[10px] font-black text-mint">
-                              🎁 Free Sample
-                            </span>
-                          ) : (
-                            <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-[10px] font-black text-brand">
-                              👑 Unlocked
-                            </span>
-                          )}
+                          <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-1 border border-emerald-500/20">
+                            <Check className="size-3" /> CBT Ready
+                          </span>
                         </div>
                         <h4 className="font-display text-sm font-bold text-foreground">{paper.title}</h4>
                         <p className="text-[11px] text-muted-foreground">{paper.syllabus}</p>
                       </div>
 
-                      {isLocked ? (
-                        <Button
-                          onClick={() => setLockedModal({
-                            title: paper.title,
-                            onUnlock: () => startTestSession(paper.title, generateQuestionsForPaper(paper))
-                          })}
-                          className="w-full rounded-2xl bg-gradient-to-r from-amber-500 to-brand hover:from-amber-600 hover:to-brand/90 text-white font-extrabold text-xs shadow-md flex items-center justify-center gap-1.5 transition active:scale-95"
-                        >
-                          <Lock className="size-3.5" /> Unlock with Code / Premium
-                        </Button>
-                      ) : (
-                        <Button
-                          onClick={() => startTestSession(paper.title, generateQuestionsForPaper(paper))}
-                          className="w-full rounded-2xl bg-brand text-white font-bold text-xs hover:bg-brand/90 shadow-sm"
-                        >
-                          <Play className="size-3.5 mr-1" /> Start Full CBT Mock
-                        </Button>
-                      )}
+                      <Button
+                        onClick={() => startTestSession(paper.title, generateQuestionsForPaper(paper))}
+                        className="w-full rounded-2xl bg-brand text-white font-bold text-xs hover:bg-brand/90 shadow-sm transition active:scale-95 cursor-pointer"
+                      >
+                        <Play className="size-3.5 mr-1" /> Start Full CBT Mock
+                      </Button>
                     </div>
                   );
                 })}
@@ -1670,37 +1518,20 @@ export function SparkPrepEngine({
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredChapterPYQs.map((ch, idx) => {
-                  const isFreeDrill = idx === 0;
-                  const isLocked = !effectivePremium && !isFreeDrill;
-
+                {filteredChapterPYQs.map((ch) => {
                   return (
                     <div
                       key={ch.id}
-                      className={`rounded-3xl p-5 transition flex flex-col justify-between space-y-4 shadow-sm ${
-                        isLocked
-                          ? "bg-card/70 border-2 border-amber-500/25 ring-1 ring-amber-500/10 hover:border-amber-500/40"
-                          : "bg-card ring-1 ring-border/60 hover:ring-accent/40"
-                      }`}
+                      className="rounded-3xl p-5 transition flex flex-col justify-between space-y-4 shadow-sm bg-card ring-1 ring-border/60 hover:ring-accent/40"
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between text-xs">
                           <span className="rounded-lg bg-accent/20 px-2 py-0.5 text-[11px] font-bold text-accent-foreground">
                             {ch.pyqCount} PYQs
                           </span>
-                          {isLocked ? (
-                            <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-black text-amber-700 dark:text-amber-400 flex items-center gap-1 border border-amber-500/30">
-                              <Lock className="size-2.5" /> PRO Locked
-                            </span>
-                          ) : isFreeDrill ? (
-                            <span className="rounded-full bg-mint/20 px-2.5 py-0.5 text-[10px] font-black text-mint">
-                              🎁 Free
-                            </span>
-                          ) : (
-                            <span className="text-[11px] text-muted-foreground font-semibold">
-                              {ch.weightage}
-                            </span>
-                          )}
+                          <span className="text-[11px] text-muted-foreground font-semibold">
+                            {ch.weightage}
+                          </span>
                         </div>
                         <h4 className="font-display text-sm font-bold text-foreground">{ch.name}</h4>
                         <div className="flex flex-wrap gap-1 pt-1">
@@ -1715,24 +1546,12 @@ export function SparkPrepEngine({
                         </div>
                       </div>
 
-                      {isLocked ? (
-                        <Button
-                          onClick={() => setLockedModal({
-                            title: `${ch.name} Drill`,
-                            onUnlock: () => startTestSession(ch.name, generateQuestionsForChapter(ch))
-                          })}
-                          className="w-full rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 transition active:scale-95"
-                        >
-                          <Lock className="size-3.5" /> Unlock Chapter PYQs
-                        </Button>
-                      ) : (
-                        <Button
-                          onClick={() => startTestSession(ch.name, generateQuestionsForChapter(ch))}
-                          className="w-full rounded-2xl bg-ink text-cream font-bold text-xs hover:bg-ink/90 shadow-sm"
-                        >
-                          <Play className="size-3.5 mr-1" /> Practice Chapter Drill
-                        </Button>
-                      )}
+                      <Button
+                        onClick={() => startTestSession(ch.name, generateQuestionsForChapter(ch))}
+                        className="w-full rounded-2xl bg-ink text-cream font-bold text-xs hover:bg-ink/90 shadow-sm transition active:scale-95 cursor-pointer"
+                      >
+                        <Play className="size-3.5 mr-1" /> Practice Chapter Drill
+                      </Button>
                     </div>
                   );
                 })}
@@ -1910,76 +1729,6 @@ export function SparkPrepEngine({
             </div>
           )}
         </>
-      )}
-      {/* =================================================================== */}
-      {/* INTERACTIVE PREMIUM LOCK MODAL (WITH INLINE ACTIVATION CODE)        */}
-      {/* =================================================================== */}
-      {lockedModal && (
-        <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-ink/75 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="relative w-full max-w-md rounded-3xl border-2 border-brand/30 bg-card p-6 shadow-2xl overflow-hidden">
-            <div className="pointer-events-none absolute -right-12 -top-12 size-36 rounded-full bg-brand/20 blur-xl" />
-            <div className="pointer-events-none absolute -bottom-12 -left-12 size-36 rounded-full bg-amber-500/20 blur-xl" />
-
-            <div className="text-center relative space-y-2">
-              <div className="mx-auto size-14 place-items-center rounded-2xl bg-gradient-to-br from-amber-400 to-brand text-white shadow-md grid animate-bounce">
-                <Lock className="size-7" />
-              </div>
-
-              <div className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-brand">
-                <Crown className="size-3 text-accent" /> Premium Feature Locked
-              </div>
-
-              <h3 className="font-display text-xl font-black text-foreground">
-                Unlock {lockedModal.title}
-              </h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Full-length past papers, verified step-by-step explanations, and NTA CBT fullscreen test mode require an active Premium key.
-              </p>
-
-              <form onSubmit={handleModalActivate} className="pt-2 space-y-2.5 text-left">
-                <label className="text-[11px] font-extrabold uppercase tracking-wider text-foreground block">
-                  Enter 16-Character Activation Key:
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={modalKeyInput}
-                    onChange={(e) => setModalKeyInput(formatKeyInput(e.target.value))}
-                    placeholder="SPKX-XXXX-XXXX-XXXX-XXXX"
-                    maxLength={24}
-                    className="flex-1 rounded-2xl border-2 border-border bg-cream dark:bg-ink px-3.5 py-2.5 text-xs font-mono font-bold tracking-widest text-foreground uppercase outline-none focus:border-brand"
-                  />
-                  <Button
-                    type="submit"
-                    disabled={modalActivating || modalKeyInput.length < 15}
-                    className="rounded-2xl bg-brand px-5 py-2.5 text-xs font-extrabold text-white shadow hover:bg-brand/90 transition active:scale-95 disabled:opacity-50"
-                  >
-                    {modalActivating ? "Verifying…" : "Unlock"}
-                  </Button>
-                </div>
-                <p className="text-[10px] text-muted-foreground text-center">
-                  Enter the key given by the Study Spark team to unlock all tests immediately.
-                </p>
-              </form>
-
-              <div className="pt-3 border-t border-border flex items-center justify-between gap-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setLockedModal(null)}
-                  className="text-xs font-bold text-muted-foreground hover:text-foreground"
-                >
-                  Close
-                </button>
-                <a
-                  href="/premium"
-                  className="font-bold text-brand hover:underline inline-flex items-center gap-1"
-                >
-                  Get an Activation Key →
-                </a>
-              </div>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );
