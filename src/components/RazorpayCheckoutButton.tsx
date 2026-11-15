@@ -122,13 +122,13 @@ export function RazorpayCheckoutButton({
     >
       {loading ? (
         <>
-          <Loader2 className="size-4 animate-spin mr-2" /> Connecting Razorpay...
+          <Loader2 className="size-4 animate-spin mr-2" /> Connecting Secure Gateway...
         </>
       ) : children ? (
         children
       ) : (
         <>
-          <Zap className="size-4 mr-1.5 fill-current" /> Pay ₹{salePrice} via Razorpay
+          <Zap className="size-4 mr-1.5 fill-current" /> Pay ₹{salePrice} Securely
         </>
       )}
     </Button>

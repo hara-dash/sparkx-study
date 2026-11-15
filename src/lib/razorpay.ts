@@ -13,6 +13,12 @@ export interface CommercialPlanConfig {
   days: number;
   features: string[];
   popular?: boolean;
+  bonusGifts?: {
+    orbs?: number;
+    streakSavers?: number;
+    avatarId?: string;
+    badge?: string;
+  };
 }
 
 export interface CommercialPricingConfig {
@@ -103,6 +109,12 @@ export interface RazorpayPlan {
   days: number;
   features: string[];
   popular?: boolean;
+  bonusGifts?: {
+    orbs?: number;
+    streakSavers?: number;
+    avatarId?: string;
+    badge?: string;
+  };
 }
 
 export const STUDY_SPARK_PLANS: RazorpayPlan[] = DEFAULT_COMMERCIAL_CONFIG.plans.map((p) => ({

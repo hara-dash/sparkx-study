@@ -16,7 +16,6 @@ import { MaterialRequestModal } from "@/components/MaterialRequestModal";
 import { FormulaSheetsDeck } from "@/components/materials/FormulaSheetsDeck";
 
 export const Route = createFileRoute("/_authenticated/materials")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "All materials — Study Spark" },
@@ -133,13 +132,14 @@ function Materials() {
               Looking for specific coaching modules, handwritten formula sheets, or PYQ sets? Submit a request to the study team or email directly.
             </p>
             <div className="relative mt-4 flex flex-wrap gap-2.5">
-              <button
-                type="button"
-                onClick={() => setReqOpen(true)}
+              <a
+                href="https://t.me/JeE227_bot"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-2xl bg-brand px-5 py-3 text-sm font-extrabold text-brand-foreground shadow-sm transition active:scale-[0.98] hover:bg-brand/90"
               >
-                <Sparkles className="size-4" /> Request Material or Share Feedback →
-              </button>
+                <Sparkles className="size-4" /> Open Official Telegram Study Bot (@JeE227_bot) →
+              </a>
               <Link
                 to="/support"
                 className="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-sm font-extrabold text-cream backdrop-blur transition active:scale-[0.98] hover:bg-white/20"
@@ -163,13 +163,14 @@ function Materials() {
                 <label htmlFor="mat-search" className="sr-only">Search materials</label>
                 <input id="mat-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search notes, PYQs, formula sheets…"
                   className="w-full rounded-2xl bg-card px-4 py-3 text-sm font-semibold outline-none placeholder:text-muted-foreground" />
-                <button
-                  type="button"
-                  onClick={() => setReqOpen(true)}
+                <a
+                  href="https://t.me/JeE227_bot"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="shrink-0 flex items-center gap-1.5 rounded-2xl bg-ink text-cream px-4 py-3 text-xs font-extrabold transition active:scale-95 hover:bg-ink/90"
                 >
-                  <PlusCircle className="size-4 text-brand" /> Request Notes
-                </button>
+                  <PlusCircle className="size-4 text-brand" /> Ask Bot (@JeE227_bot)
+                </a>
               </div>
 
               <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Category">
@@ -195,23 +196,24 @@ function Materials() {
                 fallback.length ? (
                   <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
                     {fallback.map((k) => (
-                      <button key={k.t} type="button" onClick={() => setReqOpen(true)} className="rounded-3xl bg-card p-4 text-left transition active:scale-95 hover:shadow-sm">
+                      <a key={k.t} href="https://t.me/JeE227_bot" target="_blank" rel="noopener noreferrer" className="rounded-3xl bg-card p-4 text-left transition active:scale-95 hover:shadow-sm">
                         <span className="text-[10px] font-extrabold uppercase tracking-wide text-brand">{k.c}</span>
                         <p className="mt-1 font-display text-[14px] font-bold">{k.t}</p>
                         <p className="mt-1 text-[12px] font-semibold text-muted-foreground">{k.d}</p>
-                      </button>
+                      </a>
                     ))}
                   </div>
                 ) : (
                   <div className="rounded-3xl bg-card p-5 text-center">
                     <p className="text-[13px] font-semibold text-muted-foreground">Nothing matches “{q}”.</p>
-                    <button
-                      type="button"
-                      onClick={() => setReqOpen(true)}
+                    <a
+                      href="https://t.me/JeE227_bot"
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="mt-3 inline-flex items-center gap-2 rounded-2xl bg-brand px-5 py-2.5 text-xs font-extrabold text-brand-foreground shadow-sm transition active:scale-95"
                     >
-                      <Sparkles className="size-3.5" /> Request &ldquo;{q}&rdquo; to be added
-                    </button>
+                      <Sparkles className="size-3.5" /> Request &ldquo;{q}&rdquo; on Telegram Bot
+                    </a>
                   </div>
                 )
               ) : list.length ? (

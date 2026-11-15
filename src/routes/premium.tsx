@@ -60,13 +60,12 @@ export interface StoredActivationKey {
 }
 
 export const Route = createFileRoute("/premium")({
-  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "SparkX PRO — Official VIP Activation & Pricing" },
       {
         name: "description",
-        content: "Get your official SparkX activation key via Razorpay. Early bird offer starting at ₹49 for the first 49 students.",
+        content: "Get your official SparkX activation key with instant delivery. Early bird offer starting at ₹49 for the first 49 students.",
       },
     ],
   }),
@@ -552,15 +551,15 @@ function PremiumPage() {
                 <div className="size-8 rounded-full bg-gradient-to-br from-amber-400 via-brand to-rose-500 grid place-items-center text-white shadow-md">
                   <Zap className="size-4 fill-current animate-pulse" />
                 </div>
-                <span className="font-display font-black text-xs uppercase tracking-wider bg-gradient-to-r from-amber-500 to-brand bg-clip-text text-transparent">
+                <span className="font-display font-black text-xs uppercase tracking-wider bg-gradient-to-r from-amber-600 to-brand bg-clip-text text-transparent">
                   SparkX PRO Suite
                 </span>
-                <span className="text-[10px] font-bold text-muted-foreground">· Razorpay Verified</span>
+                <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">· 100% Verified Secure</span>
               </div>
 
               {/* GOAT Value Tagline - No one can beat this price */}
-              <div className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-500/20 via-rose-500/20 to-purple-500/20 px-3.5 py-1 text-xs font-black uppercase tracking-wider text-amber-500 dark:text-amber-400 border border-amber-500/40 shadow-sm">
-                <Crown className="size-3.5 text-amber-400 animate-bounce" />
+              <div className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-amber-500/20 via-rose-500/20 to-purple-500/20 px-3.5 py-1 text-xs font-black uppercase tracking-wider text-amber-800 dark:text-amber-300 border border-amber-500/40 shadow-sm">
+                <Crown className="size-3.5 text-amber-600 dark:text-amber-400 animate-bounce" />
                 <span>NO ONE CAN BEAT THIS PRICE WITH THIS MUCH FEATURES — THE GOAT PREP SUITE</span>
               </div>
 
@@ -660,7 +659,7 @@ function PremiumPage() {
                   Select Your SparkX Access Pass
                 </h2>
                 <p className="text-xs sm:text-sm font-semibold text-muted-foreground max-w-md mx-auto">
-                  Instant activation key delivered to your screen immediately upon Razorpay completion.
+                  Instant activation key delivered to your screen immediately upon payment verification.
                 </p>
               </div>
 

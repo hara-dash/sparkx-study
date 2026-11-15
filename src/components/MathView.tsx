@@ -83,10 +83,9 @@ export const MathView: React.FC<MathViewProps> = ({ text, className = "", isOpti
     // Split text into distinct logical lines/paragraphs
     const rawLines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
-    // If text didn't have newlines but has "A. ... B. ... C. ...", intelligently split them
+    // Split on patterns like " A. ", " B. ", " C. ", " D. ", " E. "
     let lines: string[] = [];
     if (rawLines.length <= 1 && text.length > 80 && /[A-E]\.\s*(\$|\\)/.test(text)) {
-      // Split on patterns like " A. ", " B. ", " C. ", " D. ", " E. "
       const parts = text.split(/(\s+[A-E]\.\s+)/);
       let current = "";
       for (const p of parts) {
@@ -102,10 +101,22 @@ export const MathView: React.FC<MathViewProps> = ({ text, className = "", isOpti
       lines = rawLines;
     }
 
+    // Separate trailing prompts like "Choose the correct answer from the options given below :"
+    const expandedLines: string[] = [];
+    for (const line of lines) {
+      const match = line.match(/(.*?)\s+(Choose the correct answer.*|Identify the correct.*)$/i);
+      if (match && match[1] && match[2]) {
+        expandedLines.push(match[1].trim());
+        expandedLines.push(match[2].trim());
+      } else {
+        expandedLines.push(line);
+      }
+    }
+
     // Classify lines into preamble, statements/items, and concluding questions
-    return lines.map((line) => {
+    return expandedLines.map((line, idx) => {
       const isItem = /^[A-E]\.\s+/.test(line) || /^\([A-E1-4]\)\s+/.test(line) || /^Statement\s+[I|V|X]+:/i.test(line);
-      const isFinalPrompt = /^Choose the correct/i.test(line) || /^Identify the correct/i.test(line) && lines.indexOf(line) > 0;
+      const isFinalPrompt = /^Choose the correct/i.test(line) || (/^Identify the correct/i.test(line) && idx > 0);
       return {
         type: isItem ? "item" : isFinalPrompt ? "prompt" : "paragraph",
         content: line,

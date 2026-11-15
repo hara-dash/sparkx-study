@@ -6,7 +6,7 @@ import { useMediaUrl } from "@/lib/media";
 
 
 type NavIconProps = {
-  name: "focus" | "circles" | "hub" | "materials" | "you";
+  name: "focus" | "circles" | "hub" | "materials" | "you" | "feed";
   active: boolean;
   size?: "sm" | "md" | undefined;
 };
@@ -60,6 +60,15 @@ function Glyph({ name }: { name: NavIconProps["name"] }) {
           <path d="M16.5 4.5v4l1.5-1.2 1.5 1.2v-4" />
         </svg>
       );
+    case "feed":
+      // dynamic stream / feed wave icon
+      return (
+        <svg viewBox="0 0 24 24" className="size-full" {...stroke}>
+          <path d="M4 11a9 9 0 0 1 9 9" />
+          <path d="M4 4a16 16 0 0 1 16 16" />
+          <circle cx="5" cy="19" r="1.5" fill="currentColor" stroke="none" />
+        </svg>
+      );
     case "you":
       // smiling person in a ring
       return (
@@ -77,6 +86,7 @@ const tiles: Record<NavIconProps["name"], string> = {
   circles: "bg-mint/25 text-ink",
   hub: "bg-primary/15 text-primary",
   materials: "bg-accent/25 text-ink",
+  feed: "bg-purple-500/15 text-purple-600 dark:text-purple-400",
   you: "bg-ink/10 text-ink",
 };
 

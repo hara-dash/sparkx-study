@@ -178,8 +178,11 @@ export function useMyStats(userId: string | undefined) {
         localClaimed = localStorage.getItem(`study_spark_freeze_${userId}`) === currentMonth;
       } catch {}
 
-      let profileClaimed = false;
       let manualStreak: number | null = null;
+      let inventoryShields = 1; // Default: 1 free Streak Saver welcome gift for all users
+      let persistedSavedDates: string[] = [];
+      let focusLayoutObj: any = {};
+
       try {
         const { data: pData } = await supabase
           .from("profiles")
@@ -187,17 +190,41 @@ export function useMyStats(userId: string | undefined) {
           .eq("id", userId!)
           .maybeSingle();
         const fl = pData?.focus_layout as any;
-        profileClaimed = fl?.streak_freeze_month === currentMonth;
+        focusLayoutObj = fl || {};
         if (typeof fl?.manual_streak === "number" && fl.manual_streak > 0) {
           manualStreak = fl.manual_streak;
         }
+        if (typeof fl?.streak_shields === "number") {
+          inventoryShields = fl.streak_shields;
+        } else {
+          try {
+            const localS = localStorage.getItem(`spark_shields_${userId}`);
+            if (localS !== null) inventoryShields = parseInt(localS, 10);
+          } catch {}
+        }
+        if (Array.isArray(fl?.streak_saved_dates)) {
+          persistedSavedDates = fl.streak_saved_dates;
+        }
       } catch {}
 
-      const hasUsedMonthlyFreeze =
-        (freezes ?? []).some((f) => f.month === currentMonth) || localClaimed || profileClaimed;
-
+      const allSavedDays = Array.from(new Set([...frozenDays, ...persistedSavedDates]));
       const sessionDates = (sessions ?? []).map((s) => s.ended_at);
-      const peak = streakFromSessions(sessionDates, tz, new Date(), frozenDays);
+      const peak = streakFromSessions(sessionDates, tz, new Date(), allSavedDays, inventoryShields);
+
+      // If an available shield was auto-used to bridge yesterday's gap, persist it immediately
+      if (peak.autoUsedShield && peak.brokenYesterdayDate) {
+        try {
+          const updatedFL = {
+            ...focusLayoutObj,
+            streak_shields: peak.shieldsHeld,
+            streak_saved_dates: peak.savedDates,
+          };
+          await supabase.from("profiles").update({ focus_layout: updatedFL }).eq("id", userId!);
+          try {
+            localStorage.setItem(`spark_shields_${userId}`, String(peak.shieldsHeld));
+          } catch {}
+        } catch {}
+      }
 
       const computedStreak = Math.max(r?.current_streak ?? 0, peak.current);
       const currentStreak = manualStreak !== null ? Math.max(manualStreak, computedStreak) : computedStreak;
@@ -213,10 +240,43 @@ export function useMyStats(userId: string | undefined) {
         maxShields: peak.maxShields,
         progressToNext: peak.progressToNext,
         savedDates: peak.savedDates,
-        status: currentStreak > 0 ? ("active_today" as StreakStatus) : peak.status,
-        studiedToday: currentStreak > 0 ? true : peak.studiedToday,
-        hasUsedMonthlyFreeze,
+        status: peak.status,
+        studiedToday: peak.studiedToday,
+        hasUsedMonthlyFreeze: false,
+        autoUsedShield: peak.autoUsedShield,
+        canRecoverWithSaver: peak.canRecoverWithSaver,
+        brokenYesterdayDate: peak.brokenYesterdayDate,
+        streakBeforeBreak: peak.streakBeforeBreak,
       };
     },
   });
+}
+
+/**
+ * Restores a streak broken yesterday using a Streak Saver or Spark Orbs.
+ */
+export async function restoreBrokenStreak(userId: string, brokenDate: string, costInOrbs = 0) {
+  const { data: pData } = await supabase
+    .from("profiles")
+    .select("focus_layout")
+    .eq("id", userId)
+    .maybeSingle();
+
+  const fl = (pData?.focus_layout as any) || {};
+  const currentShields = typeof fl.streak_shields === "number" ? fl.streak_shields : 1;
+  const currentDates = Array.isArray(fl.streak_saved_dates) ? fl.streak_saved_dates : [];
+
+  const newShields = costInOrbs > 0 ? currentShields : Math.max(0, currentShields - 1);
+  const newDates = Array.from(new Set([...currentDates, brokenDate]));
+
+  const updatedFL = {
+    ...fl,
+    streak_shields: newShields,
+    streak_saved_dates: newDates,
+  };
+
+  await supabase.from("profiles").update({ focus_layout: updatedFL }).eq("id", userId);
+  try {
+    localStorage.setItem(`spark_shields_${userId}`, String(newShields));
+  } catch {}
 }

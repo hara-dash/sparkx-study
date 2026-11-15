@@ -26,7 +26,6 @@ import { useConfig } from "@/lib/app-config";
 import { initiateRazorpayDonation } from "@/lib/razorpay";
 
 export const Route = createFileRoute("/support")({
-  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Support & Donate — Study Spark" },
@@ -108,10 +107,9 @@ export function SupportPage() {
     setSending(true);
 
     try {
-      await supabase.rpc("send_feedback", {
-        _kind: "other",
-        _body: `[SUPPORT: ${subject}] Contact: ${email}\n\n${message}`,
-        _page: "/support",
+      await supabase.from("feedback_inbox").insert({
+        user_id: user?.id ?? null,
+        message: `[SUPPORT: ${subject}] Contact: ${email}\n\n${message}`,
       });
     } catch {
       // safe fallback
@@ -270,13 +268,13 @@ export function SupportPage() {
                 </div>
               </div>
 
-              {/* Primary Payment: Official Razorpay Gateway */}
+              {/* Primary Payment: Official Verified Gateway */}
               <div className="rounded-2xl bg-gradient-to-br from-brand/10 via-brand/5 to-transparent p-5 sm:p-6 border-2 border-brand/25 space-y-3 shadow-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Zap className="size-4 text-brand fill-brand" />
                     <span className="text-xs font-extrabold uppercase tracking-wide text-brand">
-                      Official Razorpay Gateway
+                      Official Verified Gateway
                     </span>
                   </div>
                   <span className="rounded-full bg-brand/15 px-2.5 py-0.5 text-[10px] font-black text-brand">
@@ -296,17 +294,17 @@ export function SupportPage() {
                 >
                   {donating ? (
                     <>
-                      <Loader2 className="size-4 animate-spin" /> Launching Razorpay...
+                      <Loader2 className="size-4 animate-spin" /> Connecting Secure Payment...
                     </>
                   ) : (
                     <>
-                      <Zap className="size-4 fill-white" /> Contribute ₹{currentAmount} with Razorpay
+                      <Zap className="size-4 fill-white" /> Contribute ₹{currentAmount} Securely
                     </>
                   )}
                 </Button>
 
                 <div className="flex items-center justify-center gap-2 text-[11px] font-bold text-ink/45 pt-1">
-                  <ShieldCheck className="size-3.5 text-mint" /> 256-bit encrypted · Powered by Razorpay Standard
+                  <ShieldCheck className="size-3.5 text-mint" /> 256-bit encrypted · 100% Secure Checkout
                 </div>
               </div>
 

@@ -25,6 +25,9 @@ import {
   Users,
   Save,
   AlertTriangle,
+  Plus,
+  Trash2,
+  Gift,
 } from "lucide-react";
 import { RazorpayCheckoutButton } from "@/components/RazorpayCheckoutButton";
 
@@ -52,7 +55,7 @@ export function CommercialPricingStudio() {
 
       if (error) throw error;
       if (data?.value && typeof data.value === "object") {
-        return data.value as unknown as CommercialPricingConfig;
+        return data.value as CommercialPricingConfig;
       }
       return DEFAULT_COMMERCIAL_CONFIG;
     },
@@ -136,7 +139,7 @@ export function CommercialPricingStudio() {
 
       const { error } = await supabase.from("app_config").upsert({
         key: "commercial_pricing_config",
-        value: payload as never,
+        value: payload,
         updated_at: new Date().toISOString(),
       });
 
@@ -600,6 +603,107 @@ export function CommercialPricingStudio() {
                         }}
                         className="w-full text-xs font-bold rounded-xl border border-border bg-background px-3 py-2 outline-none focus:border-brand font-mono text-foreground"
                       />
+                    </div>
+                  </div>
+
+                  {/* Plan Features Editor */}
+                  <div className="space-y-2 pt-2 border-t border-border/60">
+                    <div className="flex items-center justify-between">
+                      <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                        Plan Features ({plan.features?.length || 0})
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsDirty(true);
+                          const newPlans = [...formConfig.plans];
+                          const curFeatures = plan.features || [];
+                          newPlans[idx] = { ...plan, features: [...curFeatures, "New Feature"] };
+                          setFormConfig({ ...formConfig, plans: newPlans });
+                        }}
+                        className="text-[11px] font-bold text-brand hover:underline flex items-center gap-1 cursor-pointer"
+                      >
+                        <Plus className="size-3" /> Add Feature
+                      </button>
+                    </div>
+
+                    <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                      {(plan.features || []).map((feat, featIdx) => (
+                        <div key={featIdx} className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            value={feat}
+                            onChange={(e) => {
+                              setIsDirty(true);
+                              const newPlans = [...formConfig.plans];
+                              const updatedFeats = [...(plan.features || [])];
+                              updatedFeats[featIdx] = e.target.value;
+                              newPlans[idx] = { ...plan, features: updatedFeats };
+                              setFormConfig({ ...formConfig, plans: newPlans });
+                            }}
+                            className="flex-1 text-xs rounded-lg border border-border bg-background px-2.5 py-1.5 outline-none focus:border-brand text-foreground"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsDirty(true);
+                              const newPlans = [...formConfig.plans];
+                              const updatedFeats = (plan.features || []).filter((_, i) => i !== featIdx);
+                              newPlans[idx] = { ...plan, features: updatedFeats };
+                              setFormConfig({ ...formConfig, plans: newPlans });
+                            }}
+                            className="p-1.5 text-muted-foreground hover:text-rose-500 rounded-lg hover:bg-rose-500/10 transition cursor-pointer"
+                            title="Remove Feature"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Bonus Gifting Items Editor */}
+                  <div className="space-y-2 pt-2 border-t border-border/60">
+                    <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                      <Gift className="size-3.5 text-purple-500" /> Bonus Pass Gifts (Upon Purchase)
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <span className="text-[10px] text-muted-foreground font-semibold">Bonus Orbs</span>
+                        <input
+                          type="number"
+                          value={plan.bonusGifts?.orbs ?? 100}
+                          onChange={(e) => {
+                            setIsDirty(true);
+                            const newPlans = [...formConfig.plans];
+                            newPlans[idx] = {
+                              ...plan,
+                              bonusGifts: { ...plan.bonusGifts, orbs: Number(e.target.value) || 0 },
+                            };
+                            setFormConfig({ ...formConfig, plans: newPlans });
+                          }}
+                          className="w-full text-xs font-bold rounded-lg border border-border bg-background px-2.5 py-1.5 outline-none focus:border-brand text-foreground"
+                          placeholder="e.g. 100"
+                        />
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-muted-foreground font-semibold">Bonus Streak Savers</span>
+                        <input
+                          type="number"
+                          value={plan.bonusGifts?.streakSavers ?? 2}
+                          onChange={(e) => {
+                            setIsDirty(true);
+                            const newPlans = [...formConfig.plans];
+                            newPlans[idx] = {
+                              ...plan,
+                              bonusGifts: { ...plan.bonusGifts, streakSavers: Number(e.target.value) || 0 },
+                            };
+                            setFormConfig({ ...formConfig, plans: newPlans });
+                          }}
+                          className="w-full text-xs font-bold rounded-lg border border-border bg-background px-2.5 py-1.5 outline-none focus:border-brand text-foreground"
+                          placeholder="e.g. 2"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>

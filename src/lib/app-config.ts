@@ -35,7 +35,7 @@ export const DEFAULT_NAV: NavItem[] = [
   { to: "/focus", label: "Focus", icon: "focus" },
   { to: "/circles", label: "Circles", icon: "circles" },
   { to: "/hub", label: "Exam Hub", icon: "hub" },
-  { to: "/materials", label: "Materials", icon: "materials" },
+  { to: "/feed", label: "FEED", icon: "feed" },
   { to: "/you", label: "You", icon: "you" },
 ];
 const LOCKED = new Set(["/focus", "/you"]);
