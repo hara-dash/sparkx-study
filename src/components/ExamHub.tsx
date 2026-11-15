@@ -167,7 +167,7 @@ export function ExamHub() {
     </form>
   );
 
-  const isCompetitive = exam === "jee" || exam === "neet";
+  const isCompetitive = Boolean(exam);
 
   return (
     <section className="space-y-4">
@@ -239,7 +239,7 @@ export function ExamHub() {
           onBack={() => setViewMode("syllabus")}
           backLabel="Back to Syllabus"
         >
-          <SparkPrepEngine exam={exam as "jee" | "neet"} onSyllabusView={() => setViewMode("syllabus")} />
+          <SparkPrepEngine exam={exam || "jee"} onSyllabusView={() => setViewMode("syllabus")} />
         </PremiumGate>
       ) : (
         <>

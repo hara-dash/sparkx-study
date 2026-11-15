@@ -40,7 +40,7 @@ import { toast } from "sonner";
 export interface PastPaperItem {
   id: string;
   slug: string;
-  exam: "neet" | "jee";
+  exam: string;
   title: string;
   year: number;
   session?: string;
@@ -52,8 +52,8 @@ export interface PastPaperItem {
 export interface ChapterPYQItem {
   id: string;
   name: string;
-  subject: "Physics" | "Chemistry" | "Mathematics" | "Botany" | "Zoology";
-  exam: "neet" | "jee";
+  subject: string;
+  exam: string;
   pyqCount: number;
   weightage: string;
   importantTopics: string[];
@@ -74,7 +74,7 @@ export interface Question {
 export interface TestResultSummary {
   id: string;
   title: string;
-  exam: "neet" | "jee";
+  exam: string;
   subject: string;
   score: number;
   maxScore: number;
@@ -293,6 +293,228 @@ export const PAST_PAPERS: PastPaperItem[] = [
     durationMinutes: 180,
     syllabus: "Physics, Chemistry, Mathematics",
   },
+  // BITSAT PAPERS
+  {
+    id: "bitsat-2024-s1",
+    slug: "bitsat-2024-session-1",
+    exam: "bitsat",
+    title: "BITSAT 2024 Session 1 Official CBT Paper",
+    year: 2024,
+    session: "Session 1",
+    totalQuestions: 130,
+    durationMinutes: 180,
+    syllabus: "Physics, Chemistry, Mathematics, English, Logical Reasoning",
+  },
+  {
+    id: "bitsat-2023-s1",
+    slug: "bitsat-2023-session-1",
+    exam: "bitsat",
+    title: "BITSAT 2023 Session 1 Official Paper",
+    year: 2023,
+    session: "Session 1",
+    totalQuestions: 130,
+    durationMinutes: 180,
+    syllabus: "Physics, Chemistry, Mathematics, English, Logical Reasoning",
+  },
+  {
+    id: "bitsat-2022-s1",
+    slug: "bitsat-2022-session-1",
+    exam: "bitsat",
+    title: "BITSAT 2022 Official Paper",
+    year: 2022,
+    session: "Session 1",
+    totalQuestions: 130,
+    durationMinutes: 180,
+    syllabus: "Physics, Chemistry, Mathematics, English, Logical Reasoning",
+  },
+  {
+    id: "bitsat-2021-official",
+    slug: "bitsat-2021-official",
+    exam: "bitsat",
+    title: "BITSAT 2021 Official Paper",
+    year: 2021,
+    session: "Official",
+    totalQuestions: 130,
+    durationMinutes: 180,
+    syllabus: "Physics, Chemistry, Mathematics, English, Logical Reasoning",
+  },
+
+  // GATE CSE PAPERS
+  {
+    id: "gate-2024-cs",
+    slug: "gate-cse-2024-official",
+    exam: "gate",
+    title: "GATE CSE 2024 Official Paper (IIT IISc CBT)",
+    year: 2024,
+    session: "Feb 2024 Shift 1",
+    totalQuestions: 65,
+    durationMinutes: 180,
+    syllabus: "Algorithms, OS, Networks, DBMS, TOC, Maths, Aptitude",
+  },
+  {
+    id: "gate-2023-cs",
+    slug: "gate-cse-2023-official",
+    exam: "gate",
+    title: "GATE CSE 2023 Official Paper",
+    year: 2023,
+    session: "Feb 2023",
+    totalQuestions: 65,
+    durationMinutes: 180,
+    syllabus: "Algorithms, OS, Networks, DBMS, TOC, Maths, Aptitude",
+  },
+  {
+    id: "gate-2022-cs",
+    slug: "gate-cse-2022-official",
+    exam: "gate",
+    title: "GATE CSE 2022 Official Paper",
+    year: 2022,
+    session: "Feb 2022",
+    totalQuestions: 65,
+    durationMinutes: 180,
+    syllabus: "Algorithms, OS, Networks, DBMS, TOC, Maths, Aptitude",
+  },
+
+  // UPSC CSE PAPERS
+  {
+    id: "upsc-2024-prelims",
+    slug: "upsc-cse-2024-prelims-gs1",
+    exam: "upsc",
+    title: "UPSC CSE Prelims 2024 GS Paper I",
+    year: 2024,
+    session: "June 2024",
+    totalQuestions: 100,
+    durationMinutes: 120,
+    syllabus: "Polity, History, Geography, Economy, Ecology, Sci & Tech",
+  },
+  {
+    id: "upsc-2023-prelims",
+    slug: "upsc-cse-2023-prelims-gs1",
+    exam: "upsc",
+    title: "UPSC CSE Prelims 2023 GS Paper I",
+    year: 2023,
+    session: "May 2023",
+    totalQuestions: 100,
+    durationMinutes: 120,
+    syllabus: "Polity, History, Geography, Economy, Ecology, Sci & Tech",
+  },
+  {
+    id: "upsc-2022-prelims",
+    slug: "upsc-cse-2022-prelims-gs1",
+    exam: "upsc",
+    title: "UPSC CSE Prelims 2022 GS Paper I",
+    year: 2022,
+    session: "June 2022",
+    totalQuestions: 100,
+    durationMinutes: 120,
+    syllabus: "Polity, History, Geography, Economy, Ecology, Sci & Tech",
+  },
+
+  // NDA & NA PAPERS
+  {
+    id: "nda-2024-maths",
+    slug: "nda-2024-1-mathematics",
+    exam: "nda",
+    title: "NDA & NA 2024 (I) Mathematics Official Paper",
+    year: 2024,
+    session: "NDA 2024 (I)",
+    totalQuestions: 120,
+    durationMinutes: 150,
+    syllabus: "Algebra, Trigonometry, Calculus, Vectors & Coordinate Geometry",
+  },
+  {
+    id: "nda-2024-gat",
+    slug: "nda-2024-1-gat",
+    exam: "nda",
+    title: "NDA & NA 2024 (I) General Ability Test",
+    year: 2024,
+    session: "NDA 2024 (I)",
+    totalQuestions: 150,
+    durationMinutes: 150,
+    syllabus: "English, Physics, Chemistry, General Science, History, Geography",
+  },
+  {
+    id: "nda-2023-maths",
+    slug: "nda-2023-2-mathematics",
+    exam: "nda",
+    title: "NDA & NA 2023 (II) Mathematics Paper",
+    year: 2023,
+    session: "NDA 2023 (II)",
+    totalQuestions: 120,
+    durationMinutes: 150,
+    syllabus: "Algebra, Trigonometry, Calculus, Vectors",
+  },
+
+  // SSC CGL PAPERS
+  {
+    id: "ssc-2024-tier1",
+    slug: "ssc-cgl-2024-tier1-official",
+    exam: "ssc",
+    title: "SSC CGL 2024 Tier I Official CBT Paper",
+    year: 2024,
+    session: "Sept 2024",
+    totalQuestions: 100,
+    durationMinutes: 60,
+    syllabus: "General Intelligence & Reasoning, General Awareness, Quantitative, English",
+  },
+  {
+    id: "ssc-2023-tier1",
+    slug: "ssc-cgl-2023-tier1-official",
+    exam: "ssc",
+    title: "SSC CGL 2023 Tier I Official CBT Paper",
+    year: 2023,
+    session: "July 2023",
+    totalQuestions: 100,
+    durationMinutes: 60,
+    syllabus: "Reasoning, GA, Quantitative Aptitude, English",
+  },
+
+  // CAT PAPERS
+  {
+    id: "cat-2023-s1",
+    slug: "cat-2023-slot-1-official",
+    exam: "cat",
+    title: "CAT 2023 Official Paper (Slot 1)",
+    year: 2023,
+    session: "Slot 1 (Nov 2023)",
+    totalQuestions: 66,
+    durationMinutes: 120,
+    syllabus: "VARC, DILR, Quantitative Aptitude",
+  },
+  {
+    id: "cat-2022-s1",
+    slug: "cat-2022-slot-1-official",
+    exam: "cat",
+    title: "CAT 2022 Official Paper (Slot 1)",
+    year: 2022,
+    session: "Slot 1 (Nov 2022)",
+    totalQuestions: 66,
+    durationMinutes: 120,
+    syllabus: "VARC, DILR, Quantitative Aptitude",
+  },
+
+  // CLAT PAPERS
+  {
+    id: "clat-2024-ug",
+    slug: "clat-2024-official-ug",
+    exam: "clat",
+    title: "CLAT 2024 Official UG Question Paper",
+    year: 2024,
+    session: "Dec 2023",
+    totalQuestions: 120,
+    durationMinutes: 120,
+    syllabus: "English, Current Affairs, Legal Reasoning, Logical Reasoning, Quantitative",
+  },
+  {
+    id: "clat-2023-ug",
+    slug: "clat-2023-official-ug",
+    exam: "clat",
+    title: "CLAT 2023 Official UG Question Paper",
+    year: 2023,
+    session: "Dec 2022",
+    totalQuestions: 120,
+    durationMinutes: 120,
+    syllabus: "English, Current Affairs, Legal Reasoning, Logical Reasoning, Quantitative",
+  },
 ];
 
 // ============================================================================
@@ -330,6 +552,53 @@ export const CHAPTER_PYQS: ChapterPYQItem[] = [
   { id: "bio-plant", name: "Plant Physiology & Photosynthesis", subject: "Botany", exam: "neet", pyqCount: 38, weightage: "14% Weightage", importantTopics: ["C3 vs C4 Cycle", "Plant Hormones", "Transpiration"] },
   { id: "bio-cell", name: "Cell Biology & Biomolecules", subject: "Botany", exam: "neet", pyqCount: 40, weightage: "14% Weightage", importantTopics: ["Meiosis Phases", "Enzyme Kinetics", "Endomembrane System"] },
   { id: "bio-repro", name: "Reproduction in Organisms & Humans", subject: "Zoology", exam: "neet", pyqCount: 36, weightage: "13% Weightage", importantTopics: ["Double Fertilization", "Menstrual Cycle", "Assisted Reproduction"] },
+
+  // BITSAT Chapters
+  { id: "bitsat-phy-mech", name: "Kinematics & Dynamics of Particles", subject: "Physics", exam: "bitsat", pyqCount: 42, weightage: "18% Weightage", importantTopics: ["Error Analysis", "Vernier & Screw Gauge", "Projectile"] },
+  { id: "bitsat-chem-organic", name: "Organic Reaction Pathways & Aromaticity", subject: "Chemistry", exam: "bitsat", pyqCount: 38, weightage: "16% Weightage", importantTopics: ["SN1 vs SN2", "Electrophilic Substitution", "Polymers"] },
+  { id: "bitsat-math-calc", name: "Calculus & Vector Geometry", subject: "Mathematics", exam: "bitsat", pyqCount: 46, weightage: "24% Weightage", importantTopics: ["Definite Integrals", "Tangents & Normals", "Dot & Cross Product"] },
+  { id: "bitsat-eng-vocab", name: "English Proficiency & Spotting Errors", subject: "English", exam: "bitsat", pyqCount: 32, weightage: "10% Weightage", importantTopics: ["Synonyms/Antonyms", "Sentence Completion", "Grammar Rules"] },
+  { id: "bitsat-reasoning", name: "Logical Reasoning & Pattern Analysis", subject: "Logical Reasoning", exam: "bitsat", pyqCount: 36, weightage: "12% Weightage", importantTopics: ["Series Completion", "Analogy", "Deductive Syllogisms"] },
+
+  // GATE CSE Chapters
+  { id: "gate-toc", name: "Theory of Computation & Automata", subject: "Computer Science", exam: "gate", pyqCount: 44, weightage: "11% Weightage", importantTopics: ["DFA & NFA", "Context-Free Grammars", "Pumping Lemma", "Turing Machines"] },
+  { id: "gate-algo", name: "Algorithms & Asymptotic Analysis", subject: "Computer Science", exam: "gate", pyqCount: 52, weightage: "14% Weightage", importantTopics: ["Dynamic Programming", "Dijkstra & MST", "Recurrence Relations"] },
+  { id: "gate-os", name: "Operating Systems & Concurrency", subject: "Computer Science", exam: "gate", pyqCount: 48, weightage: "12% Weightage", importantTopics: ["Virtual Memory & Paging", "Semaphores & Mutex", "Deadlock Prevention"] },
+  { id: "gate-cn", name: "Computer Networks & Flow Control", subject: "Computer Science", exam: "gate", pyqCount: 42, weightage: "10% Weightage", importantTopics: ["TCP Sliding Window", "IP Subnetting", "Routing Algorithms"] },
+  { id: "gate-dbms", name: "Database Systems & Transactions", subject: "Computer Science", exam: "gate", pyqCount: 40, weightage: "10% Weightage", importantTopics: ["B+ Trees", "ACID & Serializability", "Relational Algebra"] },
+  { id: "gate-math", name: "Discrete Maths & Linear Algebra", subject: "Engineering Mathematics", exam: "gate", pyqCount: 46, weightage: "13% Weightage", importantTopics: ["Graph Theory", "Eigenvalues", "Probability & Baye's Rule"] },
+
+  // UPSC CSE Chapters
+  { id: "upsc-polity", name: "Indian Constitution, Rights & Governance", subject: "Polity", exam: "upsc", pyqCount: 65, weightage: "18% Weightage", importantTopics: ["Fundamental Rights", "Parliamentary Procedures", "Judicial Review"] },
+  { id: "upsc-history", name: "Modern Indian History & Freedom Struggle", subject: "History", exam: "upsc", pyqCount: 55, weightage: "15% Weightage", importantTopics: ["1857 Revolt to 1947", "Socio-Religious Movements", "Governor Generals"] },
+  { id: "upsc-geo", name: "Physical & Economic Geography", subject: "Geography", exam: "upsc", pyqCount: 50, weightage: "14% Weightage", importantTopics: ["Monsoon Mechanism", "Plate Tectonics", "River Systems & Minerals"] },
+  { id: "upsc-eco", name: "Indian Economy, Fiscal Policy & Banking", subject: "Economy", exam: "upsc", pyqCount: 60, weightage: "17% Weightage", importantTopics: ["Monetary Policy", "Inflation & CPI", "Balance of Payments", "Budget"] },
+  { id: "upsc-env", name: "Ecology, Biodiversity & Conventions", subject: "Environment", exam: "upsc", pyqCount: 58, weightage: "16% Weightage", importantTopics: ["National Parks & Wildlife", "UNFCCC & COP", "Pollutants & Ramsar"] },
+  { id: "upsc-scitech", name: "Science, Biotechnology & Space Technology", subject: "Science & Tech", exam: "upsc", pyqCount: 48, weightage: "12% Weightage", importantTopics: ["Genome Editing & CRISPR", "ISRO & Gaganyaan", "Nanotechnology"] },
+
+  // NDA Chapters
+  { id: "nda-math-algebra", name: "Algebra, Matrices & Determinants", subject: "Mathematics", exam: "nda", pyqCount: 55, weightage: "25% Weightage", importantTopics: ["Complex Numbers", "Quadratic Equations", "Cramer's Rule"] },
+  { id: "nda-math-trig", name: "Trigonometry & Properties of Triangles", subject: "Mathematics", exam: "nda", pyqCount: 45, weightage: "20% Weightage", importantTopics: ["Trigonometric Identities", "Heights and Distances", "Inverse Trig"] },
+  { id: "nda-math-calc", name: "Differential & Integral Calculus", subject: "Mathematics", exam: "nda", pyqCount: 50, weightage: "22% Weightage", importantTopics: ["Limits & Continuity", "Definite Integrals", "Differential Equations"] },
+  { id: "nda-gat-eng", name: "English Comprehension & Grammar", subject: "General Ability", exam: "nda", pyqCount: 60, weightage: "20% Weightage", importantTopics: ["Spotting Errors", "Idioms & Phrases", "Antonyms/Synonyms"] },
+  { id: "nda-gat-sci", name: "General Science (Physics & Chemistry)", subject: "General Ability", exam: "nda", pyqCount: 55, weightage: "20% Weightage", importantTopics: ["Newton's Laws", "Thermodynamics", "Chemical Reactions"] },
+
+  // SSC CGL Chapters
+  { id: "ssc-reasoning", name: "General Intelligence & Reasoning", subject: "Reasoning", exam: "ssc", pyqCount: 50, weightage: "25% Weightage", importantTopics: ["Analogies", "Blood Relations", "Coding-Decoding", "Syllogisms"] },
+  { id: "ssc-quant", name: "Quantitative Aptitude & Arithmetic", subject: "Quantitative", exam: "ssc", pyqCount: 50, weightage: "25% Weightage", importantTopics: ["Percentages & Profit/Loss", "Time & Work", "Trigonometry", "Geometry"] },
+  { id: "ssc-ga", name: "General Awareness & Static GK", subject: "General Awareness", exam: "ssc", pyqCount: 50, weightage: "25% Weightage", importantTopics: ["Indian Polity", "History & Culture", "Science & Current Affairs"] },
+  { id: "ssc-eng", name: "English Comprehension & Vocabulary", subject: "English", exam: "ssc", pyqCount: 50, weightage: "25% Weightage", importantTopics: ["Cloze Test", "Active/Passive Voice", "Direct/Indirect Speech"] },
+
+  // CAT Chapters
+  { id: "cat-qa", name: "Quantitative Aptitude & Arithmetic", subject: "QA", exam: "cat", pyqCount: 45, weightage: "33% Weightage", importantTopics: ["Number Systems", "Algebra & Quadratics", "Time-Speed-Distance", "Geometry"] },
+  { id: "cat-dilr", name: "Data Interpretation & Logical Reasoning", subject: "DILR", exam: "cat", pyqCount: 40, weightage: "33% Weightage", importantTopics: ["Arrangements & Puzzles", "Venn Diagrams", "Matrix & Tables", "Games & Tournaments"] },
+  { id: "cat-varc", name: "Verbal Ability & Reading Comprehension", subject: "VARC", exam: "cat", pyqCount: 45, weightage: "33% Weightage", importantTopics: ["RC Passages & Inferences", "Para Jumbles", "Para Summary", "Odd One Out"] },
+
+  // CLAT Chapters
+  { id: "clat-legal", name: "Legal Reasoning & Constitutional Law", subject: "Legal Reasoning", exam: "clat", pyqCount: 45, weightage: "25% Weightage", importantTopics: ["Law of Torts", "Contracts", "Criminal Law", "Constitutional Articles"] },
+  { id: "clat-logical", name: "Logical Reasoning & Critical Analysis", subject: "Logical Reasoning", exam: "clat", pyqCount: 40, weightage: "20% Weightage", importantTopics: ["Statement-Assumption", "Strengthening/Weakening Arguments", "Inferences"] },
+  { id: "clat-gk", name: "Current Affairs & International News", subject: "Current Affairs", exam: "clat", pyqCount: 45, weightage: "25% Weightage", importantTopics: ["Judicial Judgments", "Global Summits", "Government Schemes", "Awards"] },
+  { id: "clat-eng", name: "English Language & Contextual Vocabulary", subject: "English", exam: "clat", pyqCount: 40, weightage: "20% Weightage", importantTopics: ["Passage Inferences", "Grammar & Modifiers", "Idiomatic Usage"] },
 ];
 
 import localBank from "@/lib/skore-questions-bank.json";
@@ -364,18 +633,14 @@ function parseBankQuestion(raw: any, fallbackSubject: string, fallbackChapter: s
 }
 
 // ============================================================================
-// AUTHENTIC NTA CBT QUESTION BANK GENERATOR (JEE MAIN 75 Qs / NEET 180 Qs)
+// AUTHENTIC MULTI-EXAM CBT QUESTION BANK GENERATOR
 // ============================================================================
 function generateQuestionsForPaper(paper: PastPaperItem): Question[] {
-  const isNeet = paper.exam === "neet";
-  const examKey = isNeet ? "NEET" : "JEE_MAIN";
+  const pExam = (paper.exam || "jee").toLowerCase();
+  const allItems = localBank as any[];
 
-  const bank = (localBank as any[]).filter((item) => {
-    return item.question?.exam?.toUpperCase() === examKey;
-  });
-
-  if (isNeet) {
-    // NEET UG: 180 Questions (45 Physics, 45 Chemistry, 45 Botany, 45 Zoology) -> 720 Marks
+  if (pExam === "neet") {
+    const bank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "NEET");
     const phy = bank.filter((item) => item.question?.subject?.toLowerCase() === "physics");
     const chem = bank.filter((item) => item.question?.subject?.toLowerCase() === "chemistry");
     const bio = bank.filter((item) => item.question?.subject?.toLowerCase() === "biology");
@@ -383,68 +648,105 @@ function generateQuestionsForPaper(paper: PastPaperItem): Question[] {
     const targetPerSubject = paper.totalQuestions >= 180 ? 45 : 10;
     const questions: Question[] = [];
 
-    // Physics
     for (let i = 0; i < targetPerSubject; i++) {
       const item = phy[i % Math.max(1, phy.length)];
       if (item) questions.push(parseBankQuestion(item, "Physics", "Physics", i + 1));
     }
-    // Chemistry
     for (let i = 0; i < targetPerSubject; i++) {
       const item = chem[i % Math.max(1, chem.length)];
       if (item) questions.push(parseBankQuestion(item, "Chemistry", "Chemistry", questions.length + 1));
     }
-    // Botany
     for (let i = 0; i < targetPerSubject; i++) {
       const item = bio[i % Math.max(1, bio.length)];
       if (item) questions.push(parseBankQuestion(item, "Botany", "Plant Biology", questions.length + 1));
     }
-    // Zoology
     for (let i = 0; i < targetPerSubject; i++) {
       const item = bio[(i + 20) % Math.max(1, bio.length)];
       if (item) questions.push(parseBankQuestion(item, "Zoology", "Animal Biology", questions.length + 1));
     }
-
-    return questions;
-  } else {
-    // JEE Main: 75 Questions (25 Physics, 25 Chemistry, 25 Mathematics) -> 300 Marks
-    const phy = bank.filter((item) => item.question?.subject?.toLowerCase() === "physics");
-    const chem = bank.filter((item) => item.question?.subject?.toLowerCase() === "chemistry");
-    const math = bank.filter((item) => item.question?.subject?.toLowerCase() === "mathematics");
-
-    const targetPerSubject = paper.totalQuestions >= 75 ? 25 : 10;
-    const questions: Question[] = [];
-
-    // Physics (25)
-    for (let i = 0; i < targetPerSubject; i++) {
-      const item = phy[i % Math.max(1, phy.length)];
-      if (item) questions.push(parseBankQuestion(item, "Physics", "Physics", i + 1));
-    }
-    // Chemistry (25)
-    for (let i = 0; i < targetPerSubject; i++) {
-      const item = chem[i % Math.max(1, chem.length)];
-      if (item) questions.push(parseBankQuestion(item, "Chemistry", "Chemistry", questions.length + 1));
-    }
-    // Mathematics (25)
-    for (let i = 0; i < targetPerSubject; i++) {
-      const item = math[i % Math.max(1, math.length)];
-      if (item) questions.push(parseBankQuestion(item, "Mathematics", "Mathematics", questions.length + 1));
-    }
-
     return questions;
   }
+
+  if (pExam === "gate") {
+    const gateBank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "GATE");
+    const questions: Question[] = [];
+    const count = Math.min(paper.totalQuestions || 25, Math.max(15, gateBank.length));
+    for (let i = 0; i < count; i++) {
+      const item = gateBank[i % Math.max(1, gateBank.length)];
+      if (item) questions.push(parseBankQuestion(item, "Computer Science", "Theory of Computation", i + 1));
+    }
+    return questions;
+  }
+
+  if (pExam === "bitsat") {
+    const bitsatBank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "BITSAT");
+    const questions: Question[] = [];
+    const count = Math.min(paper.totalQuestions || 30, Math.max(15, bitsatBank.length));
+    for (let i = 0; i < count; i++) {
+      const item = bitsatBank[i % Math.max(1, bitsatBank.length)];
+      if (item) questions.push(parseBankQuestion(item, "Physics", "Mechanics & Errors", i + 1));
+    }
+    return questions;
+  }
+
+  if (pExam === "upsc") {
+    const upscBank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "UPSC");
+    const questions: Question[] = [];
+    const count = Math.min(paper.totalQuestions || 25, Math.max(15, upscBank.length));
+    for (let i = 0; i < count; i++) {
+      const item = upscBank[i % Math.max(1, upscBank.length)];
+      if (item) questions.push(parseBankQuestion(item, "General Studies", "Science & Technology", i + 1));
+    }
+    return questions;
+  }
+
+  if (pExam === "nda") {
+    const ndaBank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "NDA");
+    const questions: Question[] = [];
+    const count = Math.min(paper.totalQuestions || 30, Math.max(15, ndaBank.length));
+    for (let i = 0; i < count; i++) {
+      const item = ndaBank[i % Math.max(1, ndaBank.length)];
+      if (item) questions.push(parseBankQuestion(item, "Mathematics", "Sets & Logarithms", i + 1));
+    }
+    return questions;
+  }
+
+  // Default: JEE Main (Physics, Chemistry, Mathematics)
+  const bank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "JEE_MAIN");
+  const phy = bank.filter((item) => item.question?.subject?.toLowerCase() === "physics");
+  const chem = bank.filter((item) => item.question?.subject?.toLowerCase() === "chemistry");
+  const math = bank.filter((item) => item.question?.subject?.toLowerCase() === "mathematics");
+
+  const targetPerSubject = paper.totalQuestions >= 75 ? 25 : 10;
+  const questions: Question[] = [];
+
+  for (let i = 0; i < targetPerSubject; i++) {
+    const item = phy[i % Math.max(1, phy.length)];
+    if (item) questions.push(parseBankQuestion(item, "Physics", "Physics", i + 1));
+  }
+  for (let i = 0; i < targetPerSubject; i++) {
+    const item = chem[i % Math.max(1, chem.length)];
+    if (item) questions.push(parseBankQuestion(item, "Chemistry", "Chemistry", questions.length + 1));
+  }
+  for (let i = 0; i < targetPerSubject; i++) {
+    const item = math[i % Math.max(1, math.length)];
+    if (item) questions.push(parseBankQuestion(item, "Mathematics", "Mathematics", questions.length + 1));
+  }
+
+  return questions;
 }
 
 function generateQuestionsForChapter(chapter: ChapterPYQItem): Question[] {
-  const isNeet = chapter.exam === "neet";
-  const examKey = isNeet ? "NEET" : "JEE_MAIN";
+  const allItems = localBank as any[];
+  const examUpper = chapter.exam.toUpperCase();
 
-  const bank = (localBank as any[]).filter((item) => {
+  const bank = allItems.filter((item) => {
     const q = item.question;
-    if (q?.exam?.toUpperCase() !== examKey) return false;
-    const subMatch =
-      q?.subject?.toLowerCase() === chapter.subject.toLowerCase() ||
-      ((chapter.subject === "Botany" || chapter.subject === "Zoology") && q?.subject?.toLowerCase() === "biology");
-    return subMatch;
+    const itemExam = (q?.exam || "").toUpperCase();
+    if (examUpper === "JEE" && itemExam !== "JEE_MAIN") return false;
+    if (examUpper === "NEET" && itemExam !== "NEET") return false;
+    if (["GATE", "BITSAT", "UPSC", "NDA"].includes(examUpper) && itemExam !== examUpper) return false;
+    return true;
   });
 
   const kw = chapter.name.toLowerCase().split(/\s+/).filter((w) => w.length > 3);
@@ -454,7 +756,7 @@ function generateQuestionsForChapter(chapter: ChapterPYQItem): Question[] {
   });
 
   if (matched.length < 5) {
-    matched = bank.slice(0, 15);
+    matched = bank.length > 0 ? bank.slice(0, 15) : allItems.slice(0, 15);
   }
 
   return matched.slice(0, Math.min(matched.length, 15)).map((item, idx) => {
@@ -466,10 +768,17 @@ export function SparkPrepEngine({
   exam = "jee",
   onSyllabusView,
 }: {
-  exam?: "jee" | "neet";
+  exam?: string;
   onSyllabusView?: () => void;
 }) {
-  const isNeet = exam === "neet";
+  const [activeExamKey, setActiveExamKey] = useState<string>(() => exam || "jee");
+  useEffect(() => {
+    if (exam) {
+      setActiveExamKey(exam);
+    }
+  }, [exam]);
+
+  const isNeet = activeExamKey === "neet";
   const { user } = useUser();
   const qc = useQueryClient();
   const isPremiumQuery = useIsPremium();
@@ -544,7 +853,17 @@ export function SparkPrepEngine({
   const avgAccuracy = testsCount > 0 ? Math.round(testHistory.reduce((acc, h) => acc + h.accuracy, 0) / testsCount) : null;
   const avgPace = testsCount > 0 ? Math.round(testHistory.reduce((acc, h) => acc + (h.timeSpentSeconds / Math.max(1, h.correctCount + h.incorrectCount)), 0) / testsCount) : null;
   const projectedScore = testsCount > 0 ? Math.round(testHistory.reduce((acc, h) => acc + h.score, 0) / testsCount) : null;
-  const maxScore = isNeet ? 720 : 300;
+  const maxScore = useMemo(() => {
+    if (activeExamKey === "neet") return 720;
+    if (activeExamKey === "bitsat") return 390;
+    if (activeExamKey === "gate") return 100;
+    if (activeExamKey === "upsc") return 200;
+    if (activeExamKey === "nda") return 300;
+    if (activeExamKey === "ssc") return 200;
+    if (activeExamKey === "cat") return 198;
+    if (activeExamKey === "clat") return 120;
+    return 300;
+  }, [activeExamKey]);
 
   
   const handleModalActivate = async (e: React.FormEvent) => {
@@ -739,7 +1058,24 @@ export function SparkPrepEngine({
       }
     });
 
-    const score = correct * 4 - wrong * 1;
+    let score = 0;
+    if (activeExamKey === "bitsat") {
+      score = correct * 3 - wrong * 1;
+    } else if (activeExamKey === "gate") {
+      score = Math.round((correct * 1.5 - wrong * 0.5) * 10) / 10;
+    } else if (activeExamKey === "upsc") {
+      score = Math.round((correct * 2 - wrong * 0.66) * 10) / 10;
+    } else if (activeExamKey === "nda") {
+      score = Math.round((correct * 2.5 - wrong * 0.83) * 10) / 10;
+    } else if (activeExamKey === "ssc") {
+      score = Math.round((correct * 2 - wrong * 0.5) * 10) / 10;
+    } else if (activeExamKey === "cat") {
+      score = correct * 3 - wrong * 1;
+    } else if (activeExamKey === "clat") {
+      score = Math.round((correct * 1 - wrong * 0.25) * 10) / 10;
+    } else {
+      score = correct * 4 - wrong * 1;
+    }
     const totalAttempted = correct + wrong;
     const accuracy = totalAttempted > 0 ? Math.round((correct / totalAttempted) * 100) : 0;
     const timeSpent = Math.max(1, Math.round((Date.now() - testStartTime) / 1000));
@@ -747,7 +1083,7 @@ export function SparkPrepEngine({
     const summary: TestResultSummary = {
       id: `test-${Date.now()}`,
       title: testTitle,
-      exam,
+      exam: activeExamKey,
       subject: "Full Mock",
       score,
       maxScore: activeQuestions.length * 4,
@@ -813,28 +1149,33 @@ export function SparkPrepEngine({
     return Array.from(new Set(activeQuestions.map((q) => q.subject)));
   }, [activeQuestions]);
 
+  // Available subjects for the active exam
+  const availableSubjects = useMemo(() => {
+    const set = new Set(CHAPTER_PYQS.filter((ch) => ch.exam === activeExamKey).map((ch) => ch.subject));
+    return ["All", ...Array.from(set)];
+  }, [activeExamKey]);
+
   // Filtered lists
   const availableYears = useMemo(() => {
-    const set = new Set(PAST_PAPERS.filter((p) => p.exam === exam).map((p) => p.year));
+    const set = new Set(PAST_PAPERS.filter((p) => p.exam === activeExamKey).map((p) => p.year));
     return Array.from(set).sort((a, b) => b - a);
-  }, [exam]);
+  }, [activeExamKey]);
 
   const filteredPapers = useMemo(() => {
     return PAST_PAPERS.filter((p) => {
-      if (p.exam !== exam) return false;
+      if (p.exam !== activeExamKey) return false;
       if (yearFilter !== "all" && p.year !== yearFilter) return false;
       return true;
     });
-  }, [exam, yearFilter]);
+  }, [activeExamKey, yearFilter]);
 
   const filteredChapterPYQs = useMemo(() => {
     return CHAPTER_PYQS.filter((ch) => {
-      if (isNeet && ch.subject === "Mathematics") return false;
-      if (!isNeet && (ch.subject === "Botany" || ch.subject === "Zoology")) return false;
+      if (ch.exam !== activeExamKey) return false;
       if (subjectFilter !== "All" && ch.subject !== subjectFilter) return false;
       return true;
     });
-  }, [isNeet, subjectFilter]);
+  }, [activeExamKey, subjectFilter]);
 
   return (
     <div className="space-y-6">
@@ -847,7 +1188,7 @@ export function SparkPrepEngine({
           <header className="flex items-center justify-between border-b border-border bg-card px-4 py-3 shrink-0 shadow-sm">
             <div className="flex items-center gap-3 min-w-0">
               <span className="rounded-xl bg-brand/10 px-2.5 py-1 text-xs font-black uppercase text-brand tracking-wider">
-                {isNeet ? "NEET UG CBT" : "JEE MAIN CBT"}
+                {activeExamKey.toUpperCase()} CBT MOCK
               </span>
               <div className="min-w-0">
                 <h2 className="font-display text-sm font-bold truncate text-foreground">{testTitle}</h2>
@@ -1340,6 +1681,47 @@ export function SparkPrepEngine({
       {/* =================================================================== */}
       {!isTestActive && (
         <>
+          {/* Multi-Exam Switcher Pill Bar */}
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+            {[
+              { id: "jee", label: "🎯 JEE Main & Adv", badge: "75 Qs · 300M" },
+              { id: "neet", label: "🩺 NEET UG", badge: "180 Qs · 720M" },
+              { id: "gate", label: "⚡ GATE CSE / IT", badge: "65 Qs · 100M" },
+              { id: "bitsat", label: "🚀 BITSAT", badge: "130 Qs · 390M" },
+              { id: "upsc", label: "🏛️ UPSC CSE Prelims", badge: "100 Qs · 200M" },
+              { id: "nda", label: "🛡️ NDA & NA", badge: "120 Qs · 300M" },
+              { id: "ssc", label: "🏢 SSC CGL Tier I", badge: "100 Qs · 200M" },
+              { id: "cat", label: "📊 CAT IIM", badge: "66 Qs · 198M" },
+              { id: "clat", label: "⚖️ CLAT Law", badge: "120 Qs · 120M" },
+            ].map((ep) => {
+              const isSelected = activeExamKey === ep.id;
+              return (
+                <button
+                  key={ep.id}
+                  onClick={() => {
+                    setActiveExamKey(ep.id);
+                    setSubjectFilter("All");
+                    setYearFilter("all");
+                  }}
+                  className={`flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-black transition-all shrink-0 cursor-pointer ${
+                    isSelected
+                      ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/20 scale-[1.02]"
+                      : "bg-card text-muted-foreground hover:text-foreground border border-border/70 hover:border-brand/40"
+                  }`}
+                >
+                  <span>{ep.label}</span>
+                  <span
+                    className={`text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
+                      isSelected ? "bg-black/20 text-white" : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {ep.badge}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
           {/* Sub Navigation Strip - Responsive without horizontal overlap */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-border pb-3 gap-2.5">
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none w-full sm:w-auto flex-1 min-w-0 pr-1">
@@ -1448,7 +1830,7 @@ export function SparkPrepEngine({
                 <div className="relative space-y-2">
                   <div className="flex items-center gap-2">
                     <span className="rounded-full bg-brand/30 px-3 py-0.5 text-[10px] font-extrabold uppercase text-accent tracking-wider">
-                      {isNeet ? "NEET UG Preparation Suite" : "JEE Main & Advanced Suite"}
+                      {`${activeExamKey.toUpperCase()} Official Preparation Suite`}
                     </span>
                     <span className="text-xs text-cream/60">Official NTA Questions Archive</span>
                   </div>
@@ -1649,10 +2031,7 @@ export function SparkPrepEngine({
 
                 {/* Subject Filter */}
                 <div className="flex gap-1.5 overflow-x-auto pb-1">
-                  {(isNeet
-                    ? ["All", "Physics", "Chemistry", "Botany", "Zoology"]
-                    : ["All", "Physics", "Chemistry", "Mathematics"]
-                  ).map((subj) => (
+                  {availableSubjects.map((subj) => (
                     <button
                       key={subj}
                       onClick={() => setSubjectFilter(subj)}
