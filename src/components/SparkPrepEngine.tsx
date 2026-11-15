@@ -33,6 +33,7 @@ import { Lock, Crown } from "lucide-react";
 import { useIsPremium, formatKeyInput, playCelebrationFanfare } from "@/components/PremiumGate";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
+import { MathView } from "@/components/MathView";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -963,7 +964,7 @@ export function SparkPrepEngine({
 
               {/* Statement */}
               <div className="font-display text-base sm:text-lg font-bold leading-relaxed text-foreground">
-                {activeQ.question}
+                <MathView text={activeQ.question} />
               </div>
 
               {/* Options */}
@@ -993,7 +994,7 @@ export function SparkPrepEngine({
                         >
                           {String.fromCharCode(65 + optIdx)}
                         </span>
-                        <span className="font-medium text-foreground">{opt}</span>
+                        <MathView text={opt} isOption className="font-medium text-foreground" />
                       </div>
                     </button>
                   );
@@ -1307,17 +1308,24 @@ export function SparkPrepEngine({
                         {isCorrect ? "✓ Correct (+4)" : isUnattempted ? "○ Unattempted (0)" : "✗ Incorrect (-1)"}
                       </span>
                     </div>
-                    <p className="font-semibold text-foreground/90">{q.question}</p>
-                    <div className="rounded-xl bg-card p-3 border border-border/60 space-y-1">
-                      <p className="text-[11px] font-bold text-muted-foreground">
-                        Your Answer: <span className="text-foreground">{userAns !== undefined ? q.options[userAns] : "None"}</span>
-                      </p>
-                      <p className="text-[11px] font-bold text-mint">
-                        Official Answer: {q.options[q.answer]}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground pt-1 border-t border-border/40 leading-relaxed">
-                        💡 <strong>Explanation:</strong> {q.explanation}
-                      </p>
+                    <div className="font-semibold text-foreground/90">
+                      <MathView text={q.question} />
+                    </div>
+                    <div className="rounded-xl bg-card p-3 border border-border/60 space-y-1.5">
+                      <div className="text-[11px] font-bold text-muted-foreground flex flex-wrap items-center gap-1.5">
+                        <span>Your Answer:</span>
+                        <span className="text-foreground">
+                          {userAns !== undefined ? <MathView text={q.options[userAns]} isOption /> : "None"}
+                        </span>
+                      </div>
+                      <div className="text-[11px] font-bold text-mint flex flex-wrap items-center gap-1.5">
+                        <span>Official Answer:</span>
+                        <MathView text={q.options[q.answer]} isOption />
+                      </div>
+                      <div className="text-[11px] text-muted-foreground pt-1.5 border-t border-border/40 leading-relaxed space-y-1">
+                        <div className="font-bold text-foreground">💡 Explanation:</div>
+                        <MathView text={q.explanation} />
+                      </div>
                     </div>
                   </div>
                 );

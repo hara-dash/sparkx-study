@@ -20,37 +20,11 @@ import {
   isSkoreBookmarked,
   type SkoreQuestionHit,
 } from "@/lib/skore-data";
+import { MathView } from "@/components/MathView";
 
 // ─── LATEX RENDERER ───────────────────────────────────────────────────────────
-// Simple inline renderer — splits on $...$ and renders math portions
-function renderLatex(text: string): React.ReactNode {
-  if (!text) return null;
-  // Split on $...$ patterns
-  const parts = text.split(/(\$[^$]+\$)/g);
-  return parts.map((part, i) => {
-    if (part.startsWith("$") && part.endsWith("$")) {
-      const math = part.slice(1, -1);
-      return (
-        <span key={i} className="font-mono text-primary/90 bg-primary/5 px-0.5 rounded text-[0.9em]">
-          {math}
-        </span>
-      );
-    }
-    // Handle display math $$...$$
-    if (part.startsWith("$$") && part.endsWith("$$")) {
-      const math = part.slice(2, -2);
-      return (
-        <span key={i} className="block font-mono text-primary/90 bg-primary/5 px-2 py-1 rounded my-1 text-[0.85em]">
-          {math}
-        </span>
-      );
-    }
-    return <span key={i}>{part}</span>;
-  });
-}
-
-function MathText({ text, className = "" }: { text: string; className?: string }) {
-  return <span className={className}>{renderLatex(text)}</span>;
+function MathText({ text, className = "", isOption = false }: { text: string; className?: string; isOption?: boolean }) {
+  return <MathView text={text} className={className} isOption={isOption} />;
 }
 
 // ─── CONFETTI ─────────────────────────────────────────────────────────────────
@@ -893,11 +867,7 @@ export function SparkSkoreEngine() {
                               {oIdx + 1}
                             </span>
                             <div className="font-medium text-foreground leading-snug min-w-0">
-                              {opt.html ? (
-                                <span dangerouslySetInnerHTML={{ __html: opt.html }} />
-                              ) : (
-                                <MathText text={opt.text} />
-                              )}
+                              <MathText text={opt.text || opt.html?.replace(/<[^>]+>/g, "") || ""} isOption />
                             </div>
                           </div>
                           {isSelected && (
