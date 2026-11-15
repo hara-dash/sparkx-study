@@ -1,7 +1,10 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase as typedSupabase } from "@/integrations/supabase/client";
+// Legacy optional tables are not in generated types; access policies still apply.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const supabase = typedSupabase as unknown as import("@supabase/supabase-js").SupabaseClient<any>;
 import { useUser } from "@/lib/auth";
 import { useMyStats } from "@/lib/stats";
 import { Button } from "@/components/ui/button";

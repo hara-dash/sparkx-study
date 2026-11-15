@@ -1,7 +1,10 @@
 import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase as typedSupabase } from "@/integrations/supabase/client";
+// Legacy optional tables are not in generated types; access policies still apply.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const supabase = typedSupabase as unknown as import("@supabase/supabase-js").SupabaseClient<any>;
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -484,7 +487,7 @@ export function KeysAdmin() {
         .in("key", ["system_activation_keys", "keys_global_paused"]);
       if (error) throw error;
       const map = Object.fromEntries(data.map((r) => [r.key, r.value]));
-      const list = (Array.isArray(map["system_activation_keys"]) ? map["system_activation_keys"] : []) as StoredActivationKey[];
+      const list = (Array.isArray(map["system_activation_keys"]) ? map["system_activation_keys"] : []) as unknown as StoredActivationKey[];
       const globalPaused = map["keys_global_paused"] === true;
       return { list, globalPaused };
     },

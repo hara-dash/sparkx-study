@@ -95,6 +95,7 @@ const activeTiles: Record<NavIconProps["name"], string> = {
   circles: "bg-mint text-ink shadow-lg shadow-mint/40",
   hub: "bg-primary text-primary-foreground shadow-lg shadow-primary/30",
   materials: "bg-accent text-ink shadow-lg shadow-accent/40",
+  feed: "bg-primary text-primary-foreground shadow-lg shadow-primary/30",
   you: "bg-ink text-cream shadow-lg shadow-ink/30",
 };
 
