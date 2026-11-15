@@ -26,6 +26,7 @@ import { useConfig } from "@/lib/app-config";
 import { initiateRazorpayDonation } from "@/lib/razorpay";
 
 export const Route = createFileRoute("/support")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Support & Donate — Study Spark" },
