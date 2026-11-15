@@ -39,3 +39,4 @@
 
 - tsconfig keeps `strict` but disables noPropertyAccessFromIndexSignature, noUncheckedIndexedAccess and exactOptionalPropertyTypes, because imported feature code repeatedly broke the preview build on these style-only checks.
 - Every route declares staticData.sitemap (true for public pages, "exclude-subtree" on _authenticated, false otherwise); /sitemap.xml derives from these, so private pages never get listed.
+- Declare KaTeX as a direct dependency and pre-optimize it in Vite because loading the Exam Hub math renderer must not trigger late dependency discovery and invalidate module requests.
