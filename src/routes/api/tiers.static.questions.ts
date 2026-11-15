@@ -16,6 +16,7 @@ const jsonResponse = (status: number, data: unknown) =>
   });
 
 export const Route = createFileRoute("/api/tiers/static/questions")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       OPTIONS: async () => {

@@ -60,9 +60,14 @@ export interface StoredActivationKey {
 }
 
 export const Route = createFileRoute("/premium")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "SparkX PRO — Official VIP Activation & Pricing" },
+      { property: "og:title", content: "Study Spark Pro — Pricing & Activation" },
+      { property: "og:description", content: "Study Spark Pro plans and activation options." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       {
         name: "description",
         content: "Get your official SparkX activation key via Razorpay. Early bird offer starting at ₹49 for the first 49 students.",

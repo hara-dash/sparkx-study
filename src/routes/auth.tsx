@@ -13,6 +13,7 @@ import { useUser } from "@/lib/auth";
 import { captureReferralFromUrl } from "@/lib/referrals";
 
 export const Route = createFileRoute("/auth")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Sign in — Study Spark study timer" },
