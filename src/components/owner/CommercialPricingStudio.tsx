@@ -1,4 +1,3 @@
-import type { Json } from "@/integrations/supabase/types";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -56,7 +55,7 @@ export function CommercialPricingStudio() {
 
       if (error) throw error;
       if (data?.value && typeof data.value === "object") {
-        return data.value as unknown as CommercialPricingConfig;
+        return data.value as CommercialPricingConfig;
       }
       return DEFAULT_COMMERCIAL_CONFIG;
     },
@@ -140,7 +139,7 @@ export function CommercialPricingStudio() {
 
       const { error } = await supabase.from("app_config").upsert({
         key: "commercial_pricing_config",
-        value: payload as unknown as Json,
+        value: payload,
         updated_at: new Date().toISOString(),
       });
 
@@ -299,6 +298,39 @@ export function CommercialPricingStudio() {
         </div>
       </div>
 
+      {/* ── PRO PASS PERKS & GIFTS NAVIGATION BANNER ── */}
+      <div className="rounded-3xl bg-gradient-to-r from-purple-500/10 via-brand/10 to-accent/10 border-2 border-brand/30 p-5 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <span className="rounded-full bg-brand/20 px-3 py-0.5 text-[11px] font-black uppercase tracking-wider text-brand flex items-center gap-1.5">
+              <Gift className="size-3.5" /> Pro Pass Control Center
+            </span>
+            <span className="text-xs font-bold text-muted-foreground">
+              Commercial Perks & Bonus Gifting
+            </span>
+          </div>
+          <h3 className="font-display text-lg font-black text-foreground">
+            Edit Pro Pass Features & Bundled Gifts
+          </h3>
+          <p className="text-xs text-muted-foreground max-w-2xl">
+            Add or remove student features, edit plan names, configure bonus Orbs, and set Streak Savers given upon Pro Pass activation.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const el = document.getElementById("pro-pass-tiers-section");
+              el?.scrollIntoView({ behavior: "smooth" });
+            }}
+            className="rounded-2xl bg-brand text-white font-extrabold text-xs px-4 py-2.5 shadow-sm hover:bg-brand/90 flex items-center gap-1.5 cursor-pointer transition active:scale-95"
+          >
+            <Gift className="size-3.5" /> Edit Pro Pass Features & Gifts ↓
+          </button>
+        </div>
+      </div>
+
       {/* ── PSYCHOLOGICAL SCARCITY & PROMO BANNER CONTROLS ── */}
       <div className={card}>
         <div className="flex items-center justify-between pb-4 border-b border-border/60">
@@ -383,15 +415,15 @@ export function CommercialPricingStudio() {
         </div>
       </div>
 
-      {/* ── EDITABLE PLAN PRICING TIERS ── */}
-      <div className="space-y-4">
+      {/* ── EDITABLE PLAN PRICING TIERS, FEATURES & BONUS GIFTS ── */}
+      <div id="pro-pass-tiers-section" className="space-y-4 pt-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-display text-xl font-black text-ink flex items-center gap-2">
-              <Tag className="size-5 text-brand" /> Edit Pricing Tiers & Anchor Psychology
+              <Gift className="size-5 text-brand" /> Edit Pro Pass Tiers, Features & Bonus Gifts
             </h3>
             <p className="text-xs text-muted-foreground">
-              Directly type prices, click quick preset chips, or tap +/- buttons to set student pricing.
+              Directly customize sale prices, add/remove student features, and set bundled bonus gifts (Orbs, Streak Savers) for each pass.
             </p>
           </div>
           <div className="flex items-center gap-2">

@@ -1,16 +1,13 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { supabase as typedSupabase } from "@/integrations/supabase/client";
-// Legacy optional tables are not in generated types; access policies still apply.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const supabase = typedSupabase as unknown as import("@supabase/supabase-js").SupabaseClient<any>;
+import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
 import { useMyStats } from "@/lib/stats";
 import { Button } from "@/components/ui/button";
 import { Shield, Sparkles, Flame, Check, Info, AlertTriangle, Calendar, Gift, Award } from "lucide-react";
 import { shareCard } from "@/lib/share-card";
-import { DEFAULT_STREAK_MILESTONES, StreakMilestoneReward } from "@/lib/streak-milestones";
+import { useStreakMilestones, StreakMilestoneReward } from "@/lib/streak-milestones";
 import { StreakCalendarModal } from "@/components/streak/StreakCalendarModal";
 import { StreakRecoveryModal } from "@/components/streak/StreakRecoveryModal";
 import { OnboardingGiftModal } from "@/components/streak/OnboardingGiftModal";
@@ -26,6 +23,7 @@ export function StreakVault({ displayName }: StreakVaultProps) {
   const [showInfo, setShowInfo] = useState(false);
   const [showCalendar, setShowCalendar] = useState(false);
   const [showRecovery, setShowRecovery] = useState(true);
+  const streakMilestones = useStreakMilestones();
 
   const streak = myStats.data?.current ?? 0;
   const bestStreak = myStats.data?.best ?? streak;
@@ -308,7 +306,7 @@ export function StreakVault({ displayName }: StreakVaultProps) {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {DEFAULT_STREAK_MILESTONES.map((m) => {
+            {streakMilestones.map((m) => {
               const unlocked = streak >= m.days;
               const claimed = isMilestoneClaimed(m.days);
 

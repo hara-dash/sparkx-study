@@ -20,6 +20,7 @@ import { PageBuilder } from "@/components/owner/PageBuilder";
 import { FieldsAdmin } from "@/components/owner/FieldsAdmin";
 import { FreemiumAdmin, KeysAdmin, DonationsAdmin } from "@/components/owner/OwnerNewTabs";
 import { CommercialPricingStudio } from "@/components/owner/CommercialPricingStudio";
+import { StreakMilestonesStudio } from "@/components/owner/StreakMilestonesStudio";
 import { AvatarAndEconomyStudio } from "@/components/owner/AvatarAndEconomyStudio";
 import { OwnerRewards } from "@/components/owner/OwnerRewards";
 import { OwnerStats, Moderation } from "@/components/owner/OwnerExtras";
@@ -29,7 +30,6 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/_authenticated/owner")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Owner dashboard — Study Spark" },
@@ -60,6 +60,7 @@ type TabKey =
   | "pages"
   | "fields"
   | "pricing"
+  | "streaks"
   | "avatars"
   | "freemium"
   | "keys"
@@ -83,7 +84,8 @@ const TAB_LABELS: Record<TabKey, string> = {
   branding: "Branding",
   pages: "Pages",
   fields: "Fields",
-  pricing: "Pricing & Offers ⚡",
+  pricing: "Pro Pass, Gifts & Pricing 💳🎁",
+  streaks: "Streak Prizes & Savers 🛡️",
   avatars: "Avatars & Economy 🔮",
   freemium: "Freemium",
   keys: "Keys",
@@ -97,7 +99,7 @@ const GROUPS: { key: GroupKey; label: string; tabs: [TabKey, ...TabKey[]] }[] = 
   { key: "students", label: "Students", tabs: ["users", "circles", "feedback", "moderation"] },
   { key: "content", label: "Content", tabs: ["materials", "exams", "ai"] },
   { key: "studio", label: "Studio", tabs: ["landing", "layout", "announcements", "control", "branding", "pages", "fields"] },
-  { key: "monetise", label: "Monetise", tabs: ["pricing", "avatars", "keys", "freemium", "donations", "rewards"] },
+  { key: "monetise", label: "Monetise & Perks", tabs: ["pricing", "streaks", "avatars", "keys", "freemium", "donations", "rewards"] },
   { key: "system", label: "System", tabs: ["stats"] },
 ];
 
@@ -216,6 +218,7 @@ function OwnerDashboard() {
         {tab === "pages" && <PageBuilder />}
         {tab === "fields" && <FieldsAdmin />}
         {tab === "pricing" && <CommercialPricingStudio />}
+        {tab === "streaks" && <StreakMilestonesStudio />}
         {tab === "avatars" && <AvatarAndEconomyStudio />}
         {tab === "freemium" && <FreemiumAdmin />}
         {tab === "keys" && <KeysAdmin />}

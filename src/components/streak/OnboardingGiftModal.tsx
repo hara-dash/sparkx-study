@@ -21,7 +21,6 @@ export const OnboardingGiftModal: React.FC<OnboardingGiftModalProps> = ({ userId
         return () => clearTimeout(timer);
       }
     } catch {}
-    return undefined;
   }, [userId]);
 
   const handleClaim = () => {
@@ -61,21 +60,21 @@ export const OnboardingGiftModal: React.FC<OnboardingGiftModalProps> = ({ userId
 
         {/* Gift Cards */}
         <div className="grid grid-cols-2 gap-3 pt-2">
-          <div className="rounded-2xl border border-blue-500/30 bg-blue-500/5 p-4 flex flex-col items-center justify-center space-y-1.5">
-            <Shield className="size-7 text-blue-500" />
-            <span className="font-display text-lg font-black text-blue-600 dark:text-blue-400">+1 Shield</span>
-            <span className="text-[11px] font-semibold text-muted-foreground">Streak Saver</span>
-          </div>
-
           <div className="rounded-2xl border border-purple-500/30 bg-purple-500/5 p-4 flex flex-col items-center justify-center space-y-1.5">
             <span className="text-2xl">🔮</span>
-            <span className="font-display text-lg font-black text-purple-600 dark:text-purple-400">+25 Orbs</span>
+            <span className="font-display text-lg font-black text-purple-600 dark:text-purple-400">+35 Orbs</span>
             <span className="text-[11px] font-semibold text-muted-foreground">Starter Orbs</span>
+          </div>
+
+          <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 flex flex-col items-center justify-center space-y-1.5">
+            <Sparkles className="size-7 text-amber-500" />
+            <span className="font-display text-lg font-black text-amber-600 dark:text-amber-400">Cadet Pass</span>
+            <span className="text-[11px] font-semibold text-muted-foreground">Focus Starter</span>
           </div>
         </div>
 
         <p className="text-[11px] text-muted-foreground">
-          🛡️ If you ever miss a day, your Streak Saver automatically deploys to keep your streak intact!
+          🛡️ Reach a 7-day continuous streak to unlock your first coveted Streak Saver Shield!
         </p>
 
         <Button

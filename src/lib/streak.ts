@@ -3,16 +3,15 @@
  *
  * Principles:
  * 1. Consecutive study days increment the streak.
- * 2. Every 5 continuous study days earns +1 Streak Shield.
- * 3. Onboarding gifts +1 free Streak Saver immediately to all new students.
- * 4. Automatic shield protection: When a student misses a single day, an available
+ * 2. Exactly 1 Streak Saver is awarded upon reaching a 7-day streak milestone.
+ * 3. Automatic shield protection: When a student misses a single day, an available
  *    shield is automatically consumed to bridge the gap and keep the streak alive.
- * 5. Google Play-style post-break recovery: If a student had no shield and streak broke yesterday,
- *    they can use a Streak Saver to heal yesterday's gap and restore their run.
- * 6. Timezone-accurate calculations across midnight boundaries.
+ * 4. Google Play-style post-break recovery: If a student had no shield and streak broke yesterday,
+ *    they can use an acquired Streak Saver to heal yesterday's gap and restore their run.
+ * 5. Timezone-accurate calculations across midnight boundaries.
  */
 
-export const SAVER_DAYS = 5;
+export const SAVER_DAYS = 7;
 export const MAX_SHIELDS = 3;
 
 export function browserTimeZone(): string {

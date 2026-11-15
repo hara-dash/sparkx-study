@@ -240,7 +240,7 @@ export function useConfigRaw() {
 
 export function useConfigKey<T>(key: string, fallback: T): T {
   const v = useConfigRaw()[key];
-  return (v && typeof v === "object" && !Array.isArray(v) ? v : fallback) as T;
+  return (v !== undefined && v !== null ? v : fallback) as T;
 }
 
 export const useFlag = (k: FlagKey) => useConfig().flags[k];
