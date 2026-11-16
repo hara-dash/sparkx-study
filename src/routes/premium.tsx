@@ -976,8 +976,8 @@ function PremiumPage() {
                   </p>
                 </div>
 
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
+                <div className="w-full overflow-x-auto scrollbar-none">
+                  <table className="w-full min-w-[540px] text-left text-xs">
                     <thead>
                       <tr className="border-b border-border/80 text-[11px] font-black text-muted-foreground uppercase">
                         <th className="py-3 px-3">Feature Included</th>

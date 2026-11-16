@@ -19,16 +19,51 @@ export async function uploadImage(file: File, userId: string, folder: string) {
   return path;
 }
 
+const memMediaCache = new Map<string, string>();
+
+function readCachedMediaUrl(path: string | null | undefined): string | null {
+  if (!path) return null;
+  if (/^(https?:|data:)/.test(path)) return path;
+  if (memMediaCache.has(path)) return memMediaCache.get(path)!;
+  try {
+    const raw = localStorage.getItem(`media_url_${path}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.url === "string" && parsed.exp > Date.now()) {
+        memMediaCache.set(path, parsed.url);
+        return parsed.url;
+      }
+    }
+  } catch {}
+  return null;
+}
+
+function writeCachedMediaUrl(path: string, url: string) {
+  memMediaCache.set(path, url);
+  try {
+    localStorage.setItem(
+      `media_url_${path}`,
+      JSON.stringify({ url, exp: Date.now() + 50 * 60_000 })
+    );
+  } catch {}
+}
+
 /** Signed URL for a stored media path (cached ~50 min). */
 export function useMediaUrl(path: string | null | undefined) {
   return useQuery({
     queryKey: ["media-url", path],
     enabled: !!path && !/^(https?:|data:)/.test(path),
     staleTime: 50 * 60_000,
+    initialData: () => (path ? (readCachedMediaUrl(path) ?? undefined) : undefined),
     queryFn: async () => {
       if (!path) return null;
+      const cached = readCachedMediaUrl(path);
+      if (cached) return cached;
       const { data, error } = await supabase.storage.from("media").createSignedUrl(path, 3600);
       if (error) throw error;
+      if (data?.signedUrl) {
+        writeCachedMediaUrl(path, data.signedUrl);
+      }
       return data.signedUrl;
     },
   });

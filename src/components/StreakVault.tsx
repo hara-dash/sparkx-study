@@ -120,46 +120,51 @@ export function StreakVault({ displayName }: StreakVaultProps) {
             : "bg-gradient-to-br from-ink/10 via-transparent to-transparent"
         }`}
       >
-        <div className="absolute right-5 top-5 flex items-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setShowCalendar(true)}
-            className="rounded-full text-xs font-bold gap-1.5 shadow-sm bg-card hover:bg-card/80 cursor-pointer"
-          >
-            <Calendar className="size-3.5 text-brand" /> Streak Calendar
-          </Button>
+        {/* Top Control Header (Replaces absolute collision on mobile) */}
+        <div className="flex items-center justify-between gap-2 pb-4">
+          <span className="text-xs font-extrabold uppercase tracking-widest text-ink/60">
+            Daily Study Streak
+          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setShowCalendar(true)}
+              className="rounded-full text-xs font-bold gap-1.5 shadow-sm bg-card hover:bg-card/80 cursor-pointer h-8 px-3 shrink-0"
+            >
+              <Calendar className="size-3.5 text-brand" />
+              <span>Calendar</span>
+            </Button>
 
-          <button
-            type="button"
-            aria-label="How streaks work"
-            onClick={() => setShowInfo((v) => !v)}
-            className="grid size-9 place-items-center rounded-full bg-card/80 text-sm font-bold ring-1 border border-border shadow-sm hover:bg-card cursor-pointer"
-          >
-            <Info className="size-4 text-ink/70" />
-          </button>
+            <button
+              type="button"
+              aria-label="How streaks work"
+              onClick={() => setShowInfo((v) => !v)}
+              className="grid size-8 place-items-center rounded-full bg-card/80 text-sm font-bold ring-1 border border-border shadow-sm hover:bg-card cursor-pointer shrink-0"
+            >
+              <Info className="size-4 text-ink/70" />
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-          <div className="relative">
-            <div className="grid size-24 place-items-center rounded-3xl bg-card text-5xl shadow-md ring-4 ring-brand/30">
+          <div className="relative shrink-0">
+            <div className="grid size-20 sm:size-24 place-items-center rounded-3xl bg-card text-4xl sm:text-5xl shadow-md ring-4 ring-brand/30">
               🔥
             </div>
             {shieldsHeld > 0 && (
               <div
                 title={`${shieldsHeld} Streak Shield${shieldsHeld > 1 ? "s" : ""} Armed`}
-                className="absolute -bottom-2 -right-2 grid size-8 place-items-center rounded-full bg-brand text-white shadow-md ring-2 ring-card text-xs font-bold"
+                className="absolute -bottom-2 -right-2 grid size-7 sm:size-8 place-items-center rounded-full bg-brand text-white shadow-md ring-2 ring-card text-xs font-bold"
               >
                 🛡️
               </div>
             )}
           </div>
 
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-extrabold uppercase tracking-widest text-ink/50">
-                Daily Study Streak
-              </span>
+              <span className="text-xs font-bold text-ink/50 sm:hidden">Status:</span>
 
               {/* Status pill */}
               {status === "active_today" && (
@@ -229,14 +234,14 @@ export function StreakVault({ displayName }: StreakVaultProps) {
             </span>
           </div>
 
-          {/* Visual Shield Slots */}
-          <div className="grid grid-cols-3 gap-3">
+          {/* Visual Shield Slots: Single column on mobile for full legibility, 3 columns on tablet/desktop */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
             {[1, 2, 3].map((slotIdx) => {
               const isArmed = slotIdx <= shieldsHeld;
               return (
                 <div
                   key={slotIdx}
-                  className={`rounded-2xl p-4 flex items-center gap-3 transition-all ${
+                  className={`rounded-2xl p-3.5 sm:p-4 flex items-center gap-3 transition-all ${
                     isArmed
                       ? "bg-card ring-2 ring-brand/40 shadow-sm"
                       : "bg-card/50 border-2 border-dashed border-ink/15 opacity-75"
@@ -249,12 +254,12 @@ export function StreakVault({ displayName }: StreakVaultProps) {
                   >
                     🛡️
                   </div>
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="text-xs font-black text-ink">
                       {isArmed ? `Shield ${slotIdx}: Ready` : `Slot ${slotIdx}: Empty`}
                     </p>
-                    <p className="text-[10px] font-semibold text-ink/50 truncate">
-                      {isArmed ? "Auto-protects 1 day" : "Earned at 5-day streak"}
+                    <p className="text-[11px] font-semibold text-ink/60 truncate">
+                      {isArmed ? "Auto-protects 1 day" : "Earned at 7-day streak"}
                     </p>
                   </div>
                 </div>

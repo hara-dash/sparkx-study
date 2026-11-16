@@ -32,7 +32,6 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Settings & Preferences — Study Spark" },
@@ -167,18 +166,18 @@ export function SettingsPage() {
 
   return (
     <AppShell>
-      <div className="max-w-4xl mx-auto space-y-6">
+      <div className="max-w-4xl mx-auto space-y-6 w-full min-w-0 overflow-x-hidden">
         {/* Top Header */}
         <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Button asChild variant="ghost" size="icon" className="rounded-full">
+          <div className="flex items-center gap-3 min-w-0">
+            <Button asChild variant="ghost" size="icon" className="rounded-full shrink-0">
               <Link to="/you" title="Back to profile">
                 <ArrowLeft className="size-5" />
               </Link>
             </Button>
-            <div>
-              <h1 className="font-display text-2xl font-black text-ink">Settings & Preferences</h1>
-              <p className="text-xs text-ink/55 font-semibold">
+            <div className="min-w-0">
+              <h1 className="font-display text-xl sm:text-2xl font-black text-ink truncate">Settings & Preferences</h1>
+              <p className="text-xs text-ink/55 font-semibold truncate">
                 Manage your account, timer, notifications, audio, and privacy.
               </p>
             </div>
@@ -188,14 +187,14 @@ export function SettingsPage() {
             variant="outline"
             size="sm"
             onClick={handleSignOut}
-            className="rounded-2xl text-xs font-bold text-destructive hover:bg-destructive/10 border-destructive/20"
+            className="rounded-2xl text-xs font-bold text-destructive hover:bg-destructive/10 border-destructive/20 shrink-0"
           >
-            <LogOut className="size-3.5 mr-1.5" /> Sign Out
+            <LogOut className="size-3.5 mr-1.5" /> <span className="hidden sm:inline">Sign Out</span>
           </Button>
         </div>
 
         {/* Category Navigation Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none">
+        <div className="flex w-full items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none touch-pan-x">
           {[
             { id: "account", label: "Account & Goals", icon: User },
             { id: "timer", label: "Focus Timer", icon: Clock },
@@ -210,7 +209,7 @@ export function SettingsPage() {
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id as SettingsTab)}
-                className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-extrabold whitespace-nowrap transition-all ${
+                className={`inline-flex shrink-0 items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-extrabold whitespace-nowrap transition-all ${
                   active
                     ? "bg-brand text-white shadow-sm"
                     : "bg-card text-ink/70 hover:bg-ink/5"
@@ -390,7 +389,7 @@ export function SettingsPage() {
         ───────────────────────────────────────────────────────────── */}
         {tab === "timer" && (
           <div className="space-y-4">
-            {user && <FocusLayoutSettings userId={user.id} />}
+            <FocusLayoutSettings />
           </div>
         )}
 
@@ -457,7 +456,7 @@ export function SettingsPage() {
         ───────────────────────────────────────────────────────────── */}
         {tab === "privacy" && (
           <div className="space-y-4">
-            {user && <PrivacySettings userId={user.id} />}
+            <PrivacySettings />
           </div>
         )}
       </div>

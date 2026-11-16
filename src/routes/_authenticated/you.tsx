@@ -42,12 +42,12 @@ import { useIsPremium } from "@/components/PremiumGate";
 import { useCommercialPricing, getEarlyBirdPrice } from "@/lib/razorpay";
 import { StudyiconPickerModal } from "@/components/studyicon/StudyiconPickerModal";
 import { StudyiconRenderer } from "@/components/studyicon/StudyiconRenderer";
+import { readCachedStudyiconModel } from "@/lib/live-study-presence";
 import { SparkBazaarModal } from "@/components/bazaar/SparkBazaarModal";
 import { useSparkOrbs, useSparkEconomyConfig } from "@/lib/spark-orbs";
 import { ReferAndEarnCard } from "@/components/ReferAndEarnCard";
 
 export const Route = createFileRoute("/_authenticated/you")({
-  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>): { settings?: boolean } =>
     search["settings"] === true || search["settings"] === "true" ? { settings: true } : {},
   head: () => ({
@@ -302,7 +302,7 @@ function YouPage() {
                   label={initials(displayName)}
                   color={profile.data?.color ?? "brand"}
                   size="lg"
-                  src={profile.data?.avatar_url}
+                  src={profile.data?.avatar_url || (user?.user_metadata?.["avatar_url"] as string | undefined)}
                   className="size-full"
                 />
                 <div className="absolute inset-0 grid place-items-center rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -401,7 +401,7 @@ function YouPage() {
             <div className="relative overflow-hidden rounded-3xl bg-card border border-border/70 p-4 shadow-sm flex items-center justify-between gap-3">
               <div className="size-20 shrink-0 flex items-center justify-center">
                 <StudyiconRenderer
-                  modelId={(fl as any).studyicon_model || (fl as any).avatar_config?.model || "mochi_cat"}
+                  modelId={(fl as any).studyicon_model || (fl as any).avatar_config?.model || readCachedStudyiconModel(user?.id) || "mochi_cat"}
                   pose="studying"
                   todaySeconds={stats.data?.today ?? 0}
                   size="avatar"
@@ -551,17 +551,18 @@ function YouPage() {
             </div>
           )}
 
-          <div className="relative mt-5 grid grid-cols-7 gap-1">
+          <div className="relative mt-5 flex sm:grid sm:grid-cols-7 gap-1.5 overflow-x-auto pb-1 scrollbar-none">
             {levels.map((l) => (
               <div
                 key={l.name}
                 title={`${l.name} · ${l.min} sparks`}
-                className={`rounded-xl p-1.5 text-center transition ${
+                className={`min-w-[64px] sm:min-w-0 flex-1 shrink-0 rounded-xl p-1.5 text-center transition ${
                   periodSparks >= l.min ? "bg-brand/25 ring-1 ring-brand text-white" : "opacity-35"
                 }`}
               >
                 <p className="text-lg leading-none">{levelEmoji[l.name]}</p>
-                <p className="mt-1 text-[8px] font-bold leading-tight truncate">{l.name}</p>
+                <p className="mt-1 text-[9px] font-bold leading-tight truncate">{l.name}</p>
+                <p className="text-[8px] font-semibold text-cream/60 tabular-nums">{l.min}✨</p>
               </div>
             ))}
           </div>
@@ -641,14 +642,14 @@ function YouPage() {
       ) : (
         <Link
           to="/premium"
-          className="group flex min-w-0 items-center justify-between gap-2 rounded-2xl bg-card border border-border/70 px-4 py-3.5 transition hover:border-brand/50 hover:shadow-sm"
+          className="group flex items-center justify-between rounded-2xl bg-card border border-border/70 px-4 py-3.5 transition hover:border-brand/50 hover:shadow-sm"
         >
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex items-center gap-3">
             <div className="grid size-8 place-items-center rounded-xl bg-brand/10 text-brand">
               <Crown className="size-4" />
             </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
+            <div>
+              <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-foreground">SparkX Pro Pass</span>
                 <span className="rounded-full bg-brand/15 px-2 py-0.2 text-[10px] font-extrabold text-brand">
                   ₹{earlyBirdPrice} Early Bird
