@@ -96,21 +96,21 @@ function TopNavBar({ action }: { action?: ReactNode }) {
   const tabs = useNav();
   return (
     <header className="sticky top-0 z-50 hidden h-14 w-full items-center border-b border-border/40 bg-background/85 backdrop-blur-lg md:flex">
-      <div className="flex h-full w-full items-center px-6">
+      <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between px-6">
         {/* Brand */}
         <Link to="/focus" className="flex shrink-0 items-center gap-2.5 pr-6">
           <Brand />
         </Link>
         {/* Center nav tabs */}
-        <nav className="flex flex-1 items-center gap-1">
+        <nav className="flex flex-1 items-center justify-center gap-1.5">
           {tabs.map((tab) => (
             <Link
               key={tab.to}
               to={tab.to as NonNullable<LinkProps["to"]>}
-              className="flex items-center gap-1.5 rounded-2xl px-3 py-1.5 text-sm font-extrabold text-ink/55 transition hover:bg-card active:scale-[0.98]"
+              className="flex items-center gap-1.5 rounded-2xl px-3 py-1.5 text-sm font-extrabold text-ink/65 transition hover:bg-card hover:text-ink active:scale-[0.98]"
               activeProps={{
                 className:
-                  "flex items-center gap-1.5 rounded-2xl bg-brand px-3 py-1.5 text-sm font-extrabold text-brand-foreground shadow-sm active:scale-[0.98]",
+                  "flex items-center gap-1.5 rounded-2xl bg-brand px-3.5 py-1.5 text-sm font-extrabold text-brand-foreground shadow-sm active:scale-[0.98]",
               }}
             >
               {({ isActive }) => (
@@ -338,13 +338,13 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
         <FloatingMiniTimer />
         {/* Sidebar: only in sidebar mode */}
         {navMode === "sidebar" && <Sidebar action={action} />}
-        <div className={`mx-auto flex min-h-dvh w-full flex-col ${navMode === "topbar" ? "max-w-5xl px-6" : "max-w-3xl md:max-w-6xl md:px-6 lg:px-10"}`}>
+        <div className={`mx-auto flex min-h-dvh w-full flex-col ${navMode === "topbar" ? "max-w-5xl px-0 md:px-6" : "max-w-3xl md:max-w-6xl md:px-6 lg:px-10"}`}>
         {/* Mobile top header */}
         <header className="pt-safe sticky top-0 z-40 flex h-[52px] items-center justify-between gap-2 border-b border-border/40 bg-background/80 px-3 backdrop-blur-lg md:hidden">
           <Link to="/focus" className="flex items-center gap-2">
             <Brand />
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             {action}
             <OwnerEditPill />
             <StreakChip />
@@ -369,10 +369,12 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
             >
               {({ isActive }) => (
                 <>
-                  <span className={`flex size-9 items-center justify-center rounded-2xl transition ${isActive ? "bg-brand shadow-sm" : "bg-transparent"}`}>
-                    <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} size="sm" />
-                  </span>
-                  {tabs.length <= 5 && <span className="text-[10px] font-extrabold">{tab.label}</span>}
+                  <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} size="sm" />
+                  {tabs.length <= 5 && (
+                    <span className={`text-[10px] font-extrabold transition-colors ${isActive ? "text-brand" : "text-ink/50"}`}>
+                      {tab.label}
+                    </span>
+                  )}
                 </>
               )}
             </Link>
