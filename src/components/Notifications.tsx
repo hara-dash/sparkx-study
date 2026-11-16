@@ -85,8 +85,15 @@ export function NotificationBell() {
     const close = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
     document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [open]);
 
   async function toggle() {
@@ -121,7 +128,7 @@ export function NotificationBell() {
         )}
       </button>
       {open && (
-        <div className="absolute bottom-auto right-0 z-[100] mt-2 w-84 max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-popover p-2.5 text-popover-foreground shadow-2xl md:bottom-12 md:left-0 md:right-auto md:mt-0">
+        <div className="fixed inset-x-3 top-16 sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:w-84 z-[100] max-w-[calc(100vw-1.5rem)] rounded-2xl border border-border/80 bg-popover/95 p-3 text-popover-foreground shadow-2xl backdrop-blur-2xl animate-in fade-in zoom-in-95 duration-150">
           <div className="flex items-center justify-between border-b border-border/60 pb-2 px-1">
             <div className="flex gap-1">
               <button
