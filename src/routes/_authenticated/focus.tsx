@@ -11,7 +11,7 @@ import { AppShell } from "@/components/AppShell";
 import { Motivation } from "@/components/Motivation";
 import { Button } from "@/components/ui/button";
 import { MagneticButton } from "@/components/ui/magnetic-button";
-import { BookOpen, Settings2, Heart, ExternalLink } from "lucide-react";
+import { BookOpen, Settings2, Heart, ExternalLink, Pause, Play, Check } from "lucide-react";
 import { focusSections, useFocusLayout, type FocusSection } from "@/lib/focus-layout";
 import { BlockBar, T, fullOrder, useEditing, useLayout } from "@/lib/studio";
 import { usePhaseAlerts } from "@/hooks/use-phase-alerts";
@@ -67,7 +67,6 @@ const IDLE: TimerState = {
 };
 
 export const Route = createFileRoute("/_authenticated/focus")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Focus timer — Study Spark" },
@@ -481,8 +480,9 @@ function FocusPage() {
     clearTimer();
   }
 
-  // Idle guard: ask "Still studying?" after 90 idle minutes; auto-end 5 min later, logging only up to the warning.
+  // Idle guard: ask "Still studying?" after 90 idle minutes; auto-pause (preserving time) 5 min later.
   const [idleAsk, setIdleAsk] = useState(false);
+  const [idlePaused, setIdlePaused] = useState(false);
   const doneAtWarn = useRef(0);
   const doneRef = useRef(done);
   doneRef.current = done;
@@ -495,8 +495,24 @@ function FocusPage() {
     },
     () => {
       setIdleAsk(false);
-      endAndSave(doneAtWarn.current);
-      toast("Session ended — no activity for a while. Time was saved up to the reminder.");
+      // Pause the timer safely — NEVER forcefully terminate or destroy active study session
+      const preservedSecs = doneAtWarn.current > 0 ? doneAtWarn.current : doneRef.current;
+      setTimer((cur) => {
+        const nextTimer = {
+          ...cur,
+          running: false,
+          runStart: null,
+          acc: preservedSecs,
+        };
+        try {
+          localStorage.setItem("sprout-timer-v1", JSON.stringify(nextTimer));
+        } catch {}
+        return nextTimer;
+      });
+      setIdlePaused(true);
+      toast.info("Timer paused at 1h 30m checkpoint. Your study time is safe! Tap Resume when you're back.", {
+        duration: 9000,
+      });
     },
     idleKey,
   );
@@ -784,14 +800,39 @@ function FocusPage() {
       <AlertDialog open={idleAsk}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Still studying?</AlertDialogTitle>
-            <AlertDialogDescription>
-              No activity for 90 minutes. If you don't confirm within 5 minutes, the session ends and only time up to now is saved.
+            <AlertDialogTitle className="font-display">Still studying? ⏱️</AlertDialogTitle>
+            <AlertDialogDescription className="text-sm leading-relaxed">
+              You've reached 1.5 hours of focus without interaction. If you're still studying, confirm below to keep the timer going. Otherwise, we'll automatically pause your timer so all your study time is safely preserved!
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={() => { setIdleAsk(false); setIdleKey((k) => k + 1); }}>
-              Yes, still studying
+          <AlertDialogFooter className="flex flex-row items-center justify-end gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setIdleAsk(false);
+                const preservedSecs = doneAtWarn.current > 0 ? doneAtWarn.current : doneRef.current;
+                setTimer((cur) => {
+                  const nextTimer = { ...cur, running: false, runStart: null, acc: preservedSecs };
+                  try {
+                    localStorage.setItem("sprout-timer-v1", JSON.stringify(nextTimer));
+                  } catch {}
+                  return nextTimer;
+                });
+                setIdlePaused(true);
+              }}
+              className="rounded-xl text-xs font-semibold"
+            >
+              Pause Timer
+            </Button>
+            <AlertDialogAction
+              onClick={() => {
+                setIdleAsk(false);
+                setIdleKey((k) => k + 1);
+              }}
+              className="rounded-xl bg-brand text-xs font-bold text-brand-foreground"
+            >
+              Yes, still studying!
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -890,23 +931,21 @@ function FocusPage() {
           <div className="pointer-events-none absolute -right-8 -top-8 size-32 rounded-full bg-brand/30 md:size-48" />
           <div className="pointer-events-none absolute -left-6 bottom-4 size-20 rounded-full bg-accent/20 md:size-28" />
 
-          <div className="relative flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-accent">
-                {!isPomo ? "Stopwatch" : mode === "focus" ? "Focus session" : "Break"}
-              </span>
+          <div className="relative flex items-center justify-between gap-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-accent">
+              {!isPomo ? "Stopwatch" : mode === "focus" ? "Focus session" : "Break"}
+            </span>
+            <div className="flex items-center gap-2">
               {isPomo && (
-                <span className="shrink-0 text-[11px] font-bold text-cream/60">
+                <span className="text-[11px] font-bold text-cream/60">
                   {round} of {settings.rounds}
                 </span>
               )}
-            </div>
-            <div className="grid w-full min-w-0 grid-cols-3 gap-2 min-[480px]:flex min-[480px]:w-auto">
               <button
                 onClick={alerts.toggle}
                 aria-label={alerts.enabled ? "Turn phase alerts off" : "Turn phase alerts on"}
                 title="Chime when a phase ends"
-                className="grid min-h-9 place-items-center rounded-xl bg-cream/10 px-2 py-1.5 text-[11px] font-extrabold transition active:scale-95"
+                className="rounded-full bg-cream/10 px-2.5 py-1.5 text-[11px] font-extrabold transition active:scale-95"
               >
                 {alerts.enabled ? "🔔" : "🔕"}
               </button>
@@ -914,18 +953,18 @@ function FocusPage() {
                 onClick={togglePip}
                 aria-label="Pop out floating mini timer over other tabs & apps"
                 title="Pop out floating mini timer (Always-on-top over Notion, PDFs, YouTube, etc.)"
-                className={`flex min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-[10px] font-extrabold whitespace-nowrap transition active:scale-95 ${
+                className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold transition active:scale-95 flex items-center gap-1.5 ${
                   isPipActive ? "bg-accent text-ink" : "bg-cream/10 text-cream hover:bg-cream/20"
                 }`}
               >
-                <ExternalLink className="size-3 shrink-0" />
-                <span className="truncate">{isPipActive ? "Mini Timer On" : "Pop-Out PiP"}</span>
+                <ExternalLink className="size-3" />
+                <span>{isPipActive ? "Mini Timer On" : "Pop-Out PiP"}</span>
               </button>
               <button
                 onClick={enterFocus}
                 aria-label="Open focus mode"
                 title="Focus mode (fullscreen)"
-                className="min-w-0 whitespace-nowrap rounded-xl bg-cream/10 px-2 py-2 text-[10px] font-extrabold transition active:scale-95"
+                className="rounded-full bg-cream/10 px-3 py-1.5 text-[11px] font-extrabold transition active:scale-95"
               >
                 ⛶ Focus mode
               </button>
@@ -1041,11 +1080,56 @@ function FocusPage() {
 
           {isPomo && <div className="mb-4">{roundDots}</div>}
 
+          {idlePaused && (
+            <div className="relative mb-4 w-full rounded-2xl border border-amber-400/40 bg-amber-500/15 p-3.5 backdrop-blur-md animate-in fade-in slide-in-from-top-1 text-left">
+              <div className="flex items-start gap-2.5">
+                <div className="rounded-xl bg-amber-400/20 p-2 text-amber-300 shrink-0">
+                  <Pause className="size-4" />
+                </div>
+                <div className="flex-1 space-y-1">
+                  <h4 className="font-display text-xs font-bold text-cream">
+                    Timer Paused at 1h 30m Checkpoint ⏸️
+                  </h4>
+                  <p className="text-[11px] text-cream/75 leading-relaxed">
+                    We paused your timer while you were away so extra time wasn't counted. All your focus time is safely preserved!
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 pt-1.5">
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        setIdlePaused(false);
+                        toggleRun();
+                        setIdleKey((k) => k + 1);
+                        toast.success("Timer resumed! Happy studying.");
+                      }}
+                      className="rounded-xl bg-accent px-3 py-1 h-7 text-xs font-bold text-ink shadow-sm hover:bg-accent/90"
+                    >
+                      <Play className="size-3 mr-1 fill-current" />
+                      Resume
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        setIdlePaused(false);
+                        endAndSave(done);
+                      }}
+                      className="rounded-xl bg-cream/15 px-3 py-1 h-7 text-xs font-bold text-cream hover:bg-cream/25"
+                    >
+                      <Check className="size-3 mr-1" />
+                      Finish & Save
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="relative flex gap-3">
-            <MagneticButton strength={0.35} maxDistance={40} className="min-w-0 flex-1">
+            <MagneticButton strength={0.35} maxDistance={40}>
               <button
                 onClick={toggleRun}
-                className="w-full rounded-2xl bg-accent px-4 py-3.5 text-base font-extrabold text-ink transition active:scale-95 md:py-4 md:text-lg"
+                className="w-full rounded-2xl bg-accent px-10 py-3.5 text-base font-extrabold text-ink transition active:scale-95 md:py-4 md:text-lg"
               >
                 {runLabel}
               </button>
