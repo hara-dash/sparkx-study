@@ -1232,14 +1232,14 @@ export function BetaLanding() {
                   <p>1. Focal length from lens power:</p>
                   <MathView text="f = \frac{1}{\mathrm{P}} = \frac{1}{5}\,\mathrm{m} = 20\,\mathrm{cm}" />
 
-                  <p className="pt-1">2. Lens formula using Cartesian sign convention ($u = -30\,\mathrm{cm}$, $f = +20\,\mathrm{cm}$):</p>
+                  <p className="pt-1">2. Lens formula using Cartesian sign convention (u = −30 cm, f = +20 cm):</p>
                   <MathView text="\frac{1}{f} = \frac{1}{v} - \frac{1}{u} \implies \frac{1}{20} = \frac{1}{v} - \frac{1}{-30}" />
 
-                  <p className="pt-1">3. Solve for $v$:</p>
+                  <p className="pt-1">3. Solve for v:</p>
                   <MathView text="\frac{1}{v} = \frac{1}{20} - \frac{1}{30} = \frac{3 - 2}{60} = \frac{1}{60} \implies v = +60\,\mathrm{cm}" />
 
                   <p className="pt-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-                    Since $v &gt; 0$, the image is formed on the other side of the lens and is real and inverted.
+                    Since v &gt; 0, the image is formed on the other side of the lens and is real and inverted.
                   </p>
                 </div>
               </div>
