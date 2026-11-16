@@ -90,7 +90,8 @@ export function mergeNav(saved: unknown): NavItem[] {
     out.push({
       ...base,
       label: String(s["label"] ?? base.label).slice(0, 14) || base.label,
-      hidden: !s["hidden"] && !LOCKED.has(base.to),
+      icon: typeof s["icon"] === "string" && s["icon"].trim() ? s["icon"].trim() : base.icon,
+      hidden: Boolean(s["hidden"]) && !LOCKED.has(base.to),
     });
   }
   return [...out, ...byTo.values()];

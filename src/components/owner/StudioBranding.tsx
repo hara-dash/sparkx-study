@@ -303,12 +303,46 @@ export function StudioBranding() {
               </p>
               <div className="mx-auto flex h-12 max-w-sm items-center justify-between rounded-full border border-border/80 bg-card px-3.5 shadow-sm">
                 <div className="flex items-center gap-2">
-                  {draft.inAppLogoMode === "custom" && (cur.logoUrl || draft.logo) ? (
+                  {draft.inAppLogoMode === "official" ? (
+                    <div className="flex size-7 items-center justify-center rounded-xl border border-border/70 bg-background p-0.5 shadow-inner shrink-0 overflow-hidden">
+                      <img
+                        src={draft.pwaLogo || "/app-launcher-icon.png"}
+                        alt=""
+                        className="size-full rounded-lg object-contain"
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).src = "/app-launcher-icon.png";
+                        }}
+                      />
+                    </div>
+                  ) : draft.inAppLogoMode === "custom" && (cur.logoUrl || draft.logo) ? (
                     <img
                       src={cur.logoUrl || draft.logo || ""}
                       alt=""
-                      className="size-7 rounded-full object-cover shrink-0"
+                      className="size-7 rounded-xl object-contain shrink-0"
                     />
+                  ) : draft.inAppLogoMode === "reticle" ? (
+                    <div className="flex size-7 items-center justify-center rounded-xl border border-brand/40 bg-brand/10 text-brand shrink-0">
+                      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4.5 9A8 8 0 0 1 9 4.5" />
+                        <path d="M15 4.5A8 8 0 0 1 19.5 9" />
+                        <path d="M19.5 15A8 8 0 0 1 15 19.5" />
+                        <path d="M9 19.5A8 8 0 0 1 4.5 15" />
+                        <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+                      </svg>
+                    </div>
+                  ) : draft.inAppLogoMode === "orbital" ? (
+                    <div className="flex size-7 items-center justify-center rounded-xl border border-primary/40 bg-primary/10 text-primary shrink-0">
+                      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-30 12 12)" />
+                        <circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none" />
+                      </svg>
+                    </div>
+                  ) : draft.inAppLogoMode === "flame" ? (
+                    <div className="flex size-7 items-center justify-center rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-500 shrink-0">
+                      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 2.5c1.5 2.5 4 4.5 4 8.5a6 6 0 0 1-12 0c0-2.5 1.5-5 3.5-6.5-.5 2 0 3.5 1.5 4.5.5-2 1.5-4 3-6.5z" />
+                      </svg>
+                    </div>
                   ) : draft.inAppLogoMode === "text" ? null : (
                     <div className="flex size-7 items-center justify-center rounded-full bg-brand/10 text-brand shrink-0">
                       <span className="text-xs leading-none font-black">⚡</span>
@@ -326,41 +360,85 @@ export function StudioBranding() {
 
             <div className="space-y-2 pt-1">
               <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
-                In-App Logo Style
+                In-App Logo Style (Select Preset or Upload)
               </label>
-              <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-muted p-1 text-xs font-bold">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-xl bg-muted p-1 text-xs font-bold">
                 <button
                   type="button"
-                  onClick={() => patch({ inAppLogoMode: "bolt" })}
-                  className={`rounded-lg py-1.5 text-xs font-bold transition ${
-                    draft.inAppLogoMode === "bolt"
-                      ? "bg-card text-foreground shadow-xs"
+                  onClick={() => patch({ inAppLogoMode: "official" })}
+                  className={`rounded-lg py-1.5 px-2 text-xs font-bold transition flex items-center justify-center gap-1 ${
+                    draft.inAppLogoMode === "official"
+                      ? "bg-card text-brand shadow-xs ring-1 ring-brand/40"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  ⚡ Default Symbol
+                  🌟 Official Star
+                </button>
+                <button
+                  type="button"
+                  onClick={() => patch({ inAppLogoMode: "bolt" })}
+                  className={`rounded-lg py-1.5 px-2 text-xs font-bold transition flex items-center justify-center gap-1 ${
+                    draft.inAppLogoMode === "bolt"
+                      ? "bg-card text-foreground shadow-xs ring-1 ring-border"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  ⚡ Energy Bolt
+                </button>
+                <button
+                  type="button"
+                  onClick={() => patch({ inAppLogoMode: "reticle" })}
+                  className={`rounded-lg py-1.5 px-2 text-xs font-bold transition flex items-center justify-center gap-1 ${
+                    draft.inAppLogoMode === "reticle"
+                      ? "bg-card text-foreground shadow-xs ring-1 ring-border"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  🎯 Laser Reticle
+                </button>
+                <button
+                  type="button"
+                  onClick={() => patch({ inAppLogoMode: "orbital" })}
+                  className={`rounded-lg py-1.5 px-2 text-xs font-bold transition flex items-center justify-center gap-1 ${
+                    draft.inAppLogoMode === "orbital"
+                      ? "bg-card text-foreground shadow-xs ring-1 ring-border"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  🪐 Orbital Core
+                </button>
+                <button
+                  type="button"
+                  onClick={() => patch({ inAppLogoMode: "flame" })}
+                  className={`rounded-lg py-1.5 px-2 text-xs font-bold transition flex items-center justify-center gap-1 ${
+                    draft.inAppLogoMode === "flame"
+                      ? "bg-card text-foreground shadow-xs ring-1 ring-border"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  🔥 Zen Flame
                 </button>
                 <button
                   type="button"
                   onClick={() => patch({ inAppLogoMode: "custom" })}
-                  className={`rounded-lg py-1.5 text-xs font-bold transition ${
+                  className={`rounded-lg py-1.5 px-2 text-xs font-bold transition flex items-center justify-center gap-1 ${
                     draft.inAppLogoMode === "custom"
-                      ? "bg-card text-foreground shadow-xs"
+                      ? "bg-card text-foreground shadow-xs ring-1 ring-border"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  Custom Graphic
+                  🖼️ Custom Graphic
                 </button>
                 <button
                   type="button"
                   onClick={() => patch({ inAppLogoMode: "text" })}
-                  className={`rounded-lg py-1.5 text-xs font-bold transition ${
+                  className={`col-span-2 sm:col-span-2 rounded-lg py-1.5 px-2 text-xs font-bold transition flex items-center justify-center gap-1 ${
                     draft.inAppLogoMode === "text"
-                      ? "bg-card text-foreground shadow-xs"
+                      ? "bg-card text-foreground shadow-xs ring-1 ring-border"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  Text Only
+                  ✍️ Brand Text Only
                 </button>
               </div>
 

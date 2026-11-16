@@ -24,6 +24,8 @@ import {
   Pencil,
   PanelTop,
   PanelLeft,
+  ChevronDown,
+  X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
@@ -42,6 +44,8 @@ import {
   type Layout,
 } from "@/lib/studio";
 import { Link } from "@tanstack/react-router";
+import { NavIconGlyph, NAV_ICON_OPTIONS } from "@/components/NavIcon";
+import { useBranding, type InAppLogoMode } from "@/lib/branding";
 
 const box = "space-y-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/60";
 const field = "min-w-0 rounded-xl border border-border bg-background p-2.5 text-sm";
@@ -96,8 +100,34 @@ export function AppLayoutStudio() {
   );
 
   // Nav state
+  const brand = useBranding();
   const [navItems, setNavItems] = useState<NavItem[]>(cfg.nav);
   const [navDirty, setNavDirty] = useState(false);
+  const [openIconPicker, setOpenIconPicker] = useState<string | null>(null);
+
+  const handleSetInAppLogoMode = (mode: InAppLogoMode) => {
+    saveConfig.mutate(
+      {
+        key: "brand",
+        value: {
+          name: brand.name,
+          shortName: brand.shortName,
+          tagline: brand.tagline,
+          logo: brand.logo,
+          pwaLogo: brand.pwaLogo,
+          inAppLogoMode: mode,
+          brand: brand.brand,
+          accent: brand.accent,
+          radius: brand.radius,
+        },
+      },
+      {
+        onSuccess: () => {
+          toast.success(`In-App Logo updated to ${mode}!`);
+        },
+      }
+    );
+  };
 
   // Cards state
   const [cards, setCards] = useState<CustomCard[]>(cfg.cards);
@@ -544,9 +574,9 @@ export function AppLayoutStudio() {
         <section className={box}>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-border/60 pb-4">
             <div>
-              <h2 className="font-display text-lg font-bold">Navigation Tabs Order & Labels</h2>
+              <h2 className="font-display text-lg font-bold">Navigation Tabs & Header Logo Studio</h2>
               <p className="text-xs text-muted-foreground">
-                Drag or use arrows to change the order of tabs shown in the bottom bar and sidebar.
+                Customize tab icons, order, labels, visibility, and your in-app header emblem anytime.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -569,105 +599,274 @@ export function AppLayoutStudio() {
             </div>
           </div>
 
+          {/* In-App Header & Nav Brand Logo Preset Selector */}
+          <div className="rounded-2xl border border-brand/30 bg-gradient-to-r from-brand/5 via-card to-card p-4 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="size-8 rounded-xl bg-brand/15 text-brand flex items-center justify-center shrink-0">
+                  <Sparkles className="size-4.5" />
+                </div>
+                <div>
+                  <h3 className="font-display text-sm font-black text-foreground">
+                    In-App Header & Nav Brand Logo
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground">
+                    Select your emblem shown in desktop topbar, floating menu button, and mobile header
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full bg-brand/15 text-brand px-2.5 py-0.5 text-[11px] font-bold self-start sm:self-auto border border-brand/30">
+                Active: {brand.inAppLogoMode === "official" ? "🌟 Official Star" : brand.inAppLogoMode}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 pt-1">
+              {[
+                { id: "official" as const, label: "🌟 Official Star", icon: "/app-launcher-icon.png", isImg: true },
+                { id: "bolt" as const, label: "⚡ Energy Bolt", glyph: "⚡" },
+                { id: "reticle" as const, label: "🎯 Laser Reticle", glyph: "reticle" },
+                { id: "orbital" as const, label: "🪐 Orbital Core", glyph: "orbital" },
+                { id: "flame" as const, label: "🔥 Zen Flame", glyph: "flame" },
+                { id: "custom" as const, label: "🖼️ Custom", glyph: "custom" },
+                { id: "text" as const, label: "✍️ Text Only", glyph: "text" },
+              ].map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => handleSetInAppLogoMode(preset.id)}
+                  className={`flex flex-col items-center justify-center gap-1 rounded-xl border p-2 text-center transition ${
+                    brand.inAppLogoMode === preset.id
+                      ? "border-brand bg-brand/15 ring-2 ring-brand/40 text-brand font-black shadow-xs"
+                      : "border-border/60 bg-background hover:border-brand/40 text-muted-foreground hover:text-foreground font-bold"
+                  }`}
+                >
+                  {preset.isImg ? (
+                    <img src={preset.icon} alt="" className="size-5 rounded-lg object-contain shadow-xs" />
+                  ) : preset.id === "bolt" ? (
+                    <span className="text-base leading-none">⚡</span>
+                  ) : preset.id === "reticle" ? (
+                    <span className="size-4 text-brand"><NavIconGlyph name="focus_reticle" /></span>
+                  ) : preset.id === "orbital" ? (
+                    <span className="size-4 text-primary"><NavIconGlyph name="circles_orbital" /></span>
+                  ) : preset.id === "flame" ? (
+                    <span className="size-4 text-amber-500"><NavIconGlyph name="focus_flame" /></span>
+                  ) : preset.id === "custom" ? (
+                    <span className="text-sm">🖼️</span>
+                  ) : (
+                    <span className="text-xs font-mono font-bold">Aa</span>
+                  )}
+                  <span className="text-[11px] leading-tight truncate w-full">{preset.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Visual Tabs Strip */}
           <div className="space-y-3">
-            <p className="text-xs font-bold uppercase tracking-wide text-ink/60">
-              Active Tabs Sequence (Drag or Move):
-            </p>
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold uppercase tracking-wide text-ink/60">
+                Active Tabs Sequence & Icon Styles:
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                Click any tab's icon button to pick from alternative designs
+              </p>
+            </div>
             <div className="grid gap-2.5">
               {navItems.map((item, index) => {
                 const isLocked = item.to === "/focus" || item.to === "/you";
+                const baseKey = item.to.replace("/", "");
+                const availableIcons = NAV_ICON_OPTIONS[baseKey] || Object.values(NAV_ICON_OPTIONS).flat();
+                const isPickerOpen = openIconPicker === item.to;
+
                 return (
-                  <div
-                    key={item.to}
-                    draggable
-                    onDragStart={(e) => {
-                      e.dataTransfer.setData("text/plain", String(index));
-                    }}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      const fromIdx = Number(e.dataTransfer.getData("text/plain"));
-                      if (!isNaN(fromIdx) && fromIdx !== index) {
-                        const copy = [...navItems];
-                        const [moved] = copy.splice(fromIdx, 1);
-                        if (moved) {
-                          copy.splice(index, 0, moved);
-                          setNavItems(copy);
-                          setNavDirty(true);
+                  <div key={item.to} className="space-y-2">
+                    <div
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData("text/plain", String(index));
+                      }}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        const fromIdx = Number(e.dataTransfer.getData("text/plain"));
+                        if (!isNaN(fromIdx) && fromIdx !== index) {
+                          const copy = [...navItems];
+                          const [moved] = copy.splice(fromIdx, 1);
+                          if (moved) {
+                            copy.splice(index, 0, moved);
+                            setNavItems(copy);
+                            setNavDirty(true);
+                          }
                         }
-                      }
-                    }}
-                    className={`flex items-center gap-3 rounded-2xl border p-3.5 transition ${
-                      item.hidden
-                        ? "border-dashed border-border bg-muted/40 opacity-55"
-                        : "border-border/80 bg-background shadow-sm hover:border-brand/40"
-                    }`}
-                  >
-                    {/* Drag Handle */}
-                    <div className="cursor-grab text-muted-foreground/60 hover:text-ink">
-                      <GripVertical className="size-5" />
-                    </div>
-
-                    {/* Position Badge */}
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-ink/5 font-mono text-xs font-bold text-ink">
-                      #{index + 1}
-                    </span>
-
-                    {/* Tab Route */}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-muted-foreground">
-                          {item.to}
-                        </span>
-                        {isLocked && (
-                          <span className="rounded bg-ink/5 px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground">
-                            Required
-                          </span>
-                        )}
+                      }}
+                      className={`flex flex-wrap sm:flex-nowrap items-center gap-3 rounded-2xl border p-3.5 transition ${
+                        item.hidden
+                          ? "border-dashed border-border bg-muted/40 opacity-55"
+                          : "border-border/80 bg-background shadow-sm hover:border-brand/40"
+                      }`}
+                    >
+                      {/* Drag Handle */}
+                      <div className="cursor-grab text-muted-foreground/60 hover:text-ink">
+                        <GripVertical className="size-5" />
                       </div>
-                      <input
-                        value={item.label}
-                        maxLength={14}
-                        onChange={(e) => updateNavLabel(index, e.target.value)}
-                        placeholder="Tab Label"
-                        className="mt-1 w-full max-w-xs rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-bold outline-none focus:border-brand"
-                      />
+
+                      {/* Position Badge */}
+                      <span className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-ink/5 font-mono text-xs font-bold text-ink">
+                        #{index + 1}
+                      </span>
+
+                      {/* Icon Style Selector Button */}
+                      {item.to !== "/you" ? (
+                        <button
+                          type="button"
+                          onClick={() => setOpenIconPicker(isPickerOpen ? null : item.to)}
+                          className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition shadow-xs ${
+                            isPickerOpen
+                              ? "border-brand bg-brand/10 text-brand ring-1 ring-brand"
+                              : "border-border/80 bg-card hover:border-brand/50 text-foreground"
+                          }`}
+                          title="Click to choose a different icon style"
+                        >
+                          <div className="size-4 text-brand shrink-0">
+                            <NavIconGlyph name={item.icon || baseKey} />
+                          </div>
+                          <span className="font-mono text-[11px] text-muted-foreground max-w-[80px] truncate">
+                            {item.icon || baseKey}
+                          </span>
+                          <ChevronDown className={`size-3 text-muted-foreground transition-transform ${isPickerOpen ? "rotate-180" : ""}`} />
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-1.5 rounded-xl border border-border/80 bg-card/60 px-2.5 py-1.5 text-xs font-bold text-muted-foreground">
+                          <div className="size-4 text-brand shrink-0">
+                            <NavIconGlyph name="you" />
+                          </div>
+                          <span className="font-mono text-[11px]">avatar</span>
+                        </div>
+                      )}
+
+                      {/* Tab Route & Label */}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-xs font-semibold text-muted-foreground">
+                            {item.to}
+                          </span>
+                          {isLocked && (
+                            <span className="rounded bg-ink/5 px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground">
+                              Required
+                            </span>
+                          )}
+                        </div>
+                        <input
+                          value={item.label}
+                          maxLength={14}
+                          onChange={(e) => updateNavLabel(index, e.target.value)}
+                          placeholder="Tab Label"
+                          className="mt-1 w-full max-w-xs rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-bold outline-none focus:border-brand"
+                        />
+                      </div>
+
+                      {/* Move & Visibility controls */}
+                      <div className="flex items-center gap-1">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          disabled={index === 0}
+                          onClick={() => moveNav(index, -1)}
+                          className="size-8 rounded-lg"
+                          title="Move Up/Left"
+                        >
+                          <ArrowUp className="size-4" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          disabled={index === navItems.length - 1}
+                          onClick={() => moveNav(index, 1)}
+                          className="size-8 rounded-lg"
+                          title="Move Down/Right"
+                        >
+                          <ArrowDown className="size-4" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          disabled={isLocked}
+                          onClick={() => toggleNavVisibility(index)}
+                          className={`size-8 rounded-lg ${item.hidden ? "text-muted-foreground" : "text-brand"}`}
+                          title={item.hidden ? "Show Tab" : "Hide Tab"}
+                        >
+                          {item.hidden ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                        </Button>
+                      </div>
                     </div>
 
-                    {/* Move controls */}
-                    <div className="flex items-center gap-1">
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        disabled={index === 0}
-                        onClick={() => moveNav(index, -1)}
-                        className="size-8 rounded-lg"
-                        title="Move Up/Left"
-                      >
-                        <ArrowUp className="size-4" />
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        disabled={index === navItems.length - 1}
-                        onClick={() => moveNav(index, 1)}
-                        className="size-8 rounded-lg"
-                        title="Move Down/Right"
-                      >
-                        <ArrowDown className="size-4" />
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        disabled={isLocked}
-                        onClick={() => toggleNavVisibility(index)}
-                        className={`size-8 rounded-lg ${item.hidden ? "text-muted-foreground" : "text-brand"}`}
-                        title={item.hidden ? "Show Tab" : "Hide Tab"}
-                      >
-                        {item.hidden ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                      </Button>
-                    </div>
+                    {/* Expandable Icon Selection Tray for this Tab */}
+                    {isPickerOpen && (
+                      <div className="rounded-2xl border-2 border-brand/40 bg-card p-4 space-y-3 shadow-md">
+                        <div className="flex items-center justify-between border-b border-border/60 pb-2">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-black uppercase tracking-wider text-brand">
+                              Choose Icon Style for {item.label} ({item.to})
+                            </span>
+                            <span className="rounded-full bg-brand/10 text-brand px-2 py-0.5 text-[10px] font-bold">
+                              {availableIcons.length} Options
+                            </span>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setOpenIconPicker(null)}
+                            className="size-7 p-0 rounded-lg"
+                          >
+                            <X className="size-4" />
+                          </Button>
+                        </div>
+
+                        <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+                          {availableIcons.map((opt) => {
+                            const isSelected = item.icon === opt.id || (!item.icon && opt.id === baseKey);
+                            return (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => {
+                                  const copy = [...navItems];
+                                  copy[index] = { ...item, icon: opt.id };
+                                  setNavItems(copy);
+                                  setNavDirty(true);
+                                  setOpenIconPicker(null);
+                                  toast.success(`Icon for "${item.label}" updated to "${opt.label}"! Click "Save Navigation" to publish.`);
+                                }}
+                                className={`flex items-start gap-2.5 rounded-xl border p-2.5 text-left transition ${
+                                  isSelected
+                                    ? "border-brand bg-brand/10 ring-2 ring-brand/40 shadow-xs"
+                                    : "border-border/70 bg-background hover:border-brand/40 hover:bg-muted/30"
+                                }`}
+                              >
+                                <div className={`size-7 rounded-lg p-1 shrink-0 mt-0.5 flex items-center justify-center ${
+                                  isSelected ? "bg-brand text-white" : "bg-muted text-foreground"
+                                }`}>
+                                  <NavIconGlyph name={opt.id} />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center justify-between gap-1">
+                                    <span className="font-bold text-xs text-foreground truncate">{opt.label}</span>
+                                    {isSelected && (
+                                      <span className="rounded bg-brand px-1 py-0.2 text-[9px] font-black text-white shrink-0">
+                                        Equipped
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-[10px] text-muted-foreground leading-tight line-clamp-2 mt-0.5">
+                                    {opt.description}
+                                  </p>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -679,13 +878,17 @@ export function AppLayoutStudio() {
             <span className="text-[11px] font-bold uppercase tracking-wider text-ink/60">
               Live Bottom Navigation Bar Preview:
             </span>
-            <div className="flex items-center justify-around rounded-2xl bg-cream/95 p-3 shadow-sm ring-1 ring-border/50">
+            <div className="flex items-center justify-around rounded-2xl bg-card p-3 shadow-sm border border-border/80">
               {navItems
                 .filter((item) => !item.hidden)
                 .map((item, idx) => (
                   <div key={item.to} className="flex flex-col items-center gap-1">
-                    <span className={`size-2.5 rounded-full ${idx === 0 ? "bg-brand" : "bg-ink/30"}`} />
-                    <span className={`text-[11px] font-extrabold ${idx === 0 ? "text-brand" : "text-ink/70"}`}>
+                    <div className={`size-7 flex items-center justify-center rounded-xl p-1 transition-all ${
+                      idx === 0 ? "bg-brand text-white shadow-xs scale-105" : "text-muted-foreground hover:text-foreground"
+                    }`}>
+                      <NavIconGlyph name={item.icon || (item.to.replace("/", "") || "focus")} />
+                    </div>
+                    <span className={`text-[11px] font-extrabold ${idx === 0 ? "text-brand" : "text-foreground/70"}`}>
                       {item.label}
                     </span>
                   </div>
