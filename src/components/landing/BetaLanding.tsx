@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
   Award,
   BookOpenCheck,
   Brain,
+  Check,
   CheckCircle2,
   ChevronRight,
   Flame,
@@ -12,11 +13,12 @@ import {
   Moon,
   ShieldCheck,
   Sparkles,
-  Star,
   Sun,
   Target,
   TimerReset,
-  Trophy,
+  Volume2,
+  VolumeX,
+  XCircle,
   Zap,
 } from "lucide-react";
 import { useUser } from "@/lib/auth";
@@ -24,6 +26,7 @@ import { captureReferralFromUrl } from "@/lib/referrals";
 import { Brand } from "@/components/Brand";
 import { useTheme } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
+import { MathView } from "@/components/MathView";
 
 /* ── Six Flagship Pillars ── */
 const flagshipPillars = [
@@ -63,8 +66,8 @@ const flagshipPillars = [
     icon: Zap,
     title: "Exam Hub & CBT Simulators",
     tag: "PRECISION EXAM PREP",
-    copy: "Engineered for competitive rankers. Access 21,300+ topic PYQs, rate chapter mastery, and simulate real timed exam environments.",
-    badge: "21.3k PYQs",
+    copy: "Engineered for competitive rankers. Access 1,000+ curated high-yield topic PYQs with step-by-step LaTeX derivations and CBT test mocks.",
+    badge: "1,000+ PYQs",
     color: "from-amber-500/20 to-orange-500/20 text-amber-500 border-amber-500/30",
   },
   {
@@ -80,36 +83,124 @@ const flagshipPillars = [
 /* ── Four Grounded Statistics ── */
 const STAT_CARDS = [
   {
-    glyph: "<",
+    icon: TimerReset,
+    iconColor: "text-brand",
     target: 25,
     decimals: 0,
-    suffix: "min",
+    suffix: "m",
     label: "Flow Sprint Block",
-    delay: "0.5s",
+    delay: "0.45s",
   },
   {
-    glyph: "%",
+    icon: ShieldCheck,
+    iconColor: "text-emerald-500",
     target: 100,
     decimals: 0,
     suffix: "%",
     label: "Ad-Free Sanctuary",
-    delay: "0.58s",
+    delay: "0.55s",
   },
   {
-    glyph: "*",
+    icon: Brain,
+    iconColor: "text-purple-500",
     target: 24,
     decimals: 0,
     suffix: "/7",
-    label: "Spark AI Study Partner",
-    delay: "0.66s",
+    label: "Spark AI Partner",
+    delay: "0.65s",
   },
   {
-    glyph: "#",
-    target: 21.3,
-    decimals: 1,
-    suffix: "k",
-    label: "Precision PYQs & Mocks",
-    delay: "0.74s",
+    icon: Target,
+    iconColor: "text-violet-500",
+    target: 1000,
+    decimals: 0,
+    suffix: "+",
+    label: "High-Yield PYQs & Mocks",
+    delay: "0.75s",
+  },
+];
+
+/* ── Handcrafted Real Avatar Roster ── */
+const SHOWCASE_AVATARS = [
+  {
+    id: "flame_phoenix",
+    name: "Solar Phoenix Emperor",
+    category: "mythical",
+    tier: "God Tier",
+    tag: "Aura Flame",
+    sprite: "/companions/flame_phoenix/fire1.webp",
+    fallbackIcon: "🔥",
+    desc: "Blazing solar guardian that radiantly burns brighter the longer your deep work streak lasts.",
+  },
+  {
+    id: "cyber_bot",
+    name: "Cybernetic Ronin",
+    category: "cyber",
+    tier: "God Tier",
+    tag: "Neon Mecha",
+    sprite: "/companions/cyber_bot/normal1.webp",
+    fallbackIcon: "🤖",
+    desc: "High-frequency cyber warrior armed with neon energy blades for relentless study focus.",
+  },
+  {
+    id: "obsidian_reaper",
+    name: "Obsidian Reaper",
+    category: "mythical",
+    tier: "God Tier",
+    tag: "Dark Void",
+    sprite: "/companions/obsidian_reaper/fire1.webp",
+    fallbackIcon: "⚔️",
+    desc: "Mystic astral phantom that shields your study sanctum from every digital interruption.",
+  },
+  {
+    id: "mochi_cat",
+    name: "Mochi Cat Scholar",
+    category: "cute",
+    tier: "Companion",
+    tag: "Cozy Study",
+    sprite: "/companions/mochi_cat/fire1.webp",
+    fallbackIcon: "🐱",
+    desc: "A warm, supportive kitten that curls up on your virtual desk and cheers every completed sprint.",
+  },
+  {
+    id: "sun_wukong",
+    name: "Sun Wukong Champion",
+    category: "mythical",
+    tier: "Legend",
+    tag: "Warrior Sage",
+    sprite: "/companions/sun_wukong/normal1.webp",
+    fallbackIcon: "🐵",
+    desc: "Unstoppable Monkey King embodying supreme mental discipline and unbreakable resolve.",
+  },
+  {
+    id: "zen_panda",
+    name: "Zen Master Panda",
+    category: "cute",
+    tier: "Adept",
+    tag: "Mindfulness",
+    sprite: "/companions/zen_panda/normal1.webp",
+    fallbackIcon: "🐼",
+    desc: "Calm and composed bamboo ascetic keeping your heart rate steady through intense mock tests.",
+  },
+  {
+    id: "little_prince",
+    name: "Astro Little Prince",
+    category: "cute",
+    tier: "Starfarer",
+    tag: "Celestial",
+    sprite: "/companions/little_prince/normal1.webp",
+    fallbackIcon: "👑",
+    desc: "Wanders across cosmic study realms to discover deep concepts and ignite curiosity.",
+  },
+  {
+    id: "moon_cat",
+    name: "Lunar Neon Cat",
+    category: "cyber",
+    tier: "Elite",
+    tag: "Night Owl",
+    sprite: "/companions/moon_cat/normal1.webp",
+    fallbackIcon: "🌙",
+    desc: "Glows with soothing violet bioluminescence for quiet late-night problem-solving grinds.",
   },
 ];
 
@@ -118,14 +209,28 @@ export function BetaLanding() {
   const navigate = useNavigate();
   const { dark: isDark, toggle: toggleTheme } = useTheme();
 
-  /* ── Interactive Classic Timer State ── */
+  /* ── Interactive Timer State ── */
+  const [selectedSprintMinutes, setSelectedSprintMinutes] = useState<number>(25);
   const [demoSeconds, setDemoSeconds] = useState<number>(25 * 60);
   const [running, setRunning] = useState<boolean>(false);
+
+  /* ── Ambient Audio Synth State (Web Audio API) ── */
+  const [ambientAudioOn, setAmbientAudioOn] = useState<boolean>(false);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const audioSourceRef = useRef<AudioNode | null>(null);
+
+  /* ── Avatar Showcase Category Filter ── */
+  const [avatarCategory, setAvatarCategory] = useState<string>("all");
+  const [activeAvatar, setActiveAvatar] = useState(SHOWCASE_AVATARS[0]);
+
+  /* ── Interactive Exam Hub Sample Teaser State ── */
+  const [selectedOption, setSelectedOption] = useState<string | null>(null);
+  const [showSolution, setShowSolution] = useState<boolean>(false);
 
   /* ── Nav & UI State ── */
   const [activeNav, setActiveNav] = useState<string>("timer");
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
-  const [animatedStats, setAnimatedStats] = useState<string[]>(["0min", "0%", "0/7", "0.0k"]);
+  const [animatedStats, setAnimatedStats] = useState<string[]>(["0m", "0%", "0/7", "0+"]);
 
   useEffect(() => {
     captureReferralFromUrl();
@@ -142,15 +247,84 @@ export function BetaLanding() {
       setDemoSeconds((prev) => {
         if (prev <= 1) {
           setRunning(false);
-          return 25 * 60;
+          return selectedSprintMinutes * 60;
         }
         return prev - 1;
       });
     }, 1000);
     return () => window.clearInterval(interval);
-  }, [running]);
+  }, [running, selectedSprintMinutes]);
 
-  // Throttled scroll listener
+  function handleSelectPreset(mins: number) {
+    setSelectedSprintMinutes(mins);
+    setDemoSeconds(mins * 60);
+    setRunning(false);
+  }
+
+  // Lightweight Web Audio Ambient Focus Synth (Soft Pink/Brown Noise)
+  function toggleAmbientAudio() {
+    if (ambientAudioOn) {
+      if (audioCtxRef.current) {
+        audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
+      setAmbientAudioOn(false);
+    } else {
+      try {
+        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        audioCtxRef.current = ctx;
+
+        // Generate 4 seconds of smooth pink noise buffer
+        const bufferSize = ctx.sampleRate * 4;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          data[i] = (b0 + b1 + b2 + white * 0.05) * 0.11;
+        }
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        noise.loop = true;
+
+        // Low-pass filter for cozy gentle rain/hum texture
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(450, ctx.currentTime);
+
+        const gainNode = ctx.createGain();
+        gainNode.gain.setValueAtTime(0.01, ctx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 1.2);
+
+        noise.connect(filter);
+        filter.connect(gainNode);
+        gainNode.connect(ctx.destination);
+
+        noise.start();
+        audioSourceRef.current = noise;
+        setAmbientAudioOn(true);
+      } catch {
+        setAmbientAudioOn(false);
+      }
+    }
+  }
+
+  // Cleanup audio on unmount
+  useEffect(() => {
+    return () => {
+      if (audioCtxRef.current) {
+        audioCtxRef.current.close().catch(() => {});
+      }
+    };
+  }, []);
+
+  // Throttled scroll listener with scroll offset awareness
   useEffect(() => {
     let ticking = false;
     function handleScroll() {
@@ -211,8 +385,8 @@ export function BetaLanding() {
     }
 
     STAT_CARDS.forEach((stat, index) => {
-      const duration = 1400 + index * 90;
-      const delay = 450 + index * 80;
+      const duration = 1200 + index * 90;
+      const delay = 350 + index * 80;
 
       setTimeout(() => {
         let start: number | null = null;
@@ -262,32 +436,24 @@ export function BetaLanding() {
   const mm = String(Math.floor(demoSeconds / 60)).padStart(2, "0");
   const ss = String(demoSeconds % 60).padStart(2, "0");
 
+  const filteredAvatars =
+    avatarCategory === "all"
+      ? SHOWCASE_AVATARS
+      : SHOWCASE_AVATARS.filter((a) => a.category === avatarCategory);
+
   return (
     <div className="landing-root bg-cream text-ink dark:bg-background dark:text-foreground min-h-screen relative font-sans selection:bg-brand/20 selection:text-brand overflow-x-hidden transition-colors duration-300">
-      {/* ── SYMMETRICALLY CENTERED STILL BACKGROUND FOCUS CHRONOMETER ── */}
+      {/* ── LOW-OVERHEAD AMBIENT LIGHTING (60fps Optimized, Zero Blur Stacking) ── */}
       <div
         className="pointer-events-none absolute inset-x-0 top-0 h-[100vh] h-[100dvh] flex items-center justify-center overflow-hidden z-0"
         aria-hidden="true"
       >
-        {/* Soft Ambient Theme Caustics */}
-        <div className="absolute top-[20%] left-1/2 -translate-x-1/2 w-[720px] h-[480px] bg-gradient-to-b from-brand/12 via-accent/10 to-transparent blur-[120px] rounded-full pointer-events-none dark:from-brand/15 dark:via-accent/10 dark:to-transparent" />
-        <div className="absolute top-[45%] -left-32 w-[380px] h-[380px] bg-purple-500/8 blur-[120px] rounded-full pointer-events-none" />
-        <div className="absolute top-[50%] -right-32 w-[380px] h-[380px] bg-mint/10 blur-[120px] rounded-full pointer-events-none" />
+        <div className="absolute top-[15%] left-1/2 -translate-x-1/2 w-[680px] h-[440px] bg-gradient-to-b from-brand/12 via-accent/8 to-transparent rounded-full blur-2xl pointer-events-none dark:from-brand/15 dark:via-accent/10 dark:to-transparent" />
+        <div className="absolute top-[35%] -left-20 w-[300px] h-[300px] bg-purple-500/8 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute top-[40%] -right-20 w-[300px] h-[300px] bg-mint/10 rounded-full blur-2xl pointer-events-none" />
 
-        {/* Static Ambient Embers */}
-        <div className="absolute inset-0 pointer-events-none opacity-40 dark:opacity-60">
-          <div className="absolute top-[18%] left-[22%] size-1.5 rounded-full bg-brand/70 blur-[0.5px]" />
-          <div className="absolute top-[28%] right-[24%] size-2 rounded-full bg-accent/70 blur-[0.5px]" />
-          <div className="absolute top-[65%] left-[16%] size-1.5 rounded-full bg-amber-400/60" />
-          <div className="absolute top-[72%] right-[18%] size-2 rounded-full bg-mint/60 blur-[0.5px]" />
-          <div className="absolute top-[38%] left-[9%] size-1 rounded-full bg-brand/50" />
-          <div className="absolute top-[52%] right-[11%] size-1.5 rounded-full bg-purple-400/60" />
-        </div>
-
-        {/* Subtle Ambient Focus Chronometer (Low Power & Balanced) */}
-        <div className="relative mx-auto flex items-center justify-center size-[clamp(320px,46vw,520px)] opacity-25 dark:opacity-20 pointer-events-none select-none">
-          <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-brand/15 via-accent/10 to-mint/10 blur-3xl opacity-60 dark:opacity-50" />
-
+        {/* Ambient Subtle Focus Chronometer */}
+        <div className="relative mx-auto flex items-center justify-center size-[clamp(320px,46vw,500px)] opacity-20 dark:opacity-15 pointer-events-none select-none">
           <svg viewBox="0 0 400 400" className="relative size-full">
             <defs>
               <linearGradient id="themeChronoTrack" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -297,8 +463,8 @@ export function BetaLanding() {
               </linearGradient>
             </defs>
 
-            <circle cx="200" cy="200" r="192" fill="none" stroke="currentColor" strokeOpacity="0.10" strokeWidth="1" className="dark:stroke-white/10" />
-            
+            <circle cx="200" cy="200" r="192" fill="none" stroke="currentColor" strokeOpacity="0.08" strokeWidth="1" className="dark:stroke-white/10" />
+
             {Array.from({ length: 60 }).map((_, i) => {
               const angle = (i * 6 * Math.PI) / 180;
               const isMajor = i % 5 === 0;
@@ -316,9 +482,9 @@ export function BetaLanding() {
                   x2={x2}
                   y2={y2}
                   stroke={isMajor ? "var(--brand)" : "currentColor"}
-                  strokeOpacity={isMajor ? 0.65 : 0.15}
-                  strokeWidth={isMajor ? 1.8 : 1}
-                  className={isMajor ? "" : "dark:stroke-white/15"}
+                  strokeOpacity={isMajor ? 0.6 : 0.12}
+                  strokeWidth={isMajor ? 1.6 : 1}
+                  className={isMajor ? "" : "dark:stroke-white/10"}
                 />
               );
             })}
@@ -339,23 +505,20 @@ export function BetaLanding() {
               cx="200"
               cy="200"
               r="158"
-              className="fill-foreground/[0.03] dark:fill-card/60 stroke-foreground/10 dark:stroke-white/10"
+              className="fill-foreground/[0.02] dark:fill-card/50 stroke-foreground/10 dark:stroke-white/10"
               strokeWidth="1"
             />
-
             <circle cx="200" cy="200" r="125" fill="none" stroke="currentColor" strokeOpacity="0.08" strokeWidth="1" strokeDasharray="3 6" className="dark:stroke-white/10" />
-            <circle cx="200" cy="200" r="92" fill="none" stroke="var(--brand)" strokeOpacity="0.22" strokeWidth="1.2" />
+            <circle cx="200" cy="200" r="92" fill="none" stroke="var(--brand)" strokeOpacity="0.2" strokeWidth="1.2" />
 
             <circle cx="200" cy="42" r="3.5" fill="var(--brand)" />
             <circle cx="358" cy="200" r="3.5" fill="var(--accent)" />
             <circle cx="200" cy="358" r="3.5" fill="var(--mint)" />
             <circle cx="42" cy="200" r="3.5" fill="#a855f7" />
-
-            
           </svg>
         </div>
 
-        <div className="absolute inset-0 bg-radial-[circle_at_50%_45%] from-transparent via-background/30 to-background/85 pointer-events-none" />
+        <div className="absolute inset-0 bg-radial-[circle_at_50%_45%] from-transparent via-background/25 to-background/90 pointer-events-none" />
       </div>
 
       {/* ── Viewport 1: Iconic Screen (Header + Hero + Stats) ── */}
@@ -370,7 +533,7 @@ export function BetaLanding() {
           </div>
 
           <nav
-            className="hidden md:flex items-center justify-between bg-card/85 dark:bg-card/70 border border-border/70 dark:border-white/10 h-12 max-w-[480px] flex-1 px-3.5 rounded-full shadow-sm backdrop-blur-xl"
+            className="hidden md:flex items-center justify-between bg-card/80 dark:bg-card/60 border border-border/70 dark:border-white/10 h-12 max-w-[480px] flex-1 px-3.5 rounded-full shadow-sm backdrop-blur-xl"
             aria-label="Main Navigation"
           >
             <button
@@ -412,7 +575,7 @@ export function BetaLanding() {
                 activeNav === "companions" ? "text-foreground opacity-100" : "text-muted-foreground opacity-70 hover:opacity-100"
               }`}
             >
-              Companions
+              48+ Avatars
               {activeNav === "companions" && (
                 <span
                   className="absolute bottom-[4px] left-1/2 -translate-x-1/2 w-[3px] h-[3px] rounded-full bg-brand shadow-[-5px_0_0_var(--brand),5px_0_0_var(--brand)]"
@@ -442,7 +605,7 @@ export function BetaLanding() {
             <Button
               asChild
               size="sm"
-              className="hidden sm:inline-flex items-center justify-center bg-brand text-brand-foreground hover:brightness-110 h-10 px-5 rounded-full font-extrabold text-xs shadow-sm transition active:scale-95"
+              className="hidden sm:inline-flex items-center justify-center bg-brand text-brand-foreground hover:brightness-110 h-10 px-5 rounded-full font-black text-xs shadow-sm transition active:scale-95"
             >
               <Link to={user ? "/focus" : "/auth"}>
                 {user ? "Enter Sanctuary" : "Sign In"}
@@ -454,7 +617,7 @@ export function BetaLanding() {
               onClick={toggleTheme}
               aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
               title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              className="grid size-10 place-items-center rounded-full bg-card border border-border/80 text-foreground transition active:scale-90 shadow-sm hover:border-brand/50 hover:bg-muted"
+              className="grid size-10 place-items-center rounded-full bg-card/80 border border-border/80 text-foreground transition active:scale-90 shadow-sm hover:border-brand/50 hover:bg-muted"
             >
               {isDark ? (
                 <Sun className="size-4.5 text-amber-400 fill-amber-400 transition-transform hover:rotate-45" />
@@ -478,54 +641,29 @@ export function BetaLanding() {
 
         {/* 2) Hero (Center) */}
         <main className="flex-1 flex flex-col items-center justify-center text-center max-w-[920px] w-full my-auto z-10 py-6">
+          {/* Truth-First Live Micro-Accent Badge */}
           <div
-            className="inline-flex items-center mb-[clamp(16px,2.5vh,26px)] select-none"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-card/85 dark:bg-card/60 border border-border/80 dark:border-white/10 backdrop-blur-md shadow-sm mb-[clamp(14px,2.2vh,24px)] select-none hover:border-brand/40 transition-colors"
             style={{
               animation: "reveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards",
               animationDelay: "0.05s",
             }}
           >
-            <div className="inline-flex items-center">
-              <div
-                className="size-[clamp(36px,4.5vw,42px)] max-[420px]:size-[34px] rounded-full bg-card border border-brand/40 p-[4px] grid place-items-center shrink-0 z-10 transition-transform duration-350 hover:-translate-y-1 shadow-sm"
-                title="Study Streak Active"
-              >
-                <div className="w-full h-full rounded-full bg-gradient-to-tr from-brand to-amber-500 grid place-items-center">
-                  <Flame className="size-4 text-white fill-white" />
-                </div>
-              </div>
-
-              <div
-                className="size-[clamp(36px,4.5vw,42px)] max-[420px]:size-[34px] rounded-full bg-card border border-violet-500/40 p-[4px] grid place-items-center shrink-0 z-20 -ml-[clamp(14px,1.8vw,16px)] transition-transform duration-350 hover:-translate-y-1 shadow-sm"
-                title="Exam Prep Aspirant"
-              >
-                <div className="w-full h-full rounded-full bg-gradient-to-tr from-violet-600 to-indigo-500 grid place-items-center">
-                  <Zap className="size-4 text-white fill-white" />
-                </div>
-              </div>
-
-              <div
-                className="size-[clamp(36px,4.5vw,42px)] max-[420px]:size-[34px] rounded-full bg-card border border-emerald-500/40 p-[4px] grid place-items-center shrink-0 z-30 -ml-[clamp(14px,1.8vw,16px)] transition-transform duration-350 hover:-translate-y-1 shadow-sm"
-                title="Deep Work Companion"
-              >
-                <div className="w-full h-full rounded-full bg-gradient-to-tr from-emerald-600 to-teal-400 grid place-items-center">
-                  <Brain className="size-4 text-white" />
-                </div>
-              </div>
-            </div>
-
-            <div className="h-[clamp(36px,4.5vw,42px)] max-[420px]:h-[34px] bg-card/90 border border-border/80 backdrop-blur-xl rounded-full -ml-[clamp(14px,1.8vw,16px)] pl-[clamp(20px,2.5vw,24px)] pr-[clamp(16px,2vw,20px)] inline-flex items-center text-foreground/80 text-[clamp(12px,1.4vw,13.5px)] max-[420px]:text-[12px] font-semibold whitespace-nowrap shadow-sm">
-              <span className="flex items-center gap-1.5">
-                <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>Trusted by Students</span>
-              </span>
-            </div>
+            <span className="relative flex size-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full size-2 bg-emerald-500"></span>
+            </span>
+            <span className="text-xs font-bold text-foreground/85 flex items-center gap-1.5">
+              <Flame className="size-3.5 fill-amber-500 text-amber-500" />
+              <span>100% Ad-Free Deep Work Sanctuary</span>
+            </span>
+            <span className="hidden sm:inline-block text-[10px] uppercase font-black text-brand bg-brand/10 px-2 py-0.5 rounded-full border border-brand/20">
+              Built for Rankers
+            </span>
           </div>
 
-          <h1
-            className="text-foreground text-[clamp(28px,6.5vw,84px)] tracking-[-0.04em] max-[720px]:tracking-[-0.06em] max-[420px]:tracking-[-0.07em] leading-[1.08] max-[720px]:leading-[1.04] whitespace-nowrap overflow-hidden m-0 select-none"
-            style={{ fontFamily: '"BubbledotICG-FinePos", "Geist Pixel Circle", monospace' }}
-          >
+          {/* Native High-Impact Headline (Zero External Font Lag) */}
+          <h1 className="text-foreground text-[clamp(32px,7.2vw,86px)] font-display font-black tracking-[-0.04em] leading-[1.04] max-[720px]:leading-[1.02] m-0 select-none">
             <span
               className="block opacity-0"
               style={{
@@ -539,7 +677,7 @@ export function BetaLanding() {
               className="block opacity-0 bg-gradient-to-r from-brand via-amber-500 to-accent bg-clip-text text-transparent"
               style={{
                 animation: "headlineFade 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards",
-                animationDelay: "0.28s",
+                animationDelay: "0.26s",
               }}
             >
               REWARDING
@@ -547,7 +685,7 @@ export function BetaLanding() {
           </h1>
 
           <p
-            className="max-w-[min(540px,94%)] text-muted-foreground text-[clamp(14px,1.6vw,17px)] leading-[1.58] font-medium my-[clamp(14px,2vh,22px)] mx-auto"
+            className="max-w-[min(560px,94%)] text-muted-foreground text-[clamp(14px,1.6vw,17px)] leading-[1.58] font-medium my-[clamp(14px,2vh,22px)] mx-auto"
             style={{
               animation: "reveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards",
               animationDelay: "0.26s",
@@ -567,10 +705,10 @@ export function BetaLanding() {
             <Button
               asChild
               size="lg"
-              className="landing-cta h-13 rounded-full bg-brand text-brand-foreground hover:brightness-110 px-8 text-sm sm:text-base font-extrabold shadow-lg hover:shadow-brand/25 hover:-translate-y-0.5 transition-all active:scale-95"
+              className="landing-cta h-13 rounded-full bg-brand text-brand-foreground hover:brightness-110 px-8 text-sm sm:text-base font-black shadow-lg hover:shadow-brand/25 hover:-translate-y-0.5 transition-all active:scale-95"
             >
-              <Link to="/auth" className="flex items-center gap-2">
-                <span>Start Studying Free</span>
+              <Link to={user ? "/focus" : "/auth"} className="flex items-center gap-2">
+                <span>{user ? "Enter Study Sanctuary" : "Start Studying Free"}</span>
                 <ArrowRight className="size-4" />
               </Link>
             </Button>
@@ -578,7 +716,7 @@ export function BetaLanding() {
             <button
               type="button"
               onClick={() => scrollToSection("demo-timer")}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-full text-xs font-black uppercase tracking-wider bg-card text-foreground hover:bg-muted border border-border/80 backdrop-blur-xl transition hover:-translate-y-0.5 active:scale-95 shadow-sm"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full text-xs font-black uppercase tracking-wider bg-card/80 text-foreground hover:bg-muted border border-border/80 backdrop-blur-xl transition hover:-translate-y-0.5 active:scale-95 shadow-sm"
             >
               <TimerReset className="size-4 text-brand" />
               <span>Test Drive Timer ↓</span>
@@ -586,33 +724,32 @@ export function BetaLanding() {
           </div>
         </main>
 
-        {/* 3) Stats Footer */}
+        {/* 3) Grounded Stats Footer with Crisp Lucide Glyphs */}
         <footer className="w-full max-w-5xl shrink-0 z-10 mx-auto pt-4">
           <div className="grid grid-cols-4 max-[720px]:grid-cols-2 gap-[clamp(12px,2vw,24px)] w-full">
-            {STAT_CARDS.map((stat, i) => (
-              <div
-                key={stat.label}
-                className="flex flex-col items-center text-center gap-1 select-none"
-                style={{
-                  animation: "reveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards",
-                  animationDelay: stat.delay,
-                }}
-              >
+            {STAT_CARDS.map((stat, i) => {
+              const Icon = stat.icon;
+              return (
                 <div
-                  className="text-brand text-[clamp(22px,3vw,33px)] leading-none"
-                  style={{ fontFamily: '"BubbledotICG-FinePos", "Geist Pixel Circle", monospace' }}
-                  aria-hidden="true"
+                  key={stat.label}
+                  className="flex flex-col items-center text-center gap-1 select-none p-3 rounded-2xl bg-card/40 dark:bg-card/25 border border-border/50 backdrop-blur-sm"
+                  style={{
+                    animation: "reveal 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards",
+                    animationDelay: stat.delay,
+                  }}
                 >
-                  {stat.glyph}
+                  <div className={`size-8 rounded-xl grid place-items-center bg-card border border-border/60 ${stat.iconColor} shadow-xs mb-0.5`}>
+                    <Icon className="size-4.5" />
+                  </div>
+                  <div className="text-foreground text-[clamp(18px,2.2vw,26px)] font-display font-black tracking-[-0.025em] tabular-nums leading-tight">
+                    {animatedStats[i]}
+                  </div>
+                  <div className="text-muted-foreground text-[clamp(11px,1.2vw,12.5px)] font-bold">
+                    {stat.label}
+                  </div>
                 </div>
-                <div className="text-foreground text-[clamp(18px,2.2vw,26px)] font-black tracking-[-0.025em] tabular-nums leading-tight font-sans">
-                  {animatedStats[i]}
-                </div>
-                <div className="text-muted-foreground text-[clamp(11px,1.2vw,12.5px)] font-bold">
-                  {stat.label}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </footer>
       </div>
@@ -673,7 +810,7 @@ export function BetaLanding() {
               >
                 <span className="flex items-center gap-2">
                   <Target className="size-4 text-violet-500" />
-                  <span>Exam Hub (21.3k PYQs)</span>
+                  <span>Exam Hub (1,000+ PYQs)</span>
                 </span>
                 <ChevronRight className="size-4 text-muted-foreground" />
               </button>
@@ -707,10 +844,11 @@ export function BetaLanding() {
         </div>
       )}
 
-      {/* ── Viewport 2: CLASSIC STUDY SPARK LIVE FOCUS TIMER DEMO ── */}
+      {/* ── Viewport 2: INTERACTIVE LIVE FOCUS SPRINT DIAL & PRESETS ── */}
       <section
         id="demo-timer"
-        className="relative z-10 px-5 py-20 sm:px-8 sm:py-28 border-t border-border/80 bg-background/80 backdrop-blur-3xl overflow-hidden"
+        className="scroll-mt-20 relative z-10 px-5 py-20 sm:px-8 sm:py-28 border-t border-border/80 bg-background/80 backdrop-blur-2xl overflow-hidden"
+        style={{ contentVisibility: "auto", containIntrinsicSize: "1px 750px" }}
       >
         <div className="mx-auto max-w-5xl space-y-10 relative z-10">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
@@ -718,54 +856,104 @@ export function BetaLanding() {
               <span className="size-2 rounded-full bg-brand animate-ping" />
               <span>Interactive Flow State Simulator</span>
             </span>
-            <h2 className="text-3xl sm:text-5xl font-black text-foreground tracking-tight">
+            <h2 className="text-3xl sm:text-5xl font-display font-black text-foreground tracking-tight">
               Test Drive Your First Focus Sprint.
             </h2>
             <p className="text-sm sm:text-base font-normal text-muted-foreground leading-relaxed">
-              No sign-up required to test. Tap the dial to experience the flow rhythm.
+              No sign-up required. Choose your sprint interval, preview ambient focus sound, and tap the dial to test the flow state.
             </p>
           </div>
 
           <div className="relative mx-auto w-full max-w-md">
-            <div className="absolute -right-8 -top-8 size-32 rounded-full bg-accent/35 blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-6 -left-6 size-24 rotate-12 rounded-2xl bg-mint/70 blur-2xl pointer-events-none" />
+            {/* Sprint Preset Selector Pills */}
+            <div className="flex items-center justify-center gap-2 mb-5">
+              {[
+                { mins: 25, label: "25m Pomodoro" },
+                { mins: 50, label: "50m Deep Work" },
+                { mins: 5, label: "5m Rest" },
+              ].map((preset) => (
+                <button
+                  key={preset.mins}
+                  type="button"
+                  onClick={() => handleSelectPreset(preset.mins)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-black transition-all active:scale-95 ${
+                    selectedSprintMinutes === preset.mins
+                      ? "bg-brand text-brand-foreground shadow-sm"
+                      : "bg-card border border-border/80 text-muted-foreground hover:text-foreground hover:bg-muted"
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
 
-            <div className="glass-panel relative overflow-hidden rounded-[36px] border-2 border-ink bg-ink p-6 text-cream shadow-[10px_10px_0_var(--accent)] sm:p-8">
-              <div className="flex items-center justify-between text-xs font-black uppercase tracking-wider text-cream/70">
-                <span className="flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-emerald-400 animate-ping" />
-                  Live Focus Sprint
-                </span>
-                <span className="inline-flex items-center gap-1 text-accent">
-                  <Flame className="size-4 fill-accent animate-bounce" /> Keep The Streak
-                </span>
-              </div>
-
-              <Button
+              {/* Ambient Audio Synth Button */}
+              <button
                 type="button"
-                onClick={() => setRunning((value) => !value)}
-                aria-label={running ? "Pause sample timer" : "Start sample timer"}
-                variant="ghost"
-                className="relative mx-auto mt-7 grid h-52 w-52 place-items-center rounded-full p-0 hover:bg-transparent"
+                onClick={toggleAmbientAudio}
+                title={ambientAudioOn ? "Mute Ambient Noise" : "Play Gentle Focus Audio"}
+                className={`px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 border ${
+                  ambientAudioOn
+                    ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
+                    : "bg-card border-border/80 text-muted-foreground hover:text-foreground"
+                }`}
               >
-                {running && <span className="pulse-ring absolute inset-0 rounded-full bg-brand/35 animate-ping" />}
-                <span className="relative grid size-44 place-items-center rounded-full bg-brand text-brand-foreground shadow-[0_8px_0_color-mix(in_oklab,var(--brand),var(--ink)_35%)] transition-transform duration-200 hover:scale-[1.03] active:scale-95">
-                  <span>
-                    <span className="block font-display text-5xl font-black tabular-nums tracking-tight">
-                      {mm}:{ss}
-                    </span>
-                    <span className="mt-2 block text-[10px] font-black uppercase tracking-[0.2em] opacity-80">
-                      {running ? "Tap to pause" : "Tap to test focus"}
-                    </span>
-                  </span>
-                </span>
-              </Button>
+                {ambientAudioOn ? (
+                  <>
+                    <Volume2 className="size-3.5 animate-pulse text-emerald-500" />
+                    <span className="hidden sm:inline">Audio On</span>
+                  </>
+                ) : (
+                  <>
+                    <VolumeX className="size-3.5" />
+                    <span className="hidden sm:inline">Audio</span>
+                  </>
+                )}
+              </button>
             </div>
 
-            <div className="mt-8 text-center">
-              <Button asChild size="lg" className="rounded-full bg-brand text-brand-foreground hover:brightness-110 font-black px-8 shadow-md">
-                <Link to="/auth">Start Full Focus Sprint →</Link>
-              </Button>
+            <div className="relative mx-auto w-full max-w-md">
+              <div className="absolute -right-8 -top-8 size-32 rounded-full bg-accent/30 blur-2xl pointer-events-none" />
+              <div className="absolute -bottom-6 -left-6 size-24 rotate-12 rounded-2xl bg-mint/50 blur-2xl pointer-events-none" />
+
+              <div className="glass-panel relative overflow-hidden rounded-[36px] border-2 border-ink bg-ink p-6 text-cream shadow-[10px_10px_0_var(--accent)] sm:p-8">
+                <div className="flex items-center justify-between text-xs font-black uppercase tracking-wider text-cream/70">
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-2 rounded-full bg-emerald-400 animate-ping" />
+                    {selectedSprintMinutes}m Focus Sprint
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-accent">
+                    <Flame className="size-4 fill-accent animate-bounce" /> Keep The Streak
+                  </span>
+                </div>
+
+                <Button
+                  type="button"
+                  onClick={() => setRunning((value) => !value)}
+                  aria-label={running ? "Pause sample timer" : "Start sample timer"}
+                  variant="ghost"
+                  className="relative mx-auto mt-7 grid h-52 w-52 place-items-center rounded-full p-0 hover:bg-transparent"
+                >
+                  {running && <span className="pulse-ring absolute inset-0 rounded-full bg-brand/35 animate-ping" />}
+                  <span className="relative grid size-44 place-items-center rounded-full bg-brand text-brand-foreground shadow-[0_8px_0_color-mix(in_oklab,var(--brand),var(--ink)_35%)] transition-transform duration-200 hover:scale-[1.03] active:scale-95">
+                    <span>
+                      <span className="block font-display text-5xl font-black tabular-nums tracking-tight">
+                        {mm}:{ss}
+                      </span>
+                      <span className="mt-2 block text-[10px] font-black uppercase tracking-[0.2em] opacity-80">
+                        {running ? "Tap to pause" : "Tap to test focus"}
+                      </span>
+                    </span>
+                  </span>
+                </Button>
+              </div>
+
+              <div className="mt-8 text-center">
+                <Button asChild size="lg" className="rounded-full bg-brand text-brand-foreground hover:brightness-110 font-black px-8 shadow-md">
+                  <Link to={user ? "/focus" : "/auth"}>
+                    {user ? "Resume Full Focus Sprint →" : "Start Full Focus Sprint →"}
+                  </Link>
+                </Button>
+              </div>
             </div>
           </div>
         </div>
@@ -774,7 +962,8 @@ export function BetaLanding() {
       {/* ── Viewport 3: THE SIX FLAGSHIP PILLARS ── */}
       <section
         id="features"
-        className="relative z-10 bg-background border-t border-border/80 px-5 py-24 sm:px-8 sm:py-32"
+        className="scroll-mt-20 relative z-10 bg-background border-t border-border/80 px-5 py-24 sm:px-8 sm:py-32"
+        style={{ contentVisibility: "auto", containIntrinsicSize: "1px 750px" }}
       >
         <div className="mx-auto max-w-6xl space-y-14">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
@@ -782,7 +971,7 @@ export function BetaLanding() {
               <span className="text-xs font-black uppercase tracking-widest text-brand px-3 py-1 rounded-full bg-brand/10 border border-brand/25">
                 The Study Spark Arsenal
               </span>
-              <h2 className="text-3xl sm:text-5xl font-black text-foreground tracking-tight">
+              <h2 className="text-3xl sm:text-5xl font-display font-black text-foreground tracking-tight">
                 Six Pillars. Zero Compromises.
               </h2>
             </div>
@@ -798,7 +987,7 @@ export function BetaLanding() {
               return (
                 <div
                   key={pillar.title}
-                  className="rounded-3xl border border-border/80 bg-card p-7 space-y-4 hover:border-brand/40 transition-colors shadow-sm"
+                  className="rounded-3xl border border-border/80 bg-card/75 dark:bg-card/50 backdrop-blur-xl p-7 space-y-4 hover:border-brand/40 dark:hover:border-white/20 transition-all duration-300 hover:shadow-[0_0_30px_-10px_var(--brand)]"
                 >
                   <div className="flex items-center justify-between">
                     <div className={`size-13 rounded-2xl grid place-items-center font-bold border ${pillar.color}`}>
@@ -826,78 +1015,242 @@ export function BetaLanding() {
         </div>
       </section>
 
-      {/* ── Viewport 4: 48+ COOL AVATARS PREVIEW ── */}
+      {/* ── Viewport 4: AUTHENTIC 48+ COOL AVATARS SHOWCASE (REAL SPRITES) ── */}
       <section
         id="companions"
-        className="relative z-10 bg-card border-t border-border/80 px-5 py-24 sm:px-8 sm:py-32"
+        className="scroll-mt-20 relative z-10 bg-card/50 border-t border-border/80 px-5 py-24 sm:px-8 sm:py-32"
+        style={{ contentVisibility: "auto", containIntrinsicSize: "1px 750px" }}
       >
-        <div className="mx-auto max-w-6xl space-y-12">
+        <div className="mx-auto max-w-6xl space-y-10">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
             <span className="text-xs font-black uppercase tracking-widest text-emerald-500 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25">
               48+ Handcrafted Study Avatars
             </span>
-            <h2 className="text-3xl sm:text-5xl font-black text-foreground tracking-tight">
+            <h2 className="text-3xl sm:text-5xl font-display font-black text-foreground tracking-tight">
               Express Your Style With 48+ Cool Avatars.
             </h2>
             <p className="text-xs sm:text-sm font-medium text-muted-foreground leading-relaxed">
-              Choose from 48+ unique avatars, anime warriors, cyberpunk characters, and aesthetic mascots.
+              Equip authentic handcrafted anime champions, cyberpunk guardians, and cozy aesthetic mascots to accompany your study streak.
             </p>
+
+            {/* Category Filter Pills */}
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+              {[
+                { id: "all", label: "All Avatars" },
+                { id: "mythical", label: "Mythical & Legends" },
+                { id: "cyber", label: "Cyber & Anime" },
+                { id: "cute", label: "Cozy & Aesthetic" },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setAvatarCategory(tab.id)}
+                  className={`px-3 py-1 rounded-full text-xs font-bold transition-all active:scale-95 ${
+                    avatarCategory === tab.id
+                      ? "bg-foreground text-background font-black shadow-xs"
+                      : "bg-card border border-border/70 text-muted-foreground hover:text-foreground hover:bg-muted"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
 
+          {/* Grid of Real Avatars with Real Sprites */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
-            {[
-              { name: "Solar Phoenix Emperor", tier: "God Tier", color: "from-amber-500/20 to-orange-500/20 text-amber-500 border-amber-500/30" },
-              { name: "Cybernetic Ronin", tier: "God Tier", color: "from-cyan-500/20 to-blue-500/20 text-cyan-500 border-cyan-500/30" },
-              { name: "Obsidian Reaper", tier: "God Tier", color: "from-purple-500/20 to-pink-500/20 text-purple-500 border-purple-500/30" },
-              { name: "Astral Celestial", tier: "God Tier", color: "from-emerald-500/20 to-teal-500/20 text-emerald-500 border-emerald-500/30" },
-            ].map((companion) => (
-              <div
-                key={companion.name}
-                className="rounded-2xl border border-border/70 bg-background p-5 text-center space-y-2 hover:border-brand/40 transition-colors shadow-sm"
-              >
-                <div className={`size-16 rounded-2xl mx-auto grid place-items-center font-black text-lg border ${companion.color}`}>
-                  ⚡
-                </div>
-                <h4 className="font-bold text-sm text-foreground">{companion.name}</h4>
-                <span className="text-[10px] font-black uppercase tracking-wider text-brand px-2 py-0.5 rounded-full bg-brand/10 inline-block">
-                  {companion.tier}
+            {filteredAvatars.map((companion) => {
+              const isSelected = activeAvatar.id === companion.id;
+              return (
+                <button
+                  type="button"
+                  key={companion.id}
+                  onClick={() => setActiveAvatar(companion)}
+                  className={`rounded-2xl border p-5 text-center space-y-3 transition-all duration-200 group text-left sm:text-center ${
+                    isSelected
+                      ? "border-brand bg-brand/5 shadow-md scale-[1.02] ring-2 ring-brand/30"
+                      : "border-border/70 bg-card/80 hover:border-brand/40 hover:bg-card shadow-xs"
+                  }`}
+                >
+                  <div className="size-20 rounded-2xl mx-auto grid place-items-center bg-muted/40 border border-border/60 overflow-hidden relative group-hover:scale-105 transition-transform">
+                    <img
+                      src={companion.sprite}
+                      alt={companion.name}
+                      className="size-16 object-contain drop-shadow-md"
+                      loading="lazy"
+                      onError={(e) => {
+                        // Fallback gracefully to emoji glyph if image fails
+                        (e.target as HTMLElement).style.display = "none";
+                      }}
+                    />
+                    <span className="text-2xl hidden" aria-hidden="true">{companion.fallbackIcon}</span>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-center gap-1.5">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-brand px-2 py-0.5 rounded-full bg-brand/10">
+                        {companion.tier}
+                      </span>
+                    </div>
+                    <h4 className="font-bold text-sm text-foreground truncate">{companion.name}</h4>
+                    <p className="text-[11px] text-muted-foreground line-clamp-2 leading-tight">
+                      {companion.tag}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Active Avatar Feature Callout */}
+          <div className="rounded-2xl border border-brand/30 bg-card p-5 max-w-xl mx-auto flex items-center gap-4 shadow-sm">
+            <div className="size-16 rounded-xl bg-brand/10 border border-brand/30 grid place-items-center shrink-0">
+              <img
+                src={activeAvatar.sprite}
+                alt={activeAvatar.name}
+                className="size-14 object-contain"
+              />
+            </div>
+            <div className="space-y-0.5 flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <h4 className="font-bold text-sm text-foreground truncate">{activeAvatar.name}</h4>
+                <span className="text-[10px] font-black uppercase text-brand bg-brand/10 px-2 py-0.5 rounded-full">
+                  {activeAvatar.tier}
                 </span>
               </div>
-            ))}
+              <p className="text-xs text-muted-foreground leading-snug">
+                {activeAvatar.desc}
+              </p>
+            </div>
           </div>
 
           <div className="text-center pt-2">
             <Button asChild size="lg" className="rounded-full bg-brand text-brand-foreground hover:brightness-110 font-bold px-8 shadow-sm">
-              <Link to="/auth">Choose Your Avatar Free →</Link>
+              <Link to={user ? "/you" : "/auth"}>
+                {user ? "Equip In Your Sanctuary →" : "Choose Your Avatar Free →"}
+              </Link>
             </Button>
           </div>
         </div>
       </section>
 
-      {/* ── Viewport 5: EXAM HUB & 21.3K PYQS ── */}
+      {/* ── Viewport 5: EXAM HUB & 1,000+ CURATED HIGH-YIELD PYQS (INTERACTIVE TEASER) ── */}
       <section
         id="exam-hub"
-        className="relative z-10 bg-background border-t border-border/80 px-5 py-24 sm:px-8 sm:py-32"
+        className="scroll-mt-20 relative z-10 bg-background border-t border-border/80 px-5 py-24 sm:px-8 sm:py-32"
+        style={{ contentVisibility: "auto", containIntrinsicSize: "1px 750px" }}
       >
         <div className="mx-auto max-w-6xl space-y-12">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
             <span className="text-xs font-black uppercase tracking-widest text-violet-500 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/25">
-              Built for Rankers · Competitive Exam Engine
+              Built for Rankers · Precision Exam Engine
             </span>
-            <h2 className="text-3xl sm:text-5xl font-black text-foreground tracking-tight">
-              21,300+ Precision Topic PYQs.
+            <h2 className="text-3xl sm:text-5xl font-display font-black text-foreground tracking-tight">
+              1,000+ Curated High-Yield PYQs.
             </h2>
             <p className="text-xs sm:text-sm font-medium text-muted-foreground leading-relaxed">
-              Target micro-topics, master high-yield questions with instant step-by-step LaTeX derivations,
-              and simulate full 3-hour authentic CBT test sessions.
+              Target high-weightage chapters, master instant step-by-step LaTeX derivations,
+              and test drive real CBT examination mocks.
             </p>
+          </div>
+
+          {/* Interactive Live Question Teaser Card */}
+          <div className="max-w-2xl mx-auto rounded-3xl border border-violet-500/30 bg-card/90 backdrop-blur-xl p-6 sm:p-8 space-y-6 shadow-lg">
+            <div className="flex items-center justify-between border-b border-border/70 pb-3">
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/20">
+                  JEE Main · Physics
+                </span>
+                <span className="text-xs font-bold text-muted-foreground">Geometrical Optics</span>
+              </div>
+              <span className="text-xs font-bold text-emerald-500 flex items-center gap-1">
+                <span className="size-2 rounded-full bg-emerald-500" />
+                Live Demo
+              </span>
+            </div>
+
+            {/* Question Text with KaTeX */}
+            <div className="space-y-2 text-foreground text-sm sm:text-base font-semibold leading-relaxed">
+              <p>
+                A convex lens has power <span className="font-mono text-brand font-bold">+5 D</span>. A real object is placed at distance <span className="font-mono text-brand font-bold">u = 30 cm</span> from the lens. What is the image distance <span className="font-mono text-brand font-bold">v</span> and its nature?
+              </p>
+            </div>
+
+            {/* 4 Clickable Options */}
+            <div className="grid sm:grid-cols-2 gap-3">
+              {[
+                { id: "A", text: "v = 60 cm, Real & Inverted", isCorrect: true },
+                { id: "B", text: "v = 30 cm, Virtual & Erect", isCorrect: false },
+                { id: "C", text: "v = 15 cm, Real & Diminished", isCorrect: false },
+                { id: "D", text: "v = 45 cm, Virtual", isCorrect: false },
+              ].map((opt) => {
+                const isPicked = selectedOption === opt.id;
+                const isRight = opt.isCorrect;
+
+                let optClass = "border-border/70 bg-card/60 hover:bg-muted text-foreground";
+                if (selectedOption) {
+                  if (isRight) {
+                    optClass = "border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold";
+                  } else if (isPicked) {
+                    optClass = "border-red-500 bg-red-500/10 text-red-500 font-bold";
+                  }
+                }
+
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedOption(opt.id);
+                      setShowSolution(true);
+                    }}
+                    className={`flex items-center gap-3 p-3.5 rounded-xl border text-left text-xs sm:text-sm transition-all duration-200 active:scale-98 ${optClass}`}
+                  >
+                    <span className="size-6 rounded-lg grid place-items-center font-black text-xs bg-muted shrink-0">
+                      {opt.id}
+                    </span>
+                    <span className="flex-1">{opt.text}</span>
+                    {selectedOption && isRight && <Check className="size-4 text-emerald-500 shrink-0" />}
+                    {selectedOption && isPicked && !isRight && <XCircle className="size-4 text-red-500 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Step-by-Step LaTeX Derivation Box (Revealed upon click) */}
+            {showSolution && (
+              <div className="rounded-2xl bg-muted/40 border border-emerald-500/30 p-5 space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
+                <div className="flex items-center justify-between text-xs font-black uppercase text-emerald-600 dark:text-emerald-400">
+                  <span className="flex items-center gap-1.5">
+                    <CheckCircle2 className="size-4" />
+                    Correct Answer: Option (A)
+                  </span>
+                  <span>Instant Step-by-Step Derivation</span>
+                </div>
+
+                <div className="text-xs sm:text-sm text-foreground/90 space-y-2 leading-relaxed">
+                  <p>1. Focal length from lens power:</p>
+                  <MathView text="f = \frac{1}{\mathrm{P}} = \frac{1}{5}\,\mathrm{m} = 20\,\mathrm{cm}" />
+
+                  <p className="pt-1">2. Lens formula using Cartesian sign convention ($u = -30\,\mathrm{cm}$, $f = +20\,\mathrm{cm}$):</p>
+                  <MathView text="\frac{1}{f} = \frac{1}{v} - \frac{1}{u} \implies \frac{1}{20} = \frac{1}{v} - \frac{1}{-30}" />
+
+                  <p className="pt-1">3. Solve for $v$:</p>
+                  <MathView text="\frac{1}{v} = \frac{1}{20} - \frac{1}{30} = \frac{3 - 2}{60} = \frac{1}{60} \implies v = +60\,\mathrm{cm}" />
+
+                  <p className="pt-1 text-emerald-600 dark:text-emerald-400 font-semibold">
+                    Since $v &gt; 0$, the image is formed on the other side of the lens and is real and inverted.
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="grid md:grid-cols-3 gap-6 text-center">
             <div className="rounded-2xl border border-border bg-card p-6 space-y-2 shadow-sm">
               <BookOpenCheck className="size-8 text-brand mx-auto" />
               <h4 className="font-black text-base text-foreground">Topic-Wise PYQ Clusters</h4>
-              <p className="text-xs text-muted-foreground">Drill down into specific chapters and sub-topics with zero clutter.</p>
+              <p className="text-xs text-muted-foreground">Drill down into specific chapters and high-yield questions with zero clutter.</p>
             </div>
 
             <div className="rounded-2xl border border-border bg-card p-6 space-y-2 shadow-sm">
@@ -919,7 +1272,7 @@ export function BetaLanding() {
       <footer className="relative z-10 bg-card border-t border-border/80 py-12 px-5 text-center text-xs text-muted-foreground space-y-2">
         <Brand />
         <p className="font-medium pt-2">Engineered for focused students and serious aspirants.</p>
-        <p className="text-[11px] opacity-70">Study Partner · Smart Timer · AI Assistance · Ghost Peer · 48+ Cool Avatars · 21.3k PYQs</p>
+        <p className="text-[11px] opacity-70">Study Partner · Smart Timer · AI Assistance · Ghost Peer · 48+ Cool Avatars · 1,000+ PYQs</p>
       </footer>
     </div>
   );
