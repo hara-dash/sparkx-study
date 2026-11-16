@@ -5,7 +5,6 @@ import {
   Award,
   BookOpenCheck,
   Brain,
-  Check,
   CheckCircle2,
   ChevronRight,
   Flame,
@@ -18,7 +17,6 @@ import {
   TimerReset,
   Volume2,
   VolumeX,
-  XCircle,
   Zap,
 } from "lucide-react";
 import { useUser } from "@/lib/auth";
@@ -26,7 +24,6 @@ import { captureReferralFromUrl } from "@/lib/referrals";
 import { Brand } from "@/components/Brand";
 import { useTheme } from "@/lib/theme";
 import { Button } from "@/components/ui/button";
-import { MathView } from "@/components/MathView";
 
 /* ── Six Flagship Pillars ── */
 const flagshipPillars = [
@@ -66,8 +63,8 @@ const flagshipPillars = [
     icon: Zap,
     title: "Exam Hub & CBT Simulators",
     tag: "PRECISION EXAM PREP",
-    copy: "Engineered for competitive rankers. Access 1,000+ curated high-yield topic PYQs with step-by-step LaTeX derivations and CBT test mocks.",
-    badge: "1,000+ PYQs",
+    copy: "Engineered for competitive rankers. Access 21.3k+ topic PYQs with step-by-step LaTeX derivations and CBT test mocks.",
+    badge: "21.3k PYQs",
     color: "from-amber-500/20 to-orange-500/20 text-amber-500 border-amber-500/30",
   },
   {
@@ -112,10 +109,10 @@ const STAT_CARDS = [
   {
     icon: Target,
     iconColor: "text-violet-500",
-    target: 1000,
-    decimals: 0,
-    suffix: "+",
-    label: "High-Yield PYQs & Mocks",
+    target: 21.3,
+    decimals: 1,
+    suffix: "k",
+    label: "Precision PYQs & Mocks",
     delay: "0.75s",
   },
 ];
@@ -223,14 +220,10 @@ export function BetaLanding() {
   const [avatarCategory, setAvatarCategory] = useState<string>("all");
   const [activeAvatar, setActiveAvatar] = useState(SHOWCASE_AVATARS[0]);
 
-  /* ── Interactive Exam Hub Sample Teaser State ── */
-  const [selectedOption, setSelectedOption] = useState<string | null>(null);
-  const [showSolution, setShowSolution] = useState<boolean>(false);
-
   /* ── Nav & UI State ── */
   const [activeNav, setActiveNav] = useState<string>("timer");
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
-  const [animatedStats, setAnimatedStats] = useState<string[]>(["0m", "0%", "0/7", "0+"]);
+  const [animatedStats, setAnimatedStats] = useState<string[]>(["0m", "0%", "0/7", "0.0k"]);
 
   useEffect(() => {
     captureReferralFromUrl();
@@ -810,7 +803,7 @@ export function BetaLanding() {
               >
                 <span className="flex items-center gap-2">
                   <Target className="size-4 text-violet-500" />
-                  <span>Exam Hub (1,000+ PYQs)</span>
+                  <span>Exam Hub (21.3k+ PYQs)</span>
                 </span>
                 <ChevronRight className="size-4 text-muted-foreground" />
               </button>
@@ -1134,7 +1127,7 @@ export function BetaLanding() {
         </div>
       </section>
 
-      {/* ── Viewport 5: EXAM HUB & 1,000+ CURATED HIGH-YIELD PYQS (INTERACTIVE TEASER) ── */}
+      {/* ── Viewport 5: EXAM HUB & 21.3K+ TOPIC PYQS ── */}
       <section
         id="exam-hub"
         className="scroll-mt-20 relative z-10 bg-background border-t border-border/80 px-5 py-24 sm:px-8 sm:py-32"
@@ -1146,111 +1139,19 @@ export function BetaLanding() {
               Built for Rankers · Precision Exam Engine
             </span>
             <h2 className="text-3xl sm:text-5xl font-display font-black text-foreground tracking-tight">
-              1,000+ Curated High-Yield PYQs.
+              21.3k+ Topic PYQ Questions.
             </h2>
             <p className="text-xs sm:text-sm font-medium text-muted-foreground leading-relaxed">
-              Target high-weightage chapters, master instant step-by-step LaTeX derivations,
-              and test drive real CBT examination mocks.
+              Target micro-topics, master high-yield questions with instant step-by-step LaTeX derivations,
+              and simulate authentic timed CBT test sessions.
             </p>
-          </div>
-
-          {/* Interactive Live Question Teaser Card */}
-          <div className="max-w-2xl mx-auto rounded-3xl border border-violet-500/30 bg-card/90 backdrop-blur-xl p-6 sm:p-8 space-y-6 shadow-lg">
-            <div className="flex items-center justify-between border-b border-border/70 pb-3">
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/20">
-                  JEE Main · Physics
-                </span>
-                <span className="text-xs font-bold text-muted-foreground">Geometrical Optics</span>
-              </div>
-              <span className="text-xs font-bold text-emerald-500 flex items-center gap-1">
-                <span className="size-2 rounded-full bg-emerald-500" />
-                Live Demo
-              </span>
-            </div>
-
-            {/* Question Text with KaTeX */}
-            <div className="space-y-2 text-foreground text-sm sm:text-base font-semibold leading-relaxed">
-              <p>
-                A convex lens has power <span className="font-mono text-brand font-bold">+5 D</span>. A real object is placed at distance <span className="font-mono text-brand font-bold">u = 30 cm</span> from the lens. What is the image distance <span className="font-mono text-brand font-bold">v</span> and its nature?
-              </p>
-            </div>
-
-            {/* 4 Clickable Options */}
-            <div className="grid sm:grid-cols-2 gap-3">
-              {[
-                { id: "A", text: "v = 60 cm, Real & Inverted", isCorrect: true },
-                { id: "B", text: "v = 30 cm, Virtual & Erect", isCorrect: false },
-                { id: "C", text: "v = 15 cm, Real & Diminished", isCorrect: false },
-                { id: "D", text: "v = 45 cm, Virtual", isCorrect: false },
-              ].map((opt) => {
-                const isPicked = selectedOption === opt.id;
-                const isRight = opt.isCorrect;
-
-                let optClass = "border-border/70 bg-card/60 hover:bg-muted text-foreground";
-                if (selectedOption) {
-                  if (isRight) {
-                    optClass = "border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold";
-                  } else if (isPicked) {
-                    optClass = "border-red-500 bg-red-500/10 text-red-500 font-bold";
-                  }
-                }
-
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedOption(opt.id);
-                      setShowSolution(true);
-                    }}
-                    className={`flex items-center gap-3 p-3.5 rounded-xl border text-left text-xs sm:text-sm transition-all duration-200 active:scale-98 ${optClass}`}
-                  >
-                    <span className="size-6 rounded-lg grid place-items-center font-black text-xs bg-muted shrink-0">
-                      {opt.id}
-                    </span>
-                    <span className="flex-1">{opt.text}</span>
-                    {selectedOption && isRight && <Check className="size-4 text-emerald-500 shrink-0" />}
-                    {selectedOption && isPicked && !isRight && <XCircle className="size-4 text-red-500 shrink-0" />}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Step-by-Step LaTeX Derivation Box (Revealed upon click) */}
-            {showSolution && (
-              <div className="rounded-2xl bg-muted/40 border border-emerald-500/30 p-5 space-y-3 animate-in fade-in slide-in-from-top-2 duration-300">
-                <div className="flex items-center justify-between text-xs font-black uppercase text-emerald-600 dark:text-emerald-400">
-                  <span className="flex items-center gap-1.5">
-                    <CheckCircle2 className="size-4" />
-                    Correct Answer: Option (A)
-                  </span>
-                  <span>Instant Step-by-Step Derivation</span>
-                </div>
-
-                <div className="text-xs sm:text-sm text-foreground/90 space-y-2 leading-relaxed">
-                  <p>1. Focal length from lens power:</p>
-                  <MathView text="f = \frac{1}{\mathrm{P}} = \frac{1}{5}\,\mathrm{m} = 20\,\mathrm{cm}" />
-
-                  <p className="pt-1">2. Lens formula using Cartesian sign convention ($u = -30\,\mathrm{cm}$, $f = +20\,\mathrm{cm}$):</p>
-                  <MathView text="\frac{1}{f} = \frac{1}{v} - \frac{1}{u} \implies \frac{1}{20} = \frac{1}{v} - \frac{1}{-30}" />
-
-                  <p className="pt-1">3. Solve for $v$:</p>
-                  <MathView text="\frac{1}{v} = \frac{1}{20} - \frac{1}{30} = \frac{3 - 2}{60} = \frac{1}{60} \implies v = +60\,\mathrm{cm}" />
-
-                  <p className="pt-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-                    Since $v &gt; 0$, the image is formed on the other side of the lens and is real and inverted.
-                  </p>
-                </div>
-              </div>
-            )}
           </div>
 
           <div className="grid md:grid-cols-3 gap-6 text-center">
             <div className="rounded-2xl border border-border bg-card p-6 space-y-2 shadow-sm">
               <BookOpenCheck className="size-8 text-brand mx-auto" />
               <h4 className="font-black text-base text-foreground">Topic-Wise PYQ Clusters</h4>
-              <p className="text-xs text-muted-foreground">Drill down into specific chapters and high-yield questions with zero clutter.</p>
+              <p className="text-xs text-muted-foreground">Drill down into specific chapters and 21.3k+ high-yield questions with zero clutter.</p>
             </div>
 
             <div className="rounded-2xl border border-border bg-card p-6 space-y-2 shadow-sm">
@@ -1272,7 +1173,7 @@ export function BetaLanding() {
       <footer className="relative z-10 bg-card border-t border-border/80 py-12 px-5 text-center text-xs text-muted-foreground space-y-2">
         <Brand />
         <p className="font-medium pt-2">Engineered for focused students and serious aspirants.</p>
-        <p className="text-[11px] opacity-70">Study Partner · Smart Timer · AI Assistance · Ghost Peer · 48+ Cool Avatars · 1,000+ PYQs</p>
+        <p className="text-[11px] opacity-70">Study Partner · Smart Timer · AI Assistance · Ghost Peer · 48+ Cool Avatars · 21.3k+ PYQs</p>
       </footer>
     </div>
   );
