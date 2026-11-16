@@ -1,49 +1,36 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const publicDir = path.resolve(".output", "public");
+const distDir = path.resolve("dist");
+const workerWranglerPath = path.join(distDir, "_worker.js", "wrangler.json");
 
-if (!fs.existsSync(publicDir)) {
-  console.error("Error: .output/public directory does not exist. Run bun run build first.");
-  process.exit(1);
+if (fs.existsSync(workerWranglerPath)) {
+  try {
+    const raw = fs.readFileSync(workerWranglerPath, "utf8");
+    const config = JSON.parse(raw);
+    
+    // Cloudflare Pages strictly forbids 'assets', 'main', and 'no_bundle' in Pages worker configs
+    delete config.assets;
+    delete config.main;
+    delete config.no_bundle;
+    
+    config.pages_build_output_dir = "..";
+    config.compatibility_date = config.compatibility_date || "2026-11-16";
+    config.compatibility_flags = config.compatibility_flags || ["nodejs_compat"];
+    
+    fs.writeFileSync(workerWranglerPath, JSON.stringify(config, null, 2), "utf8");
+    console.log("Successfully sanitized dist/_worker.js/wrangler.json for Cloudflare Pages!");
+  } catch (err) {
+    console.error("Warning: Failed to sanitize dist/_worker.js/wrangler.json:", err);
+  }
+} else {
+  console.log("No dist/_worker.js/wrangler.json found, skipping sanitization.");
 }
 
-const workerPath = path.join(publicDir, "_worker.js");
-
-if (fs.existsSync(workerPath)) {
-  const stat = fs.statSync(workerPath);
-  if (stat.isDirectory()) {
-    fs.rmSync(workerPath, { recursive: true, force: true });
-  } else {
-    fs.unlinkSync(workerPath);
-  }
+// Also ensure public app icon exists in dist
+const publicIcon = path.resolve("public", "app-launcher-icon.png");
+const distIcon = path.join(distDir, "app-launcher-icon.png");
+if (fs.existsSync(publicIcon) && !fs.existsSync(distIcon)) {
+  fs.copyFileSync(publicIcon, distIcon);
+  console.log("Copied app-launcher-icon.png to dist/");
 }
-
-// Cloudflare Pages Advanced Mode Worker
-const workerScript = `export default {
-  async fetch(request, env, ctx) {
-    try {
-      if (env.ASSETS) {
-        const asset = await env.ASSETS.fetch(request);
-        if (asset && asset.status < 400) {
-          return asset;
-        }
-      }
-    } catch (err) {
-      // Fallback to SSR service
-    }
-
-    if (env.SSR) {
-      return env.SSR.fetch(request);
-    }
-
-    return new Response("Study Spark SSR Service is initializing...", {
-      status: 503,
-      headers: { "Content-Type": "text/plain" }
-    });
-  }
-};
-`;
-
-fs.writeFileSync(workerPath, workerScript, "utf8");
-console.log("Successfully generated Cloudflare Pages _worker.js at:", workerPath);
