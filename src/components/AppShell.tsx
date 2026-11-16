@@ -17,7 +17,7 @@ import { AvatarMigration, useMediaUrl } from "@/lib/media";
 import { Onboarding } from "@/components/Onboarding";
 import { LegalFooter } from "@/components/LegalFooter";
 
-import { useConfig, useNav, useFlag } from "@/lib/app-config";
+import { useConfig, useNav, useFlag, useNavMode } from "@/lib/app-config";
 import { useStudio } from "@/lib/studio";
 import { GlobalLiveStudyTracker } from "@/lib/live-study-presence";
 function Banner() {
@@ -79,7 +79,7 @@ function OwnerEditPill() {
     <button
       type="button"
       onClick={() => studio.setEditing(!studio.editing)}
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-extrabold transition shadow-sm ${
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold transition shadow-sm ${
         studio.editing
           ? "bg-brand text-white ring-2 ring-brand/40 animate-pulse"
           : "bg-ink/5 text-ink/75 hover:bg-ink/10"
@@ -87,8 +87,51 @@ function OwnerEditPill() {
       title={studio.editing ? "Exit Edit Mode" : "Click to edit page layout and elements"}
     >
       <Pencil className="size-3 text-accent" />
-      <span className="max-[370px]:hidden">{studio.editing ? "Done" : "Edit App"}</span>
+      {studio.editing ? "Done" : "Edit App"}
     </button>
+  );
+}
+
+function TopNavBar({ action }: { action?: ReactNode }) {
+  const tabs = useNav();
+  return (
+    <header className="sticky top-0 z-50 hidden h-14 w-full items-center border-b border-border/40 bg-background/85 backdrop-blur-lg md:flex">
+      <div className="flex h-full w-full items-center px-6">
+        {/* Brand */}
+        <Link to="/focus" className="flex shrink-0 items-center gap-2.5 pr-6">
+          <Brand />
+        </Link>
+        {/* Center nav tabs */}
+        <nav className="flex flex-1 items-center gap-1">
+          {tabs.map((tab) => (
+            <Link
+              key={tab.to}
+              to={tab.to as NonNullable<LinkProps["to"]>}
+              className="flex items-center gap-1.5 rounded-2xl px-3 py-1.5 text-sm font-extrabold text-ink/55 transition hover:bg-card active:scale-[0.98]"
+              activeProps={{
+                className:
+                  "flex items-center gap-1.5 rounded-2xl bg-brand px-3 py-1.5 text-sm font-extrabold text-brand-foreground shadow-sm active:scale-[0.98]",
+              }}
+            >
+              {({ isActive }) => (
+                <>
+                  <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} size="sm" />
+                  <span>{tab.label}</span>
+                </>
+              )}
+            </Link>
+          ))}
+        </nav>
+        {/* Right actions */}
+        <div className="flex shrink-0 items-center gap-2">
+          {action}
+          <StreakChip />
+          <OwnerEditPill />
+          <NotificationBell />
+          <ThemeToggle />
+        </div>
+      </div>
+    </header>
   );
 }
 
@@ -280,23 +323,28 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
   const { maintenance } = useConfig();
   const isAdmin = useIsAdmin();
   const sparkAi = useFlag("sparkAi");
+  const navMode = useNavMode();
   if (maintenance.on && !isAdmin) return <div className="grid min-h-dvh place-items-center bg-background p-6 text-center text-foreground"><div><Brand /><p className="mt-4 font-display text-xl">{maintenance.message}</p></div></div>;
   return (
     <div className="min-h-dvh bg-background text-foreground flex flex-col">
       <Banner />
-      <div className="flex-1 md:flex">
+      {/* Desktop top nav bar (topbar mode only) */}
+      {navMode === "topbar" && <TopNavBar action={action} />}
+      <div className={`flex-1 ${navMode === "topbar" ? "md:block" : "md:flex"}`}>
         <Onboarding />
         <AvatarMigration />
         <MentionListener />
         <GlobalLiveStudyTracker />
         <FloatingMiniTimer />
-        <Sidebar action={action} />
-        <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col md:max-w-6xl md:px-6 lg:px-10">
-        <header className="pt-safe grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1 px-4 pb-3 md:hidden">
-          <Link to="/focus" className="flex min-w-0 items-center gap-2 [&_.brand-mark]:size-9 [&_.brand-name]:text-[15px] sm:[&_.brand-name]:text-[17px]">
-            <Brand compact />
+        {/* Sidebar: only in sidebar mode */}
+        {navMode === "sidebar" && <Sidebar action={action} />}
+        <div className={`mx-auto flex min-h-dvh w-full flex-col ${navMode === "topbar" ? "max-w-5xl px-6" : "max-w-3xl md:max-w-6xl md:px-6 lg:px-10"}`}>
+        {/* Mobile top header */}
+        <header className="pt-safe sticky top-0 z-40 flex h-[52px] items-center justify-between gap-2 border-b border-border/40 bg-background/80 px-3 backdrop-blur-lg md:hidden">
+          <Link to="/focus" className="flex items-center gap-2">
+            <Brand />
           </Link>
-          <div className="flex min-w-0 items-center justify-end gap-1">
+          <div className="flex items-center gap-2">
             {action}
             <OwnerEditPill />
             <StreakChip />
@@ -305,23 +353,26 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
           </div>
         </header>
 
-        <main className="flex-1 space-y-4 px-4 pb-4 md:space-y-6 md:px-0 md:py-8">{children}</main>
+        <main className="flex-1 space-y-3 px-3 pb-24 md:space-y-6 md:px-0 md:pb-4 md:py-8">{children}</main>
         {sparkAi && <SparkAIFloating />}
 
-        <nav className="pb-safe sticky bottom-0 z-30 flex items-center justify-around border-t border-ink/5 bg-cream/95 px-2 pt-3 backdrop-blur md:hidden">
+        {/* Mobile bottom nav */}
+        <nav className="pb-safe sticky bottom-0 z-30 flex items-center justify-around border-t border-border/40 bg-background/90 px-2 pt-2 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-xl md:hidden">
           {tabs.map((tab) => (
             <Link
               key={tab.to}
               to={tab.to as NonNullable<LinkProps["to"]>}
-              className="group flex min-w-0 flex-1 flex-col items-center gap-1 py-1 text-ink/40"
+              className="group flex min-w-14 flex-col items-center gap-0.5 py-1 text-ink/40"
               activeProps={{
-                className: "group flex min-w-0 flex-1 flex-col items-center gap-1 py-1 text-brand",
+                className: "group flex min-w-14 flex-col items-center gap-0.5 py-1 text-brand",
               }}
             >
               {({ isActive }) => (
                 <>
-                  <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} size="sm" />
-                  <span className="max-w-full text-center text-[10px] font-extrabold leading-tight">{tab.label}</span>
+                  <span className={`flex size-9 items-center justify-center rounded-2xl transition ${isActive ? "bg-brand shadow-sm" : "bg-transparent"}`}>
+                    <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} size="sm" />
+                  </span>
+                  {tabs.length <= 5 && <span className="text-[10px] font-extrabold">{tab.label}</span>}
                 </>
               )}
             </Link>

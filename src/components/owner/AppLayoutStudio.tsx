@@ -22,12 +22,15 @@ import {
   Compass,
   LayoutGrid,
   Pencil,
+  PanelTop,
+  PanelLeft,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import {
   useConfig,
+  useConfigRaw,
   type CustomCard,
   type NavItem,
   DEFAULT_NAV,
@@ -70,10 +73,16 @@ const COLOR_THEMES: Record<NonNullable<CustomCard["color"]>, { label: string; bg
 
 export function AppLayoutStudio() {
   const cfg = useConfig();
+  const raw = useConfigRaw();
   const layout = useLayout();
   const qc = useQueryClient();
 
   const [activeSubTab, setActiveSubTab] = useState<"nav" | "cards" | "blocks" | "preview">("nav");
+
+  // Nav layout mode
+  const [navMode, setNavMode] = useState<"sidebar" | "topbar">(
+    raw["nav_mode"] === "sidebar" ? "sidebar" : "topbar"
+  );
 
   // Nav state
   const [navItems, setNavItems] = useState<NavItem[]>(cfg.nav);
@@ -274,6 +283,89 @@ export function AppLayoutStudio() {
           >
             <Pencil className="size-3.5 text-accent" /> Live In-App Editor →
           </Link>
+        </div>
+      </div>
+
+      {/* Navigation Layout (Desktop) Toggle */}
+      <div className={box}>
+        <div className="border-b border-border/60 pb-4">
+          <h2 className="font-display text-lg font-bold">Navigation Layout (Desktop)</h2>
+          <p className="text-xs text-muted-foreground">
+            Choose between a classic sidebar or a modern top navigation bar
+          </p>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {/* Classic Sidebar */}
+          <button
+            type="button"
+            onClick={() => {
+              setNavMode("sidebar");
+              saveConfig.mutate({ key: "nav_mode", value: "sidebar" });
+            }}
+            className={`flex flex-col items-start gap-3 rounded-2xl border-2 p-4 text-left transition ${
+              navMode === "sidebar"
+                ? "border-brand bg-brand/5 shadow-sm"
+                : "border-border hover:border-brand/40"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <PanelLeft className={`size-5 ${navMode === "sidebar" ? "text-brand" : "text-muted-foreground"}`} />
+              <span className="font-display text-sm font-bold">Classic Sidebar</span>
+              {navMode === "sidebar" && (
+                <span className="ml-auto rounded-full bg-brand px-2 py-0.5 text-[10px] font-black text-brand-foreground">Active</span>
+              )}
+            </div>
+            {/* SVG sketch */}
+            <svg viewBox="0 0 120 70" className="w-full rounded-xl bg-muted/40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="2" y="2" width="28" height="66" rx="4" fill="currentColor" className="text-ink/10" />
+              <rect x="6" y="8" width="20" height="4" rx="2" fill="currentColor" className="text-brand/60" />
+              <rect x="6" y="15" width="20" height="3" rx="1.5" fill="currentColor" className="text-ink/20" />
+              <rect x="6" y="21" width="20" height="3" rx="1.5" fill="currentColor" className="text-ink/20" />
+              <rect x="6" y="27" width="20" height="3" rx="1.5" fill="currentColor" className="text-ink/20" />
+              <rect x="34" y="2" width="84" height="66" rx="4" fill="currentColor" className="text-ink/5" />
+              <rect x="38" y="8" width="40" height="6" rx="3" fill="currentColor" className="text-ink/15" />
+              <rect x="38" y="18" width="72" height="4" rx="2" fill="currentColor" className="text-ink/10" />
+              <rect x="38" y="25" width="72" height="4" rx="2" fill="currentColor" className="text-ink/10" />
+            </svg>
+            <p className="text-[11px] text-muted-foreground">Left sidebar with collapse button. Classic desktop layout.</p>
+          </button>
+
+          {/* Top Navigation Bar */}
+          <button
+            type="button"
+            onClick={() => {
+              setNavMode("topbar");
+              saveConfig.mutate({ key: "nav_mode", value: "topbar" });
+            }}
+            className={`flex flex-col items-start gap-3 rounded-2xl border-2 p-4 text-left transition ${
+              navMode === "topbar"
+                ? "border-brand bg-brand/5 shadow-sm"
+                : "border-border hover:border-brand/40"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <PanelTop className={`size-5 ${navMode === "topbar" ? "text-brand" : "text-muted-foreground"}`} />
+              <span className="font-display text-sm font-bold">Top Navigation Bar</span>
+              {navMode === "topbar" && (
+                <span className="ml-auto rounded-full bg-brand px-2 py-0.5 text-[10px] font-black text-brand-foreground">Active</span>
+              )}
+            </div>
+            {/* SVG sketch */}
+            <svg viewBox="0 0 120 70" className="w-full rounded-xl bg-muted/40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="2" y="2" width="116" height="14" rx="4" fill="currentColor" className="text-ink/10" />
+              <rect x="6" y="6" width="18" height="6" rx="3" fill="currentColor" className="text-brand/60" />
+              <rect x="30" y="6" width="12" height="6" rx="3" fill="currentColor" className="text-ink/20" />
+              <rect x="45" y="6" width="12" height="6" rx="3" fill="currentColor" className="text-ink/20" />
+              <rect x="60" y="6" width="12" height="6" rx="3" fill="currentColor" className="text-ink/20" />
+              <rect x="98" y="6" width="6" height="6" rx="3" fill="currentColor" className="text-ink/20" />
+              <rect x="107" y="6" width="6" height="6" rx="3" fill="currentColor" className="text-ink/20" />
+              <rect x="2" y="20" width="116" height="48" rx="4" fill="currentColor" className="text-ink/5" />
+              <rect x="8" y="26" width="50" height="6" rx="3" fill="currentColor" className="text-ink/15" />
+              <rect x="8" y="36" width="100" height="4" rx="2" fill="currentColor" className="text-ink/10" />
+              <rect x="8" y="43" width="100" height="4" rx="2" fill="currentColor" className="text-ink/10" />
+            </svg>
+            <p className="text-[11px] text-muted-foreground">Horizontal top bar with pill tabs. Modern full-width layout. (Default)</p>
+          </button>
         </div>
       </div>
 

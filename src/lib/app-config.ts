@@ -244,6 +244,12 @@ export function useConfigKey<T>(key: string, fallback: T): T {
 }
 
 export const useFlag = (k: FlagKey) => useConfig().flags[k];
+
+export function useNavMode(): "sidebar" | "topbar" {
+  const raw = useConfigRaw();
+  const v = raw["nav_mode"];
+  return v === "sidebar" ? "sidebar" : "topbar";
+}
 export function useText(key: string, fallback: string) {
   return useConfig().text[key]?.trim() || fallback;
 }
