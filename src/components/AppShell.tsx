@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { playMentionChime, type MentionData } from "@/lib/mentions";
 import { useEffect, useState, type ReactNode, type ComponentProps } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { PanelLeftClose, PanelLeftOpen, Pencil, X } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Pencil, X, Menu } from "lucide-react";
 import { useTheme } from "@/lib/theme";
 import { Brand } from "@/components/Brand";
 import { useIsAdmin, useUser, initials } from "@/lib/auth";
@@ -144,72 +144,199 @@ function TopNavUserAvatar() {
 function TopNavBar({ action }: { action?: ReactNode }) {
   const tabs = useNav();
   const navTabs = tabs.filter((t) => t.to !== "/you");
+  const [scrolled, setScrolled] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const isPast = window.scrollY > 80;
+      setScrolled(isPast);
+      if (!isPast) {
+        setDropdownOpen(false);
+      }
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDropdownOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [dropdownOpen]);
 
   return (
-    <header className="sticky top-2 sm:top-3 z-50 hidden w-full px-4 sm:px-6 md:flex">
-      <nav className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 rounded-full border border-border/80 bg-card/90 px-3 sm:px-5 py-2 shadow-sm backdrop-blur-xl transition-all hover:shadow-md">
-        {/* Left: Brand */}
-        <div className="flex shrink-0 items-center gap-2">
-          <Link to="/focus" className="group flex items-center gap-2.5">
-            <div className="flex size-8 items-center justify-center rounded-full border border-border/60 bg-brand/10 text-brand shadow-inner transition group-hover:scale-105 shrink-0">
-              <span className="text-sm leading-none font-black">⚡</span>
-            </div>
-            <div className="flex items-baseline">
-              <span className="font-display text-base font-black tracking-tight text-foreground group-hover:text-brand transition-colors">
-                STUDY SPARK
-              </span>
-              <span className="ml-1 hidden text-[10px] font-black text-brand sm:inline">®</span>
-            </div>
-          </Link>
-        </div>
-
-        {/* Center: Nav pills (excluding duplicate You tab) */}
-        <div className="flex items-center gap-1 font-sans">
-          {navTabs.map((tab) => (
-            <Link
-              key={tab.to}
-              to={tab.to as NonNullable<LinkProps["to"]>}
-              className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs xl:text-sm font-bold text-muted-foreground transition-all duration-150 hover:bg-muted/70 hover:text-foreground active:scale-95"
-              activeProps={{
-                className:
-                  "flex items-center gap-1.5 rounded-full bg-brand/15 px-3.5 py-1.5 text-xs xl:text-sm font-extrabold text-brand ring-1 ring-brand/30 shadow-xs active:scale-95",
-              }}
-            >
-              {({ isActive }) => (
-                <>
-                  <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} size="sm" />
-                  <span>{tab.label}</span>
-                  {tab.to === "/feed" && (
-                    <span className="rounded bg-accent/40 px-1 py-0.2 text-[9px] font-mono font-black text-ink">
-                      NEW
-                    </span>
-                  )}
-                </>
-              )}
+    <>
+      {/* 1. Full Expanded Floating Capsule (visible at top of page) */}
+      <header
+        className={`sticky top-2 sm:top-3 z-50 hidden w-full px-4 sm:px-6 md:flex transition-all duration-300 ease-out ${
+          scrolled ? "-translate-y-24 opacity-0 pointer-events-none" : "translate-y-0 opacity-100"
+        }`}
+      >
+        <nav className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 rounded-full border border-border/80 bg-card/90 px-3 sm:px-5 py-2 shadow-sm backdrop-blur-xl transition-all hover:shadow-md">
+          {/* Left: Brand */}
+          <div className="flex shrink-0 items-center gap-2">
+            <Link to="/focus" className="group flex items-center gap-2.5">
+              <div className="flex size-8 items-center justify-center rounded-full border border-border/60 bg-brand/10 text-brand shadow-inner transition group-hover:scale-105 shrink-0">
+                <span className="text-sm leading-none font-black">⚡</span>
+              </div>
+              <div className="flex items-baseline">
+                <span className="font-display text-base font-black tracking-tight text-foreground group-hover:text-brand transition-colors">
+                  STUDY SPARK
+                </span>
+                <span className="ml-1 hidden text-[10px] font-black text-brand sm:inline">®</span>
+              </div>
             </Link>
-          ))}
-        </div>
-
-        {/* Right: Actions */}
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {action}
-          <Link
-            to="/premium"
-            className="hidden lg:inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-black text-amber-600 transition-all hover:bg-amber-500/20 active:scale-95 dark:text-amber-400"
-            title="Unlock Pro Pass"
-          >
-            <span>👑</span>
-            <span>Pro Pass</span>
-          </Link>
-          <StreakChip />
-          <NotificationBell />
-          <ThemeToggle />
-          <div className="ml-0.5 border-l border-border/60 pl-2">
-            <TopNavUserAvatar />
           </div>
+
+          {/* Center: Nav pills (excluding duplicate You tab) */}
+          <div className="flex items-center gap-1 font-sans">
+            {navTabs.map((tab) => (
+              <Link
+                key={tab.to}
+                to={tab.to as NonNullable<LinkProps["to"]>}
+                className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs xl:text-sm font-bold text-muted-foreground transition-all duration-150 hover:bg-muted/70 hover:text-foreground active:scale-95"
+                activeProps={{
+                  className:
+                    "flex items-center gap-1.5 rounded-full bg-brand/15 px-3.5 py-1.5 text-xs xl:text-sm font-extrabold text-brand ring-1 ring-brand/30 shadow-xs active:scale-95",
+                }}
+              >
+                {({ isActive }) => (
+                  <>
+                    <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} size="sm" />
+                    <span>{tab.label}</span>
+                    {tab.to === "/feed" && (
+                      <span className="rounded bg-accent/40 px-1 py-0.2 text-[9px] font-mono font-black text-ink">
+                        NEW
+                      </span>
+                    )}
+                  </>
+                )}
+              </Link>
+            ))}
+          </div>
+
+          {/* Right: Actions */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {action}
+            <Link
+              to="/premium"
+              className="hidden lg:inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-black text-amber-600 transition-all hover:bg-amber-500/20 active:scale-95 dark:text-amber-400"
+              title="Unlock Pro Pass"
+            >
+              <span>👑</span>
+              <span>Pro Pass</span>
+            </Link>
+            <StreakChip />
+            <NotificationBell />
+            <ThemeToggle />
+            <div className="ml-0.5 border-l border-border/60 pl-2">
+              <TopNavUserAvatar />
+            </div>
+          </div>
+        </nav>
+      </header>
+
+      {/* 2. Compact Collapsed Menu Pill (docked at top when scrolled down) */}
+      {scrolled && (
+        <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 hidden md:flex items-center gap-2 animate-in fade-in zoom-in-95 duration-200">
+          <button
+            type="button"
+            onClick={() => setDropdownOpen((prev) => !prev)}
+            aria-expanded={dropdownOpen}
+            aria-label="Open navigation menu"
+            className={`group flex items-center gap-2.5 rounded-full border px-4 py-2 shadow-lg backdrop-blur-xl transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer ${
+              dropdownOpen
+                ? "border-brand bg-card ring-2 ring-brand/30 shadow-brand/20"
+                : "border-border/80 bg-card/95 hover:border-brand/40"
+            }`}
+          >
+            <div className="flex size-6 items-center justify-center rounded-full bg-brand/10 text-brand shrink-0">
+              <span className="text-xs leading-none font-black">⚡</span>
+            </div>
+            <span className="font-display text-xs font-black tracking-tight text-foreground">
+              Menu
+            </span>
+            <div className="flex items-center pl-1 border-l border-border/60">
+              <span className="flex size-5 items-center justify-center rounded-full bg-muted text-muted-foreground transition group-hover:bg-brand/15 group-hover:text-brand">
+                {dropdownOpen ? <X className="size-3" /> : <Menu className="size-3" />}
+              </span>
+            </div>
+          </button>
+
+          <StreakChip />
+          <ThemeToggle />
+          <TopNavUserAvatar />
         </div>
-      </nav>
-    </header>
+      )}
+
+      {/* 3. Floating Quick Navigation Dock (opens when collapsed menu button is clicked) */}
+      {scrolled && dropdownOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-ink/20 backdrop-blur-xs transition-opacity"
+            onClick={() => setDropdownOpen(false)}
+            aria-hidden="true"
+          />
+          <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92vw] max-w-lg animate-in fade-in zoom-in-95 slide-in-from-top-3 duration-200">
+            <div className="rounded-3xl border border-border/80 bg-card/95 p-4 shadow-2xl backdrop-blur-2xl">
+              <div className="flex items-center justify-between pb-3 border-b border-border/50 px-1">
+                <div className="flex items-center gap-2">
+                  <span className="flex size-6 items-center justify-center rounded-full bg-brand text-brand-foreground text-xs font-black">
+                    ⚡
+                  </span>
+                  <span className="font-display text-sm font-black text-foreground">Quick Navigation</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Link
+                    to="/premium"
+                    onClick={() => setDropdownOpen(false)}
+                    className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-black text-amber-600 dark:text-amber-400"
+                  >
+                    <span>👑</span> Pro Pass
+                  </Link>
+                  <button
+                    onClick={() => setDropdownOpen(false)}
+                    aria-label="Close menu"
+                    className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3">
+                {tabs.map((tab) => (
+                  <Link
+                    key={tab.to}
+                    to={tab.to as NonNullable<LinkProps["to"]>}
+                    onClick={() => setDropdownOpen(false)}
+                    className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-border/60 bg-muted/30 p-3 text-center transition hover:border-brand/40 hover:bg-card hover:shadow-xs active:scale-95 group"
+                    activeProps={{
+                      className:
+                        "flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-brand bg-brand/10 p-3 text-center text-brand font-bold shadow-xs active:scale-95 group",
+                    }}
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} size="md" />
+                        <span className="text-xs font-extrabold text-foreground group-hover:text-brand transition-colors">
+                          {tab.label}
+                        </span>
+                      </>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </>
   );
 }
 
