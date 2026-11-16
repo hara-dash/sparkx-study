@@ -50,7 +50,7 @@ export function StreakVault({ displayName }: StreakVaultProps) {
       // Give orbs
       if (m.orbs > 0) {
         try {
-          await supabase.from("spark_orbs_ledger").insert({
+          await (supabase as any).from("spark_orbs_ledger").insert({
             user_id: user.id,
             amount: m.orbs,
             reason: `Streak Milestone (${m.days} Days): ${m.title}`,
@@ -80,7 +80,7 @@ export function StreakVault({ displayName }: StreakVaultProps) {
       // Add avatar reward if unlocked
       if (m.avatarRewardId) {
         try {
-          await supabase.from("user_items").insert({
+          await (supabase as any).from("user_items").insert({
             user_id: user.id,
             item_id: `studyicon_${m.avatarRewardId}`,
           });

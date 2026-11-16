@@ -21,6 +21,7 @@ export const OnboardingGiftModal: React.FC<OnboardingGiftModalProps> = ({ userId
         return () => clearTimeout(timer);
       }
     } catch {}
+    return undefined;
   }, [userId]);
 
   const handleClaim = () => {

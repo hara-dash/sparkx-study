@@ -16,8 +16,8 @@ function playNotificationSound() {
     osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
     osc.frequency.setValueAtTime(880, ctx.currentTime + 0.15); // A5
 
-    gain.setValueAtTime(0.25, ctx.currentTime);
-    gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.85);
+    gain.gain.setValueAtTime(0.25, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.85);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
