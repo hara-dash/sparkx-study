@@ -84,7 +84,7 @@ const flagshipPillars = [
     icon: Zap,
     title: "Exam Hub & CBT Simulators",
     tag: "PRECISION EXAM PREP",
-    copy: "Engineered for JEE, NEET & competitive rankers. Access 21,300+ topic PYQs, rate chapter mastery, and simulate real 3-hour timed NTA exams.",
+    copy: "Engineered for competitive rankers. Access 21,300+ topic PYQs, rate chapter mastery, and simulate real timed exam environments.",
     badge: "21.3k PYQs",
     color: "from-amber-500/20 to-orange-500/20 text-amber-500 border-amber-500/30",
   },
@@ -232,7 +232,7 @@ function Landing() {
             <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" /> Virtual Study Partner</span>
             <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" /> 24/7 AI Tutor</span>
             <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" /> 48 Evolution Companions</span>
-            <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" /> Built for JEE & NEET Rankers</span>
+            <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" /> Built for Rankers</span>
           </div>
         </div>
 

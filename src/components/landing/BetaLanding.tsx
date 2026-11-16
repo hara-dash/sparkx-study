@@ -63,7 +63,7 @@ const flagshipPillars = [
     icon: Zap,
     title: "Exam Hub & CBT Simulators",
     tag: "PRECISION EXAM PREP",
-    copy: "Engineered for JEE, NEET & competitive rankers. Access 21,300+ topic PYQs, rate chapter mastery, and simulate real 3-hour timed NTA exams.",
+    copy: "Engineered for competitive rankers. Access 21,300+ topic PYQs, rate chapter mastery, and simulate real timed exam environments.",
     badge: "21.3k PYQs",
     color: "from-amber-500/20 to-orange-500/20 text-amber-500 border-amber-500/30",
   },
@@ -882,7 +882,7 @@ export function BetaLanding() {
         <div className="mx-auto max-w-6xl space-y-12">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
             <span className="text-xs font-black uppercase tracking-widest text-violet-500 px-3 py-1 rounded-full bg-violet-500/10 border border-violet-500/25">
-              JEE · NEET · Competitive Ranker Engine
+              Built for Rankers · Competitive Exam Engine
             </span>
             <h2 className="text-3xl sm:text-5xl font-black text-foreground tracking-tight">
               21,300+ Precision Topic PYQs.
