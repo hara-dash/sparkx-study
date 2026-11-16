@@ -7,6 +7,7 @@ import { Link, type LinkProps } from "@tanstack/react-router";
 import { PanelLeftClose, PanelLeftOpen, Pencil, X, Menu } from "lucide-react";
 import { useTheme } from "@/lib/theme";
 import { Brand } from "@/components/Brand";
+import { useBranding } from "@/lib/branding";
 import { useIsAdmin, useUser, initials } from "@/lib/auth";
 import { useMyStreak, useMyStats } from "@/lib/stats";
 import { NavIcon } from "@/components/NavIcon";
@@ -141,6 +142,62 @@ function TopNavUserAvatar() {
   );
 }
 
+export function InAppBrandLogo({
+  size = "md",
+  showName = true,
+  compact = false,
+}: {
+  size?: "sm" | "md" | "lg";
+  showName?: boolean;
+  compact?: boolean;
+}) {
+  const b = useBranding();
+  const logoSrc = b.logoUrl || b.logo;
+  const mode = b.inAppLogoMode;
+
+  const dims = size === "sm" ? "size-6 sm:size-7" : size === "lg" ? "size-8 sm:size-9" : "size-8";
+  const iconSize = size === "sm" ? "text-xs" : size === "lg" ? "text-sm sm:text-base" : "text-sm";
+
+  return (
+    <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 min-w-0">
+      <Link to="/focus" className="group flex items-center gap-1.5 sm:gap-2 min-w-0">
+        {mode === "custom" && logoSrc ? (
+          <div className={`flex ${dims} items-center justify-center rounded-full border border-border/70 bg-card p-0.5 shadow-inner transition group-hover:scale-105 shrink-0 overflow-hidden`}>
+            <img
+              src={logoSrc}
+              alt={b.name}
+              className="size-full rounded-full object-cover"
+              onError={(e) => {
+                const parent = (e.currentTarget as HTMLElement).parentElement;
+                if (parent) {
+                  parent.innerHTML = '<span class="text-xs leading-none font-black text-brand">⚡</span>';
+                }
+              }}
+            />
+          </div>
+        ) : mode === "text" ? null : (
+          <div className={`flex ${dims} items-center justify-center rounded-full border border-border/60 bg-brand/10 text-brand shadow-inner transition group-hover:scale-105 shrink-0`}>
+            <span className={`${iconSize} leading-none font-black animate-pulse`}>⚡</span>
+          </div>
+        )}
+
+        {showName && (
+          <div className="flex items-baseline min-w-0">
+            <span className={`font-display font-black tracking-tight text-foreground group-hover:text-brand transition-colors whitespace-nowrap truncate ${
+              compact ? "text-xs sm:text-sm" : "text-sm lg:text-base"
+            }`}>
+              {b.name.toUpperCase()}
+            </span>
+            {!compact && (
+              <span className="ml-1 hidden text-[10px] font-black text-brand sm:inline">®</span>
+            )}
+          </div>
+        )}
+      </Link>
+    </div>
+  );
+}
+
 function TopNavBar({
   action,
   isClassicTopbar = false,
@@ -148,6 +205,7 @@ function TopNavBar({
   action?: ReactNode;
   isClassicTopbar?: boolean;
 }) {
+  const b = useBranding();
   const tabs = useNav();
   const navTabs = tabs.filter((t) => t.to !== "/you");
   const [scrolled, setScrolled] = useState(false);
@@ -199,19 +257,7 @@ function TopNavBar({
           }
         >
           {/* Left: Brand */}
-          <div className="flex shrink-0 items-center gap-2">
-            <Link to="/focus" className="group flex items-center gap-2">
-              <div className="flex size-8 items-center justify-center rounded-full border border-border/60 bg-brand/10 text-brand shadow-inner transition group-hover:scale-105 shrink-0">
-                <span className="text-sm leading-none font-black">⚡</span>
-              </div>
-              <div className="flex items-baseline">
-                <span className="font-display text-sm lg:text-base font-black tracking-tight text-foreground group-hover:text-brand transition-colors whitespace-nowrap">
-                  STUDY SPARK
-                </span>
-                <span className="ml-1 hidden text-[10px] font-black text-brand sm:inline">®</span>
-              </div>
-            </Link>
-          </div>
+          <InAppBrandLogo />
 
           {/* Center: Nav pills (Compact on 768px-1024px, expanding on lg+) */}
           <div className="flex items-center gap-1 font-sans min-w-0">
@@ -276,8 +322,16 @@ function TopNavBar({
                 : "border-border/80 bg-card/95 hover:border-brand/40"
             }`}
           >
-            <div className="flex size-6 items-center justify-center rounded-full bg-brand/10 text-brand shrink-0">
-              <span className="text-xs leading-none font-black">⚡</span>
+            <div className="flex size-6 items-center justify-center rounded-full bg-brand/10 text-brand shrink-0 overflow-hidden">
+              {b.inAppLogoMode === "custom" && (b.logoUrl || b.logo) ? (
+                <img
+                  src={b.logoUrl || b.logo || ""}
+                  alt=""
+                  className="size-full rounded-full object-cover"
+                />
+              ) : (
+                <span className="text-xs leading-none font-black">⚡</span>
+              )}
             </div>
             <span className="font-display text-xs font-black tracking-tight text-foreground">
               Menu
@@ -612,14 +666,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
                 <span className="text-[11px] font-extrabold hidden xs:inline">Menu</span>
               </button>
 
-              <Link to="/focus" className="flex items-center gap-1.5 min-w-0 truncate">
-                <div className="flex size-6 sm:size-7 items-center justify-center rounded-full bg-brand/15 text-brand shadow-inner shrink-0">
-                  <span className="text-xs leading-none font-black animate-pulse">⚡</span>
-                </div>
-                <span className="font-display text-xs sm:text-sm font-black tracking-tight text-foreground truncate">
-                  STUDY SPARK
-                </span>
-              </Link>
+              <InAppBrandLogo size="sm" compact />
             </div>
 
             <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
@@ -668,19 +715,9 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
             <aside className="fixed inset-y-0 left-0 z-50 flex w-[84vw] max-w-[320px] flex-col justify-between bg-card/98 p-5 shadow-2xl backdrop-blur-2xl animate-in slide-in-from-left duration-200 md:hidden border-r border-border/70">
               <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-border/60 pb-3">
-                  <Link to="/focus" onClick={() => setMobileDrawerOpen(false)} className="flex items-center gap-2">
-                    <div className="flex size-8 items-center justify-center rounded-full bg-brand/15 text-brand shadow-inner">
-                      <span className="text-sm font-black">⚡</span>
-                    </div>
-                    <div>
-                      <span className="font-display text-base font-black tracking-tight text-foreground block leading-tight">
-                        STUDY SPARK
-                      </span>
-                      <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                        Study Cockpit
-                      </span>
-                    </div>
-                  </Link>
+                  <div onClick={() => setMobileDrawerOpen(false)}>
+                    <InAppBrandLogo size="lg" />
+                  </div>
                   <button
                     onClick={() => setMobileDrawerOpen(false)}
                     aria-label="Close navigation"

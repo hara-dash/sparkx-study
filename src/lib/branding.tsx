@@ -30,20 +30,25 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 
 export function useBranding() {
   const raw = useConfigKey<Partial<BrandCfg>>('brand', {});
+  const rawLogo = typeof raw.logo === 'string' && raw.logo.trim() ? raw.logo.trim() : null;
+  const rawPwaLogo = typeof raw.pwaLogo === 'string' && raw.pwaLogo.trim() ? raw.pwaLogo.trim() : BRAND_DEFAULTS.pwaLogo;
+
   const b: BrandCfg = {
     name: typeof raw.name === 'string' ? raw.name.trim().slice(0, 30) || BRAND_DEFAULTS.name : BRAND_DEFAULTS.name,
     shortName: typeof raw.shortName === 'string' ? raw.shortName.trim().slice(0, 20) || BRAND_DEFAULTS.shortName : BRAND_DEFAULTS.shortName,
     tagline: typeof raw.tagline === 'string' ? raw.tagline.slice(0, 60) : BRAND_DEFAULTS.tagline,
-    logo: typeof raw.logo === 'string' && /^[\w./-]{1,120}$/.test(raw.logo) ? raw.logo : null,
-    pwaLogo: typeof raw.pwaLogo === 'string' && raw.pwaLogo ? raw.pwaLogo : BRAND_DEFAULTS.pwaLogo,
+    logo: rawLogo,
+    pwaLogo: rawPwaLogo,
     inAppLogoMode: ['bolt', 'custom', 'text'].includes(raw.inAppLogoMode as string) ? (raw.inAppLogoMode as BrandCfg['inAppLogoMode']) : 'bolt',
     brand: typeof raw.brand === 'string' && HEX.test(raw.brand) ? raw.brand : '',
     accent: typeof raw.accent === 'string' && HEX.test(raw.accent) ? raw.accent : '',
     radius: typeof raw.radius === 'number' && Number.isFinite(raw.radius) && raw.radius > 0 ? Math.min(2, Math.max(0.25, raw.radius)) : 0,
   };
+
+  const isDirectUrl = !!b.logo && /^(https?:|data:|\/)/.test(b.logo);
   const image = useQuery({
     queryKey: ['branding-logo', b.logo],
-    enabled: !!b.logo,
+    enabled: !!b.logo && !isDirectUrl,
     staleTime: 45 * 60_000,
     queryFn: async () => {
       if (!b.logo) return null;
@@ -52,7 +57,10 @@ export function useBranding() {
       return data.signedUrl;
     },
   });
-  return { ...b, logoUrl: image.data ?? (b.logo && /^(https?:|\/)/.test(b.logo) ? b.logo : null) };
+
+  const logoUrl = isDirectUrl ? b.logo : (image.data ?? b.logo);
+
+  return { ...b, logoUrl };
 }
 function readableOn(hex:string){const n=parseInt(hex.slice(1),16);const linear=(v:number)=>{const s=v/255;return s<=.03928?s/12.92:((s+.055)/1.055)**2.4;};return .2126*linear((n>>16)&255)+.7152*linear((n>>8)&255)+.0722*linear(n&255)>.4?'#1a1520':'#ffffff';}
 export function ThemeApplier() {
@@ -70,7 +78,8 @@ export function ThemeApplier() {
 
     const icon = document.querySelector<HTMLLinkElement>("link[rel='icon']");
     const original = icon?.href;
-    if (icon && b.logoUrl) icon.href = b.logoUrl;
+    const targetIcon = b.inAppLogoMode === "custom" && b.logoUrl ? b.logoUrl : (b.pwaLogo || b.logoUrl);
+    if (icon && targetIcon) icon.href = targetIcon;
 
     const appleIcon = document.querySelector<HTMLLinkElement>("link[rel='apple-touch-icon']");
     const origApple = appleIcon?.href;

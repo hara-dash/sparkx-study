@@ -54,29 +54,48 @@ export function StudioBranding() {
       toast.error("Please use a PNG, JPG, WebP, or SVG image");
       return;
     }
-    if (file.size > 2_000_000) {
-      toast.error("Image file must be under 2 MB");
+    if (file.size > 2_500_000) {
+      toast.error("Image file must be under 2.5 MB");
       return;
     }
     setBusy(true);
+
+    const reader = new FileReader();
+    const readDataUrl = new Promise<string>((resolve, reject) => {
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
     try {
+      const dataUrl = await readDataUrl;
       const ext =
         file.type === "image/svg+xml"
           ? "svg"
           : (file.type.split("/")[1] ?? "png").replace("jpeg", "jpg");
       const path = `${target}-logo-${Date.now()}.${ext}`;
-      const { error } = await supabase.storage
-        .from("branding")
-        .upload(path, file, { contentType: file.type, upsert: false });
-      if (error) throw error;
-      const { data } = await supabase.storage.from("branding").createSignedUrl(path, 86400 * 365);
+
+      let finalUrl = dataUrl;
+      try {
+        const { error } = await supabase.storage
+          .from("branding")
+          .upload(path, file, { contentType: file.type, upsert: true });
+        if (!error) {
+          const { data } = await supabase.storage.from("branding").createSignedUrl(path, 86400 * 365);
+          if (data?.signedUrl) {
+            finalUrl = data.signedUrl;
+          }
+        }
+      } catch (storageErr) {
+        console.warn("Storage upload failed, using Data URL fallback:", storageErr);
+      }
 
       if (target === "inApp") {
-        patch({ logo: path, inAppLogoMode: "custom" });
+        patch({ logo: finalUrl, inAppLogoMode: "custom" });
       } else {
-        patch({ pwaLogo: data?.signedUrl || path });
+        patch({ pwaLogo: finalUrl });
       }
-      toast.success(`${target === "pwa" ? "App Launcher" : "In-App"} logo uploaded! Remember to Save.`);
+      toast.success(`${target === "pwa" ? "App Launcher" : "In-App"} logo updated! Click "Save Changes" to publish.`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Upload failed");
     } finally {
@@ -346,31 +365,43 @@ export function StudioBranding() {
               </div>
 
               {draft.inAppLogoMode === "custom" && (
-                <div className="pt-2 flex items-center gap-2">
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground hover:bg-muted transition">
-                    <Upload className="size-3.5" />
-                    <span>Upload In-App Logo</span>
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                      disabled={busy}
-                      className="hidden"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) void uploadImageFile(f, "inApp");
-                      }}
-                    />
+                <div className="space-y-2 pt-2">
+                  <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
+                    In-App Logo Source (Image URL or uploaded file)
                   </label>
-                  {draft.logo && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => patch({ logo: null, inAppLogoMode: "bolt" })}
-                      className="rounded-xl text-xs font-semibold"
-                    >
-                      Clear Logo
-                    </Button>
-                  )}
+                  <input
+                    type="text"
+                    value={draft.logo || ""}
+                    onChange={(e) => patch({ logo: e.target.value, inAppLogoMode: "custom" })}
+                    placeholder="https://... or upload image below"
+                    className={`${field} w-full text-xs font-mono`}
+                  />
+                  <div className="flex items-center gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-bold text-foreground hover:bg-muted transition">
+                      <Upload className="size-3.5" />
+                      <span>Upload In-App Logo</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                        disabled={busy}
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) void uploadImageFile(f, "inApp");
+                        }}
+                      />
+                    </label>
+                    {draft.logo && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => patch({ logo: null, inAppLogoMode: "bolt" })}
+                        className="rounded-xl text-xs font-semibold"
+                      >
+                        Reset to ⚡ Symbol
+                      </Button>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
