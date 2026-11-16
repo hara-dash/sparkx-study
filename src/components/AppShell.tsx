@@ -17,7 +17,7 @@ import { AvatarMigration, useMediaUrl } from "@/lib/media";
 import { Onboarding } from "@/components/Onboarding";
 import { LegalFooter } from "@/components/LegalFooter";
 
-import { useConfig, useNav, useFlag, useNavMode } from "@/lib/app-config";
+import { useConfig, useNav, useFlag, useDesktopNavMode, useMobileNavMode } from "@/lib/app-config";
 import { useStudio } from "@/lib/studio";
 import { GlobalLiveStudyTracker } from "@/lib/live-study-presence";
 function Banner() {
@@ -33,7 +33,7 @@ export function ThemeToggle() {
     <button
       onClick={toggle}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-      className="grid size-9 place-items-center rounded-full bg-card text-base transition active:scale-90"
+      className="grid size-8 sm:size-9 place-items-center rounded-full bg-card text-sm sm:text-base transition active:scale-90 shrink-0"
     >
       {dark ? "☀" : "☾"}
     </button>
@@ -51,7 +51,7 @@ function StreakChip() {
     <Link
       to="/you"
       aria-label={`${streak.data ?? 0} day streak`}
-      className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-extrabold tabular-nums transition active:scale-95 ${
+      className={`flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-extrabold tabular-nums transition active:scale-95 shrink-0 ${
         isAtRisk
           ? "bg-accent/40 text-ink ring-1 ring-accent"
           : "bg-card text-ink"
@@ -141,13 +141,23 @@ function TopNavUserAvatar() {
   );
 }
 
-function TopNavBar({ action }: { action?: ReactNode }) {
+function TopNavBar({
+  action,
+  isClassicTopbar = false,
+}: {
+  action?: ReactNode;
+  isClassicTopbar?: boolean;
+}) {
   const tabs = useNav();
   const navTabs = tabs.filter((t) => t.to !== "/you");
   const [scrolled, setScrolled] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
   useEffect(() => {
+    if (isClassicTopbar) {
+      setScrolled(false);
+      return;
+    }
     const handleScroll = () => {
       const isPast = window.scrollY > 80;
       setScrolled(isPast);
@@ -158,7 +168,7 @@ function TopNavBar({ action }: { action?: ReactNode }) {
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [isClassicTopbar]);
 
   useEffect(() => {
     if (!dropdownOpen) return;
@@ -171,21 +181,31 @@ function TopNavBar({ action }: { action?: ReactNode }) {
 
   return (
     <>
-      {/* 1. Full Expanded Floating Capsule (visible at top of page) */}
+      {/* 1. Full Expanded Header (Floating Capsule or Classic Fixed Topbar) */}
       <header
-        className={`sticky top-2 sm:top-3 z-50 hidden w-full px-4 sm:px-6 md:flex transition-all duration-300 ease-out ${
-          scrolled ? "-translate-y-24 opacity-0 pointer-events-none" : "translate-y-0 opacity-100"
-        }`}
+        className={
+          isClassicTopbar
+            ? "sticky top-0 z-50 hidden w-full border-b border-border/80 bg-card/95 px-4 sm:px-6 md:flex backdrop-blur-xl shadow-xs"
+            : `sticky top-2 sm:top-3 z-50 hidden w-full px-4 sm:px-6 md:flex transition-all duration-300 ease-out ${
+                scrolled ? "-translate-y-24 opacity-0 pointer-events-none" : "translate-y-0 opacity-100"
+              }`
+        }
       >
-        <nav className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 rounded-full border border-border/80 bg-card/90 px-3 sm:px-5 py-2 shadow-sm backdrop-blur-xl transition-all hover:shadow-md">
+        <nav
+          className={
+            isClassicTopbar
+              ? "mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-2 lg:gap-3 py-2"
+              : "mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 lg:gap-3 rounded-full border border-border/80 bg-card/90 px-3 sm:px-5 py-2 shadow-sm backdrop-blur-xl transition-all hover:shadow-md"
+          }
+        >
           {/* Left: Brand */}
           <div className="flex shrink-0 items-center gap-2">
-            <Link to="/focus" className="group flex items-center gap-2.5">
+            <Link to="/focus" className="group flex items-center gap-2">
               <div className="flex size-8 items-center justify-center rounded-full border border-border/60 bg-brand/10 text-brand shadow-inner transition group-hover:scale-105 shrink-0">
                 <span className="text-sm leading-none font-black">⚡</span>
               </div>
               <div className="flex items-baseline">
-                <span className="font-display text-base font-black tracking-tight text-foreground group-hover:text-brand transition-colors">
+                <span className="font-display text-sm lg:text-base font-black tracking-tight text-foreground group-hover:text-brand transition-colors whitespace-nowrap">
                   STUDY SPARK
                 </span>
                 <span className="ml-1 hidden text-[10px] font-black text-brand sm:inline">®</span>
@@ -193,24 +213,25 @@ function TopNavBar({ action }: { action?: ReactNode }) {
             </Link>
           </div>
 
-          {/* Center: Nav pills (excluding duplicate You tab) */}
-          <div className="flex items-center gap-1 font-sans">
+          {/* Center: Nav pills (Compact on 768px-1024px, expanding on lg+) */}
+          <div className="flex items-center gap-1 font-sans min-w-0">
             {navTabs.map((tab) => (
               <Link
                 key={tab.to}
                 to={tab.to as NonNullable<LinkProps["to"]>}
-                className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs xl:text-sm font-bold text-muted-foreground transition-all duration-150 hover:bg-muted/70 hover:text-foreground active:scale-95"
+                title={tab.label}
+                className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs lg:px-3 lg:text-sm font-bold text-muted-foreground transition-all duration-150 hover:bg-muted/70 hover:text-foreground active:scale-95 shrink-0"
                 activeProps={{
                   className:
-                    "flex items-center gap-1.5 rounded-full bg-brand/15 px-3.5 py-1.5 text-xs xl:text-sm font-extrabold text-brand ring-1 ring-brand/30 shadow-xs active:scale-95",
+                    "flex items-center gap-1.5 rounded-full bg-brand/15 px-2.5 py-1.5 text-xs lg:px-3 lg:text-sm font-extrabold text-brand ring-1 ring-brand/30 shadow-xs active:scale-95 shrink-0",
                 }}
               >
                 {({ isActive }) => (
                   <>
                     <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} size="sm" />
-                    <span>{tab.label}</span>
+                    <span className="hidden lg:inline">{tab.label}</span>
                     {tab.to === "/feed" && (
-                      <span className="rounded bg-accent/40 px-1 py-0.2 text-[9px] font-mono font-black text-ink">
+                      <span className="rounded bg-accent/40 px-1 py-0.2 text-[8px] sm:text-[9px] font-mono font-black text-ink">
                         NEW
                       </span>
                     )}
@@ -221,11 +242,11 @@ function TopNavBar({ action }: { action?: ReactNode }) {
           </div>
 
           {/* Right: Actions */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 lg:gap-2">
             {action}
             <Link
               to="/premium"
-              className="hidden lg:inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-black text-amber-600 transition-all hover:bg-amber-500/20 active:scale-95 dark:text-amber-400"
+              className="hidden xl:inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-black text-amber-600 transition-all hover:bg-amber-500/20 active:scale-95 dark:text-amber-400 shrink-0"
               title="Unlock Pro Pass"
             >
               <span>👑</span>
@@ -234,7 +255,7 @@ function TopNavBar({ action }: { action?: ReactNode }) {
             <StreakChip />
             <NotificationBell />
             <ThemeToggle />
-            <div className="ml-0.5 border-l border-border/60 pl-2">
+            <div className="ml-0.5 border-l border-border/60 pl-1.5 sm:pl-2 shrink-0">
               <TopNavUserAvatar />
             </div>
           </div>
@@ -242,7 +263,7 @@ function TopNavBar({ action }: { action?: ReactNode }) {
       </header>
 
       {/* 2. Compact Collapsed Menu Pill (docked at top when scrolled down) */}
-      {scrolled && (
+      {!isClassicTopbar && scrolled && (
         <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 hidden md:flex items-center gap-2 animate-in fade-in zoom-in-95 duration-200">
           <button
             type="button"
@@ -528,34 +549,52 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
   const { maintenance } = useConfig();
   const isAdmin = useIsAdmin();
   const sparkAi = useFlag("sparkAi");
-  const navMode = useNavMode();
+  const desktopNavMode = useDesktopNavMode();
+  const mobileNavMode = useMobileNavMode();
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
   if (maintenance.on && !isAdmin) return <div className="grid min-h-dvh place-items-center bg-background p-6 text-center text-foreground"><div><Brand /><p className="mt-4 font-display text-xl">{maintenance.message}</p></div></div>;
   return (
     <div className="min-h-dvh bg-background text-foreground flex flex-col">
       <Banner />
-      {/* Desktop top nav bar (topbar mode only) */}
-      {navMode === "topbar" && <TopNavBar action={action} />}
-      <div className={`flex-1 ${navMode === "topbar" ? "md:block" : "md:flex"}`}>
+      {/* Desktop top nav bar (when topbar or classic_topbar mode) */}
+      {desktopNavMode !== "sidebar" && (
+        <TopNavBar action={action} isClassicTopbar={desktopNavMode === "classic_topbar"} />
+      )}
+      <div className={`flex-1 ${desktopNavMode !== "sidebar" ? "md:block" : "md:flex"}`}>
         <Onboarding />
         <AvatarMigration />
         <MentionListener />
         <GlobalLiveStudyTracker />
         <FloatingMiniTimer />
-        {/* Sidebar: only in sidebar mode */}
-        {navMode === "sidebar" && <Sidebar action={action} />}
-        <div className={`mx-auto flex min-h-dvh w-full flex-col ${navMode === "topbar" ? "max-w-5xl px-0 md:px-6" : "max-w-3xl md:max-w-6xl md:px-6 lg:px-10"}`}>
-        {/* Mobile top header: floating capsule */}
-        <header className="pt-safe sticky top-2 z-40 px-3 md:hidden">
-          <div className="flex h-12 items-center justify-between gap-2 rounded-full border border-border/80 bg-card/90 px-3.5 shadow-sm backdrop-blur-xl">
-            <Link to="/focus" className="flex items-center gap-2">
-              <div className="flex size-7 items-center justify-center rounded-full bg-brand/10 text-brand shrink-0">
-                <span className="text-xs leading-none font-black">⚡</span>
-              </div>
-              <span className="font-display text-sm font-black tracking-tight text-foreground">
-                STUDY SPARK
-              </span>
-            </Link>
-            <div className="flex shrink-0 items-center gap-1.5">
+        {/* Desktop Sidebar: only in sidebar mode */}
+        {desktopNavMode === "sidebar" && <Sidebar action={action} />}
+        <div className={`mx-auto flex min-h-dvh w-full flex-col ${desktopNavMode !== "sidebar" ? "max-w-5xl px-0 md:px-6" : "max-w-3xl md:max-w-6xl md:px-6 lg:px-10"}`}>
+        {/* Mobile top header: responsive floating capsule */}
+        <header className="pt-safe sticky top-2 z-40 px-2 sm:px-3 md:hidden">
+          <div className="flex h-12 items-center justify-between gap-1.5 sm:gap-2 rounded-full border border-border/80 bg-card/90 px-2.5 sm:px-3.5 shadow-sm backdrop-blur-xl">
+            <div className="flex items-center gap-1.5 min-w-0">
+              {/* Hamburger drawer button when slidebar_drawer is active */}
+              {mobileNavMode === "slidebar_drawer" && (
+                <button
+                  type="button"
+                  onClick={() => setMobileDrawerOpen(true)}
+                  aria-label="Open sidebar menu"
+                  className="grid size-7 sm:size-8 place-items-center rounded-full bg-muted/70 text-foreground transition active:scale-90 shrink-0"
+                >
+                  <Menu className="size-3.5 sm:size-4" />
+                </button>
+              )}
+              <Link to="/focus" className="flex items-center gap-1.5 min-w-0 truncate">
+                <div className="flex size-6 sm:size-7 items-center justify-center rounded-full bg-brand/10 text-brand shrink-0">
+                  <span className="text-xs leading-none font-black">⚡</span>
+                </div>
+                <span className="font-display text-xs sm:text-sm font-black tracking-tight text-foreground truncate">
+                  STUDY SPARK
+                </span>
+              </Link>
+            </div>
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
               {action}
               <StreakChip />
               <NotificationBell />
@@ -568,30 +607,109 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
         <main className="flex-1 space-y-3 px-3 pb-24 md:space-y-6 md:px-0 md:pb-4 md:py-8">{children}</main>
         {sparkAi && <SparkAIFloating />}
 
-        {/* Mobile bottom nav */}
-        <nav className="pb-safe sticky bottom-0 z-30 flex items-center justify-around border-t border-border/40 bg-background/90 px-2 pt-2 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-xl md:hidden">
-          {tabs.map((tab) => (
-            <Link
-              key={tab.to}
-              to={tab.to as NonNullable<LinkProps["to"]>}
-              className="group flex min-w-14 flex-col items-center gap-0.5 py-1 text-ink/40"
-              activeProps={{
-                className: "group flex min-w-14 flex-col items-center gap-0.5 py-1 text-brand",
-              }}
-            >
-              {({ isActive }) => (
-                <>
-                  <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} size="sm" />
-                  {tabs.length <= 5 && (
-                    <span className={`text-[10px] font-extrabold transition-colors ${isActive ? "text-brand" : "text-ink/50"}`}>
-                      {tab.label}
+        {/* Mobile Slidebar Drawer (when slidebar_drawer mode is selected by owner) */}
+        {mobileNavMode === "slidebar_drawer" && mobileDrawerOpen && (
+          <>
+            <div
+              className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs transition-opacity md:hidden"
+              onClick={() => setMobileDrawerOpen(false)}
+              aria-hidden="true"
+            />
+            <aside className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col justify-between bg-card p-5 shadow-2xl animate-in slide-in-from-left duration-200 md:hidden">
+              <div className="space-y-5">
+                <div className="flex items-center justify-between border-b border-border/60 pb-3">
+                  <Link to="/focus" onClick={() => setMobileDrawerOpen(false)} className="flex items-center gap-2">
+                    <div className="flex size-7 items-center justify-center rounded-full bg-brand/10 text-brand">
+                      <span className="text-xs font-black">⚡</span>
+                    </div>
+                    <span className="font-display text-base font-black tracking-tight text-foreground">
+                      STUDY SPARK
                     </span>
-                  )}
-                </>
-              )}
-            </Link>
-          ))}
-        </nav>
+                  </Link>
+                  <button
+                    onClick={() => setMobileDrawerOpen(false)}
+                    aria-label="Close navigation"
+                    className="rounded-full p-1.5 text-muted-foreground hover:bg-muted"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
+
+                <nav className="flex flex-col gap-1.5">
+                  {tabs.map((tab) => (
+                    <Link
+                      key={tab.to}
+                      to={tab.to as NonNullable<LinkProps["to"]>}
+                      onClick={() => setMobileDrawerOpen(false)}
+                      className="flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-extrabold text-muted-foreground transition hover:bg-muted/80 hover:text-foreground active:scale-95"
+                      activeProps={{
+                        className:
+                          "flex items-center gap-3 rounded-2xl bg-brand/15 px-3.5 py-2.5 text-sm font-extrabold text-brand ring-1 ring-brand/30 shadow-xs",
+                      }}
+                    >
+                      {({ isActive }) => (
+                        <>
+                          <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} />
+                          <span>{tab.label}</span>
+                          {tab.to === "/feed" && (
+                            <span className="ml-auto rounded bg-accent/40 px-1.5 py-0.5 text-[10px] font-mono font-black text-ink">
+                              NEW
+                            </span>
+                          )}
+                        </>
+                      )}
+                    </Link>
+                  ))}
+                </nav>
+              </div>
+
+              <div className="border-t border-border/60 pt-4 space-y-3">
+                <Link
+                  to="/premium"
+                  onClick={() => setMobileDrawerOpen(false)}
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs font-black text-amber-600 dark:text-amber-400"
+                >
+                  <span>👑</span>
+                  <span>Pro Pass Benefits</span>
+                </Link>
+                <div className="flex items-center justify-between px-1">
+                  <StreakChip />
+                  <div className="flex items-center gap-2">
+                    <ThemeToggle />
+                    <TopNavUserAvatar />
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </>
+        )}
+
+        {/* Mobile bottom nav (shown by default in bottom_bar mode) */}
+        {mobileNavMode === "bottom_bar" && (
+          <nav className="pb-safe sticky bottom-0 z-30 flex items-center justify-around border-t border-border/40 bg-background/90 px-1 pt-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-xl md:hidden">
+            {tabs.map((tab) => (
+              <Link
+                key={tab.to}
+                to={tab.to as NonNullable<LinkProps["to"]>}
+                className="group flex min-w-12 sm:min-w-14 flex-col items-center gap-0.5 py-1 text-ink/40"
+                activeProps={{
+                  className: "group flex min-w-12 sm:min-w-14 flex-col items-center gap-0.5 py-1 text-brand",
+                }}
+              >
+                {({ isActive }) => (
+                  <>
+                    <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} size="sm" />
+                    {tabs.length <= 5 && (
+                      <span className={`text-[9px] sm:text-[10px] font-extrabold transition-colors ${isActive ? "text-brand" : "text-ink/50"}`}>
+                        {tab.label}
+                      </span>
+                    )}
+                  </>
+                )}
+              </Link>
+            ))}
+          </nav>
+        )}
       </div>
       </div>
     </div>

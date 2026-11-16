@@ -79,9 +79,20 @@ export function AppLayoutStudio() {
 
   const [activeSubTab, setActiveSubTab] = useState<"nav" | "cards" | "blocks" | "preview">("nav");
 
-  // Nav layout mode
-  const [navMode, setNavMode] = useState<"sidebar" | "topbar">(
-    raw["nav_mode"] === "sidebar" ? "sidebar" : "topbar"
+  // Nav layout modes (Desktop & Mobile)
+  const [desktopNavMode, setDesktopNavMode] = useState<"topbar" | "sidebar" | "classic_topbar">(
+    raw["nav_mode"] === "sidebar"
+      ? "sidebar"
+      : raw["nav_mode"] === "classic_topbar"
+        ? "classic_topbar"
+        : "topbar"
+  );
+  const [mobileNavMode, setMobileNavMode] = useState<"bottom_bar" | "slidebar_drawer" | "floating_pill">(
+    raw["nav_mode_mobile"] === "slidebar_drawer"
+      ? "slidebar_drawer"
+      : raw["nav_mode_mobile"] === "floating_pill"
+        ? "floating_pill"
+        : "bottom_bar"
   );
 
   // Nav state
@@ -286,86 +297,204 @@ export function AppLayoutStudio() {
         </div>
       </div>
 
-      {/* Navigation Layout (Desktop) Toggle */}
+      {/* Navigation Layout Configuration (Desktop & Mobile) */}
       <div className={box}>
         <div className="border-b border-border/60 pb-4">
-          <h2 className="font-display text-lg font-bold">Navigation Layout (Desktop)</h2>
+          <div className="flex items-center gap-2">
+            <Compass className="size-5 text-brand" />
+            <h2 className="font-display text-lg font-bold">App Navigation Layout</h2>
+          </div>
           <p className="text-xs text-muted-foreground">
-            Choose between a classic sidebar or a modern top navigation bar
+            Configure what control bars appear in Desktop View and Mobile View. Edit anytime.
           </p>
         </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {/* Classic Sidebar */}
-          <button
-            type="button"
-            onClick={() => {
-              setNavMode("sidebar");
-              saveConfig.mutate({ key: "nav_mode", value: "sidebar" });
-            }}
-            className={`flex flex-col items-start gap-3 rounded-2xl border-2 p-4 text-left transition ${
-              navMode === "sidebar"
-                ? "border-brand bg-brand/5 shadow-sm"
-                : "border-border hover:border-brand/40"
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <PanelLeft className={`size-5 ${navMode === "sidebar" ? "text-brand" : "text-muted-foreground"}`} />
-              <span className="font-display text-sm font-bold">Classic Sidebar</span>
-              {navMode === "sidebar" && (
-                <span className="ml-auto rounded-full bg-brand px-2 py-0.5 text-[10px] font-black text-brand-foreground">Active</span>
-              )}
-            </div>
-            {/* SVG sketch */}
-            <svg viewBox="0 0 120 70" className="w-full rounded-xl bg-muted/40" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="2" y="2" width="28" height="66" rx="4" fill="currentColor" className="text-ink/10" />
-              <rect x="6" y="8" width="20" height="4" rx="2" fill="currentColor" className="text-brand/60" />
-              <rect x="6" y="15" width="20" height="3" rx="1.5" fill="currentColor" className="text-ink/20" />
-              <rect x="6" y="21" width="20" height="3" rx="1.5" fill="currentColor" className="text-ink/20" />
-              <rect x="6" y="27" width="20" height="3" rx="1.5" fill="currentColor" className="text-ink/20" />
-              <rect x="34" y="2" width="84" height="66" rx="4" fill="currentColor" className="text-ink/5" />
-              <rect x="38" y="8" width="40" height="6" rx="3" fill="currentColor" className="text-ink/15" />
-              <rect x="38" y="18" width="72" height="4" rx="2" fill="currentColor" className="text-ink/10" />
-              <rect x="38" y="25" width="72" height="4" rx="2" fill="currentColor" className="text-ink/10" />
-            </svg>
-            <p className="text-[11px] text-muted-foreground">Left sidebar with collapse button. Classic desktop layout.</p>
-          </button>
 
-          {/* Top Navigation Bar */}
-          <button
-            type="button"
-            onClick={() => {
-              setNavMode("topbar");
-              saveConfig.mutate({ key: "nav_mode", value: "topbar" });
-            }}
-            className={`flex flex-col items-start gap-3 rounded-2xl border-2 p-4 text-left transition ${
-              navMode === "topbar"
-                ? "border-brand bg-brand/5 shadow-sm"
-                : "border-border hover:border-brand/40"
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <PanelTop className={`size-5 ${navMode === "topbar" ? "text-brand" : "text-muted-foreground"}`} />
-              <span className="font-display text-sm font-bold">Top Navigation Bar</span>
-              {navMode === "topbar" && (
-                <span className="ml-auto rounded-full bg-brand px-2 py-0.5 text-[10px] font-black text-brand-foreground">Active</span>
-              )}
-            </div>
-            {/* SVG sketch */}
-            <svg viewBox="0 0 120 70" className="w-full rounded-xl bg-muted/40" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="2" y="2" width="116" height="14" rx="4" fill="currentColor" className="text-ink/10" />
-              <rect x="6" y="6" width="18" height="6" rx="3" fill="currentColor" className="text-brand/60" />
-              <rect x="30" y="6" width="12" height="6" rx="3" fill="currentColor" className="text-ink/20" />
-              <rect x="45" y="6" width="12" height="6" rx="3" fill="currentColor" className="text-ink/20" />
-              <rect x="60" y="6" width="12" height="6" rx="3" fill="currentColor" className="text-ink/20" />
-              <rect x="98" y="6" width="6" height="6" rx="3" fill="currentColor" className="text-ink/20" />
-              <rect x="107" y="6" width="6" height="6" rx="3" fill="currentColor" className="text-ink/20" />
-              <rect x="2" y="20" width="116" height="48" rx="4" fill="currentColor" className="text-ink/5" />
-              <rect x="8" y="26" width="50" height="6" rx="3" fill="currentColor" className="text-ink/15" />
-              <rect x="8" y="36" width="100" height="4" rx="2" fill="currentColor" className="text-ink/10" />
-              <rect x="8" y="43" width="100" height="4" rx="2" fill="currentColor" className="text-ink/10" />
-            </svg>
-            <p className="text-[11px] text-muted-foreground">Horizontal top bar with pill tabs. Modern full-width layout. (Default)</p>
-          </button>
+        {/* Desktop View Navigation Mode */}
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 text-sm font-extrabold text-foreground">
+            <Monitor className="size-4 text-primary" />
+            <span>Desktop View Navigation</span>
+            <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+              Screen width &ge; 768px
+            </span>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            {/* 1. Floating Capsule Top Bar */}
+            <button
+              type="button"
+              onClick={() => {
+                setDesktopNavMode("topbar");
+                saveConfig.mutate({ key: "nav_mode", value: "topbar" });
+              }}
+              className={`flex flex-col items-start gap-2.5 rounded-2xl border-2 p-3.5 text-left transition ${
+                desktopNavMode === "topbar"
+                  ? "border-brand bg-brand/5 shadow-sm"
+                  : "border-border hover:border-brand/40"
+              }`}
+            >
+              <div className="flex w-full items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <PanelTop className={`size-4.5 ${desktopNavMode === "topbar" ? "text-brand" : "text-muted-foreground"}`} />
+                  <span className="font-display text-xs font-bold sm:text-sm">Floating Capsule</span>
+                </div>
+                {desktopNavMode === "topbar" && (
+                  <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-black text-brand-foreground">Active</span>
+                )}
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Modern floating rounded island with scroll morphing into a compact menu button. (New)
+              </p>
+            </button>
+
+            {/* 2. Classic Sidebar */}
+            <button
+              type="button"
+              onClick={() => {
+                setDesktopNavMode("sidebar");
+                saveConfig.mutate({ key: "nav_mode", value: "sidebar" });
+              }}
+              className={`flex flex-col items-start gap-2.5 rounded-2xl border-2 p-3.5 text-left transition ${
+                desktopNavMode === "sidebar"
+                  ? "border-brand bg-brand/5 shadow-sm"
+                  : "border-border hover:border-brand/40"
+              }`}
+            >
+              <div className="flex w-full items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <PanelLeft className={`size-4.5 ${desktopNavMode === "sidebar" ? "text-brand" : "text-muted-foreground"}`} />
+                  <span className="font-display text-xs font-bold sm:text-sm">Classic Sidebar</span>
+                </div>
+                {desktopNavMode === "sidebar" && (
+                  <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-black text-brand-foreground">Active</span>
+                )}
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Left collapsible slidebar drawer with collapse/expand toggle. Classic layout.
+              </p>
+            </button>
+
+            {/* 3. Full-Width Topbar */}
+            <button
+              type="button"
+              onClick={() => {
+                setDesktopNavMode("classic_topbar");
+                saveConfig.mutate({ key: "nav_mode", value: "classic_topbar" });
+              }}
+              className={`flex flex-col items-start gap-2.5 rounded-2xl border-2 p-3.5 text-left transition ${
+                desktopNavMode === "classic_topbar"
+                  ? "border-brand bg-brand/5 shadow-sm"
+                  : "border-border hover:border-brand/40"
+              }`}
+            >
+              <div className="flex w-full items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <PanelTop className={`size-4.5 ${desktopNavMode === "classic_topbar" ? "text-brand" : "text-muted-foreground"}`} />
+                  <span className="font-display text-xs font-bold sm:text-sm">Fixed Top Header</span>
+                </div>
+                {desktopNavMode === "classic_topbar" && (
+                  <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-black text-brand-foreground">Active</span>
+                )}
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Edge-to-edge persistent top header without island floating or scroll tuck.
+              </p>
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile View Navigation Mode */}
+        <div className="space-y-3 pt-3 border-t border-border/50">
+          <div className="flex items-center gap-2 text-sm font-extrabold text-foreground">
+            <Smartphone className="size-4 text-primary" />
+            <span>Mobile View Navigation</span>
+            <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+              Phones &lt; 768px
+            </span>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            {/* 1. Downside Control Panel (Bottom Bar) */}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileNavMode("bottom_bar");
+                saveConfig.mutate({ key: "nav_mode_mobile", value: "bottom_bar" });
+              }}
+              className={`flex flex-col items-start gap-2.5 rounded-2xl border-2 p-3.5 text-left transition ${
+                mobileNavMode === "bottom_bar"
+                  ? "border-brand bg-brand/5 shadow-sm"
+                  : "border-border hover:border-brand/40"
+              }`}
+            >
+              <div className="flex w-full items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <PanelTop className={`size-4.5 rotate-180 ${mobileNavMode === "bottom_bar" ? "text-brand" : "text-muted-foreground"}`} />
+                  <span className="font-display text-xs font-bold sm:text-sm">Downside Bar (Dock)</span>
+                </div>
+                {mobileNavMode === "bottom_bar" && (
+                  <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-black text-brand-foreground">Active</span>
+                )}
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Bottom navigation dock with tabs + top compact status bar. Easiest 1-thumb reach.
+              </p>
+            </button>
+
+            {/* 2. Classic Slidebar Drawer */}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileNavMode("slidebar_drawer");
+                saveConfig.mutate({ key: "nav_mode_mobile", value: "slidebar_drawer" });
+              }}
+              className={`flex flex-col items-start gap-2.5 rounded-2xl border-2 p-3.5 text-left transition ${
+                mobileNavMode === "slidebar_drawer"
+                  ? "border-brand bg-brand/5 shadow-sm"
+                  : "border-border hover:border-brand/40"
+              }`}
+            >
+              <div className="flex w-full items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <PanelLeft className={`size-4.5 ${mobileNavMode === "slidebar_drawer" ? "text-brand" : "text-muted-foreground"}`} />
+                  <span className="font-display text-xs font-bold sm:text-sm">Slidebar Drawer</span>
+                </div>
+                {mobileNavMode === "slidebar_drawer" && (
+                  <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-black text-brand-foreground">Active</span>
+                )}
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Header hamburger ☰ button opens left slidebar. Frees 100% of vertical screen space.
+              </p>
+            </button>
+
+            {/* 3. Floating Morphing Island */}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileNavMode("floating_pill");
+                saveConfig.mutate({ key: "nav_mode_mobile", value: "floating_pill" });
+              }}
+              className={`flex flex-col items-start gap-2.5 rounded-2xl border-2 p-3.5 text-left transition ${
+                mobileNavMode === "floating_pill"
+                  ? "border-brand bg-brand/5 shadow-sm"
+                  : "border-border hover:border-brand/40"
+              }`}
+            >
+              <div className="flex w-full items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Sparkles className={`size-4.5 ${mobileNavMode === "floating_pill" ? "text-brand" : "text-muted-foreground"}`} />
+                  <span className="font-display text-xs font-bold sm:text-sm">Floating Menu Pill</span>
+                </div>
+                {mobileNavMode === "floating_pill" && (
+                  <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-black text-brand-foreground">Active</span>
+                )}
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Minimal floating top pill with 1-tap quick navigation grid modal. Cleanest look.
+              </p>
+            </button>
+          </div>
         </div>
       </div>
 

@@ -245,10 +245,28 @@ export function useConfigKey<T>(key: string, fallback: T): T {
 
 export const useFlag = (k: FlagKey) => useConfig().flags[k];
 
-export function useNavMode(): "sidebar" | "topbar" {
+export type DesktopNavMode = "topbar" | "sidebar" | "classic_topbar";
+export type MobileNavMode = "bottom_bar" | "slidebar_drawer" | "floating_pill";
+
+export function useDesktopNavMode(): DesktopNavMode {
   const raw = useConfigRaw();
   const v = raw["nav_mode"];
-  return v === "sidebar" ? "sidebar" : "topbar";
+  if (v === "sidebar") return "sidebar";
+  if (v === "classic_topbar") return "classic_topbar";
+  return "topbar";
+}
+
+export function useMobileNavMode(): MobileNavMode {
+  const raw = useConfigRaw();
+  const v = raw["nav_mode_mobile"];
+  if (v === "slidebar_drawer") return "slidebar_drawer";
+  if (v === "floating_pill") return "floating_pill";
+  return "bottom_bar";
+}
+
+export function useNavMode(): "sidebar" | "topbar" {
+  const d = useDesktopNavMode();
+  return d === "sidebar" ? "sidebar" : "topbar";
 }
 export function useText(key: string, fallback: string) {
   return useConfig().text[key]?.trim() || fallback;

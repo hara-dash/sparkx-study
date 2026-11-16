@@ -931,21 +931,23 @@ function FocusPage() {
           <div className="pointer-events-none absolute -right-8 -top-8 size-32 rounded-full bg-brand/30 md:size-48" />
           <div className="pointer-events-none absolute -left-6 bottom-4 size-20 rounded-full bg-accent/20 md:size-28" />
 
-          <div className="relative flex items-center justify-between gap-2">
-            <span className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-accent">
-              {!isPomo ? "Stopwatch" : mode === "focus" ? "Focus session" : "Break"}
-            </span>
-            <div className="flex items-center gap-2">
+          <div className="relative flex items-center justify-between gap-1.5 sm:gap-2">
+            <div className="flex min-w-0 shrink items-center gap-1.5 sm:gap-2">
+              <span className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.14em] sm:tracking-[0.18em] text-accent whitespace-nowrap truncate">
+                {!isPomo ? "Stopwatch" : mode === "focus" ? "Focus session" : "Break"}
+              </span>
               {isPomo && (
-                <span className="text-[11px] font-bold text-cream/60">
+                <span className="rounded-full bg-cream/10 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-cream/70 whitespace-nowrap shrink-0">
                   {round} of {settings.rounds}
                 </span>
               )}
+            </div>
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
               <button
                 onClick={alerts.toggle}
                 aria-label={alerts.enabled ? "Turn phase alerts off" : "Turn phase alerts on"}
                 title="Chime when a phase ends"
-                className="rounded-full bg-cream/10 px-2.5 py-1.5 text-[11px] font-extrabold transition active:scale-95"
+                className="rounded-full bg-cream/10 px-2 py-1 sm:px-2.5 sm:py-1.5 text-[11px] font-extrabold transition active:scale-95 shrink-0"
               >
                 {alerts.enabled ? "🔔" : "🔕"}
               </button>
@@ -953,20 +955,21 @@ function FocusPage() {
                 onClick={togglePip}
                 aria-label="Pop out floating mini timer over other tabs & apps"
                 title="Pop out floating mini timer (Always-on-top over Notion, PDFs, YouTube, etc.)"
-                className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold transition active:scale-95 flex items-center gap-1.5 ${
+                className={`rounded-full px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] font-extrabold transition active:scale-95 flex items-center gap-1.5 shrink-0 ${
                   isPipActive ? "bg-accent text-ink" : "bg-cream/10 text-cream hover:bg-cream/20"
                 }`}
               >
-                <ExternalLink className="size-3" />
-                <span>{isPipActive ? "Mini Timer On" : "Pop-Out PiP"}</span>
+                <ExternalLink className="size-3 shrink-0" />
+                <span className="hidden sm:inline">{isPipActive ? "Mini Timer On" : "Pop-Out PiP"}</span>
               </button>
               <button
                 onClick={enterFocus}
                 aria-label="Open focus mode"
                 title="Focus mode (fullscreen)"
-                className="rounded-full bg-cream/10 px-3 py-1.5 text-[11px] font-extrabold transition active:scale-95"
+                className="rounded-full bg-cream/10 px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] font-extrabold transition active:scale-95 flex items-center gap-1 shrink-0"
               >
-                ⛶ Focus mode
+                <span>⛶</span>
+                <span className="hidden sm:inline">Focus mode</span>
               </button>
             </div>
           </div>
