@@ -552,6 +552,26 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
   const desktopNavMode = useDesktopNavMode();
   const mobileNavMode = useMobileNavMode();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [mobileScrolled, setMobileScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const isPast = window.scrollY > 80;
+      setMobileScrolled(isPast);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileDrawerOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileDrawerOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileDrawerOpen]);
 
   if (maintenance.on && !isAdmin) return <div className="grid min-h-dvh place-items-center bg-background p-6 text-center text-foreground"><div><Brand /><p className="mt-4 font-display text-xl">{maintenance.message}</p></div></div>;
   return (
@@ -570,30 +590,38 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
         {/* Desktop Sidebar: only in sidebar mode */}
         {desktopNavMode === "sidebar" && <Sidebar action={action} />}
         <div className={`mx-auto flex min-h-dvh w-full flex-col ${desktopNavMode !== "sidebar" ? "max-w-5xl px-0 md:px-6" : "max-w-3xl md:max-w-6xl md:px-6 lg:px-10"}`}>
-        {/* Mobile top header: responsive floating capsule */}
-        <header className="pt-safe sticky top-2 z-40 px-2 sm:px-3 md:hidden">
-          <div className="flex h-12 items-center justify-between gap-1.5 sm:gap-2 rounded-full border border-border/80 bg-card/90 px-2.5 sm:px-3.5 shadow-sm backdrop-blur-xl">
+        {/* Mobile top floating control panel: responsive floating capsule with scroll tuck */}
+        <header
+          className={`pt-safe sticky top-2 z-40 px-2 sm:px-3 md:hidden transition-all duration-300 ease-out ${
+            mobileScrolled
+              ? "-translate-y-24 opacity-0 pointer-events-none scale-95"
+              : "translate-y-0 opacity-100 scale-100"
+          }`}
+        >
+          <div className="flex h-12 sm:h-13 items-center justify-between gap-1.5 sm:gap-2 rounded-full border border-border/80 bg-card/90 px-2.5 sm:px-3.5 shadow-md backdrop-blur-2xl ring-1 ring-border/40 transition-all">
             <div className="flex items-center gap-1.5 min-w-0">
-              {/* Hamburger drawer button when slidebar_drawer is active */}
-              {mobileNavMode === "slidebar_drawer" && (
-                <button
-                  type="button"
-                  onClick={() => setMobileDrawerOpen(true)}
-                  aria-label="Open sidebar menu"
-                  className="grid size-7 sm:size-8 place-items-center rounded-full bg-muted/70 text-foreground transition active:scale-90 shrink-0"
-                >
-                  <Menu className="size-3.5 sm:size-4" />
-                </button>
-              )}
+              {/* Side menu trigger button */}
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpen(true)}
+                aria-label="Open side navigation menu"
+                className="flex items-center gap-1 rounded-full bg-brand/10 hover:bg-brand/20 px-2 sm:px-2.5 py-1 text-brand font-black text-xs transition active:scale-90 shrink-0"
+                title="Open Side Menu"
+              >
+                <Menu className="size-3.5 sm:size-4" />
+                <span className="text-[11px] font-extrabold hidden xs:inline">Menu</span>
+              </button>
+
               <Link to="/focus" className="flex items-center gap-1.5 min-w-0 truncate">
-                <div className="flex size-6 sm:size-7 items-center justify-center rounded-full bg-brand/10 text-brand shrink-0">
-                  <span className="text-xs leading-none font-black">⚡</span>
+                <div className="flex size-6 sm:size-7 items-center justify-center rounded-full bg-brand/15 text-brand shadow-inner shrink-0">
+                  <span className="text-xs leading-none font-black animate-pulse">⚡</span>
                 </div>
                 <span className="font-display text-xs sm:text-sm font-black tracking-tight text-foreground truncate">
                   STUDY SPARK
                 </span>
               </Link>
             </div>
+
             <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
               {action}
               <StreakChip />
@@ -604,38 +632,65 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
           </div>
         </header>
 
+        {/* Mobile Collapsed Floating Menu Button (Appears docked at top when scrolled down) */}
+        {mobileScrolled && (
+          <div className="fixed top-2.5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1.5 animate-in fade-in zoom-in-95 slide-in-from-top-2 duration-200 md:hidden max-w-[calc(100vw-1rem)] px-1">
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(true)}
+              aria-label="Open side navigation menu"
+              className="group flex items-center gap-1.5 rounded-full border border-brand/40 bg-card/95 px-3 py-1.5 shadow-xl shadow-brand/10 backdrop-blur-2xl ring-2 ring-brand/20 transition-all duration-200 hover:scale-105 active:scale-95 text-foreground cursor-pointer"
+            >
+              <div className="flex size-6 items-center justify-center rounded-full bg-brand/15 text-brand group-hover:bg-brand group-hover:text-white transition-colors shrink-0">
+                <Menu className="size-3.5" />
+              </div>
+              <span className="font-display text-xs font-black tracking-tight text-foreground">
+                Menu
+              </span>
+            </button>
+            <StreakChip />
+            <ThemeToggle />
+            <TopNavUserAvatar />
+          </div>
+        )}
+
         <main className="flex-1 space-y-3 px-3 pb-24 md:space-y-6 md:px-0 md:pb-4 md:py-8">{children}</main>
         {sparkAi && <SparkAIFloating />}
 
-        {/* Mobile Slidebar Drawer (when slidebar_drawer mode is selected by owner) */}
-        {mobileNavMode === "slidebar_drawer" && mobileDrawerOpen && (
+        {/* Mobile Slidebar Drawer (opens when side menu button is clicked) */}
+        {mobileDrawerOpen && (
           <>
             <div
               className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs transition-opacity md:hidden"
               onClick={() => setMobileDrawerOpen(false)}
               aria-hidden="true"
             />
-            <aside className="fixed inset-y-0 left-0 z-50 flex w-72 flex-col justify-between bg-card p-5 shadow-2xl animate-in slide-in-from-left duration-200 md:hidden">
-              <div className="space-y-5">
+            <aside className="fixed inset-y-0 left-0 z-50 flex w-[84vw] max-w-[320px] flex-col justify-between bg-card/98 p-5 shadow-2xl backdrop-blur-2xl animate-in slide-in-from-left duration-200 md:hidden border-r border-border/70">
+              <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-border/60 pb-3">
                   <Link to="/focus" onClick={() => setMobileDrawerOpen(false)} className="flex items-center gap-2">
-                    <div className="flex size-7 items-center justify-center rounded-full bg-brand/10 text-brand">
-                      <span className="text-xs font-black">⚡</span>
+                    <div className="flex size-8 items-center justify-center rounded-full bg-brand/15 text-brand shadow-inner">
+                      <span className="text-sm font-black">⚡</span>
                     </div>
-                    <span className="font-display text-base font-black tracking-tight text-foreground">
-                      STUDY SPARK
-                    </span>
+                    <div>
+                      <span className="font-display text-base font-black tracking-tight text-foreground block leading-tight">
+                        STUDY SPARK
+                      </span>
+                      <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                        Study Cockpit
+                      </span>
+                    </div>
                   </Link>
                   <button
                     onClick={() => setMobileDrawerOpen(false)}
                     aria-label="Close navigation"
-                    className="rounded-full p-1.5 text-muted-foreground hover:bg-muted"
+                    className="flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition active:scale-90"
                   >
                     <X className="size-4" />
                   </button>
                 </div>
 
-                <nav className="flex flex-col gap-1.5">
+                <nav className="flex flex-col gap-1.5 overflow-y-auto max-h-[calc(100dvh-240px)] pr-1">
                   {tabs.map((tab) => (
                     <Link
                       key={tab.to}
@@ -650,7 +705,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
                       {({ isActive }) => (
                         <>
                           <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} />
-                          <span>{tab.label}</span>
+                          <span className="flex-1">{tab.label}</span>
                           {tab.to === "/feed" && (
                             <span className="ml-auto rounded bg-accent/40 px-1.5 py-0.5 text-[10px] font-mono font-black text-ink">
                               NEW
@@ -667,7 +722,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
                 <Link
                   to="/premium"
                   onClick={() => setMobileDrawerOpen(false)}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs font-black text-amber-600 dark:text-amber-400"
+                  className="flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs font-black text-amber-600 transition hover:bg-amber-500/20 active:scale-95 dark:text-amber-400"
                 >
                   <span>👑</span>
                   <span>Pro Pass Benefits</span>

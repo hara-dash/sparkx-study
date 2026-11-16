@@ -260,8 +260,8 @@ export function useMobileNavMode(): MobileNavMode {
   const raw = useConfigRaw();
   const v = raw["nav_mode_mobile"];
   if (v === "slidebar_drawer") return "slidebar_drawer";
-  if (v === "floating_pill") return "floating_pill";
-  return "bottom_bar";
+  if (v === "bottom_bar") return "bottom_bar";
+  return "floating_pill";
 }
 
 export function useNavMode(): "sidebar" | "topbar" {

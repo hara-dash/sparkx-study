@@ -88,11 +88,11 @@ export function AppLayoutStudio() {
         : "topbar"
   );
   const [mobileNavMode, setMobileNavMode] = useState<"bottom_bar" | "slidebar_drawer" | "floating_pill">(
-    raw["nav_mode_mobile"] === "slidebar_drawer"
-      ? "slidebar_drawer"
-      : raw["nav_mode_mobile"] === "floating_pill"
-        ? "floating_pill"
-        : "bottom_bar"
+    raw["nav_mode_mobile"] === "bottom_bar"
+      ? "bottom_bar"
+      : raw["nav_mode_mobile"] === "slidebar_drawer"
+        ? "slidebar_drawer"
+        : "floating_pill"
   );
 
   // Nav state
@@ -484,14 +484,14 @@ export function AppLayoutStudio() {
               <div className="flex w-full items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Sparkles className={`size-4.5 ${mobileNavMode === "floating_pill" ? "text-brand" : "text-muted-foreground"}`} />
-                  <span className="font-display text-xs font-bold sm:text-sm">Floating Menu Pill</span>
+                  <span className="font-display text-xs font-bold sm:text-sm">Floating Morphing Panel</span>
                 </div>
                 {mobileNavMode === "floating_pill" && (
-                  <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-black text-brand-foreground">Active</span>
+                  <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-black text-brand-foreground">Active (New)</span>
                 )}
               </div>
               <p className="text-[11px] text-muted-foreground">
-                Minimal floating top pill with 1-tap quick navigation grid modal. Cleanest look.
+                Ultra-cool top floating control panel that auto-collapses into a sleek side menu button upon scrolling down. 100% immersive view.
               </p>
             </button>
           </div>
