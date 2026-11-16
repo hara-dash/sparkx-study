@@ -9,7 +9,6 @@ import { claimReferralCode, clearPendingReferral, readPendingReferral } from "@/
 let profileEnsuredFor: string | null = null;
 
 export const Route = createFileRoute("/_authenticated")({
-  staticData: { sitemap: "exclude-subtree" },
   ssr: false,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getSession();

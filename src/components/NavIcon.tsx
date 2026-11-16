@@ -91,7 +91,6 @@ const tiles: Record<NavIconProps["name"], string> = {
 };
 
 const activeTiles: Record<NavIconProps["name"], string> = {
-  feed: "bg-brand text-brand-foreground shadow-lg shadow-brand/30",
   focus: "bg-brand text-brand-foreground shadow-lg shadow-brand/30",
   circles: "bg-mint text-ink shadow-lg shadow-mint/40",
   hub: "bg-primary text-primary-foreground shadow-lg shadow-primary/30",

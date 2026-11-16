@@ -32,7 +32,6 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Settings & Preferences — Study Spark" },
@@ -390,7 +389,7 @@ export function SettingsPage() {
         ───────────────────────────────────────────────────────────── */}
         {tab === "timer" && (
           <div className="space-y-4">
-            {user && <FocusLayoutSettings userId={user.id} />}
+            <FocusLayoutSettings />
           </div>
         )}
 
@@ -457,7 +456,7 @@ export function SettingsPage() {
         ───────────────────────────────────────────────────────────── */}
         {tab === "privacy" && (
           <div className="space-y-4">
-            {user && <PrivacySettings userId={user.id} />}
+            <PrivacySettings />
           </div>
         )}
       </div>

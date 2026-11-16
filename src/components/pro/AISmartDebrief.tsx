@@ -1,12 +1,17 @@
 /**
  * AI Smart Debrief – Pro feature.
  * Analyses today's study distribution and warns about subject imbalance / burnout.
+ * Shows a locked teaser to free users and redirects them to the Pro Pass purchase section upon interaction.
  */
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
-import { Brain, AlertTriangle, TrendingUp, CheckCircle } from "lucide-react";
+import { useIsPremium } from "@/components/PremiumGate";
+import { Brain, AlertTriangle, TrendingUp, CheckCircle, Lock, Crown, ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 interface AISmartDebriefProps {
   className?: string;
@@ -23,10 +28,13 @@ type DebriefInsight = {
 
 export function AISmartDebrief({ className }: AISmartDebriefProps) {
   const { user } = useUser();
+  const navigate = useNavigate();
+  const isPremiumQuery = useIsPremium();
+  const isPremium = Boolean(isPremiumQuery.data);
 
   const todaySessions = useQuery({
     queryKey: ["smart-debrief-today", user?.id],
-    enabled: Boolean(user?.id),
+    enabled: Boolean(user?.id) && isPremium,
     staleTime: 60_000,
     refetchInterval: 120_000,
     queryFn: async () => {
@@ -36,28 +44,34 @@ export function AISmartDebrief({ className }: AISmartDebriefProps) {
       dayStart.setHours(0, 0, 0, 0);
 
       const { data } = await supabase
-        .from("study_sessions")
-        .select("seconds, subject")
+        .from("focus_sessions")
+        .select("duration, subject")
         .eq("user_id", user.id)
-        .gte("ended_at", dayStart.toISOString())
-        .order("ended_at", { ascending: true });
+        .gte("created_at", dayStart.toISOString())
+        .order("created_at", { ascending: true });
 
       return data ?? [];
     },
   });
 
   const { subjectBreakdown, insights, totalMinutes } = useMemo(() => {
+    if (!isPremium) {
+      return { subjectBreakdown: [], insights: [], totalMinutes: 0 };
+    }
+
     const sessions = todaySessions.data ?? [];
     if (sessions.length === 0) {
       return {
         subjectBreakdown: [] as SubjectTime[],
-        insights: [{
-          type: "missing" as const,
-          title: "No sessions yet",
-          message: "Start your first study session today!",
-          icon: Brain,
-          color: "text-muted-foreground",
-        }] as DebriefInsight[],
+        insights: [
+          {
+            type: "missing" as const,
+            title: "No sessions yet",
+            message: "Start your first study session today to generate AI debriefs!",
+            icon: Brain,
+            color: "text-muted-foreground",
+          },
+        ] as DebriefInsight[],
         totalMinutes: 0,
       };
     }
@@ -66,7 +80,7 @@ export function AISmartDebrief({ className }: AISmartDebriefProps) {
     const subjectMap = new Map<string, number>();
     let total = 0;
     for (const s of sessions) {
-      const mins = Math.floor((s.seconds ?? 0) / 60);
+      const mins = Math.floor((s.duration ?? 0) / 60);
       const subj = s.subject || "General";
       subjectMap.set(subj, (subjectMap.get(subj) ?? 0) + mins);
       total += mins;
@@ -98,11 +112,15 @@ export function AISmartDebrief({ className }: AISmartDebriefProps) {
 
     // Check for severe skew (one subject > 70% when studying multiple)
     if (subjectCount >= 2 && topSubject && topSubject.pct > 70) {
-      const neglected = breakdown.filter(s => s.pct < 15).map(s => s.subject);
+      const neglected = breakdown.filter((s) => s.pct < 15).map((s) => s.subject);
       insightList.push({
         type: "skewed",
         title: "Subject Imbalance",
-        message: `${topSubject.subject} is ${topSubject.pct}% of your time. ${neglected.length > 0 ? `Consider spending more time on ${neglected.join(", ")}.` : "Try balancing your study distribution."}`,
+        message: `${topSubject.subject} is ${topSubject.pct}% of your time. ${
+          neglected.length > 0
+            ? `Consider spending more time on ${neglected.join(", ")}.`
+            : "Try balancing your study distribution."
+        }`,
         icon: TrendingUp,
         color: "text-brand",
       });
@@ -130,7 +148,88 @@ export function AISmartDebrief({ className }: AISmartDebriefProps) {
     }
 
     return { subjectBreakdown: breakdown, insights: insightList, totalMinutes: total };
-  }, [todaySessions.data]);
+  }, [todaySessions.data, isPremium]);
+
+  // Non-Pro Users: Show Teaser and Redirect to Pro Pass Purchase Section
+  if (!isPremium) {
+    return (
+      <div
+        onClick={() => {
+          toast.info("Smart Study Debrief is exclusive to Pro Pass members", {
+            description: "Redirecting to Pro Pass purchase section...",
+          });
+          navigate({ to: "/premium" });
+        }}
+        className={`group cursor-pointer rounded-3xl bg-card p-5 ring-1 ring-border/70 hover:ring-purple-500/50 transition-all space-y-4 relative overflow-hidden shadow-xs hover:shadow-md ${className ?? ""}`}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="grid size-9 place-items-center rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-400 group-hover:scale-105 transition-transform">
+              <Brain className="size-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h3 className="text-sm font-bold text-foreground">AI Smart Study Debrief</h3>
+                <span className="flex items-center gap-0.5 rounded-full bg-purple-500 text-white px-2 py-0.5 text-[9px] font-black">
+                  <Crown className="size-2.5" />
+                  PRO
+                </span>
+              </div>
+              <p className="text-[10px] font-semibold text-muted-foreground">AI subject balance & burnout prevention</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1 text-[11px] font-bold text-purple-600 dark:text-purple-400 group-hover:translate-x-0.5 transition-transform">
+            <span>Unlock</span>
+            <ArrowRight className="size-3.5" />
+          </div>
+        </div>
+
+        {/* Teaser Mock Breakdown Bars */}
+        <div className="space-y-2.5 opacity-60 select-none pointer-events-none filter blur-[0.4px]">
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <span className="text-foreground">Physics (Mechanics)</span>
+              <span className="text-muted-foreground">2h 15m (48%)</span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full bg-gradient-to-r from-brand to-accent w-[48%]" />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <span className="text-foreground">Chemistry (Organic)</span>
+              <span className="text-muted-foreground">1h 30m (32%)</span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full bg-gradient-to-r from-brand to-accent w-[32%]" />
+            </div>
+          </div>
+        </div>
+
+        {/* Redirection Action Pill */}
+        <div className="rounded-2xl bg-purple-500/10 border border-purple-500/25 p-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Lock className="size-4 text-purple-500 shrink-0" />
+            <p className="text-xs font-bold text-foreground truncate">
+              Subject imbalance & burnout alerts locked
+            </p>
+          </div>
+          <Button
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              toast.info("Redirecting to Pro Pass purchase section...");
+              navigate({ to: "/premium" });
+            }}
+            className="h-8 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-black text-xs px-3 shadow-xs shrink-0"
+          >
+            Get Pro Pass →
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   if (totalMinutes === 0 && !todaySessions.isLoading) return null;
 
@@ -142,7 +241,13 @@ export function AISmartDebrief({ className }: AISmartDebriefProps) {
           <Brain className="size-5" />
         </div>
         <div>
-          <h3 className="text-sm font-bold text-foreground">Smart Study Debrief</h3>
+          <div className="flex items-center gap-1.5">
+            <h3 className="text-sm font-bold text-foreground">AI Smart Study Debrief</h3>
+            <span className="flex items-center gap-0.5 rounded-full bg-purple-500 text-white px-2 py-0.5 text-[9px] font-black">
+              <Crown className="size-2.5" />
+              PRO
+            </span>
+          </div>
           <p className="text-[10px] font-semibold text-muted-foreground">AI-powered subject analysis • PRO</p>
         </div>
       </div>
