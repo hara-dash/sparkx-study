@@ -119,7 +119,11 @@ function TopNavUserAvatar() {
     <Link
       to="/you"
       title="Your Profile & Settings"
-      className="group relative flex size-8 items-center justify-center rounded-full border border-border/80 bg-card p-0.5 shadow-xs transition hover:scale-105 active:scale-95 shrink-0"
+      className="group relative flex size-8 sm:size-9 items-center justify-center rounded-full border border-border/80 bg-card p-0.5 shadow-xs transition hover:scale-105 active:scale-95 shrink-0"
+      activeProps={{
+        className:
+          "group relative flex size-8 sm:size-9 items-center justify-center rounded-full border-2 border-brand bg-card p-0.5 shadow-sm ring-2 ring-brand/30 transition scale-105 active:scale-95 shrink-0",
+      }}
     >
       {resolved ? (
         <img
@@ -128,17 +132,19 @@ function TopNavUserAvatar() {
           className="size-full rounded-full object-cover"
         />
       ) : (
-        <div className="grid size-full place-items-center rounded-full bg-brand/15 text-[10px] font-black text-brand">
+        <div className="grid size-full place-items-center rounded-full bg-brand/15 text-[11px] font-black text-brand">
           {label || "ME"}
         </div>
       )}
-      <span className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full border-2 border-card bg-emerald-500" />
+      <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-card bg-emerald-500 shadow-xs" />
     </Link>
   );
 }
 
 function TopNavBar({ action }: { action?: ReactNode }) {
   const tabs = useNav();
+  const navTabs = tabs.filter((t) => t.to !== "/you");
+
   return (
     <header className="sticky top-2 sm:top-3 z-50 hidden w-full px-4 sm:px-6 md:flex">
       <nav className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 rounded-full border border-border/80 bg-card/90 px-3 sm:px-5 py-2 shadow-sm backdrop-blur-xl transition-all hover:shadow-md">
@@ -157,9 +163,9 @@ function TopNavBar({ action }: { action?: ReactNode }) {
           </Link>
         </div>
 
-        {/* Center: Nav pills */}
+        {/* Center: Nav pills (excluding duplicate You tab) */}
         <div className="flex items-center gap-1 font-sans">
-          {tabs.map((tab) => (
+          {navTabs.map((tab) => (
             <Link
               key={tab.to}
               to={tab.to as NonNullable<LinkProps["to"]>}
@@ -196,7 +202,6 @@ function TopNavBar({ action }: { action?: ReactNode }) {
             <span>Pro Pass</span>
           </Link>
           <StreakChip />
-          <OwnerEditPill />
           <NotificationBell />
           <ThemeToggle />
           <div className="ml-0.5 border-l border-border/60 pl-2">
