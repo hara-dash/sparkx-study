@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { playMentionChime, type MentionData } from "@/lib/mentions";
 import { useEffect, useState, type ReactNode, type ComponentProps } from "react";
@@ -7,7 +7,7 @@ import { Link, type LinkProps } from "@tanstack/react-router";
 import { PanelLeftClose, PanelLeftOpen, Pencil, X } from "lucide-react";
 import { useTheme } from "@/lib/theme";
 import { Brand } from "@/components/Brand";
-import { useIsAdmin, useUser } from "@/lib/auth";
+import { useIsAdmin, useUser, initials } from "@/lib/auth";
 import { useMyStreak, useMyStats } from "@/lib/stats";
 import { NavIcon } from "@/components/NavIcon";
 import { NotificationBell } from "@/components/Notifications";
@@ -92,45 +92,118 @@ function OwnerEditPill() {
   );
 }
 
+function TopNavUserAvatar() {
+  const { user } = useUser();
+  const profile = useQuery({
+    queryKey: ["nav-user-profile", user?.id],
+    enabled: !!user?.id,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("profiles")
+        .select("avatar_url, display_name, color")
+        .eq("id", user!.id)
+        .maybeSingle();
+      return data;
+    },
+  });
+
+  const photo = useMediaUrl(profile.data?.avatar_url);
+  const resolved = profile.data?.avatar_url && /^(https?:|data:)/.test(profile.data.avatar_url)
+    ? profile.data.avatar_url
+    : photo.data;
+
+  const label = initials(profile.data?.display_name || user?.email);
+
+  return (
+    <Link
+      to="/you"
+      title="Your Profile & Settings"
+      className="group relative flex size-8 items-center justify-center rounded-full border border-border/80 bg-card p-0.5 shadow-xs transition hover:scale-105 active:scale-95 shrink-0"
+    >
+      {resolved ? (
+        <img
+          src={resolved}
+          alt="Profile"
+          className="size-full rounded-full object-cover"
+        />
+      ) : (
+        <div className="grid size-full place-items-center rounded-full bg-brand/15 text-[10px] font-black text-brand">
+          {label || "ME"}
+        </div>
+      )}
+      <span className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full border-2 border-card bg-emerald-500" />
+    </Link>
+  );
+}
+
 function TopNavBar({ action }: { action?: ReactNode }) {
   const tabs = useNav();
   return (
-    <header className="sticky top-0 z-50 hidden h-14 w-full items-center border-b border-border/40 bg-background/85 backdrop-blur-lg md:flex">
-      <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between px-6">
-        {/* Brand */}
-        <Link to="/focus" className="flex shrink-0 items-center gap-2.5 pr-6">
-          <Brand />
-        </Link>
-        {/* Center nav tabs */}
-        <nav className="flex flex-1 items-center justify-center gap-1.5">
+    <header className="sticky top-2 sm:top-3 z-50 hidden w-full px-4 sm:px-6 md:flex">
+      <nav className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-3 rounded-full border border-border/80 bg-card/90 px-3 sm:px-5 py-2 shadow-sm backdrop-blur-xl transition-all hover:shadow-md">
+        {/* Left: Brand */}
+        <div className="flex shrink-0 items-center gap-2">
+          <Link to="/focus" className="group flex items-center gap-2.5">
+            <div className="flex size-8 items-center justify-center rounded-full border border-border/60 bg-brand/10 text-brand shadow-inner transition group-hover:scale-105 shrink-0">
+              <span className="text-sm leading-none font-black">⚡</span>
+            </div>
+            <div className="flex items-baseline">
+              <span className="font-display text-base font-black tracking-tight text-foreground group-hover:text-brand transition-colors">
+                STUDY SPARK
+              </span>
+              <span className="ml-1 hidden text-[10px] font-black text-brand sm:inline">®</span>
+            </div>
+          </Link>
+        </div>
+
+        {/* Center: Nav pills */}
+        <div className="flex items-center gap-1 font-sans">
           {tabs.map((tab) => (
             <Link
               key={tab.to}
               to={tab.to as NonNullable<LinkProps["to"]>}
-              className="flex items-center gap-1.5 rounded-2xl px-3 py-1.5 text-sm font-extrabold text-ink/65 transition hover:bg-card hover:text-ink active:scale-[0.98]"
+              className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs xl:text-sm font-bold text-muted-foreground transition-all duration-150 hover:bg-muted/70 hover:text-foreground active:scale-95"
               activeProps={{
                 className:
-                  "flex items-center gap-1.5 rounded-2xl bg-brand px-3.5 py-1.5 text-sm font-extrabold text-brand-foreground shadow-sm active:scale-[0.98]",
+                  "flex items-center gap-1.5 rounded-full bg-brand/15 px-3.5 py-1.5 text-xs xl:text-sm font-extrabold text-brand ring-1 ring-brand/30 shadow-xs active:scale-95",
               }}
             >
               {({ isActive }) => (
                 <>
                   <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} size="sm" />
                   <span>{tab.label}</span>
+                  {tab.to === "/feed" && (
+                    <span className="rounded bg-accent/40 px-1 py-0.2 text-[9px] font-mono font-black text-ink">
+                      NEW
+                    </span>
+                  )}
                 </>
               )}
             </Link>
           ))}
-        </nav>
-        {/* Right actions */}
-        <div className="flex shrink-0 items-center gap-2">
+        </div>
+
+        {/* Right: Actions */}
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           {action}
+          <Link
+            to="/premium"
+            className="hidden lg:inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-black text-amber-600 transition-all hover:bg-amber-500/20 active:scale-95 dark:text-amber-400"
+            title="Unlock Pro Pass"
+          >
+            <span>👑</span>
+            <span>Pro Pass</span>
+          </Link>
           <StreakChip />
           <OwnerEditPill />
           <NotificationBell />
           <ThemeToggle />
+          <div className="ml-0.5 border-l border-border/60 pl-2">
+            <TopNavUserAvatar />
+          </div>
         </div>
-      </div>
+      </nav>
     </header>
   );
 }
@@ -339,17 +412,24 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
         {/* Sidebar: only in sidebar mode */}
         {navMode === "sidebar" && <Sidebar action={action} />}
         <div className={`mx-auto flex min-h-dvh w-full flex-col ${navMode === "topbar" ? "max-w-5xl px-0 md:px-6" : "max-w-3xl md:max-w-6xl md:px-6 lg:px-10"}`}>
-        {/* Mobile top header */}
-        <header className="pt-safe sticky top-0 z-40 flex h-[52px] items-center justify-between gap-2 border-b border-border/40 bg-background/80 px-3 backdrop-blur-lg md:hidden">
-          <Link to="/focus" className="flex items-center gap-2">
-            <Brand />
-          </Link>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {action}
-            <OwnerEditPill />
-            <StreakChip />
-            <NotificationBell />
-            <ThemeToggle />
+        {/* Mobile top header: floating capsule */}
+        <header className="pt-safe sticky top-2 z-40 px-3 md:hidden">
+          <div className="flex h-12 items-center justify-between gap-2 rounded-full border border-border/80 bg-card/90 px-3.5 shadow-sm backdrop-blur-xl">
+            <Link to="/focus" className="flex items-center gap-2">
+              <div className="flex size-7 items-center justify-center rounded-full bg-brand/10 text-brand shrink-0">
+                <span className="text-xs leading-none font-black">⚡</span>
+              </div>
+              <span className="font-display text-sm font-black tracking-tight text-foreground">
+                STUDY SPARK
+              </span>
+            </Link>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {action}
+              <StreakChip />
+              <NotificationBell />
+              <ThemeToggle />
+              <TopNavUserAvatar />
+            </div>
           </div>
         </header>
 
