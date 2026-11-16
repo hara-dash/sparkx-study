@@ -10,7 +10,6 @@ let profileEnsuredFor: string | null = null;
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  staticData: { sitemap: "exclude-subtree" },
   beforeLoad: async () => {
     const { data } = await supabase.auth.getSession();
     const user = data.session?.user;
@@ -34,14 +33,16 @@ export const Route = createFileRoute("/_authenticated")({
 function AuthedLayout() {
   const { user } = Route.useRouteContext();
   const qc = useQueryClient();
-  const [welcome, setWelcome] = useState(false);
+  const [welcome, setWelcome] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return sessionStorage.getItem("spark-welcome") === "1";
+  });
   useEffect(() => {
-    if (sessionStorage.getItem("spark-welcome") !== "1") return;
+    if (!welcome) return;
     sessionStorage.removeItem("spark-welcome");
-    setWelcome(true);
     const t = setTimeout(() => setWelcome(false), 2200);
     return () => clearTimeout(t);
-  }, []);
+  }, [welcome]);
   useEffect(() => {
     const pendingRef = readPendingReferral();
     if (!pendingRef || !user?.id) return;
@@ -58,7 +59,12 @@ function AuthedLayout() {
   return (
     <>
       <Outlet />
-      {welcome && <SplashMessage text={`Welcome to Study Spark${name ? `, ${name}` : ""}`} />}
+      {welcome && (
+        <SplashMessage
+          text={`Welcome to Study Spark${name ? `, ${name}` : ""}`}
+          onDismiss={() => setWelcome(false)}
+        />
+      )}
     </>
   );
 }
