@@ -51,7 +51,7 @@ export const Route = createFileRoute("/index/backup-video")({
       { property: "og:title", content: "Study Spark — Intelligence Designed To Study" },
       {
         property: "og:description",
-        content: "Smart focus timer, ghost study peer, 24/7 AI assistance, 48 evolving companions, and 100% ad-free study sanctuary.",
+        content: "Smart focus timer, ghost study peer, 24/7 AI assistance, 48+ cool avatars, and 100% ad-free study sanctuary.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -88,9 +88,9 @@ const flagshipPillars = [
   },
   {
     icon: Award,
-    title: "48 Evolution Companions",
+    title: "48+ Cool Avatars",
     tag: "GAMIFIED STUDY GRIND",
-    copy: "Turn every focused study session into companion XP. Hatch mythical eggs and evolve them from trainees into God-Tier warriors like Cyber Ronin and Solar Phoenix.",
+    copy: "Choose from 48+ cool handcrafted avatars, customize your profile flair, and showcase legendary characters like Cyber Ronin and Solar Phoenix.",
     badge: "48 Avatars",
     color: "from-emerald-500/20 to-teal-500/20 text-emerald-400 border-emerald-500/30",
   },
@@ -566,7 +566,7 @@ function Landing() {
                 onClick={() => setMobileMenuOpen(false)}
                 className="py-3 px-4 font-medium text-[15px] text-[#2e2e2e] rounded-xl hover:bg-black/5"
               >
-                48 Evolution Companions
+                48+ Cool Avatars
               </a>
               <Button
                 asChild
@@ -674,7 +674,7 @@ function Landing() {
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span><strong>48 Evolving Avatars:</strong> Hatch companion eggs and level them up through stages into God-Tier guardians.</span>
+                  <span><strong>48+ Cool Avatars:</strong> Choose from 48+ handcrafted study avatars and customize your rank flair.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
@@ -789,7 +789,7 @@ function Landing() {
       <footer className="relative z-10 bg-black border-t border-white/10 px-5 py-8 text-center text-xs text-[#8e8e8e] space-y-1">
         <p>Made for focused students. Keep your spark alive.</p>
         <p className="text-[11px] text-[#8e8e8e]/60">
-          Study Partner · Smart Timer · AI Assistance · Ghost Peer · 48 Evolution Companions · 21.3k PYQs
+          Study Partner · Smart Timer · AI Assistance · Ghost Peer · 48+ Cool Avatars · 21.3k PYQs
         </p>
       </footer>
     </div>

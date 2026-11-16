@@ -53,10 +53,10 @@ const flagshipPillars = [
   },
   {
     icon: Award,
-    title: "48 Evolution Companions",
+    title: "48+ Cool Avatars",
     tag: "GAMIFIED STUDY GRIND",
-    copy: "Turn every focused study session into companion XP. Hatch mythical eggs and evolve them from trainees into God-Tier warriors like Cyber Ronin and Solar Phoenix.",
-    badge: "48 Avatars",
+    copy: "Choose from 48+ cool handcrafted avatars, customize your study flair, and showcase legendary characters like Cyber Ronin and Solar Phoenix.",
+    badge: "48+ Avatars",
     color: "from-emerald-500/20 to-teal-500/20 text-emerald-500 border-emerald-500/30",
   },
   {
@@ -554,7 +554,7 @@ export function BetaLanding() {
             }}
           >
             Plan your session. Start the timer. Study alongside virtual ghost peers, 24/7 AI assistance,
-            and 48 mythical companions that evolve with every minute you focus.
+            and 48+ cool avatars to personalize your study space.
           </p>
 
           <div
@@ -661,7 +661,7 @@ export function BetaLanding() {
               >
                 <span className="flex items-center gap-2">
                   <Award className="size-4 text-emerald-500" />
-                  <span>48 Evolution Companions</span>
+                  <span>48+ Cool Avatars</span>
                 </span>
                 <ChevronRight className="size-4 text-muted-foreground" />
               </button>
@@ -826,7 +826,7 @@ export function BetaLanding() {
         </div>
       </section>
 
-      {/* ── Viewport 4: 48 MYTHICAL EVOLUTION COMPANIONS PREVIEW ── */}
+      {/* ── Viewport 4: 48+ COOL AVATARS PREVIEW ── */}
       <section
         id="companions"
         className="relative z-10 bg-card border-t border-border/80 px-5 py-24 sm:px-8 sm:py-32"
@@ -834,13 +834,13 @@ export function BetaLanding() {
         <div className="mx-auto max-w-6xl space-y-12">
           <div className="text-center space-y-3 max-w-2xl mx-auto">
             <span className="text-xs font-black uppercase tracking-widest text-emerald-500 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25">
-              48 Avatars & Mythical Guardians
+              48+ Handcrafted Study Avatars
             </span>
             <h2 className="text-3xl sm:text-5xl font-black text-foreground tracking-tight">
-              Evolve Your Companion With Every Minute.
+              Express Your Style With 48+ Cool Avatars.
             </h2>
             <p className="text-xs sm:text-sm font-medium text-muted-foreground leading-relaxed">
-              Hatch Trainees, evolve them through Adept and Master tiers, and ascend into God-Tier warriors.
+              Choose from 48+ unique avatars, anime warriors, cyberpunk characters, and aesthetic mascots.
             </p>
           </div>
 
@@ -868,7 +868,7 @@ export function BetaLanding() {
 
           <div className="text-center pt-2">
             <Button asChild size="lg" className="rounded-full bg-brand text-brand-foreground hover:brightness-110 font-bold px-8 shadow-sm">
-              <Link to="/auth">Hatch Your First Companion Free →</Link>
+              <Link to="/auth">Choose Your Avatar Free →</Link>
             </Button>
           </div>
         </div>
@@ -919,7 +919,7 @@ export function BetaLanding() {
       <footer className="relative z-10 bg-card border-t border-border/80 py-12 px-5 text-center text-xs text-muted-foreground space-y-2">
         <Brand />
         <p className="font-medium pt-2">Engineered for focused students and serious aspirants.</p>
-        <p className="text-[11px] opacity-70">Study Partner · Smart Timer · AI Assistance · Ghost Peer · 48 Evolution Companions · 21.3k PYQs</p>
+        <p className="text-[11px] opacity-70">Study Partner · Smart Timer · AI Assistance · Ghost Peer · 48+ Cool Avatars · 21.3k PYQs</p>
       </footer>
     </div>
   );

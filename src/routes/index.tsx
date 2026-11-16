@@ -22,12 +22,12 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Level up your study routine with smart focus timers, 24/7 AI assistance, ghost study peers, 48 mythical evolving companions, and authentic exam prep.",
+          "Level up your study routine with smart focus timers, 24/7 AI assistance, ghost study peers, 48+ cool avatars, and authentic exam prep.",
       },
       { property: "og:title", content: "Study Spark — Your Ultimate Study Partner & Deep Work Sanctuary" },
       {
         property: "og:description",
-        content: "Smart focus timer, ghost study peer, AI study assistant, 48 evolving companions, and 100% ad-free focus halls.",
+        content: "Smart focus timer, ghost study peer, AI study assistant, 48+ cool avatars, and 100% ad-free focus halls.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

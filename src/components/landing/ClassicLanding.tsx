@@ -51,10 +51,10 @@ const flagshipPillars = [
   },
   {
     icon: Award,
-    title: "48 Evolution Companions",
+    title: "48+ Cool Avatars",
     tag: "GAMIFIED STUDY GRIND",
-    copy: "Turn every focused study session into companion XP. Hatch mythical eggs and evolve them from trainees into God-Tier warriors like Cyber Ronin and Solar Phoenix.",
-    badge: "48 Avatars",
+    copy: "Choose from 48+ cool handcrafted avatars, customize your profile flair, and showcase legendary characters like Cyber Ronin and Solar Phoenix.",
+    badge: "48+ Avatars",
     color: "from-emerald-500/20 to-teal-500/20 text-emerald-500 border-emerald-500/30",
   },
   {
@@ -96,8 +96,8 @@ const studyLoopSteps = [
   },
   {
     step: "04",
-    title: "Evolve & Level Up",
-    copy: "Watch your study companion evolve as your logged hours turn into badges, ranks, and streak multiplier rewards.",
+    title: "Level Up & Unlock",
+    copy: "Watch your profile rank up as your logged hours turn into badges, Sparks levels, and streak multiplier rewards.",
     icon: Trophy,
   },
 ];
@@ -182,7 +182,7 @@ export function ClassicLanding() {
 
           {/* Subtitle */}
           <p className="mx-auto max-w-xl text-base sm:text-lg font-semibold leading-relaxed text-ink/70 lg:mx-0">
-            Plan your session. Start the timer. Study alongside virtual ghost peers, 24/7 AI assistance, and 48 mythical companions that evolve with every minute you focus.
+            Plan your session. Start the timer. Study alongside virtual ghost peers, 24/7 AI assistance, and 48+ cool avatars to personalize your study space.
           </p>
 
           {/* CTAs */}
@@ -208,7 +208,7 @@ export function ClassicLanding() {
             <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" /> Free to Start</span>
             <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" /> Virtual Study Partner</span>
             <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" /> 24/7 AI Tutor</span>
-            <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" /> 48 Evolution Companions</span>
+            <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" /> 48+ Cool Avatars</span>
             <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-4 text-emerald-500" /> Built for Rankers</span>
           </div>
         </div>
@@ -274,8 +274,8 @@ export function ClassicLanding() {
             <p className="text-xs font-bold text-muted-foreground">Precision Topic PYQs</p>
           </div>
           <div className="space-y-0.5">
-            <span className="font-display text-2xl sm:text-3xl font-black text-brand">48 Avatars</span>
-            <p className="text-xs font-bold text-muted-foreground">Mythical Evolving Companions</p>
+            <span className="font-display text-2xl sm:text-3xl font-black text-brand">48+ Avatars</span>
+            <p className="text-xs font-bold text-muted-foreground">48+ Cool Study Avatars</p>
           </div>
           <div className="space-y-0.5">
             <span className="font-display text-2xl sm:text-3xl font-black text-emerald-500">100% Ad-Free</span>
@@ -382,7 +382,7 @@ export function ClassicLanding() {
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span><strong>48 Evolving Avatars:</strong> Hatch companion eggs and level them up through stages into God-Tier guardians.</span>
+                  <span><strong>48+ Cool Avatars:</strong> Choose from 48+ handcrafted study avatars and customize your rank flair.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
@@ -486,7 +486,7 @@ export function ClassicLanding() {
       {/* ── FOOTER ── */}
       <footer className="bg-cream border-t border-border/60 px-5 py-8 text-center text-xs font-bold text-ink/50 space-y-1">
         <p>Made for focused students. Keep your spark alive.</p>
-        <p className="text-[11px] text-ink/40">Study Partner · Smart Timer · AI Assistance · Ghost Peer · 48 Evolution Companions</p>
+        <p className="text-[11px] text-ink/40">Study Partner · Smart Timer · AI Assistance · Ghost Peer · 48+ Cool Avatars</p>
       </footer>
     </main>
   );

@@ -953,11 +953,11 @@ function PremiumPage() {
                     <Award className="size-5" />
                   </div>
                   <h3 className="font-display text-lg font-bold text-foreground flex items-center gap-1.5">
-                    <span>48 Evolution Companions</span>
+                    <span>48+ Cool Avatars</span>
                     <span className="text-[10px] bg-purple-500 text-white px-2 py-0.5 rounded-full font-black">MYTHICAL</span>
                   </h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    Gamify your study grind: hatch study eggs and evolve them into Cybernetic Ronin, Obsidian Reaper, and Solar Phoenix Emperor as your study hours accumulate.
+                    Express your grind: unlock 48+ cool handcrafted avatars including Cybernetic Ronin, Obsidian Reaper, and Solar Phoenix Emperor.
                   </p>
                 </div>
               </div>
