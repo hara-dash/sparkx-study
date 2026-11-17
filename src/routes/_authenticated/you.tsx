@@ -78,7 +78,7 @@ function YouPage() {
   const { data: commercialPricing } = useCommercialPricing();
   const earlyBirdPrice = getEarlyBirdPrice(commercialPricing);
 
-  const [panel, setPanel] = useState<null | "sparks" | "streak" | "badges">("sparks");
+  const [panel, setPanel] = useState<null | "sparks" | "streak" | "badges">(null);
   const [period, setPeriod] = useState<"daily" | "weekly">("daily");
   const [tool, setTool] = useState<null | "goal">(null);
   const [isEditingName, setIsEditingName] = useState(false);

@@ -23,6 +23,7 @@ export function StreakVault({ displayName }: StreakVaultProps) {
   const [showInfo, setShowInfo] = useState(false);
   const [showCalendar, setShowCalendar] = useState(false);
   const [showRecovery, setShowRecovery] = useState(true);
+  const [giftModalOpen, setGiftModalOpen] = useState(false);
   const streakMilestones = useStreakMilestones();
 
   const streak = myStats.data?.current ?? 0;
@@ -105,6 +106,10 @@ export function StreakVault({ displayName }: StreakVaultProps) {
       return false;
     }
   };
+
+  const isGiftClaimed = typeof window !== "undefined" && user?.id
+    ? localStorage.getItem(`spark_welcome_gift_claimed_${user.id}`) === "true"
+    : false;
 
   return (
     <section className="overflow-hidden rounded-3xl bg-card shadow-sm ring-1 border border-border/80">
@@ -311,6 +316,51 @@ export function StreakVault({ displayName }: StreakVaultProps) {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {/* Starter Gift Card */}
+            <div
+              className={`rounded-2xl border p-4 flex flex-col justify-between space-y-3 transition ${
+                isGiftClaimed
+                  ? "bg-mint/5 border-mint/30"
+                  : "bg-card border-amber-500/40 ring-2 ring-amber-500/20 shadow-sm"
+              }`}
+            >
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="rounded-full bg-amber-500/10 dark:bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-700 dark:text-amber-300">
+                    Starter Gift
+                  </span>
+                  <span className="text-lg">🎁</span>
+                </div>
+                <h4 className="font-display text-sm font-black text-foreground pt-1">
+                  Cadet Starter Gift
+                </h4>
+                <p className="text-[11px] text-muted-foreground leading-relaxed line-clamp-2">
+                  +35 Spark Orbs & Cadet Pass to boost your study streak.
+                </p>
+              </div>
+
+              <div className="pt-2 border-t border-border/60 flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-xs font-black">
+                  <span className="text-purple-600 dark:text-purple-400">🔮 +35</span>
+                  <span className="text-amber-600 dark:text-amber-400">⚡ Cadet</span>
+                </div>
+
+                {isGiftClaimed ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-mint">
+                    <Check className="size-3" /> Claimed
+                  </span>
+                ) : (
+                  <Button
+                    size="sm"
+                    onClick={() => setGiftModalOpen(true)}
+                    className="rounded-xl text-[11px] font-black bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-xs px-2.5 py-1 h-auto"
+                  >
+                    Claim Gift
+                  </Button>
+                )}
+              </div>
+            </div>
+
             {streakMilestones.map((m) => {
               const unlocked = streak >= m.days;
               const claimed = isMilestoneClaimed(m.days);
@@ -446,7 +496,18 @@ export function StreakVault({ displayName }: StreakVaultProps) {
         />
       )}
 
-      {user && <OnboardingGiftModal userId={user.id} />}
+      {user && (
+        <OnboardingGiftModal
+          userId={user.id}
+          isOpen={giftModalOpen}
+          onOpenChange={setGiftModalOpen}
+          autoOpen={false}
+          onClaim={() => {
+            void qc.invalidateQueries({ queryKey: ["vault", user?.id] });
+            void qc.invalidateQueries({ queryKey: ["spark-orbs", user?.id] });
+          }}
+        />
+      )}
     </section>
   );
 }

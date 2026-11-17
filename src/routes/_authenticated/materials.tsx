@@ -185,12 +185,6 @@ function Materials() {
                   )}
                 </div>
 
-                {cat === "Revision" && (
-                  <div className="py-2">
-                    <FormulaSheetsDeck />
-                  </div>
-                )}
-
                 {items.isPending ? (
                   <p role="status" className="text-sm text-muted-foreground">Loading your spark…</p>
                 ) : useFallback || items.isError ? (
@@ -236,6 +230,11 @@ function Materials() {
                 ) : (
                   <p className="text-center text-sm text-muted-foreground py-8">No materials found in this category.</p>
                 )}
+
+                {/* High Yield Exam Formula Sheets (Positioned down below materials) */}
+                <div className="pt-4">
+                  <FormulaSheetsDeck />
+                </div>
               </div>
             </Block>
 

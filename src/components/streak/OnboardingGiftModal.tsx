@@ -1,27 +1,56 @@
 import React, { useState, useEffect } from "react";
-import { Sparkles, Shield, Gift, ArrowRight } from "lucide-react";
+import { Sparkles, Gift, ArrowRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface OnboardingGiftModalProps {
   userId?: string;
+  isOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
   onClaim?: () => void;
+  autoOpen?: boolean;
 }
 
-export const OnboardingGiftModal: React.FC<OnboardingGiftModalProps> = ({ userId, onClaim }) => {
-  const [isOpen, setIsOpen] = useState(false);
+export const OnboardingGiftModal: React.FC<OnboardingGiftModalProps> = ({
+  userId,
+  isOpen: controlledIsOpen,
+  onOpenChange,
+  onClaim,
+  autoOpen = false,
+}) => {
+  const [internalOpen, setInternalOpen] = useState(false);
+
+  const isControlled = controlledIsOpen !== undefined;
+  const open = isControlled ? controlledIsOpen : internalOpen;
+
+  const setOpen = (val: boolean) => {
+    if (isControlled) {
+      onOpenChange?.(val);
+    } else {
+      setInternalOpen(val);
+    }
+  };
 
   useEffect(() => {
-    if (!userId) return;
+    // Only auto-open if explicitly requested by autoOpen prop (defaults to false)
+    if (!autoOpen || !userId) return;
     try {
       const claimedKey = `spark_welcome_gift_claimed_${userId}`;
       const isClaimed = localStorage.getItem(claimedKey);
       if (!isClaimed) {
-        // Show after a brief delay so the page loads
-        const timer = setTimeout(() => setIsOpen(true), 800);
+        const timer = setTimeout(() => setOpen(true), 800);
         return () => clearTimeout(timer);
       }
     } catch {}
-  }, [userId]);
+  }, [userId, autoOpen]);
+
+  const handleDismiss = () => {
+    if (userId) {
+      try {
+        localStorage.setItem(`spark_welcome_gift_claimed_${userId}`, "true");
+      } catch {}
+    }
+    setOpen(false);
+  };
 
   const handleClaim = () => {
     if (userId) {
@@ -29,15 +58,30 @@ export const OnboardingGiftModal: React.FC<OnboardingGiftModalProps> = ({ userId
         localStorage.setItem(`spark_welcome_gift_claimed_${userId}`, "true");
       } catch {}
     }
-    setIsOpen(false);
+    setOpen(false);
     onClaim?.();
   };
 
-  if (!isOpen) return null;
+  if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-amber-500/30 bg-card p-6 sm:p-8 shadow-2xl text-center space-y-5 animate-in zoom-in-95 duration-200">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-in fade-in duration-200"
+      onClick={handleDismiss}
+    >
+      <div
+        className="relative w-full max-w-md overflow-hidden rounded-3xl border border-amber-500/30 bg-card p-6 sm:p-8 shadow-2xl text-center space-y-5 animate-in zoom-in-95 duration-200"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Dismiss Button */}
+        <button
+          onClick={handleDismiss}
+          className="absolute top-4 right-4 p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/40 transition cursor-pointer"
+          aria-label="Close"
+        >
+          <X className="size-5" />
+        </button>
+
         {/* Glow backdrop */}
         <div className="absolute -top-16 -left-16 size-40 rounded-full bg-amber-500/15 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-16 -right-16 size-40 rounded-full bg-purple-500/15 blur-3xl pointer-events-none" />

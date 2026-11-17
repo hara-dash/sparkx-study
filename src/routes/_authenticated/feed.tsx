@@ -128,10 +128,7 @@ export function FeedPage() {
                 </div>
               </div>
 
-              {/* Formula Sheets Deck Component */}
-              <FormulaSheetsDeck />
-
-              {/* Search & Filter Bar */}
+              {/* Search & Filter Bar (Materials section at the top) */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
                 <div className="relative flex-1">
                   <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
@@ -194,6 +191,9 @@ export function FeedPage() {
                   </div>
                 ))}
               </div>
+
+              {/* Formula Sheets Deck Component (Positioned down below materials) */}
+              <FormulaSheetsDeck />
             </div>
           </PremiumGate>
         )}
