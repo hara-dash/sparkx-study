@@ -36,6 +36,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { TimerDispatcher } from "@/components/timer-themes/TimerDispatcher";
+import { useAmbient } from "@/hooks/use-ambient";
 import { clock, formatDuration, useUser } from "@/lib/auth";
 
 const DEFAULT_SUBJECTS = ["Physics", "Chemistry", "Maths"];
@@ -160,6 +162,19 @@ function FocusPage() {
   const pipCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const pipVideoRef = useRef<HTMLVideoElement | null>(null);
   const [isPipActive, setIsPipActive] = useState(false);
+  const ambient = useAmbient();
+
+  const handleAdjustTime = (deltaSeconds: number) => {
+    setTimer((cur) => {
+      const newAcc = Math.max(0, cur.acc - deltaSeconds);
+      const next = { ...cur, acc: newAcc };
+      try {
+        localStorage.setItem(TIMER_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    toast.info(`Adjusted timer by ${deltaSeconds > 0 ? "+" : ""}${deltaSeconds / 60}m`);
+  };
 
   const { timerType, mode, round, running } = timer;
   useEffect(() => {
@@ -927,234 +942,45 @@ function FocusPage() {
               </button>
             ))}
           </div>
-        <div className="relative overflow-hidden rounded-[28px] bg-ink p-5 text-cream md:p-6">
-          <div className="pointer-events-none absolute -right-8 -top-8 size-32 rounded-full bg-brand/30 md:size-48" />
-          <div className="pointer-events-none absolute -left-6 bottom-4 size-20 rounded-full bg-accent/20 md:size-28" />
-
-          <div className="relative flex items-center justify-between gap-1.5 sm:gap-2">
-            <div className="flex min-w-0 shrink items-center gap-1.5 sm:gap-2">
-              <span className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.14em] sm:tracking-[0.18em] text-accent whitespace-nowrap truncate">
-                {!isPomo ? "Stopwatch" : mode === "focus" ? "Focus session" : "Break"}
-              </span>
-              {isPomo && (
-                <span className="rounded-full bg-cream/10 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-cream/70 whitespace-nowrap shrink-0">
-                  {round} of {settings.rounds}
-                </span>
-              )}
-            </div>
-            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-              <button
-                onClick={alerts.toggle}
-                aria-label={alerts.enabled ? "Turn phase alerts off" : "Turn phase alerts on"}
-                title="Chime when a phase ends"
-                className="rounded-full bg-cream/10 px-2 py-1 sm:px-2.5 sm:py-1.5 text-[11px] font-extrabold transition active:scale-95 shrink-0"
-              >
-                {alerts.enabled ? "🔔" : "🔕"}
-              </button>
-              <button
-                onClick={togglePip}
-                aria-label="Pop out floating mini timer over other tabs & apps"
-                title="Pop out floating mini timer (Always-on-top over Notion, PDFs, YouTube, etc.)"
-                className={`rounded-full px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] font-extrabold transition active:scale-95 flex items-center gap-1.5 shrink-0 ${
-                  isPipActive ? "bg-accent text-ink" : "bg-cream/10 text-cream hover:bg-cream/20"
-                }`}
-              >
-                <ExternalLink className="size-3 shrink-0" />
-                <span className="hidden sm:inline">{isPipActive ? "Mini Timer On" : "Pop-Out PiP"}</span>
-              </button>
-              <button
-                onClick={enterFocus}
-                aria-label="Open focus mode"
-                title="Focus mode (fullscreen)"
-                className="rounded-full bg-cream/10 px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] font-extrabold transition active:scale-95 flex items-center gap-1 shrink-0"
-              >
-                <span>⛶</span>
-                <span className="hidden sm:inline">Focus mode</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="relative my-3 grid place-items-center md:my-4">
-            <div
-              className={`pointer-events-none grid size-48 place-items-center rounded-full bg-brand/20 md:size-60 ${running ? "pulse-ring" : ""}`}
-            />
-            <div className="absolute grid size-40 place-items-center rounded-full bg-brand text-center md:size-52">
-              <div>
-                <p
-                  className="font-display text-5xl font-bold leading-none tabular-nums md:text-6xl"
-                  aria-label={`${modeLabel} timer ${clockText}`}
-                >
-                  {clockText}
-                </p>
-                <Dialog>
-                  <DialogTrigger asChild>
-                    <Button variant="ghost" size="sm" className="mx-auto mt-2 max-w-36 gap-1 rounded-full bg-cream/15 px-3 text-cream hover:bg-cream/25 hover:text-cream" aria-label="Choose study subject">
-                      <BookOpen className="size-3.5 shrink-0" /><span className="truncate">{subject || "Study"}</span><span aria-hidden="true">⌄</span>
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="max-h-[85dvh] overflow-y-auto">
-                    <DialogHeader><DialogTitle>Study subject</DialogTitle><DialogDescription>Choose or edit your subjects.</DialogDescription></DialogHeader>
-          <div className="space-y-3">
-            <div className="mb-2.5 flex items-center justify-between">
-              <h2 className="font-display text-base">Subject</h2>
-              <button
-                onClick={() => setEditing((e) => !e)}
-                className="text-xs font-extrabold text-brand"
-              >
-                {editing ? "Done" : "Edit"}
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {subjects.map((s, i) =>
-                editing ? (
-                  <div key={i} className="flex items-center gap-1 rounded-full bg-cream pl-3 pr-1">
-                    <input
-                      value={s}
-                      onChange={(e) => {
-                        const list = [...subjects];
-                        const old = list[i];
-                        list[i] = e.target.value.slice(0, 30);
-                        saveSubjects(list);
-                        if (subject === old) pickSubject(list[i] ?? "Study");
-                      }}
-                      className="w-24 bg-transparent py-1.5 text-sm font-bold outline-none"
-                    />
-                    <button
-                      onClick={() => {
-                        if (subjects.length <= 1) return;
-                        const list = subjects.filter((_, j) => j !== i);
-                        saveSubjects(list);
-                        if (subject === s) pickSubject(list[0] ?? "Study");
-                      }}
-                      aria-label={`Remove ${s}`}
-                      className="grid size-6 place-items-center rounded-full bg-ink/10 text-xs font-bold"
-                    >
-                      ×
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    key={i}
-                    onClick={() => pickSubject(s)}
-                    className={`rounded-full px-3.5 py-1.5 text-sm font-extrabold transition ${
-                      subject === s ? "bg-brand text-brand-foreground" : "bg-cream text-ink/60"
-                    }`}
-                  >
-                    {s}
-                  </button>
-                ),
-              )}
-            </div>
-            {editing && (
-              <form
-                className="mt-3 flex gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const v = newSubject.trim().slice(0, 30);
-                  if (!v || subjects.includes(v)) return;
-                  saveSubjects([...subjects, v]);
-                  setNewSubject("");
-                }}
-              >
-                <input
-                  value={newSubject}
-                  onChange={(e) => setNewSubject(e.target.value)}
-                  placeholder="Add a subject"
-                  className="flex-1 rounded-2xl bg-cream px-4 py-2 text-sm font-semibold outline-none placeholder:text-ink/35"
-                />
-                <button className="rounded-2xl bg-ink px-4 text-sm font-extrabold text-cream">
-                  Add
-                </button>
-              </form>
-            )}
-          </div>
-
-                  </DialogContent>
-                </Dialog>
-                {isPomo && <p className="mt-1 text-[10px] font-bold text-cream/70">{progress}% complete</p>}
-                {focusTask && (
-                  <p className="mx-auto mt-1 max-w-[9rem] truncate text-[11px] font-semibold text-cream/85 md:max-w-[13rem] md:text-xs">
-                    ◎ {focusTask.title}
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {isPomo && <div className="mb-4">{roundDots}</div>}
-
-          {idlePaused && (
-            <div className="relative mb-4 w-full rounded-2xl border border-amber-400/40 bg-amber-500/15 p-3.5 backdrop-blur-md animate-in fade-in slide-in-from-top-1 text-left">
-              <div className="flex items-start gap-2.5">
-                <div className="rounded-xl bg-amber-400/20 p-2 text-amber-300 shrink-0">
-                  <Pause className="size-4" />
-                </div>
-                <div className="flex-1 space-y-1">
-                  <h4 className="font-display text-xs font-bold text-cream">
-                    Timer Paused at 1h 30m Checkpoint ⏸️
-                  </h4>
-                  <p className="text-[11px] text-cream/75 leading-relaxed">
-                    We paused your timer while you were away so extra time wasn't counted. All your focus time is safely preserved!
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2 pt-1.5">
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        setIdlePaused(false);
-                        toggleRun();
-                        setIdleKey((k) => k + 1);
-                        toast.success("Timer resumed! Happy studying.");
-                      }}
-                      className="rounded-xl bg-accent px-3 py-1 h-7 text-xs font-bold text-ink shadow-sm hover:bg-accent/90"
-                    >
-                      <Play className="size-3 mr-1 fill-current" />
-                      Resume
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        setIdlePaused(false);
-                        endAndSave(done);
-                      }}
-                      className="rounded-xl bg-cream/15 px-3 py-1 h-7 text-xs font-bold text-cream hover:bg-cream/25"
-                    >
-                      <Check className="size-3 mr-1" />
-                      Finish & Save
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="relative flex gap-3">
-            <MagneticButton strength={0.35} maxDistance={40}>
-              <button
-                onClick={toggleRun}
-                className="w-full rounded-2xl bg-accent px-10 py-3.5 text-base font-extrabold text-ink transition active:scale-95 md:py-4 md:text-lg"
-              >
-                {runLabel}
-              </button>
-            </MagneticButton>
-            {isPomo && mode === "break" && (
-              <Button variant="ghost" onClick={skipBreak} className="rounded-2xl bg-cream/10 px-5 py-3.5 text-base font-bold text-cream transition active:scale-95 md:py-4">
-                Skip
-              </Button>
-            )}
-            <button
-              onClick={() => endAndSave()}
-              disabled={saveSession.isPending}
-              className="rounded-2xl bg-cream/10 px-5 py-3.5 text-base font-bold text-cream transition active:scale-95 disabled:opacity-50 md:py-4"
-            >
-              End
-            </button>
-          </div>
-          <p className="relative mt-2 text-right text-[11px] font-semibold text-cream/70">{hint}</p>
-          <p className="sr-only" role="status" aria-live="polite">
-            {announcement}
-          </p>
-        </div>
+        <TimerDispatcher
+          clockText={clockText}
+          modeLabel={modeLabel}
+          mode={mode}
+          timerType={timerType}
+          round={round}
+          totalRounds={settings.rounds}
+          running={running}
+          progress={progress}
+          subject={subject}
+          subjects={subjects}
+          onPickSubject={pickSubject}
+          onSaveSubjects={saveSubjects}
+          focusTask={focusTask}
+          toggleRun={toggleRun}
+          runLabel={runLabel}
+          endAndSave={() => endAndSave()}
+          skipBreak={skipBreak}
+          onAdjustTime={handleAdjustTime}
+          ambient={ambient}
+          alerts={alerts}
+          togglePip={togglePip}
+          isPipActive={isPipActive}
+          enterFocus={enterFocus}
+          isPendingSave={saveSession.isPending}
+          idlePaused={idlePaused}
+          onResumeIdle={() => {
+            setIdlePaused(false);
+            toggleRun();
+            setIdleKey((k) => k + 1);
+            toast.success("Timer resumed! Happy studying.");
+          }}
+          onFinishIdle={() => {
+            setIdlePaused(false);
+            endAndSave(done);
+          }}
+          hint={hint}
+          sessionSeconds={done}
+        />
 
         {user && (
           <div>

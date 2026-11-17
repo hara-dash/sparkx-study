@@ -27,6 +27,7 @@ import { OwnerRewards } from "@/components/owner/OwnerRewards";
 import { OwnerStats, Moderation } from "@/components/owner/OwnerExtras";
 import { FeedbackInbox } from "@/components/FeedbackInbox";
 import { LandingPageStudio } from "@/components/owner/LandingPageStudio";
+import { TimerStudio } from "@/components/owner/TimerStudio";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -46,6 +47,7 @@ type GroupKey = "creative" | "students" | "content" | "studio" | "monetise" | "s
 
 type TabKey =
   | "creative"
+  | "timer"
   | "landing"
   | "users"
   | "circles"
@@ -72,6 +74,7 @@ type TabKey =
 
 const TAB_LABELS: Record<TabKey, string> = {
   creative: "Creative Mode Forge ⚡",
+  timer: "Timer Redesign Lab ⏱️✨",
   landing: "Landing Page 🚀",
   users: "Students & Stats",
   circles: "Circles",
@@ -98,7 +101,7 @@ const TAB_LABELS: Record<TabKey, string> = {
 };
 
 const GROUPS: { key: GroupKey; label: string; tabs: [TabKey, ...TabKey[]] }[] = [
-  { key: "creative", label: "Creative Mode ⚡", tabs: ["creative"] },
+  { key: "creative", label: "Creative Mode ⚡", tabs: ["creative", "timer"] },
   { key: "students", label: "Students", tabs: ["users", "circles", "feedback", "moderation"] },
   { key: "content", label: "Content", tabs: ["materials", "exams", "ai"] },
   { key: "studio", label: "Studio", tabs: ["landing", "layout", "announcements", "control", "branding", "pages", "fields"] },
@@ -206,6 +209,7 @@ function OwnerDashboard() {
 
         {/* Tab Content Panes */}
         {tab === "creative" && <CreativeModeStudio />}
+        {tab === "timer" && <TimerStudio />}
         {tab === "users" && <StudentsPlus />}
         {tab === "circles" && <Circles />}
         {tab === "feedback" && <FeedbackInbox />}
