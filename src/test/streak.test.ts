@@ -5,13 +5,13 @@ const day = (offset: number) => new Date(Date.UTC(2026, 9, 15 + offset)).toISOSt
 const today = day(0);
 
 describe("streak rules", () => {
-  it("a missed day breaks a streak shorter than 5 days", () => {
+  it("a missed day breaks a streak shorter than 7 days", () => {
     expect(computeStreak([day(-5), day(-4), day(-3), day(-1), day(0)], today).current).toBe(2);
   });
 
-  it("the streak saver bridges one missed day after a 5-day streak", () => {
-    const r = computeStreak([day(-7), day(-6), day(-5), day(-4), day(-3), day(-1), day(0)], today);
-    expect(r.current).toBe(7);
+  it("the streak saver bridges one missed day after a 7-day streak", () => {
+    const r = computeStreak([day(-9), day(-8), day(-7), day(-6), day(-5), day(-4), day(-3), day(-1), day(0)], today);
+    expect(r.current).toBe(10); // the saved day counts toward the streak
     expect(r.savedDays).toBe(1);
   });
 
@@ -19,9 +19,19 @@ describe("streak rules", () => {
     expect(computeStreak([day(-8), day(-7), day(-6), day(-5), day(-4), day(-1)], today).current).toBe(1);
   });
 
-  it("a saver-ready streak survives yesterday being missed", () => {
-    expect(computeStreak([day(-6), day(-5), day(-4), day(-3), day(-2)], today).current).toBe(5);
-    expect(computeStreak([day(-5), day(-4), day(-3), day(-2)], today).current).toBe(0);
+  it("a held streak saver automatically covers yesterday being missed", () => {
+    const run = [day(-8), day(-7), day(-6), day(-5), day(-4), day(-3), day(-2)];
+    const r = computeStreak(run, today, [], 1);
+    expect(r.current).toBe(7);
+    expect(r.autoUsedShield).toBe(true);
+    expect(r.shieldsHeld).toBe(0);
+  });
+
+  it("without a held saver, missing yesterday breaks the streak but it can be recovered", () => {
+    const r = computeStreak([day(-8), day(-7), day(-6), day(-5), day(-4), day(-3), day(-2)], today);
+    expect(r.current).toBe(0);
+    expect(r.canRecoverWithSaver).toBe(true);
+    expect(r.streakBeforeBreak).toBe(7);
   });
 
   it("a session crossing midnight counts on the day it ended", () => {
