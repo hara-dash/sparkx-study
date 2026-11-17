@@ -14,6 +14,7 @@ import { StreakRecoveryModal } from "@/components/streak/StreakRecoveryModal";
 import { OnboardingGiftModal } from "@/components/streak/OnboardingGiftModal";
 import { MatiksStreakSection } from "@/components/streak/MatiksStreakSection";
 import { StreakAchievementsView } from "@/components/streak/StreakAchievementsView";
+import { creditUserOrbs } from "@/lib/spark-orbs";
 
 interface StreakVaultProps {
   displayName: string;
@@ -53,14 +54,14 @@ export function StreakVault({ displayName }: StreakVaultProps) {
       const claimedKey = `streak_milestone_claimed_${user.id}_${m.days}`;
       localStorage.setItem(claimedKey, "true");
 
-      // Give orbs
+      // Give orbs with universal reactivity
       if (m.orbs > 0) {
         try {
-          await (supabase as any).from("spark_orbs_ledger").insert({
-            user_id: user.id,
-            amount: m.orbs,
-            reason: `Streak Milestone (${m.days} Days): ${m.title}`,
-          });
+          await creditUserOrbs(
+            user.id,
+            m.orbs,
+            `Streak Milestone (${m.days} Days): ${m.title}`
+          );
         } catch {}
       }
 
@@ -86,7 +87,7 @@ export function StreakVault({ displayName }: StreakVaultProps) {
       // Add avatar reward if unlocked
       if (m.avatarRewardId) {
         try {
-          await (supabase as any).from("user_items").insert({
+          await supabase.from("user_items").insert({
             user_id: user.id,
             item_id: `studyicon_${m.avatarRewardId}`,
           });
@@ -95,6 +96,7 @@ export function StreakVault({ displayName }: StreakVaultProps) {
 
       toast.success(`🎉 Milestone Claimed! +${m.orbs} Orbs, ${m.streakSavers > 0 ? `+${m.streakSavers} Saver, ` : ""}${m.badge}`);
       void qc.invalidateQueries({ queryKey: ["stats", user.id] });
+      void qc.invalidateQueries({ queryKey: ["spark-orbs", user.id] });
       void qc.invalidateQueries({ queryKey: ["spark_orbs", user.id] });
     } catch {
       toast.error("Failed to claim reward");

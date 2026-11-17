@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Sparkles, Gift, ArrowRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { creditUserOrbs } from "@/lib/spark-orbs";
+import { toast } from "sonner";
 
 interface OnboardingGiftModalProps {
   userId?: string;
@@ -41,7 +43,6 @@ export const OnboardingGiftModal: React.FC<OnboardingGiftModalProps> = ({
         return () => clearTimeout(timer);
       }
     } catch {}
-    return undefined;
   }, [userId, autoOpen]);
 
   const handleDismiss = () => {
@@ -53,10 +54,12 @@ export const OnboardingGiftModal: React.FC<OnboardingGiftModalProps> = ({
     setOpen(false);
   };
 
-  const handleClaim = () => {
+  const handleClaim = async () => {
     if (userId) {
       try {
         localStorage.setItem(`spark_welcome_gift_claimed_${userId}`, "true");
+        await creditUserOrbs(userId, 35, "Welcome Cadet Reward (35 Orbs)");
+        toast.success("🎉 Claimed 35 Welcome Orbs! Vault updated.");
       } catch {}
     }
     setOpen(false);

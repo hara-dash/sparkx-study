@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Flame, Shield, Sparkles, X, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { restoreBrokenStreak } from "@/lib/stats";
+import { deductUserOrbs } from "@/lib/spark-orbs";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -50,8 +51,14 @@ export const StreakRecoveryModal: React.FC<StreakRecoveryModalProps> = ({
     }
     try {
       setLoading(true);
+      const res = await deductUserOrbs(userId, 50, "Streak Emergency Recovery");
+      if (!res.success) {
+        toast.error("Not enough Orbs to restore streak!");
+        return;
+      }
       await restoreBrokenStreak(userId, brokenDate, 50);
       await queryClient.invalidateQueries({ queryKey: ["stats", userId] });
+      await queryClient.invalidateQueries({ queryKey: ["spark-orbs", userId] });
       await queryClient.invalidateQueries({ queryKey: ["spark_orbs", userId] });
       toast.success("Streak Restored for 50 Orbs! Keep up the momentum 🔥");
       onClose();

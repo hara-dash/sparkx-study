@@ -78,7 +78,7 @@ export function calculateSessionOrbs(focusMinutes: number, isPro: boolean): numb
   return isPro ? base * ORB_RATES.proMultiplier : base;
 }
 
-// ─── Microtransaction Packages (₹20 = 100 Orbs Standard) ─────────────
+// ─── Instant Study Boosters & Orb Packages (Student-Friendly INR) ─────────────
 export interface OrbPackage {
   id: string;
   name: string;
@@ -92,45 +92,45 @@ export interface OrbPackage {
 
 export const ORB_PACKAGES: OrbPackage[] = [
   {
-    id: "pouch_100",
-    name: "Pouch of Orbs",
-    orbs: 100,
-    bonusOrbs: 0,
-    priceInRs: 20,
-    badge: "1 Streak Saver 🛡️",
-    description: "Get 100 Orbs – enough for 1 Streak Saver Shield or cosmetic item.",
+    id: "quick_shield_120",
+    name: "Quick Shield",
+    orbs: 120,
+    bonusOrbs: 20,
+    priceInRs: 19,
+    badge: "1 Streak Saver + 20 Extra 🛡️",
+    description: "120 Orbs – solves emergency streak panic. Includes 1 full Streak Saver Shield + 20 pocket Orbs.",
   },
   {
-    id: "chest_330",
-    name: "Chest of Orbs",
-    orbs: 330,
-    bonusOrbs: 30,
-    priceInRs: 59,
-    badge: "Most Value ✨",
+    id: "scholars_stash_380",
+    name: "Scholar's Stash",
+    orbs: 380,
+    bonusOrbs: 80,
+    priceInRs: 49,
+    badge: "Most Popular 🔥",
     popular: true,
-    description: "330 Orbs – enough for 3 Streak Savers + extra bonus Orbs for custom study desks.",
+    description: "380 Orbs – 3 full Streak Rescues + bonus pocket Orbs for study companions & custom desks.",
   },
   {
-    id: "vault_750",
-    name: "Vault of Orbs",
-    orbs: 750,
-    bonusOrbs: 150,
-    priceInRs: 119,
-    badge: "+25% Extra 🔮",
-    description: "750 Orbs – unlock deluxe anime outfits, glowing neon lamps, and rare companions.",
+    id: "rankers_vault_900",
+    name: "Ranker's Vault",
+    orbs: 900,
+    bonusOrbs: 200,
+    priceInRs: 99,
+    badge: "Best Value ⚡",
+    description: "900 Orbs – full desk makeover, rare companions, glowing neon aura, and streak insurance.",
   },
   {
-    id: "treasury_1800",
-    name: "Royal Treasury",
-    orbs: 1800,
+    id: "master_treasury_2200",
+    name: "Master Treasury",
+    orbs: 2200,
     bonusOrbs: 600,
-    priceInRs: 249,
-    badge: "Best Micro-Deal 👑",
-    description: "1,800 Orbs – ultimate student treasury. Unlock the full wardrobe catalog and endless streak protection.",
+    priceInRs: 199,
+    badge: "Ultimate Pass 👑",
+    description: "2,200 Orbs – maximum value (+35% bonus). Complete freedom to unlock all study icons, avatars, titles, and endless shields.",
   },
 ];
 
-// ─── Bazaar Product Catalog ──────────────────────────────────────────
+// ─── Study Armory Product Catalog ────────────────────────────────────
 export interface BazaarItem {
   id: string;
   label: string;
@@ -148,23 +148,32 @@ export const SURVIVAL_ITEMS: BazaarItem[] = [
     emoji: "🛡️",
     orbCost: 100,
     proOnly: false,
-    badge: "Shield",
+    badge: "Essential",
   },
   {
-    id: "double_orb_booster_3h",
-    label: "Double Orb Booster 3h",
-    emoji: "⚡",
-    orbCost: 100,
+    id: "streak_recovery_ticket",
+    label: "Streak Recovery Ticket",
+    emoji: "🎟️",
+    orbCost: 150,
     proOnly: false,
-    comingSoon: true,
+    badge: "Rescue Broken Streak",
+  },
+  {
+    id: "double_orb_booster_2h",
+    label: "2-Hour Double-Orb Booster",
+    emoji: "⚡",
+    orbCost: 80,
+    proOnly: false,
+    badge: "Earn 2x Orbs",
   },
 ];
 
 export const TITLE_ITEMS: BazaarItem[] = [
-  { id: "title_focus_beast", label: "Focus Beast 🦁", emoji: "🦁", orbCost: 100, proOnly: false },
-  { id: "title_rank1_manifested", label: "Rank 1 Manifested 🎯", emoji: "🎯", orbCost: 150, proOnly: false },
-  { id: "title_night_owl", label: "Night Owl Scholar 🌙", emoji: "🌙", orbCost: 80, proOnly: false },
-  { id: "title_consistency_king", label: "Consistency King 👑", emoji: "👑", orbCost: 200, proOnly: true },
+  { id: "title_focus_beast", label: "Focus Beast 🦁", emoji: "🦁", orbCost: 60, proOnly: false, badge: "Popular" },
+  { id: "title_rank1_manifested", label: "Rank 1 Manifested 🎯", emoji: "🎯", orbCost: 80, proOnly: false, badge: "Aspirant Choice" },
+  { id: "title_midnight_scholar", label: "Midnight Scholar 🌙", emoji: "🌙", orbCost: 75, proOnly: false, badge: "Night Owl" },
+  { id: "title_pomodoro_sensei", label: "Pomodoro Sensei 🥋", emoji: "🥋", orbCost: 90, proOnly: false, badge: "Master" },
+  { id: "title_consistency_king", label: "Consistency King 👑", emoji: "👑", orbCost: 150, proOnly: true, badge: "VIP Pro" },
 ];
 
 export function getEffectiveBazaarPrice(
@@ -209,6 +218,9 @@ export function getEffectiveOrbPackages(cfg?: SparkEconomyConfig | null): OrbPac
 // ─── Owner Normal-User Testing Mode ─────────────────────────────────
 export const OWNER_NORMAL_ORBS_KEY = "spark_owner_normal_orbs";
 const OWNER_NORMAL_ORBS_EVENT = "spark-owner-orbs-mode";
+
+/** Global event dispatched whenever a user's orbs balance or state changes */
+export const SPARK_ORBS_CHANGE_EVENT = "spark-orbs-change";
 
 export function readOwnerNormalOrbsMode(): boolean {
   if (typeof window === "undefined") return false;
@@ -310,6 +322,21 @@ export function useSparkOrbs(userId: string | undefined) {
       window.removeEventListener("storage", sync);
     };
   }, []);
+
+  // Real-time synchronization across modals, streaks, tasks, and tabs
+  useEffect(() => {
+    if (!userId || typeof window === "undefined") return;
+    const handleOrbsChange = (e: Event) => {
+      const customEvent = e as CustomEvent<{ userId: string; updated: SparkOrbsState }>;
+      if (customEvent.detail && customEvent.detail.userId === userId) {
+        qc.setQueryData(queryKey, customEvent.detail.updated);
+      }
+    };
+    window.addEventListener(SPARK_ORBS_CHANGE_EVENT, handleOrbsChange);
+    return () => {
+      window.removeEventListener(SPARK_ORBS_CHANGE_EVENT, handleOrbsChange);
+    };
+  }, [userId, qc, queryKey]);
 
   const isOwnerBypass = isAdmin && !normalOrbsMode;
 
@@ -418,6 +445,16 @@ export function useSparkOrbs(userId: string | undefined) {
 
     // Optimistic update
     qc.setQueryData(queryKey, updated);
+    try {
+      localStorage.setItem(`spark_orbs_${userId}`, JSON.stringify(updated));
+    } catch {}
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent(SPARK_ORBS_CHANGE_EVENT, {
+          detail: { userId, updated },
+        })
+      );
+    }
 
     try {
       await saveOrbs.mutateAsync(updated);
@@ -454,6 +491,16 @@ export function useSparkOrbs(userId: string | undefined) {
       };
       qc.setQueryData(queryKey, updated);
       try {
+        localStorage.setItem(`spark_orbs_${userId}`, JSON.stringify(updated));
+      } catch {}
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent(SPARK_ORBS_CHANGE_EVENT, {
+            detail: { userId, updated },
+          })
+        );
+      }
+      try {
         await saveOrbs.mutateAsync(updated);
       } catch {}
       toast.success(`👑 Owner Testing Bypass: Unlocked ${reason} with unlimited Orbs!`);
@@ -483,6 +530,16 @@ export function useSparkOrbs(userId: string | undefined) {
     };
 
     qc.setQueryData(queryKey, updated);
+    try {
+      localStorage.setItem(`spark_orbs_${userId}`, JSON.stringify(updated));
+    } catch {}
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(
+        new CustomEvent(SPARK_ORBS_CHANGE_EVENT, {
+          detail: { userId, updated },
+        })
+      );
+    }
 
     try {
       await saveOrbs.mutateAsync(updated);
@@ -629,6 +686,170 @@ export async function adminFetchStudentOrbs(studentId: string): Promise<SparkOrb
   if (error || !data) return { ...EMPTY_ORBS };
   const layout = (data.focus_layout ?? {}) as Record<string, unknown>;
   return parseOrbsState(layout["spark_orbs"]);
+}
+
+/**
+ * Universally credits a user with Spark Orbs from any component (Milestone claims, Daily Chest, Onboarding).
+ * - Immediately updates localStorage for zero latency
+ * - Dispatches SPARK_ORBS_CHANGE_EVENT so all mounted components & hooks update reactively
+ * - Persists to `profiles.focus_layout.spark_orbs` in Supabase
+ */
+export async function creditUserOrbs(
+  userId: string,
+  amount: number,
+  reason: string
+): Promise<SparkOrbsState> {
+  if (!userId || amount <= 0) return { ...EMPTY_ORBS };
+
+  let current: SparkOrbsState = { ...EMPTY_ORBS };
+  let currentLayout: Record<string, unknown> = {};
+
+  try {
+    const cached = localStorage.getItem(`spark_orbs_${userId}`);
+    if (cached) {
+      current = parseOrbsState(JSON.parse(cached));
+    }
+  } catch {}
+
+  try {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("focus_layout")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (profile?.focus_layout) {
+      currentLayout = profile.focus_layout as Record<string, unknown>;
+      const remoteState = parseOrbsState(currentLayout["spark_orbs"]);
+      // Prefer higher balance or remote state
+      current = {
+        balance: Math.max(current.balance, remoteState.balance),
+        lifetime_earned: Math.max(current.lifetime_earned, remoteState.lifetime_earned),
+        unlocked_items: Array.from(new Set([...current.unlocked_items, ...remoteState.unlocked_items])),
+        history: [...(remoteState.history || current.history || [])].slice(-50),
+      };
+    }
+  } catch {}
+
+  const tx: OrbTransaction = {
+    id: makeId(),
+    type: "earn",
+    amount,
+    reason,
+    timestamp: new Date().toISOString(),
+  };
+
+  const updated: SparkOrbsState = {
+    ...current,
+    balance: current.balance + amount,
+    lifetime_earned: current.lifetime_earned + amount,
+    history: [...current.history.slice(-49), tx],
+  };
+
+  // Sync to local cache immediately
+  try {
+    localStorage.setItem(`spark_orbs_${userId}`, JSON.stringify(updated));
+  } catch {}
+
+  // Dispatch global event for instant UI reactivity
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent(SPARK_ORBS_CHANGE_EVENT, {
+        detail: { userId, updated },
+      })
+    );
+  }
+
+  // Persist to Supabase
+  try {
+    const updatedLayout = { ...currentLayout, spark_orbs: updated };
+    await supabase
+      .from("profiles")
+      .update({ focus_layout: updatedLayout as any })
+      .eq("id", userId);
+  } catch {}
+
+  return updated;
+}
+
+/**
+ * Universally deducts Spark Orbs from a user (Streak Recoveries, Bazaar purchases, etc.).
+ * - Validates balance
+ * - Dispatches SPARK_ORBS_CHANGE_EVENT
+ * - Persists to Supabase
+ */
+export async function deductUserOrbs(
+  userId: string,
+  amount: number,
+  reason: string,
+  itemId?: string
+): Promise<{ success: boolean; updated?: SparkOrbsState }> {
+  if (!userId || amount <= 0) return { success: false };
+
+  let current: SparkOrbsState = { ...EMPTY_ORBS };
+  let currentLayout: Record<string, unknown> = {};
+
+  try {
+    const cached = localStorage.getItem(`spark_orbs_${userId}`);
+    if (cached) current = parseOrbsState(JSON.parse(cached));
+  } catch {}
+
+  try {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("focus_layout")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (profile?.focus_layout) {
+      currentLayout = profile.focus_layout as Record<string, unknown>;
+      const remote = parseOrbsState(currentLayout["spark_orbs"]);
+      current = remote.balance > 0 ? remote : current;
+    }
+  } catch {}
+
+  if (current.balance < amount) {
+    return { success: false };
+  }
+
+  const tx: OrbTransaction = {
+    id: makeId(),
+    type: "spend",
+    amount,
+    reason,
+    timestamp: new Date().toISOString(),
+  };
+
+  const updated: SparkOrbsState = {
+    ...current,
+    balance: current.balance - amount,
+    unlocked_items: itemId
+      ? [...new Set([...current.unlocked_items, itemId])]
+      : current.unlocked_items,
+    history: [...current.history.slice(-49), tx],
+  };
+
+  try {
+    localStorage.setItem(`spark_orbs_${userId}`, JSON.stringify(updated));
+  } catch {}
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent(SPARK_ORBS_CHANGE_EVENT, {
+        detail: { userId, updated },
+      })
+    );
+  }
+
+  try {
+    const updatedLayout = { ...currentLayout, spark_orbs: updated };
+    await supabase
+      .from("profiles")
+      .update({ focus_layout: updatedLayout as any })
+      .eq("id", userId);
+  } catch {}
+
+  return { success: true, updated };
 }
 
 export async function adminAdjustStudentOrbs(

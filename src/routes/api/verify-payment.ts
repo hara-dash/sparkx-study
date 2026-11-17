@@ -20,7 +20,6 @@ function generateSerialKey(): string {
 }
 
 export const Route = createFileRoute("/api/verify-payment")({
-  staticData: { sitemap: false },
   server: {
     handlers: {
       OPTIONS: async () => {
@@ -177,14 +176,28 @@ export const Route = createFileRoute("/api/verify-payment")({
 
           // If this is a Spark Orbs virtual currency purchase:
           const isOrbPack =
+            plan_id === "quick_shield_120" ||
+            plan_id === "scholars_stash_380" ||
+            plan_id === "rankers_vault_900" ||
+            plan_id === "master_treasury_2200" ||
             plan_id === "pouch_100" ||
             plan_id === "chest_330" ||
             plan_id === "vault_750" ||
             plan_id === "treasury_1800" ||
-            (plan_id && plan_id.startsWith("orb_"));
+            (Boolean(plan_id) && (
+              plan_id!.startsWith("orb_") ||
+              plan_id!.includes("shield") ||
+              plan_id!.includes("stash") ||
+              plan_id!.includes("vault") ||
+              plan_id!.includes("treasury")
+            ));
 
           if (isOrbPack) {
             const ORB_PACK_AMOUNTS: Record<string, number> = {
+              quick_shield_120: 120,
+              scholars_stash_380: 380,
+              rankers_vault_900: 900,
+              master_treasury_2200: 2200,
               pouch_100: 100,
               chest_330: 330,
               vault_750: 750,
