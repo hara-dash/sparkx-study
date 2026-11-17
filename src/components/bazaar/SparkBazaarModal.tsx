@@ -31,7 +31,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { equipStudyiconModel } from "@/lib/live-study-presence";
-import { DailyOrbChest } from "./DailyOrbChest";
 
 // ─── Tab Definitions ────────────────────────────────────────────────
 interface BazaarTab {
@@ -41,7 +40,7 @@ interface BazaarTab {
 }
 
 const TABS: BazaarTab[] = [
-  { key: "buy", label: "Study Boosters (Packs)", emoji: "🔮" },
+  { key: "buy", label: "Orb Packs", emoji: "🔮" },
   { key: "models", label: "Spark Avatars & Desks", emoji: "🎨" },
   { key: "survival", label: "Streak Shields & Rescue", emoji: "🛡️" },
   { key: "titles", label: "Aura Titles & Badges", emoji: "🏷️" },
@@ -225,21 +224,15 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
           {/* TAB 1: BUY ORB PACKS */}
           {resolvedTab === "buy" ? (
             <div className="space-y-4 py-1">
-              {/* Daily Free Chest Claim */}
-              <DailyOrbChest
-                userId={userId}
-                onClaimed={() => {
-                  void qc.invalidateQueries({ queryKey: ["spark-orbs", userId] });
-                  void qc.invalidateQueries({ queryKey: ["spark_orbs", userId] });
-                }}
-              />
-
-              <div className="text-center space-y-0.5 pt-1">
+              <div className="text-center space-y-1 pt-1">
                 <p className="font-display text-sm font-black text-foreground">
-                  Instant Study Boosters — Zero Subscriptions
+                  Top-Up Orb Packs — Zero Subscriptions
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Top up pocket Orbs to safeguard hard-earned streaks, unlock rare companions, and claim custom desks.
+                  Top up pocket Orbs to safeguard streaks, unlock rare companions, and customize desks.
+                  <span className="block text-[11px] text-purple-400 font-semibold mt-0.5">
+                    💡 Free Orbs are earned exclusively through Daily Streaks Rewards!
+                  </span>
                 </p>
               </div>
 

@@ -20,7 +20,6 @@ function generateSerialKey(): string {
 }
 
 export const Route = createFileRoute("/api/verify-payment")({
-  staticData: { sitemap: false },
   server: {
     handlers: {
       OPTIONS: async () => {

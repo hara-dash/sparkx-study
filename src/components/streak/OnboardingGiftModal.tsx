@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Sparkles, Gift, ArrowRight, X } from "lucide-react";
+import { Sparkles, Gift, ArrowRight, X, Shield, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { creditUserOrbs } from "@/lib/spark-orbs";
 import { toast } from "sonner";
 
 interface OnboardingGiftModalProps {
@@ -43,7 +42,6 @@ export const OnboardingGiftModal: React.FC<OnboardingGiftModalProps> = ({
         return () => clearTimeout(timer);
       }
     } catch {}
-    return undefined;
   }, [userId, autoOpen]);
 
   const handleDismiss = () => {
@@ -55,12 +53,11 @@ export const OnboardingGiftModal: React.FC<OnboardingGiftModalProps> = ({
     setOpen(false);
   };
 
-  const handleClaim = async () => {
+  const handleClaim = () => {
     if (userId) {
       try {
         localStorage.setItem(`spark_welcome_gift_claimed_${userId}`, "true");
-        await creditUserOrbs(userId, 35, "Welcome Cadet Reward (35 Orbs)");
-        toast.success("🎉 Claimed 35 Welcome Orbs! Vault updated.");
+        toast.success("🎉 Focus Cadet Pass Activated! Build your streak to earn Orbs.");
       } catch {}
     }
     setOpen(false);
@@ -109,10 +106,10 @@ export const OnboardingGiftModal: React.FC<OnboardingGiftModalProps> = ({
 
         {/* Gift Cards */}
         <div className="grid grid-cols-2 gap-3 pt-2">
-          <div className="rounded-2xl border border-purple-500/30 bg-purple-500/5 p-4 flex flex-col items-center justify-center space-y-1.5">
-            <span className="text-2xl">🔮</span>
-            <span className="font-display text-lg font-black text-purple-600 dark:text-purple-400">+35 Orbs</span>
-            <span className="text-[11px] font-semibold text-muted-foreground">Starter Orbs</span>
+          <div className="rounded-2xl border border-orange-500/30 bg-orange-500/5 p-4 flex flex-col items-center justify-center space-y-1.5">
+            <Flame className="size-7 text-orange-500" />
+            <span className="font-display text-lg font-black text-orange-500">Streak Vault</span>
+            <span className="text-[11px] font-semibold text-muted-foreground">Unlocked</span>
           </div>
 
           <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 flex flex-col items-center justify-center space-y-1.5">
@@ -123,7 +120,7 @@ export const OnboardingGiftModal: React.FC<OnboardingGiftModalProps> = ({
         </div>
 
         <p className="text-[11px] text-muted-foreground">
-          🛡️ Reach a 7-day continuous streak to unlock your first coveted Streak Saver Shield!
+          🔥 Earn free Spark Orbs & Streak Savers by reaching continuous study milestones in your Streaks Vault!
         </p>
 
         <Button

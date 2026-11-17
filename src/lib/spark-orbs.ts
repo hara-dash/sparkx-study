@@ -158,14 +158,6 @@ export const SURVIVAL_ITEMS: BazaarItem[] = [
     proOnly: false,
     badge: "Rescue Broken Streak",
   },
-  {
-    id: "double_orb_booster_2h",
-    label: "2-Hour Double-Orb Booster",
-    emoji: "⚡",
-    orbCost: 80,
-    proOnly: false,
-    badge: "Earn 2x Orbs",
-  },
 ];
 
 export const TITLE_ITEMS: BazaarItem[] = [

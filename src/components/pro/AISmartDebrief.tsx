@@ -43,7 +43,8 @@ export function AISmartDebrief({ className }: AISmartDebriefProps) {
       const dayStart = new Date(now);
       dayStart.setHours(0, 0, 0, 0);
 
-      const { data } = await (supabase as any).from("focus_sessions")
+      const { data } = await supabase
+        .from("focus_sessions")
         .select("duration, subject")
         .eq("user_id", user.id)
         .gte("created_at", dayStart.toISOString())
