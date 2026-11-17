@@ -104,7 +104,6 @@ export function TodayPlan({
     return () => window.removeEventListener("spark-google-sync-change", handleGoogleChange);
   }, [qc]);
 
-  const key = ["tasks", userId];
   // Listen for Spark AI App Manager task actions
   useEffect(() => {
     const handleSparkTasks = () => {
@@ -118,7 +117,7 @@ export function TodayPlan({
       window.removeEventListener("spark-tasks-updated", handleSparkTasks);
       window.removeEventListener("spark-tasks-cleared", handleSparkTasks);
     };
-  }, [qc, userId]);
+  }, [qc, key]);
 
   // Periodic Reminder Checker
   useEffect(() => {
@@ -131,6 +130,7 @@ export function TodayPlan({
   }, [unifiedSchedule.data]);
 
   const q = useTodayTasks(userId);
+  const key = ["tasks", userId];
 
   const add = useMutation({
     mutationFn: async (t: string) => {

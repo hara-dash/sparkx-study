@@ -60,7 +60,6 @@ export interface StoredActivationKey {
 }
 
 export const Route = createFileRoute("/premium")({
-  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "SparkX PRO — Official VIP Activation & Pricing" },

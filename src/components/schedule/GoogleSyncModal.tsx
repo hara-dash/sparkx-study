@@ -167,7 +167,7 @@ export function GoogleSyncModal({
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-foreground">15m Pre-Session Alerts</span>
                   <Switch
-                    checked={(settings.remindBeforeMinutes ?? 0) > 0}
+                    checked={settings.remindBeforeMinutes > 0}
                     onCheckedChange={(c) => updateSettings({ remindBeforeMinutes: c ? 15 : 0 })}
                   />
                 </div>

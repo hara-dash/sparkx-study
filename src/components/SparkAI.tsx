@@ -35,6 +35,7 @@ import {
 
 const CHAT_KEY = "study-spark-ai-chat";
 const HIDDEN_KEY = "spark-ai-hidden";
+const POS_KEY = "spark-ai-pos";
 const EVT = "spark-ai-change";
 
 function readHidden() {
@@ -44,12 +45,12 @@ function setHidden(v: boolean) {
   localStorage.setItem(HIDDEN_KEY, v ? "1" : "0");
   window.dispatchEvent(new Event(EVT));
 }
-function openChat() {
+export function openChat() {
   window.dispatchEvent(new Event("spark-ai-open"));
 }
 
-function useHidden() {
-  const [hidden, set] = useState(true);
+export function useHidden() {
+  const [hidden, set] = useState(false);
   useEffect(() => {
     const sync = () => set(readHidden());
     sync();
@@ -496,36 +497,115 @@ function SparkChat({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Movable floating button */
+/** Movable floating button with drag-to-remove bottom zone */
 export function SparkAIFloating() {
+  const hidden = useHidden();
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const [overZone, setOverZone] = useState(false);
+  const drag = useRef<{ dx: number; dy: number; moved: boolean } | null>(null);
 
   useEffect(() => {
     const onOpen = () => setOpen(true);
     window.addEventListener("spark-ai-open", onOpen);
+    try {
+      const saved = JSON.parse(localStorage.getItem(POS_KEY) ?? "null") as { x: number; y: number } | null;
+      if (saved) setPos(clamp(saved));
+    } catch {
+      /* ignore */
+    }
     return () => window.removeEventListener("spark-ai-open", onOpen);
   }, []);
 
+  function clamp(p: { x: number; y: number }) {
+    return {
+      x: Math.min(Math.max(8, p.x), window.innerWidth - 64),
+      y: Math.min(Math.max(8, p.y), window.innerHeight - 64),
+    };
+  }
+  const inZone = (x: number, y: number) =>
+    Math.hypot(x - window.innerWidth / 2, y - (window.innerHeight - 56)) < 56;
+
   return (
     <>
-      {open ? (
-        <SparkChat onClose={() => setOpen(false)} />
-      ) : (
+      {open && <SparkChat onClose={() => setOpen(false)} />}
+      {!hidden && (
         <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Open Spark AI Copilot"
-          className="fixed bottom-20 right-4 md:bottom-8 md:right-8 z-[100] flex items-center gap-2 rounded-full bg-gradient-to-r from-[#FC9256] via-orange-500 to-[#E5613A] px-4 py-2.5 text-white font-display font-black text-xs sm:text-sm shadow-2xl hover:scale-105 active:scale-95 transition-all shadow-orange-500/30 ring-2 ring-white/20 cursor-pointer"
+          aria-label="Open Spark AI (drag to move)"
+          className={`fixed z-[90] grid size-14 touch-none place-items-center rounded-full bg-gradient-to-br from-brand to-accent text-brand-foreground shadow-xl ring-4 ring-card transition-transform ${dragging ? "scale-110" : "active:scale-95"} ${pos ? "" : "bottom-24 right-4 md:bottom-8 md:right-8"}`}
+          style={pos ? { left: pos.x, top: pos.y } : undefined}
+          onPointerDown={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            drag.current = { dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            const d = drag.current;
+            if (!d) return;
+            const next = { x: e.clientX - d.dx, y: e.clientY - d.dy };
+            if (!d.moved && pos && Math.hypot(next.x - pos.x, next.y - pos.y) < 6) return;
+            d.moved = true;
+            setDragging(true);
+            setOverZone(inZone(e.clientX, e.clientY));
+            setPos(clamp(next));
+          }}
+          onPointerUp={(e) => {
+            const d = drag.current;
+            drag.current = null;
+            setDragging(false);
+            setOverZone(false);
+            if (!d?.moved) return setOpen((o) => !o);
+            if (inZone(e.clientX, e.clientY)) {
+              setHidden(true);
+              localStorage.removeItem(POS_KEY);
+              setPos(null);
+              return;
+            }
+            if (pos) localStorage.setItem(POS_KEY, JSON.stringify(pos));
+          }}
         >
-          <SparkLogo className="size-4 animate-pulse" variant="gradient" />
-          <span>Spark AI</span>
-          <span className="flex size-2 rounded-full bg-emerald-400 animate-ping" />
+          <SparkLogo className="size-7" />
         </button>
+      )}
+      {dragging && (
+        <div
+          className={`pointer-events-none fixed bottom-6 left-1/2 z-[85] grid size-16 -translate-x-1/2 place-items-center rounded-full border-2 border-dashed text-xl transition ${overZone ? "scale-125 border-brand bg-brand text-brand-foreground" : "border-cream bg-ink/80 text-cream"}`}
+          aria-hidden
+        >
+          ✕
+        </div>
       )}
     </>
   );
 }
 
+/** You page card: open Spark AI, or bring the floating button back. */
 export function SparkAIRestore() {
-  return null;
+  const hidden = useHidden();
+  return (
+    <section className="flex items-center justify-between gap-3 rounded-3xl bg-gradient-to-r from-brand/15 to-accent/20 p-4 ring-1 ring-border/60">
+      <div className="flex items-center gap-3">
+        <span className="grid size-11 place-items-center rounded-full bg-gradient-to-br from-brand to-accent text-brand-foreground">
+          <SparkLogo className="size-6" />
+        </span>
+        <div>
+          <p className="font-display text-base">Spark AI</p>
+          <p className="text-xs text-muted-foreground">
+            {hidden ? "Tucked away here. Bring it back anytime." : "Drag the floating button here to tuck it away."}
+          </p>
+        </div>
+      </div>
+      <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
+        <Button size="sm" onClick={openChat}>
+          Ask AI
+        </Button>
+        {hidden && (
+          <Button size="sm" variant="secondary" onClick={() => setHidden(false)}>
+            Show button
+          </Button>
+        )}
+      </div>
+    </section>
+  );
 }
