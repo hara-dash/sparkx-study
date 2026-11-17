@@ -21,6 +21,7 @@ import { FieldsAdmin } from "@/components/owner/FieldsAdmin";
 import { FreemiumAdmin, KeysAdmin, DonationsAdmin } from "@/components/owner/OwnerNewTabs";
 import { CommercialPricingStudio } from "@/components/owner/CommercialPricingStudio";
 import { StreakMilestonesStudio } from "@/components/owner/StreakMilestonesStudio";
+import { GoogleIntegrationStudio } from "@/components/owner/GoogleIntegrationStudio";
 import { AvatarAndEconomyStudio } from "@/components/owner/AvatarAndEconomyStudio";
 import { OwnerRewards } from "@/components/owner/OwnerRewards";
 import { OwnerStats, Moderation } from "@/components/owner/OwnerExtras";
@@ -61,6 +62,7 @@ type TabKey =
   | "fields"
   | "pricing"
   | "streaks"
+  | "google"
   | "avatars"
   | "freemium"
   | "keys"
@@ -86,6 +88,7 @@ const TAB_LABELS: Record<TabKey, string> = {
   fields: "Fields",
   pricing: "Pro Pass, Gifts & Pricing 💳🎁",
   streaks: "Streak Prizes & Savers 🛡️",
+  google: "Google & AI Scheduler 📅✨",
   avatars: "Avatars & Economy 🔮",
   freemium: "Freemium",
   keys: "Keys",
@@ -219,6 +222,7 @@ function OwnerDashboard() {
         {tab === "fields" && <FieldsAdmin />}
         {tab === "pricing" && <CommercialPricingStudio />}
         {tab === "streaks" && <StreakMilestonesStudio />}
+        {tab === "google" && <GoogleIntegrationStudio />}
         {tab === "avatars" && <AvatarAndEconomyStudio />}
         {tab === "freemium" && <FreemiumAdmin />}
         {tab === "keys" && <KeysAdmin />}
