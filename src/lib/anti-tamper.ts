@@ -204,36 +204,38 @@ export async function initAntiTamperProtection() {
 
   // 3. Battle-tested disable-devtool detectors
   try {
-    const { default: disableDevtool } = await import("disable-devtool");
+    const { default: disableDevtool } = await import("./vendor-disable-devtool.js");
     disableDevtoolInstance = disableDevtool;
 
-    // Use detectors that have ZERO false positives:
-    // RegToString (0), DefineId (1), DateToString (3), FuncToString (4), Debugger (5), Performance (6), DebugLib (7)
-    // EXCLUDE Size (2) so screen dimensions / browser scaling / incognito bars NEVER trigger false alarms!
-    disableDevtool({
-      disableMenu: true,
-      clearLog: false,
-      detectors: [
-        disableDevtool.DetectorType.RegToString,
-        disableDevtool.DetectorType.DefineId,
-        disableDevtool.DetectorType.DateToString,
-        disableDevtool.DetectorType.FuncToString,
-        disableDevtool.DetectorType.Debugger,
-        disableDevtool.DetectorType.Performance,
-        disableDevtool.DetectorType.DebugLib,
-      ],
-      ondevtoolopen: () => {
-        if (!isOwnerDebugBypass()) {
-          triggerShield();
-        }
-      },
-      ondevtoolclose: () => {
-        closeShield();
-      },
-      ignore: () => {
-        return isOwnerDebugBypass();
-      },
-    });
+    if (disableDevtool) {
+      // Use detectors that have ZERO false positives:
+      // RegToString (0), DefineId (1), DateToString (3), FuncToString (4), Debugger (5), Performance (6), DebugLib (7)
+      // EXCLUDE Size (2) so screen dimensions / browser scaling / incognito bars NEVER trigger false alarms!
+      disableDevtool({
+        disableMenu: true,
+        clearLog: false,
+        detectors: [
+          disableDevtool.DetectorType.RegToString,
+          disableDevtool.DetectorType.DefineId,
+          disableDevtool.DetectorType.DateToString,
+          disableDevtool.DetectorType.FuncToString,
+          disableDevtool.DetectorType.Debugger,
+          disableDevtool.DetectorType.Performance,
+          disableDevtool.DetectorType.DebugLib,
+        ],
+        ondevtoolopen: () => {
+          if (!isOwnerDebugBypass()) {
+            triggerShield();
+          }
+        },
+        ondevtoolclose: () => {
+          closeShield();
+        },
+        ignore: () => {
+          return isOwnerDebugBypass();
+        },
+      });
+    }
   } catch (err) {
     console.warn("Anti-tamper module load:", err);
   }
