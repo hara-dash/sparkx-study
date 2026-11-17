@@ -84,6 +84,7 @@ export function TodayPlan({
   locked: boolean;
 }) {
   const qc = useQueryClient();
+  const key = ["tasks", userId];
   const [title, setTitle] = useState("");
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [googleModalOpen, setGoogleModalOpen] = useState(false);
@@ -107,7 +108,7 @@ export function TodayPlan({
   // Listen for Spark AI App Manager task actions
   useEffect(() => {
     const handleSparkTasks = () => {
-      void qc.invalidateQueries({ queryKey: key });
+      void qc.invalidateQueries({ queryKey: ["tasks", userId] });
       void qc.invalidateQueries({ queryKey: ["unified-schedule"] });
       setSelectedTaskIds(new Set());
     };
@@ -117,7 +118,7 @@ export function TodayPlan({
       window.removeEventListener("spark-tasks-updated", handleSparkTasks);
       window.removeEventListener("spark-tasks-cleared", handleSparkTasks);
     };
-  }, [qc, key]);
+  }, [qc, userId]);
 
   // Periodic Reminder Checker
   useEffect(() => {
@@ -130,7 +131,6 @@ export function TodayPlan({
   }, [unifiedSchedule.data]);
 
   const q = useTodayTasks(userId);
-  const key = ["tasks", userId];
 
   const add = useMutation({
     mutationFn: async (t: string) => {
