@@ -1,15 +1,8 @@
 import React, { useState } from "react";
-import { ArrowLeft, Check, Sparkles, Shield, Gift, Lock, ExternalLink, Award } from "lucide-react";
+import { ArrowLeft, Check, Lock, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
 import { useStreakMilestones, StreakMilestoneReward } from "@/lib/streak-milestones";
-import {
-  SeroCakeArtwork,
-  WidgetsArtwork,
-  ShieldArtwork,
-  OrbsBundleArtwork,
-  MerchTShirtArtwork,
-} from "./StreakArtwork";
+import { MilestoneEmblemArtwork } from "./StreakArtwork";
 
 interface StreakAchievementsViewProps {
   onBack: () => void;
@@ -30,23 +23,6 @@ export function StreakAchievementsView({
 }: StreakAchievementsViewProps) {
   const [activeTab, setActiveTab] = useState<"rewards" | "badges">("rewards");
   const milestones = useStreakMilestones();
-
-  const renderRewardArtwork = (m: StreakMilestoneReward) => {
-    if (m.rewardType === "widgets" || m.days === 2) {
-      return <WidgetsArtwork className="size-20 shrink-0" />;
-    }
-    if (m.rewardType === "shield" || m.days === 3) {
-      return <ShieldArtwork className="size-20 shrink-0" />;
-    }
-    if (m.rewardType === "merch" || m.days === 50) {
-      return <MerchTShirtArtwork className="size-20 shrink-0" />;
-    }
-    if (m.rewardType === "cake" || m.days >= 100) {
-      return <SeroCakeArtwork className="size-20 shrink-0" />;
-    }
-    // Default to Pi/Orbs Bundle treasure sack for days 7, 14, 21, 30
-    return <OrbsBundleArtwork className="size-20 shrink-0" />;
-  };
 
   return (
     <div className="w-full max-w-2xl mx-auto rounded-3xl bg-[#121214] text-zinc-100 p-4 sm:p-6 shadow-2xl border border-zinc-800/80 animate-in fade-in duration-200">
@@ -70,7 +46,7 @@ export function StreakAchievementsView({
         <button
           type="button"
           onClick={() => setActiveTab("rewards")}
-          className={`relative pb-2 text-xs sm:text-sm font-black uppercase tracking-wider transition ${
+          className={`relative pb-2 text-xs sm:text-sm font-black uppercase tracking-wider transition cursor-pointer ${
             activeTab === "rewards"
               ? "text-orange-500"
               : "text-zinc-500 hover:text-zinc-300"
@@ -85,7 +61,7 @@ export function StreakAchievementsView({
         <button
           type="button"
           onClick={() => setActiveTab("badges")}
-          className={`relative pb-2 text-xs sm:text-sm font-black uppercase tracking-wider transition ${
+          className={`relative pb-2 text-xs sm:text-sm font-black uppercase tracking-wider transition cursor-pointer ${
             activeTab === "badges"
               ? "text-orange-500"
               : "text-zinc-500 hover:text-zinc-300"
@@ -98,14 +74,13 @@ export function StreakAchievementsView({
         </button>
       </div>
 
-      {/* ─── TAB CONTENT ────────────────────────────────────────────── */}
+      {/* ─── TAB CONTENT: REWARDS ───────────────────────────────────── */}
       {activeTab === "rewards" && (
         <div className="relative pt-6">
           <div className="space-y-6">
             {milestones.map((m, index) => {
               const unlocked = streak >= m.days;
               const claimed = isMilestoneClaimed(m.days);
-              const isNextTarget = !unlocked && (index === 0 || streak >= milestones[index - 1].days);
               const showCurrentStreakMarker =
                 index > 0 &&
                 streak >= milestones[index - 1].days &&
@@ -113,11 +88,11 @@ export function StreakAchievementsView({
 
               return (
                 <div key={m.days} className="relative">
-                  {/* Current Streak Position Indicator on the line between milestones */}
+                  {/* Current Streak Position Indicator on the line */}
                   {showCurrentStreakMarker && (
                     <div className="flex items-center gap-3 my-2 -ml-0.5 sm:ml-0.5">
                       <div className="flex items-center justify-center">
-                        <div className="px-2 py-0.5 rounded-full bg-orange-500 text-white font-black text-[10px] sm:text-xs shadow-lg shadow-orange-500/30 flex items-center gap-1 border border-orange-400">
+                        <div className="px-2.5 py-0.5 rounded-full bg-orange-500 text-white font-black text-[10px] sm:text-xs shadow-lg shadow-orange-500/30 flex items-center gap-1 border border-orange-400">
                           <span>🔥</span>
                           <span>{streak} Days</span>
                         </div>
@@ -129,7 +104,6 @@ export function StreakAchievementsView({
                   <div className="flex items-start gap-3 sm:gap-4">
                     {/* Left Timeline Path & Node */}
                     <div className="flex flex-col items-center shrink-0 pt-1">
-                      {/* Checkpoint Node */}
                       {unlocked ? (
                         <div className="grid size-6 sm:size-7 place-items-center rounded-full bg-orange-500 text-white shadow-md shadow-orange-500/20 ring-4 ring-[#121214]">
                           <Check className="size-3.5 sm:size-4 stroke-[3]" />
@@ -143,7 +117,7 @@ export function StreakAchievementsView({
                       {/* Connecting vertical line to next item */}
                       {index < milestones.length - 1 && (
                         <div
-                          className={`w-0.5 min-h-[100px] flex-1 my-1 ${
+                          className={`w-0.5 min-h-[90px] flex-1 my-1 ${
                             streak >= milestones[index + 1]?.days
                               ? "bg-orange-500"
                               : "border-l-2 border-dashed border-zinc-700/80"
@@ -188,8 +162,13 @@ export function StreakAchievementsView({
                             )}
                           </div>
 
-                          {/* Reward Description */}
-                          <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed pt-1">
+                          {/* Title */}
+                          <p className="font-bold text-xs text-orange-400 pt-0.5">
+                            {m.title}
+                          </p>
+
+                          {/* Description */}
+                          <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
                             {m.description}
                           </p>
 
@@ -213,37 +192,23 @@ export function StreakAchievementsView({
                           </div>
                         </div>
 
-                        {/* Dedicated Artwork */}
+                        {/* Emblem Artwork */}
                         <div className="shrink-0 flex items-center justify-center pl-2">
-                          {renderRewardArtwork(m)}
+                          <MilestoneEmblemArtwork days={m.days} badgeIcon={m.badgeIcon} />
                         </div>
                       </div>
 
-                      {/* Card Action Area (Claim / Track) */}
+                      {/* Card Action Area */}
                       {unlocked && !claimed && (
                         <div className="mt-4 pt-3 border-t border-zinc-800/80 flex items-center justify-end">
-                          {m.rewardType === "merch" || m.days === 50 ? (
-                            <Button
-                              size="sm"
-                              onClick={() => {
-                                void onClaimMilestone(m);
-                                toast.success("Merch unlocked! Check your email or notifications for tracking details.");
-                              }}
-                              disabled={claiming === m.days}
-                              className="w-full sm:w-auto rounded-xl font-black text-xs uppercase tracking-wider bg-transparent border-2 border-orange-500 text-orange-400 hover:bg-orange-500 hover:text-white transition py-2 h-auto cursor-pointer"
-                            >
-                              {claiming === m.days ? "Processing..." : "TRACK YOUR REWARD"}
-                            </Button>
-                          ) : (
-                            <Button
-                              size="sm"
-                              onClick={() => void onClaimMilestone(m)}
-                              disabled={claiming === m.days}
-                              className="w-full sm:w-auto rounded-xl font-black text-xs uppercase tracking-wider bg-orange-500 hover:bg-orange-600 text-white shadow-md shadow-orange-500/20 py-2 h-auto cursor-pointer"
-                            >
-                              {claiming === m.days ? "Claiming..." : "CLAIM GIFT 🎁"}
-                            </Button>
-                          )}
+                          <Button
+                            size="sm"
+                            onClick={() => void onClaimMilestone(m)}
+                            disabled={claiming === m.days}
+                            className="w-full sm:w-auto rounded-xl font-black text-xs uppercase tracking-wider bg-orange-500 hover:bg-orange-600 text-white shadow-md shadow-orange-500/20 py-2 h-auto cursor-pointer"
+                          >
+                            {claiming === m.days ? "Claiming..." : "CLAIM GIFT 🎁"}
+                          </Button>
                         </div>
                       )}
                     </div>
@@ -255,11 +220,11 @@ export function StreakAchievementsView({
         </div>
       )}
 
-      {/* ─── BADGES TAB ─────────────────────────────────────────────── */}
+      {/* ─── TAB CONTENT: BADGES ────────────────────────────────────── */}
       {activeTab === "badges" && (
         <div className="pt-6 space-y-4">
           <p className="text-xs font-semibold text-zinc-400">
-            Earn permanent collector badges for building relentless consistency.
+            Earn permanent collector badges for building relentless consistency on Study Spark.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

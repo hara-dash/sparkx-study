@@ -1,18 +1,10 @@
-import React, { useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { Share2, Calendar, HelpCircle, Shield, AlertTriangle, Check, Gift, ChevronRight, Users } from "lucide-react";
+import React from "react";
+import { Share2, Calendar, HelpCircle, Shield, AlertTriangle, Check, Gift, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { shareCard } from "@/lib/share-card";
 import { useStreakMilestones, StreakMilestoneReward } from "@/lib/streak-milestones";
-import {
-  BigHeroFlame,
-  SeroCakeArtwork,
-  WidgetsArtwork,
-  ShieldArtwork,
-  OrbsBundleArtwork,
-  MerchTShirtArtwork,
-} from "./StreakArtwork";
+import { BigHeroFlame, MilestoneEmblemArtwork } from "./StreakArtwork";
 
 interface MatiksStreakSectionProps {
   streak: number;
@@ -43,19 +35,17 @@ export function MatiksStreakSection({
   isGiftClaimed,
   displayName,
 }: MatiksStreakSectionProps) {
-  const [activeTab, setActiveTab] = useState<"you" | "squad">("you");
   const milestones = useStreakMilestones();
 
-  // Find next upcoming milestone
+  // Find next upcoming milestone from user's Study Spark milestones
   const nextMilestone = milestones.find((m) => m.days > streak) || milestones[milestones.length - 1] || {
-    days: 100,
-    title: "Centurion Scholar",
-    description: "Spark Celebration Cake. Get the option to eat cake 😳",
-    orbs: 500,
+    days: 7,
+    title: "Weekly Titan",
+    badge: "🛡️ Weekly Shield Titan",
+    badgeIcon: "🛡️",
+    orbs: 60,
     streakSavers: 1,
-    badge: "Centurion",
-    badgeIcon: "🏆",
-    rewardType: "cake",
+    description: "Full week conquered! +60 Orbs & your 1st Streak Saver safely deposited in your vault.",
   };
 
   // Find previous milestone to calculate segment progress
@@ -77,9 +67,7 @@ export function MatiksStreakSection({
     const isToday = i === currentDayIndex;
     const isPast = i < currentDayIndex;
     const isFuture = i > currentDayIndex;
-    // Logged today check
     const isCheckedToday = isToday && (status === "active_today" || status === "saved_yesterday");
-    // Prior days in streak (if user has streak >= current offset)
     const offsetFromToday = currentDayIndex - i;
     const isCheckedPast = isPast && offsetFromToday < streak;
 
@@ -91,33 +79,17 @@ export function MatiksStreakSection({
     };
   });
 
-  const renderSpotlightArtwork = (m: StreakMilestoneReward) => {
-    if (m.rewardType === "cake" || m.days >= 100) {
-      return <SeroCakeArtwork className="size-20 shrink-0" />;
-    }
-    if (m.rewardType === "merch" || m.days === 50) {
-      return <MerchTShirtArtwork className="size-20 shrink-0" />;
-    }
-    if (m.rewardType === "shield" || m.days === 3) {
-      return <ShieldArtwork className="size-20 shrink-0" />;
-    }
-    if (m.rewardType === "widgets" || m.days === 2) {
-      return <WidgetsArtwork className="size-20 shrink-0" />;
-    }
-    return <OrbsBundleArtwork className="size-20 shrink-0" />;
-  };
-
   return (
     <div className="w-full max-w-2xl mx-auto rounded-3xl bg-[#121214] text-zinc-100 p-5 sm:p-7 shadow-2xl border border-zinc-800/80 space-y-6">
-      {/* ─── Top Bar (Streaks Title & Info Help) ─────────────────────── */}
-      <div className="flex items-center justify-between">
+      {/* ─── Top Bar (Streaks Title & Shields/Rules) ────────────────── */}
+      <div className="flex items-center justify-between pb-1">
         <div className="flex items-center gap-2.5">
           <h2 className="font-display text-xl sm:text-2xl font-black text-white tracking-tight">
             Streaks
           </h2>
           {shieldsHeld > 0 && (
-            <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-blue-500/15 border border-blue-500/30 px-2.5 py-0.5 text-[11px] font-bold text-blue-400">
-              <Shield className="size-3" /> {shieldsHeld}/{maxShields} Shields Armed
+            <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 border border-blue-500/30 px-2.5 py-0.5 text-[11px] font-bold text-blue-400">
+              <Shield className="size-3" /> {shieldsHeld}/{maxShields} Shields
             </span>
           )}
         </div>
@@ -143,32 +115,6 @@ export function MatiksStreakSection({
             <HelpCircle className="size-4" />
           </button>
         </div>
-      </div>
-
-      {/* ─── Top Tabs (YOU | SQUAD) ──────────────────────────────────── */}
-      <div className="flex items-center gap-8 border-b border-zinc-800/60 pb-1">
-        <button
-          type="button"
-          onClick={() => setActiveTab("you")}
-          className={`relative pb-2.5 text-xs sm:text-sm font-black uppercase tracking-wider transition cursor-pointer ${
-            activeTab === "you" ? "text-orange-500" : "text-zinc-500 hover:text-zinc-300"
-          }`}
-        >
-          YOU
-          {activeTab === "you" && (
-            <span className="absolute bottom-0 inset-x-0 h-0.5 bg-orange-500 rounded-full" />
-          )}
-        </button>
-
-        <Link
-          to="/circles"
-          className="relative pb-2.5 text-xs sm:text-sm font-black uppercase tracking-wider text-zinc-500 hover:text-zinc-300 transition flex items-center gap-1.5 cursor-pointer"
-        >
-          <span>SQUAD</span>
-          <span className="rounded-full bg-zinc-800 border border-zinc-700 px-1.5 py-0.2 text-[10px] font-bold text-zinc-400">
-            CIRCLES
-          </span>
-        </Link>
       </div>
 
       {/* ─── Weekly Day Progress Strip ───────────────────────────────── */}
@@ -207,11 +153,11 @@ export function MatiksStreakSection({
       </div>
 
       {/* ─── Center Hero (Big Flame + Huge Streak Number) ────────────── */}
-      <div className="py-4">
+      <div className="py-2">
         <BigHeroFlame streak={streak} />
 
         {/* Status Pill */}
-        <div className="flex flex-wrap items-center justify-center gap-2 pt-3">
+        <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
           {status === "active_today" && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-black text-emerald-400">
               <Check className="size-3.5" /> Logged Today
@@ -225,11 +171,6 @@ export function MatiksStreakSection({
           {status === "saved_yesterday" && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/20 border border-blue-500/40 px-3 py-1 text-xs font-black text-blue-400">
               <Shield className="size-3.5" /> Shield Protected Yesterday!
-            </span>
-          )}
-          {shieldsHeld > 0 && (
-            <span className="sm:hidden inline-flex items-center gap-1 rounded-full bg-blue-500/15 border border-blue-500/30 px-2.5 py-0.5 text-[11px] font-bold text-blue-400">
-              <Shield className="size-3" /> {shieldsHeld} Shields
             </span>
           )}
         </div>
@@ -268,7 +209,7 @@ export function MatiksStreakSection({
       </div>
 
       {/* ─── STREAK MILESTONES Spotlight Card ─────────────────────────── */}
-      <div className="space-y-3 pt-2">
+      <div className="space-y-3 pt-1">
         <div className="flex items-center justify-between px-1">
           <span className="text-xs font-black uppercase tracking-wider text-zinc-400">
             STREAK MILESTONES
@@ -294,10 +235,13 @@ export function MatiksStreakSection({
               <h3 className="font-display text-2xl sm:text-3xl font-black text-zinc-100 uppercase tracking-tight">
                 DAY {nextMilestone.days}
               </h3>
+              <p className="font-semibold text-xs text-orange-400">
+                {nextMilestone.title}
+              </p>
               <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed line-clamp-2">
                 {nextMilestone.description}
               </p>
-              <div className="flex items-center gap-2 pt-1 text-[11px] font-bold text-orange-400">
+              <div className="flex items-center gap-2 pt-1 text-[11px] font-bold text-zinc-400">
                 <span>{nextMilestone.days - streak} days remaining</span>
                 <span>•</span>
                 <span className="text-purple-400">+{nextMilestone.orbs} Orbs</span>
@@ -311,16 +255,15 @@ export function MatiksStreakSection({
             </div>
 
             <div className="shrink-0 group-hover:scale-105 transition-transform">
-              {renderSpotlightArtwork(nextMilestone)}
+              <MilestoneEmblemArtwork days={nextMilestone.days} badgeIcon={nextMilestone.badgeIcon} />
             </div>
           </div>
 
           {/* Interactive Progress Bar */}
           <div className="relative pt-2">
             <div className="relative h-4 w-full rounded-full bg-zinc-900 border border-zinc-800 overflow-hidden flex items-center">
-              {/* Orange fill bar */}
               <div
-                className="h-full bg-gradient-to-r from-orange-600 to-orange-500 rounded-full transition-all duration-700 relative"
+                className="h-full bg-gradient-to-r from-orange-600 to-orange-500 rounded-full transition-all duration-700"
                 style={{ width: `${Math.max(6, progressPercent)}%` }}
               />
             </div>
