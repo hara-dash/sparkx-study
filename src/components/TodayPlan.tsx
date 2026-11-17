@@ -2,7 +2,7 @@ import { enqueue, isOffline } from "@/lib/offline-queue";
 import { useState, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, Crosshair, Trash2, Sparkles, Calendar, ListTodo, Link2, Unlink, RefreshCw } from "lucide-react";
+import { Check, Crosshair, Trash2, Sparkles, Calendar, ListTodo, CheckSquare, Square } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatDuration } from "@/lib/auth";
 import { useConfigKey } from "@/lib/app-config";
@@ -88,6 +88,7 @@ export function TodayPlan({
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [googleModalOpen, setGoogleModalOpen] = useState(false);
   const [googleSync, setGoogleSync] = useState(getStoredGoogleSync());
+  const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(new Set());
 
   const globalClientId = useConfigKey<string>("google_client_id", "");
   const { settings, update: updateSettings } = useScheduleUserSettings();
@@ -102,6 +103,21 @@ export function TodayPlan({
     window.addEventListener("spark-google-sync-change", handleGoogleChange);
     return () => window.removeEventListener("spark-google-sync-change", handleGoogleChange);
   }, [qc]);
+
+  // Listen for Spark AI App Manager task actions
+  useEffect(() => {
+    const handleSparkTasks = () => {
+      void qc.invalidateQueries({ queryKey: key });
+      void qc.invalidateQueries({ queryKey: ["unified-schedule"] });
+      setSelectedTaskIds(new Set());
+    };
+    window.addEventListener("spark-tasks-updated", handleSparkTasks);
+    window.addEventListener("spark-tasks-cleared", handleSparkTasks);
+    return () => {
+      window.removeEventListener("spark-tasks-updated", handleSparkTasks);
+      window.removeEventListener("spark-tasks-cleared", handleSparkTasks);
+    };
+  }, [qc, key]);
 
   // Periodic Reminder Checker
   useEffect(() => {
@@ -205,11 +221,64 @@ export function TodayPlan({
     },
     onSuccess: (_d, id) => {
       if (focusTaskId === id) onFocusTask(null);
+      setSelectedTaskIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
       void qc.invalidateQueries({ queryKey: key });
       void qc.invalidateQueries({ queryKey: ["unified-schedule"] });
     },
     onError: () => toast.error("Could not delete task"),
   });
+
+  const bulkRemove = useMutation({
+    mutationFn: async (ids: string[]) => {
+      if (!ids.length) return;
+      if (isOffline()) {
+        for (const id of ids) enqueue({ kind: "task_delete", id });
+        qc.setQueryData(key, (old: { tasks: Task[]; time: Map<string, number> } | undefined) =>
+          old ? { ...old, tasks: old.tasks.filter((x) => !ids.includes(x.id)) } : old,
+        );
+        return;
+      }
+      const { error } = await supabase.from("tasks").delete().in("id", ids);
+      if (error) throw error;
+    },
+    onSuccess: (_d, ids) => {
+      if (focusTaskId && ids.includes(focusTaskId)) onFocusTask(null);
+      setSelectedTaskIds(new Set());
+      toast.success(`${ids.length} task${ids.length > 1 ? "s" : ""} deleted`);
+      void qc.invalidateQueries({ queryKey: key });
+      void qc.invalidateQueries({ queryKey: ["unified-schedule"] });
+    },
+    onError: () => toast.error("Could not delete selected tasks"),
+  });
+
+  const toggleSelectTask = (id: string) => {
+    setSelectedTaskIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const handleSelectAll = () => {
+    if (selectedTaskIds.size === tasks.length) {
+      setSelectedTaskIds(new Set());
+    } else {
+      setSelectedTaskIds(new Set(tasks.map((t) => t.id)));
+    }
+  };
+
+  const handleDeleteSelected = () => {
+    if (selectedTaskIds.size === 0) return;
+    const count = selectedTaskIds.size;
+    if (window.confirm(`Delete ${count} selected task${count > 1 ? "s" : ""}?`)) {
+      bulkRemove.mutate(Array.from(selectedTaskIds));
+    }
+  };
 
   const handleConnectGoogle = () => {
     setGoogleModalOpen(true);
@@ -279,28 +348,6 @@ export function TodayPlan({
             <Sparkles className="size-3" />
             <span>AI Plan</span>
           </Button>
-
-          {/* Google Sync Status / Voluntary Connect Button */}
-          {googleSync.connected ? (
-            <button
-              type="button"
-              onClick={() => setGoogleModalOpen(true)}
-              className="flex items-center gap-1.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 px-2.5 py-1 text-[11px] font-bold text-blue-500 transition cursor-pointer"
-            >
-              <span className="size-2 rounded-full bg-blue-500 animate-pulse" />
-              <span className="truncate max-w-[110px]">{googleSync.email || "Google Synced"}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setGoogleModalOpen(true)}
-              title="Connect Google Tasks & Calendar"
-              className="rounded-xl bg-muted/40 hover:bg-muted/70 border border-border/60 px-2.5 py-1 text-[11px] font-bold text-muted-foreground hover:text-foreground transition cursor-pointer flex items-center gap-1.5"
-            >
-              <Link2 className="size-3 text-[#E5613A]" />
-              <span>Google Sync</span>
-            </button>
-          )}
         </div>
       </div>
 
@@ -343,6 +390,42 @@ export function TodayPlan({
             </button>
           </form>
 
+          {/* ─── Multi-Select & Bulk Action Bar ───────────────────── */}
+          {tasks.length > 0 && (
+            <div className="flex items-center justify-between px-1 pt-1 pb-0.5 text-xs">
+              <label className="flex items-center gap-2 cursor-pointer select-none text-muted-foreground hover:text-foreground font-semibold">
+                <input
+                  type="checkbox"
+                  checked={selectedTaskIds.size === tasks.length && tasks.length > 0}
+                  onChange={handleSelectAll}
+                  className="size-4 rounded border-border accent-orange-500 cursor-pointer"
+                />
+                <span>
+                  {selectedTaskIds.size === tasks.length
+                    ? "Deselect All"
+                    : `Select All (${tasks.length})`}
+                </span>
+              </label>
+
+              {selectedTaskIds.size > 0 && (
+                <div className="flex items-center gap-2 animate-in fade-in">
+                  <span className="font-bold text-[11px] text-foreground">
+                    {selectedTaskIds.size} selected
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleDeleteSelected}
+                    disabled={bulkRemove.isPending}
+                    className="flex items-center gap-1 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/30 px-2.5 py-1 font-bold text-xs transition active:scale-95 cursor-pointer"
+                  >
+                    <Trash2 className="size-3" />
+                    <span>Delete ({selectedTaskIds.size})</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="mt-3 space-y-1.5" aria-live="polite">
             {q.isLoading &&
               [0, 1].map((i) => <div key={i} className="h-11 animate-pulse rounded-2xl bg-cream/70" />)}
@@ -362,11 +445,27 @@ export function TodayPlan({
             {tasks.map((t) => {
               const secs = q.data?.time.get(t.id) ?? 0;
               const focused = focusTaskId === t.id;
+              const isSelected = selectedTaskIds.has(t.id);
               return (
                 <div
                   key={t.id}
-                  className={`flex items-center gap-2 rounded-2xl p-2 pl-2.5 ${focused ? "bg-brand/15 ring-2 ring-brand" : "bg-cream"}`}
+                  className={`flex items-center gap-2 rounded-2xl p-2 pl-2.5 transition ${
+                    isSelected
+                      ? "bg-orange-500/10 ring-2 ring-orange-500/40"
+                      : focused
+                      ? "bg-brand/15 ring-2 ring-brand"
+                      : "bg-cream"
+                  }`}
                 >
+                  {/* Task Multi-Select Checkbox */}
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => toggleSelectTask(t.id)}
+                    aria-label={`Select "${t.title}"`}
+                    className="size-4 shrink-0 rounded border-border accent-orange-500 cursor-pointer ml-0.5"
+                  />
+
                   <button
                     role="checkbox"
                     aria-checked={t.done}

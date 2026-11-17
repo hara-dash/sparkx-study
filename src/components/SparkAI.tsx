@@ -1,5 +1,23 @@
 import { useEffect, useRef, useState } from "react";
-import { Maximize2, Minimize2, Send, X } from "lucide-react";
+import {
+  Maximize2,
+  Minimize2,
+  Send,
+  X,
+  Trash2,
+  Calendar,
+  Clock,
+  Navigation,
+  CheckCircle2,
+  XCircle,
+  ThumbsUp,
+  ThumbsDown,
+  Mail,
+  Headphones,
+  ExternalLink,
+  Sparkles,
+} from "lucide-react";
+import { toast } from "sonner";
 import { SparkLogo } from "@/components/SparkLogo";
 import { MessageResponse } from "@/components/ai-elements/message";
 import { SPARK_MODES } from "@/lib/spark-ai.functions";
@@ -7,10 +25,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { useLang } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/lib/auth";
+import {
+  extractSparkActions,
+  executeSparkAction,
+  type SparkAppAction,
+} from "@/lib/spark-app-actions";
 
 const CHAT_KEY = "study-spark-ai-chat";
 const HIDDEN_KEY = "spark-ai-hidden";
-const POS_KEY = "spark-ai-pos";
 const EVT = "spark-ai-change";
 
 function readHidden() {
@@ -43,34 +65,76 @@ function SparkChat({ onClose }: { onClose: () => void }) {
   const { user } = useUser();
   const { lang } = useLang();
   const [expanded, setExpanded] = useState(false);
-  useEffect(() => { setExpanded(localStorage.getItem("spark-ai-expanded") === "1"); }, []);
-  function toggleExpanded() { setExpanded((v) => { localStorage.setItem("spark-ai-expanded", v ? "0" : "1"); return !v; }); }
+  useEffect(() => {
+    setExpanded(localStorage.getItem("spark-ai-expanded") === "1");
+  }, []);
+  function toggleExpanded() {
+    setExpanded((v) => {
+      localStorage.setItem("spark-ai-expanded", v ? "0" : "1");
+      return !v;
+    });
+  }
+
   const [messages, setMessages] = useState<Msg[]>([]);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [actionStatuses, setActionStatuses] = useState<Record<string, "pending" | "applied" | "cancelled">>({});
+  const [feedbackStatuses, setFeedbackStatuses] = useState<Record<number, "helpful" | "unhelpful">>({});
+
   const chatKey = user ? `${CHAT_KEY}:${user.id}` : null;
   useEffect(() => {
     let restored: Msg[] = [];
     try {
       const saved: unknown = chatKey ? JSON.parse(localStorage.getItem(chatKey) ?? "[]") : [];
-      if (Array.isArray(saved)) restored = saved.filter((m): m is Msg =>
-        !!m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string").slice(-20);
-    } catch { /* unavailable storage */ }
+      if (Array.isArray(saved))
+        restored = saved
+          .filter(
+            (m): m is Msg =>
+              !!m &&
+              (m.role === "user" || m.role === "assistant") &&
+              typeof m.content === "string",
+          )
+          .slice(-20);
+    } catch {}
     setMessages(restored);
     setLoadedKey(chatKey);
   }, [chatKey]);
+
   useEffect(() => {
     if (!chatKey || loadedKey !== chatKey) return;
-    try { localStorage.setItem(chatKey, JSON.stringify(messages.slice(-20))); } catch { /* storage full */ }
+    try {
+      localStorage.setItem(chatKey, JSON.stringify(messages.slice(-20)));
+    } catch {}
   }, [chatKey, loadedKey, messages]);
+
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [subject, setSubject] = useState<(typeof SUBJECTS)[number]>("Any");
   const [mode, setMode] = useState<(typeof MODES)[number]>("Explain");
   const endRef = useRef<HTMLDivElement | null>(null);
+
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, busy]);
+
+  async function handleApplyAction(action: SparkAppAction) {
+    if (!user?.id) {
+      toast.error("Please sign in to apply app changes.");
+      return;
+    }
+    try {
+      const resultMessage = await executeSparkAction(action, user.id);
+      setActionStatuses((prev) => ({ ...prev, [action.id]: "applied" }));
+      toast.success(resultMessage);
+    } catch (err: any) {
+      toast.error(err instanceof Error ? err.message : "Failed to apply action.");
+    }
+  }
+
+  function handleCancelAction(action: SparkAppAction) {
+    setActionStatuses((prev) => ({ ...prev, [action.id]: "cancelled" }));
+    toast.info("Action cancelled.");
+  }
 
   async function send() {
     const text = input.trim();
@@ -84,7 +148,10 @@ function SparkChat({ onClose }: { onClose: () => void }) {
       const { data: sess } = await supabase.auth.getSession();
       const res = await fetch("/api/spark-ai", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${sess.session?.access_token ?? ""}` },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sess.session?.access_token ?? ""}`,
+        },
         body: JSON.stringify({ messages: next, subject, mode, lang }),
       });
       if (!res.ok || !res.body) {
@@ -101,7 +168,8 @@ function SparkChat({ onClose }: { onClose: () => void }) {
         setMessages((m) => {
           const copy = [...m];
           const lastMsg = copy[copy.length - 1];
-          if (lastMsg?.role === "assistant") copy[copy.length - 1] = { ...lastMsg, content: lastMsg.content + chunk };
+          if (lastMsg?.role === "assistant")
+            copy[copy.length - 1] = { ...lastMsg, content: lastMsg.content + chunk };
           return copy;
         });
       }
@@ -116,68 +184,274 @@ function SparkChat({ onClose }: { onClose: () => void }) {
     <div
       role="dialog"
       aria-label="Spark AI"
-      className={`fixed z-[120] flex flex-col overflow-hidden bg-card shadow-2xl ring-1 ring-border ${expanded ? "inset-0 md:inset-6 md:mx-auto md:max-w-4xl md:rounded-3xl" : "inset-x-3 bottom-24 max-h-[70dvh] rounded-3xl md:inset-x-auto md:bottom-6 md:right-6 md:w-96"}`}
+      className={`fixed z-[120] flex flex-col overflow-hidden bg-card shadow-2xl ring-1 ring-border ${
+        expanded
+          ? "inset-0 md:inset-6 md:mx-auto md:max-w-4xl md:rounded-3xl"
+          : "inset-x-3 bottom-24 max-h-[75dvh] rounded-3xl md:inset-x-auto md:bottom-6 md:right-6 md:w-[420px]"
+      }`}
     >
-      <div className="flex items-center justify-between bg-gradient-to-r from-brand to-accent px-4 py-3 text-brand-foreground">
-        <p className="flex items-center gap-2 font-display font-bold">
-          <SparkLogo className="size-5" /> Spark AI
+      {/* Header */}
+      <div className="flex items-center justify-between bg-gradient-to-r from-[#FC9256] to-[#E5613A] px-4 py-3 text-white">
+        <p className="flex items-center gap-2 font-display font-black text-sm sm:text-base">
+          <SparkLogo className="size-5" variant="gradient" /> Spark AI · App Manager
         </p>
         <div className="flex items-center gap-2">
-        <Button variant="ghost" disabled={busy} onClick={() => { setMessages([]); setError(""); }} className="rounded-full bg-brand-foreground/15 px-2.5 py-1 text-[11px] font-extrabold">New chat</Button>
-        <button aria-label={expanded ? "Shrink Spark AI" : "Expand Spark AI"} onClick={toggleExpanded} className="rounded-full p-1">
-          {expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
-        </button>
-        <button aria-label="Close Spark AI" onClick={onClose} className="rounded-full p-1">
-          <X className="size-4" />
-        </button>
+          <Button
+            variant="ghost"
+            disabled={busy}
+            onClick={() => {
+              setMessages([]);
+              setError("");
+              setActionStatuses({});
+              setFeedbackStatuses({});
+            }}
+            className="rounded-full bg-white/20 hover:bg-white/30 text-white px-2.5 py-1 text-[11px] font-extrabold h-auto"
+          >
+            New chat
+          </Button>
+          <button
+            aria-label={expanded ? "Shrink Spark AI" : "Expand Spark AI"}
+            onClick={toggleExpanded}
+            className="rounded-full p-1 hover:bg-white/20 transition-colors"
+          >
+            {expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+          </button>
+          <button
+            aria-label="Close Spark AI"
+            onClick={onClose}
+            className="rounded-full p-1 hover:bg-white/20 transition-colors"
+          >
+            <X className="size-4" />
+          </button>
         </div>
       </div>
-      <div className="space-y-1.5 border-b border-border p-2">
-        <div className="flex gap-1 overflow-x-auto">
+
+      {/* Subject & Mode Selectors */}
+      <div className="space-y-1.5 border-b border-border p-2 bg-muted/20">
+        <div className="flex gap-1 overflow-x-auto pb-0.5">
           {SUBJECTS.map((s) => (
-            <button key={s} onClick={() => setSubject(s)} className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold ${subject === s ? "bg-brand text-brand-foreground" : "bg-cream"}`}>{s}</button>
+            <button
+              key={s}
+              onClick={() => setSubject(s)}
+              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold transition-colors cursor-pointer ${
+                subject === s ? "bg-[#E5613A] text-white shadow-xs" : "bg-card text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {s}
+            </button>
           ))}
         </div>
-        <div className="flex gap-1 overflow-x-auto">
+        <div className="flex gap-1 overflow-x-auto pb-0.5">
           {MODES.map((m) => (
-            <button key={m} onClick={() => setMode(m)} className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${mode === m ? "bg-ink text-cream" : "bg-muted"}`}>{m}</button>
+            <button
+              key={m}
+              onClick={() => setMode(m)}
+              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                mode === m ? "bg-[#0B1E46] text-white dark:bg-white dark:text-[#0B1E46]" : "bg-muted text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {m}
+            </button>
           ))}
         </div>
       </div>
-      <div className="flex-1 space-y-3 overflow-y-auto p-3 text-sm">
+
+      {/* Messages Scroll Area */}
+      <div className="flex-1 space-y-3.5 overflow-y-auto p-3.5 text-sm">
         {messages.length === 0 && (
-          <div className="space-y-2">
-            <p className="rounded-2xl bg-cream p-3 text-muted-foreground">
-              Pick a subject and mode, then ask anything 📚
-            </p>
-            {["Explain Newton's 3rd law simply", "Summarize Chemical Bonding", "Make a 7-day revision plan"].map((s) => (
-              <button
-                key={s}
-                onClick={() => setInput(s)}
-                className="block w-full rounded-2xl border border-border px-3 py-2 text-left text-xs font-bold hover:bg-cream"
-              >
-                {s}
-              </button>
-            ))}
+          <div className="space-y-2.5">
+            <div className="rounded-2xl border border-border/80 bg-muted/30 p-3.5 text-muted-foreground text-xs space-y-1.5">
+              <p className="font-bold text-foreground">👋 Welcome! I am Spark AI, your study coach & in-app manager.</p>
+              <p>Ask academic questions, or tell me to manage your tasks, create schedules, or adjust timer settings.</p>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground pl-1">
+                Suggested Actions
+              </span>
+              {[
+                "Clear all completed tasks from Today's Plan",
+                "Make a 3-hour study schedule for today",
+                "Add tasks: Physics Chapter 3 Formulas, 20 MCQs",
+                "Explain Newton's 3rd Law with JEE tips",
+              ].map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setInput(s)}
+                  className="block w-full rounded-2xl border border-border/80 bg-card px-3 py-2 text-left text-xs font-semibold hover:border-[#E5613A]/50 hover:bg-muted/30 transition-all text-foreground"
+                >
+                  ⚡ {s}
+                </button>
+              ))}
+            </div>
           </div>
         )}
-        {messages.map((m, i) =>
-          m.role === "user" ? (
-            <p key={i} className="ml-8 whitespace-pre-wrap rounded-2xl bg-ink px-3 py-2 text-cream">
-              {m.content}
-            </p>
-          ) : (
-            <div key={i} className="mr-2 flex gap-2">
-              <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand to-accent text-brand-foreground">
-                <SparkLogo className="size-4" />
-              </span>
-              <div className="prose prose-sm min-w-0 max-w-none text-ink dark:prose-invert">
-                <MessageResponse>{m.content}</MessageResponse>
+
+        {messages.map((m, i) => {
+          if (m.role === "user") {
+            return (
+              <p key={i} className="ml-8 whitespace-pre-wrap rounded-2xl bg-[#0B1E46] dark:bg-muted text-white dark:text-foreground px-3.5 py-2.5 text-xs sm:text-sm">
+                {m.content}
+              </p>
+            );
+          }
+
+          const { cleanText, actions } = extractSparkActions(m.content);
+          const feedback = feedbackStatuses[i];
+
+          return (
+            <div key={i} className="mr-2 flex flex-col gap-2">
+              <div className="flex gap-2">
+                <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#FC9256] to-[#E5613A] text-white shadow-xs">
+                  <SparkLogo className="size-3.5" />
+                </span>
+                <div className="prose prose-sm min-w-0 max-w-none text-foreground dark:prose-invert">
+                  <MessageResponse>{cleanText || m.content}</MessageResponse>
+                </div>
               </div>
+
+              {/* Embedded In-App Action Confirmation Cards */}
+              {actions.map((act) => {
+                const currentStatus = actionStatuses[act.id] || act.status;
+                const isPending = currentStatus === "pending";
+                const isApplied = currentStatus === "applied";
+                const isCancelled = currentStatus === "cancelled";
+
+                return (
+                  <div
+                    key={act.id}
+                    className="ml-8 rounded-2xl border-2 border-[#E5613A]/40 bg-card p-3.5 shadow-md space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5 text-xs font-black text-[#E5613A]">
+                        {act.kind === "manage_tasks" && <Trash2 className="size-3.5" />}
+                        {act.kind === "create_schedule" && <Calendar className="size-3.5" />}
+                        {act.kind === "timer_settings" && <Clock className="size-3.5" />}
+                        {act.kind === "navigate" && <Navigation className="size-3.5" />}
+                        <span className="uppercase tracking-wider">In-App Action Request</span>
+                      </div>
+                      {isApplied && (
+                        <span className="rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 text-[10px] font-black flex items-center gap-1">
+                          <CheckCircle2 className="size-3" /> Applied
+                        </span>
+                      )}
+                      {isCancelled && (
+                        <span className="rounded-full bg-muted text-muted-foreground px-2 py-0.5 text-[10px] font-black flex items-center gap-1">
+                          <XCircle className="size-3" /> Cancelled
+                        </span>
+                      )}
+                    </div>
+
+                    <p className="text-xs font-bold text-foreground">{act.summary}</p>
+
+                    {/* Specific Payload Details */}
+                    {act.kind === "manage_tasks" && Array.isArray(act.payload.tasks) && (
+                      <ul className="text-[11px] text-muted-foreground list-disc pl-4 space-y-0.5">
+                        {act.payload.tasks.map((t: string, idx: number) => (
+                          <li key={idx}>{t}</li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {act.kind === "create_schedule" && Array.isArray(act.payload.blocks) && (
+                      <div className="space-y-1">
+                        {act.payload.blocks.slice(0, 4).map((b: any, idx: number) => (
+                          <div key={idx} className="flex items-center justify-between text-[11px] bg-muted/40 px-2 py-1 rounded-lg">
+                            <span className="font-semibold text-foreground truncate max-w-[180px]">{b.title}</span>
+                            <span className="font-mono text-muted-foreground text-[10px]">{b.startTime} - {b.endTime}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {isPending && (
+                      <div className="flex items-center gap-2 pt-1 border-t border-border/60">
+                        <Button
+                          size="sm"
+                          onClick={() => void handleApplyAction(act)}
+                          className="flex-1 rounded-xl bg-gradient-to-r from-[#FC9256] to-[#E5613A] text-white font-black text-xs shadow-sm hover:brightness-110 active:scale-95"
+                        >
+                          Apply Changes Directly
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleCancelAction(act)}
+                          className="rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground"
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {/* Satisfaction & Support Escalation Bar */}
+              {!busy && (
+                <div className="ml-8 mt-1 pt-1.5 flex flex-col gap-1.5">
+                  <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                    <span>Helpful?</span>
+                    <button
+                      onClick={() => setFeedbackStatuses((prev) => ({ ...prev, [i]: "helpful" }))}
+                      className={`p-1 rounded-lg hover:bg-muted transition-colors ${feedback === "helpful" ? "text-emerald-500 font-bold" : ""}`}
+                      title="Yes, this was helpful"
+                    >
+                      <ThumbsUp className="size-3" />
+                    </button>
+                    <button
+                      onClick={() => setFeedbackStatuses((prev) => ({ ...prev, [i]: "unhelpful" }))}
+                      className={`p-1 rounded-lg hover:bg-muted transition-colors ${feedback === "unhelpful" ? "text-rose-500 font-bold" : ""}`}
+                      title="No, I need more help"
+                    >
+                      <ThumbsDown className="size-3" />
+                    </button>
+                  </div>
+
+                  {feedback === "helpful" && (
+                    <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+                      Glad to help! Keep sparking! 🔥
+                    </p>
+                  )}
+
+                  {feedback === "unhelpful" && (
+                    <div className="rounded-2xl border border-border/80 bg-muted/40 p-3 space-y-2 text-xs">
+                      <p className="font-bold text-foreground flex items-center gap-1.5">
+                        <Headphones className="size-3.5 text-[#E5613A]" />
+                        Didn't resolve your issue?
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        Our creator and support desk are ready to assist you directly.
+                      </p>
+                      <div className="flex flex-wrap gap-2 pt-0.5">
+                        <a
+                          href={`mailto:studysparkx@yahoo.com?subject=Study%20Spark%20Support%20Ticket&body=Hi%20Study%20Spark%20Team,%0A%0AI%20need%20help%20with%20my%20account/app.%0A%0AMy%20question%20was:%20${encodeURIComponent(messages[i - 1]?.content || "")}%0A`}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#E5613A] px-2.5 py-1.5 text-[11px] font-bold text-white shadow-xs hover:brightness-110 transition active:scale-95"
+                        >
+                          <Mail className="size-3" />
+                          <span>Email Support Ticket</span>
+                        </a>
+                        <a
+                          href="/support"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-card border border-border/80 px-2.5 py-1.5 text-[11px] font-bold text-foreground hover:bg-muted transition active:scale-95"
+                        >
+                          <ExternalLink className="size-3" />
+                          <span>Open Support Desk</span>
+                        </a>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
-          ),
+          );
+        })}
+
+        {busy && messages[messages.length - 1]?.role !== "assistant" && (
+          <p className="mr-8 animate-pulse rounded-2xl bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            Thinking & managing…
+          </p>
         )}
-        {busy && messages[messages.length - 1]?.role !== "assistant" && <p className="mr-8 animate-pulse rounded-2xl bg-cream px-3 py-2">Thinking…</p>}
         {error && (
           <p role="alert" className="text-xs font-bold text-destructive">
             {error}
@@ -185,8 +459,10 @@ function SparkChat({ onClose }: { onClose: () => void }) {
         )}
         <div ref={endRef} />
       </div>
+
+      {/* Input Form */}
       <form
-        className="flex gap-2 border-t border-border p-2"
+        className="flex gap-2 border-t border-border p-2 bg-card"
         onSubmit={(e) => {
           e.preventDefault();
           void send();
@@ -196,18 +472,24 @@ function SparkChat({ onClose }: { onClose: () => void }) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           maxLength={4000}
-          placeholder="Ask Spark AI…"
-          className="min-w-0 flex-1 rounded-2xl bg-cream px-3 py-2 text-sm outline-none"
+          placeholder="Ask a question or manage your app…"
+          className="min-w-0 flex-1 rounded-2xl bg-muted/40 px-3.5 py-2 text-xs sm:text-sm outline-none focus:ring-2 focus:ring-[#E5613A]"
         />
-        <Button type="submit" size="icon" disabled={busy || !input.trim()} aria-label="Send">
-          <Send />
+        <Button
+          type="submit"
+          size="icon"
+          disabled={busy || !input.trim()}
+          aria-label="Send"
+          className="rounded-xl bg-[#E5613A] text-white hover:brightness-110 active:scale-95"
+        >
+          <Send className="size-4" />
         </Button>
       </form>
     </div>
   );
 }
 
-/** Movable floating button; drag it onto the "Move to You" zone to tuck it away. */
+/** Movable floating button */
 export function SparkAIFloating() {
   const hidden = useHidden();
   const [open, setOpen] = useState(false);
@@ -219,103 +501,29 @@ export function SparkAIFloating() {
   useEffect(() => {
     const onOpen = () => setOpen(true);
     window.addEventListener("spark-ai-open", onOpen);
-    try {
-      const saved = JSON.parse(localStorage.getItem(POS_KEY) ?? "null") as { x: number; y: number } | null;
-      if (saved) setPos(clamp(saved));
-    } catch {
-      /* ignore */
-    }
     return () => window.removeEventListener("spark-ai-open", onOpen);
   }, []);
 
-  function clamp(p: { x: number; y: number }) {
-    return {
-      x: Math.min(Math.max(8, p.x), window.innerWidth - 64),
-      y: Math.min(Math.max(8, p.y), window.innerHeight - 64),
-    };
-  }
-  const inZone = (x: number, y: number) =>
-    Math.hypot(x - window.innerWidth / 2, y - (window.innerHeight - 56)) < 56;
+  if (hidden) return null;
 
   return (
     <>
-      {open && <SparkChat onClose={() => setOpen(false)} />}
-      {!hidden && (
+      {open ? (
+        <SparkChat onClose={() => setOpen(false)} />
+      ) : (
         <button
-          aria-label="Open Spark AI (drag to move)"
-          className={`fixed z-[90] grid size-14 touch-none place-items-center rounded-full bg-gradient-to-br from-brand to-accent text-brand-foreground shadow-xl ring-4 ring-card transition-transform ${dragging ? "scale-110" : "active:scale-95"} ${pos ? "" : "bottom-24 right-4 md:bottom-8 md:right-8"}`}
-          style={pos ? { left: pos.x, top: pos.y } : undefined}
-          onPointerDown={(e) => {
-            const r = e.currentTarget.getBoundingClientRect();
-            drag.current = { dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
-            e.currentTarget.setPointerCapture(e.pointerId);
-          }}
-          onPointerMove={(e) => {
-            const d = drag.current;
-            if (!d) return;
-            const next = { x: e.clientX - d.dx, y: e.clientY - d.dy };
-            if (!d.moved && pos && Math.hypot(next.x - pos.x, next.y - pos.y) < 6) return;
-            d.moved = true;
-            setDragging(true);
-            setOverZone(inZone(e.clientX, e.clientY));
-            setPos(clamp(next));
-          }}
-          onPointerUp={(e) => {
-            const d = drag.current;
-            drag.current = null;
-            setDragging(false);
-            setOverZone(false);
-            if (!d?.moved) return setOpen((o) => !o);
-            if (inZone(e.clientX, e.clientY)) {
-              setHidden(true);
-              localStorage.removeItem(POS_KEY);
-              setPos(null);
-              return;
-            }
-            if (pos) localStorage.setItem(POS_KEY, JSON.stringify(pos));
-          }}
+          onClick={() => setOpen(true)}
+          aria-label="Open Spark AI Copilot"
+          className="fixed bottom-20 right-4 z-40 flex items-center gap-2 rounded-full bg-gradient-to-r from-[#FC9256] to-[#E5613A] px-3.5 py-2.5 text-white font-display font-black text-xs shadow-xl hover:scale-105 active:scale-95 transition-transform"
         >
-          <SparkLogo className="size-7" />
+          <SparkLogo className="size-4" variant="gradient" />
+          <span>Spark AI</span>
         </button>
-      )}
-      {dragging && (
-        <div
-          className={`pointer-events-none fixed bottom-6 left-1/2 z-[85] grid size-16 -translate-x-1/2 place-items-center rounded-full border-2 border-dashed text-xl transition ${overZone ? "scale-125 border-brand bg-brand text-brand-foreground" : "border-cream bg-ink/80 text-cream"}`}
-          aria-hidden
-        >
-          ✕
-        </div>
       )}
     </>
   );
 }
 
-/** You page card: open Spark AI, or bring the floating button back. */
 export function SparkAIRestore() {
-  const hidden = useHidden();
-  return (
-    <section className="flex items-center justify-between gap-3 rounded-3xl bg-gradient-to-r from-brand/15 to-accent/20 p-4 ring-1 ring-border/60">
-      <div className="flex items-center gap-3">
-        <span className="grid size-11 place-items-center rounded-full bg-gradient-to-br from-brand to-accent text-brand-foreground">
-          <SparkLogo className="size-6" />
-        </span>
-        <div>
-          <p className="font-display text-base">Spark AI</p>
-          <p className="text-xs text-muted-foreground">
-            {hidden ? "Tucked away here. Bring it back anytime." : "Drag the floating button here to tuck it away."}
-          </p>
-        </div>
-      </div>
-      <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
-        <Button size="sm" onClick={openChat}>
-          Ask AI
-        </Button>
-        {hidden && (
-          <Button size="sm" variant="secondary" onClick={() => setHidden(false)}>
-            Show button
-          </Button>
-        )}
-      </div>
-    </section>
-  );
+  return null;
 }
