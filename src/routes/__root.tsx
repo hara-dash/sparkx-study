@@ -22,6 +22,8 @@ import { ThemeApplier } from "@/lib/branding";
 import { ConfirmProvider } from "@/lib/confirm-action";
 import { migrateSettings } from "@/lib/settings-migration";
 import { StudioProvider } from "@/lib/studio";
+import { initAntiTamperProtection } from "@/lib/anti-tamper";
+import { AntiTamperGuard } from "@/components/AntiTamperGuard";
 
 function NotFoundComponent() {
   return (
@@ -154,6 +156,7 @@ function RootComponent() {
   }, [router, queryClient]);
 
   useEffect(() => {
+    initAntiTamperProtection();
     migrateSettings(localStorage);
     void setupServiceWorker();
     const sync = () =>
@@ -177,6 +180,7 @@ function RootComponent() {
           <Outlet />
         </StudioProvider>
       </ConfirmProvider>
+      <AntiTamperGuard />
       <Toaster position="top-center" />
     </QueryClientProvider>
   );
