@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { useConfigKey } from "@/lib/app-config";
+import { useConfigKey, useStreakUiVersion } from "@/lib/app-config";
 import { useSaveConfig } from "@/lib/save-config";
 import {
   DEFAULT_STREAK_MILESTONES,
@@ -22,6 +22,7 @@ import {
 } from "@/lib/streak-milestones";
 
 export function StreakMilestonesStudio() {
+  const uiVersion = useStreakUiVersion();
   const savedMilestones = useConfigKey<StreakMilestoneReward[]>(
     "streak_milestones",
     DEFAULT_STREAK_MILESTONES
@@ -101,8 +102,96 @@ export function StreakMilestonesStudio() {
     }
   };
 
+  const handleSwitchUiVersion = async (version: "modern" | "classic") => {
+    try {
+      if (typeof window !== "undefined") {
+        localStorage.setItem("sparkx_streak_ui_version", version);
+      }
+      await save.mutateAsync({
+        key: "streak_ui_version",
+        value: version,
+      });
+      toast.success(`Switched to ${version === "modern" ? "Matiks Dynamic Streak (Beta)" : "Classic OG Vault"}!`);
+    } catch {
+      toast.error("Failed to update streak UI mode");
+    }
+  };
+
   return (
     <div className="space-y-6">
+      {/* ─── UI Version Switcher & Revert Option ─── */}
+      <div className="rounded-3xl border-2 border-orange-500/40 bg-card p-5 sm:p-6 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-orange-500/15 text-orange-500 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
+                <Flame className="size-3.5" /> App Experience Switch
+              </span>
+              <span className="rounded-full bg-zinc-800 text-zinc-300 px-2.5 py-0.5 text-[10px] font-extrabold uppercase">
+                Active: {uiVersion === "modern" ? "Matiks Dynamic (Beta)" : "Classic OG Vault"}
+              </span>
+            </div>
+            <h3 className="font-display text-lg font-black text-foreground">
+              Streak Page Style: Matiks Dynamic vs Classic OG Vault
+            </h3>
+            <p className="text-xs text-muted-foreground max-w-xl leading-relaxed">
+              Choose the visual presentation of the Streaks section for all students. Switch to the modern Matiks-style dynamic streak hero with weekly day pills, spotlight card, and vertical quest roadmap, or revert instantly back to the classic OG vault anytime!
+            </p>
+          </div>
+        </div>
+
+        {/* Segmented Control */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <button
+            type="button"
+            onClick={() => void handleSwitchUiVersion("modern")}
+            className={`p-4 rounded-2xl border text-left transition flex flex-col justify-between space-y-2 cursor-pointer ${
+              uiVersion === "modern"
+                ? "bg-orange-500/10 border-orange-500 ring-2 ring-orange-500/30"
+                : "bg-muted/20 border-border/80 hover:bg-muted/30"
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-display font-black text-sm text-foreground flex items-center gap-2">
+                <span>🔥</span> Matiks Dynamic Streak (Beta)
+              </span>
+              {uiVersion === "modern" && (
+                <span className="rounded-full bg-orange-500 text-white text-[10px] font-black px-2 py-0.5">
+                  Selected
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Large animated flame hero with overlapping streak number, 7-day progress pill strip, next milestone spotlight card with progress bar, and dedicated vertical quest roadmap with rewards & badges tabs.
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleSwitchUiVersion("classic")}
+            className={`p-4 rounded-2xl border text-left transition flex flex-col justify-between space-y-2 cursor-pointer ${
+              uiVersion === "classic"
+                ? "bg-brand/10 border-brand ring-2 ring-brand/30"
+                : "bg-muted/20 border-border/80 hover:bg-muted/30"
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-display font-black text-sm text-foreground flex items-center gap-2">
+                <span>🛡️</span> Classic OG Vault
+              </span>
+              {uiVersion === "classic" && (
+                <span className="rounded-full bg-brand text-white text-[10px] font-black px-2 py-0.5">
+                  Selected
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Original Study Spark streak vault with shield counter, status badge, progress-to-saver track, and grid of milestone cards at the bottom.
+            </p>
+          </button>
+        </div>
+      </div>
+
       {/* Hero Header */}
       <div className="rounded-3xl border-2 border-brand/30 bg-card p-6 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div className="space-y-1.5">

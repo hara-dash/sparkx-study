@@ -219,6 +219,7 @@ export function useConfig() {
     freemiumEnabled,
     donations,
     landingVersion: (raw["landing_version"] === "beta" ? "beta" : "classic") as "classic" | "beta",
+    streakUiVersion: (raw["streak_ui_version"] === "classic" ? "classic" : "modern") as "modern" | "classic",
   };
 }
 
@@ -268,6 +269,19 @@ export function useMobileNavMode(): MobileNavMode {
 export function useNavMode(): "sidebar" | "topbar" {
   const d = useDesktopNavMode();
   return d === "sidebar" ? "sidebar" : "topbar";
+}
+
+export type StreakUiVersion = "modern" | "classic";
+
+export function useStreakUiVersion(): StreakUiVersion {
+  const raw = useConfigRaw();
+  if (typeof window !== "undefined") {
+    try {
+      const local = window.localStorage.getItem("sparkx_streak_ui_version");
+      if (local === "classic" || local === "modern") return local;
+    } catch {}
+  }
+  return raw["streak_ui_version"] === "classic" ? "classic" : "modern";
 }
 export function useText(key: string, fallback: string) {
   return useConfig().text[key]?.trim() || fallback;

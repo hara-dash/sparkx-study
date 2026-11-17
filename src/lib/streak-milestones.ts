@@ -10,35 +10,40 @@ export interface StreakMilestoneReward {
   avatarRewardId?: string;
   avatarRewardName?: string;
   description: string;
+  rewardType?: "widgets" | "shield" | "orbs_bundle" | "merch" | "cake" | "avatar";
+  actionLabel?: string;
 }
 
 export const DEFAULT_STREAK_MILESTONES: StreakMilestoneReward[] = [
   {
+    days: 2,
+    title: "Focus Spark Widgets",
+    badge: "📱 Spark Widget Master",
+    badgeIcon: "📱",
+    orbs: 20,
+    streakSavers: 0,
+    rewardType: "widgets",
+    description: "Cool Spark widgets helping you keep your streak active on your home screen.",
+  },
+  {
     days: 3,
-    title: "Ignition Flame",
+    title: "Streak Shield Unleashed",
     badge: "🔥 Flame Starter",
     badgeIcon: "🔥",
     orbs: 35,
     streakSavers: 0,
-    description: "3 days locked in! You earned 35 Spark Orbs and the Flame Starter badge.",
-  },
-  {
-    days: 5,
-    title: "Iron Will",
-    badge: "⚡ Iron Focus",
-    badgeIcon: "⚡",
-    orbs: 85,
-    streakSavers: 0,
-    description: "5 days of continuous study! Enough Spark Orbs to adopt your favorite Avatar in the Bazaar!",
+    rewardType: "shield",
+    description: "Streak Shield armed. Unlock hard daily mock tests and Study Spark battle arenas.",
   },
   {
     days: 7,
-    title: "Weekly Titan",
+    title: "Weekly Titan & Orbs Bundle",
     badge: "🛡️ Weekly Shield Titan",
     badgeIcon: "🛡️",
     orbs: 60,
     streakSavers: 1, // EXACTLY 1 Streak Saver upon 7 day streak
-    description: "Full week conquered! +60 Orbs & your 1st Streak Saver safely deposited in your vault.",
+    rewardType: "orbs_bundle",
+    description: "A week of consistency deserves a reward! +60 Orbs & your 1st Streak Saver.",
   },
   {
     days: 14,
@@ -49,7 +54,8 @@ export const DEFAULT_STREAK_MILESTONES: StreakMilestoneReward[] = [
     streakSavers: 0,
     avatarRewardId: "cyber_bot",
     avatarRewardName: "Cyber Bot 🤖",
-    description: "2 solid weeks! +100 Orbs & exclusive Cyber Bot avatar unlock!",
+    rewardType: "orbs_bundle",
+    description: "Two weeks strong - your streak is building something real! +100 Orbs & Cyber Bot avatar.",
   },
   {
     days: 21,
@@ -58,7 +64,8 @@ export const DEFAULT_STREAK_MILESTONES: StreakMilestoneReward[] = [
     badgeIcon: "🧠",
     orbs: 120,
     streakSavers: 0,
-    description: "21 days: your study habit is now permanent. +120 Orbs!",
+    rewardType: "orbs_bundle",
+    description: "21 days: your study habit is now officially permanent. +120 Orbs!",
   },
   {
     days: 30,
@@ -69,25 +76,29 @@ export const DEFAULT_STREAK_MILESTONES: StreakMilestoneReward[] = [
     streakSavers: 1,
     avatarRewardId: "flame_phoenix",
     avatarRewardName: "Flame Phoenix 🔥",
-    description: "A full month of non-stop focus! +200 Orbs, +1 Streak Saver & Flame Phoenix unlock!",
+    rewardType: "orbs_bundle",
+    description: "A month in - your habit is officially formidable! +200 Orbs, +1 Streak Saver & Flame Phoenix.",
   },
   {
     days: 50,
-    title: "Unstoppable Force",
+    title: "SparkX Squad Merch",
     badge: "🌟 50-Day Titan",
     badgeIcon: "🌟",
     orbs: 300,
     streakSavers: 0,
-    description: "50-Day Milestone reached! +300 Orbs earned.",
+    rewardType: "merch",
+    actionLabel: "Track Your Reward",
+    description: "SparkX T-Shirt. Flex the inner nerd proudly. Having this will make you part of the squad.",
   },
   {
     days: 100,
-    title: "Centurion Scholar",
+    title: "Centurion Scholar Cake",
     badge: "🏆 100-Day Centurion",
     badgeIcon: "🏆",
     orbs: 500,
     streakSavers: 1,
-    description: "100 Days! Legendary scholar status achieved. +500 Orbs & 1 Streak Saver.",
+    rewardType: "cake",
+    description: "Spark Celebration Cake. Celebrate 100 days of legendary focus. Get the option to eat cake 😳",
   },
 ];
 
