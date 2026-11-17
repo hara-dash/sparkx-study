@@ -41,6 +41,7 @@ export const OnboardingGiftModal: React.FC<OnboardingGiftModalProps> = ({
         return () => clearTimeout(timer);
       }
     } catch {}
+    return undefined;
   }, [userId, autoOpen]);
 
   const handleDismiss = () => {
