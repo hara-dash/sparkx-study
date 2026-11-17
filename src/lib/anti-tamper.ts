@@ -1,13 +1,14 @@
 /**
- * Study Spark Anti-Tamper, Anti-Inspection, and Anti-Reverse-Engineering Shield
+ * Study Spark Anti-Tamper, Anti-Inspection, and Anti-Reverse-Engineering Engine
  *
- * Prevents inspection, devtools tampering, code scraping, and unauthorized cloning.
- * Includes multiple detection layers:
- * 1. disable-devtool engine (detectors 0-7)
- * 2. Keyboard shortcut interceptions (F12, Ctrl+Shift+I/J/C, Ctrl+U, Ctrl+S)
- * 3. Right-click contextmenu lockdown
- * 4. Timing-based debugger execution traps
- * 5. Strike tracking and full-screen middle-finger enforcement
+ * Standalone zero-dependency security shield protecting the application codebase:
+ * 1. Window dimension delta detector (docked / undocked DevTools)
+ * 2. Console object getter tripwire (triggers immediately when console evaluates logged object)
+ * 3. RegExp / Date toString tripwires (triggered by DevTools formatting inspects)
+ * 4. High-frequency debugger timing traps (detects breakpoints or debugger attachments)
+ * 5. Keyboard shortcut interception (F12, Ctrl+Shift+I/J/C, Ctrl+U, Ctrl+S)
+ * 6. Right-click contextmenu lockdown
+ * 7. Automatic console flushing & strike enforcement
  */
 
 export const DEVTOOLS_OPEN_EVENT = "spark-devtools-open";
@@ -35,7 +36,6 @@ export function incrementDevToolsStrikes(): number {
 export function isOwnerDebugBypass(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    // Check local storage or url param
     if (localStorage.getItem(OWNER_BYPASS_KEY) === "true") return true;
     const url = new URL(window.location.href);
     if (url.searchParams.get("debug_bypass") === "spark_owner_auth") {
@@ -47,6 +47,7 @@ export function isOwnerDebugBypass(): boolean {
 }
 
 let isInitialized = false;
+let isShieldActive = false;
 
 export function initAntiTamperProtection() {
   if (typeof window === "undefined" || isInitialized) return;
@@ -58,14 +59,20 @@ export function initAntiTamperProtection() {
   }
 
   const triggerShield = () => {
-    if (isOwnerDebugBypass()) return;
+    if (isOwnerDebugBypass() || isShieldActive) return;
+    isShieldActive = true;
     const strikes = incrementDevToolsStrikes();
     window.dispatchEvent(
       new CustomEvent(DEVTOOLS_OPEN_EVENT, { detail: { strikes } })
     );
+
+    // Keep active or reset after delay if closed
+    setTimeout(() => {
+      isShieldActive = false;
+    }, 1500);
   };
 
-  // 1. Block right-click context menu
+  // ─── 1. Intercept Right-Click Context Menu ──────────────────────────
   window.addEventListener(
     "contextmenu",
     (e) => {
@@ -77,7 +84,7 @@ export function initAntiTamperProtection() {
     { capture: true }
   );
 
-  // 2. Block inspection and source viewing shortcuts
+  // ─── 2. Intercept Inspection Shortcuts ──────────────────────────────
   window.addEventListener(
     "keydown",
     (e) => {
@@ -136,7 +143,46 @@ export function initAntiTamperProtection() {
     { capture: true }
   );
 
-  // 3. Dynamic anti-debugger timing tripwire (immune to bundler dead-code drops)
+  // ─── 3. Window Dimension Delta Detector ─────────────────────────────
+  const checkDimensions = () => {
+    if (isOwnerDebugBypass()) return;
+    const threshold = 160;
+    const widthDiff = window.outerWidth - window.innerWidth > threshold;
+    const heightDiff = window.outerHeight - window.innerHeight > threshold;
+    if (widthDiff || heightDiff) {
+      triggerShield();
+    }
+  };
+  window.addEventListener("resize", checkDimensions);
+  setInterval(checkDimensions, 1000);
+
+  // ─── 4. Console Object Getter Tripwire ──────────────────────────────
+  const tripwire = document.createElement("div");
+  Object.defineProperty(tripwire, "id", {
+    get: function () {
+      triggerShield();
+      return "spark_shield";
+    },
+  });
+
+  // ─── 5. RegExp toString Tripwire ────────────────────────────────────
+  const regexTripwire = /./;
+  regexTripwire.toString = function () {
+    triggerShield();
+    return "protected";
+  };
+
+  // ─── 6. High-Frequency Console Inspection Pulse ─────────────────────
+  setInterval(() => {
+    if (isOwnerDebugBypass()) return;
+    try {
+      console.log(tripwire);
+      console.log(regexTripwire);
+      console.clear();
+    } catch {}
+  }, 1000);
+
+  // ─── 7. Anti-Debugger Execution Trap ────────────────────────────────
   try {
     const checkDebugger = Function(`
       const start = performance.now();
@@ -154,21 +200,4 @@ export function initAntiTamperProtection() {
       } catch {}
     }, 1200);
   } catch {}
-
-  // 4. Load disable-devtool detector library dynamically
-  import("disable-devtool")
-    .then((mod) => {
-      const DisableDevtool = (mod as any).default || mod;
-      if (typeof DisableDevtool === "function") {
-        DisableDevtool({
-          disableMenu: true,
-          clearLog: true,
-          detectors: [0, 1, 2, 3, 4, 5, 6, 7],
-          ondevtoolopen: () => {
-            triggerShield();
-          },
-        });
-      }
-    })
-    .catch(() => {});
 }
