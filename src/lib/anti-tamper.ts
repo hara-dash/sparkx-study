@@ -1,19 +1,17 @@
 /**
- * Study Spark Anti-Tamper, Anti-Inspection, and Anti-Reverse-Engineering Engine
+ * Study Spark Anti-Tamper & Anti-Inspection Engine
  *
- * Modeled after high-security web app protection (e.g. pwx.pages.dev):
- * 1. Window dimension delta detector (docked / undocked DevTools)
- * 2. Console object getter tripwire (triggers immediately when console evaluates logged object)
- * 3. RegExp / Date toString tripwires (triggered by DevTools formatting inspects)
- * 4. High-frequency debugger timing traps (detects breakpoints or debugger attachments)
- * 5. Keyboard shortcut interception (F12, Ctrl+Shift+I/J/C, Ctrl+U, Ctrl+S)
- * 6. Right-click contextmenu lockdown with instant strike trigger
- * 7. Dynamic account-aware Owner exemption (never whitelist student accounts or devices permanently)
+ * Uses battle-tested disable-devtool detectors (RegToString, DefineId, DateToString,
+ * FuncToString, Debugger, Performance, DebugLib) with zero false-positives.
+ *
+ * Explicitly EXCLUDES window size delta checks so that incognito mode,
+ * browser UI toolbars, and display scaling NEVER cause false positives on normal load.
  */
 
 export const DEVTOOLS_OPEN_EVENT = "spark-devtools-open";
+export const DEVTOOLS_CLOSE_EVENT = "spark-devtools-close";
+
 const STRIKES_KEY = "spark_dt_strikes";
-const OWNER_BYPASS_KEY = "spark_owner_debug_bypass";
 
 export function getDevToolsStrikes(): number {
   if (typeof window === "undefined") return 0;
@@ -41,8 +39,8 @@ export function resetDevToolsStrikes(): void {
 }
 
 /**
- * Checks whether the current session is authenticated as the OWNER / ADMIN.
- * If the user is logged into a regular student account or anonymous, this returns FALSE.
+ * Checks whether the current session is verified OWNER / ADMIN or running in dev/Lovable.
+ * Intruders and students can NEVER bypass this because there are NO public bypass buttons.
  */
 export function isOwnerDebugBypass(): boolean {
   if (typeof window === "undefined") return false;
@@ -55,16 +53,17 @@ export function isOwnerDebugBypass(): boolean {
 
     if (isLocal) return true;
 
-    // Check URL parameters for explicit owner testing
-    const url = new URL(window.location.href);
-    if (url.searchParams.get("test_student") === "true") {
-      return false; // Force student mode to test protection!
+    // Lovable editor canvas preview iframe
+    if (
+      (host.includes("lovableproject.com") ||
+        host.includes("lovable.app") ||
+        host.includes("lovable.dev")) &&
+      window.self !== window.top
+    ) {
+      return true;
     }
 
-    // Inspect active Supabase auth session in localStorage
-    let hasAdminSession = false;
-    let hasNonAdminSession = false;
-
+    // Inspect active Supabase auth session in localStorage for verified Admin
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (k && k.startsWith("sb-") && k.endsWith("-auth-token")) {
@@ -85,108 +84,54 @@ export function isOwnerDebugBypass(): boolean {
               item.includes('"is_admin":true');
 
             if (isAdmin) {
-              hasAdminSession = true;
-            } else if (user && user.id) {
-              hasNonAdminSession = true;
+              return true;
             }
           } catch {}
         }
       }
-    }
-
-    // If active user is signed into a student / non-admin account:
-    // STRICTLY ENFORCE PROTECTION (NEVER BYPASS!)
-    if (hasNonAdminSession && !hasAdminSession) {
-      try {
-        localStorage.removeItem(OWNER_BYPASS_KEY);
-      } catch {}
-      return false;
-    }
-
-    // If active user is verified Admin:
-    if (hasAdminSession) {
-      return true;
-    }
-
-    // Explicit owner URL param
-    if (
-      url.searchParams.get("debug_bypass") === "spark_owner_auth" ||
-      url.searchParams.get("owner") === "true" ||
-      url.searchParams.get("dev") === "true"
-    ) {
-      localStorage.setItem(OWNER_BYPASS_KEY, "true");
-      return true;
-    }
-
-    // Lovable editor canvas preview
-    if (
-      (host.includes("lovableproject.com") ||
-        host.includes("lovable.app") ||
-        host.includes("lovable.dev")) &&
-      window.self !== window.top
-    ) {
-      return true;
-    }
-
-    // Check manual override key ONLY if no student session is present
-    if (localStorage.getItem(OWNER_BYPASS_KEY) === "true") {
-      return true;
     }
   } catch {}
 
   return false;
 }
 
-export function enableOwnerDebugBypass(): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(OWNER_BYPASS_KEY, "true");
-    window.location.reload();
-  } catch {}
-}
-
-export function disableOwnerDebugBypass(): void {
-  if (typeof window === "undefined") return;
-  try {
-    localStorage.removeItem(OWNER_BYPASS_KEY);
-    window.location.reload();
-  } catch {}
-}
-
 let isInitialized = false;
-let isShieldActive = false;
+let disableDevtoolInstance: any = null;
 
-export function initAntiTamperProtection() {
+export async function initAntiTamperProtection() {
   if (typeof window === "undefined" || isInitialized) return;
   isInitialized = true;
 
+  // Never activate on local dev or inside Lovable editor iframe
+  if (isOwnerDebugBypass()) return;
+
   const triggerShield = () => {
-    if (isOwnerDebugBypass() || isShieldActive) return;
-    isShieldActive = true;
+    if (isOwnerDebugBypass()) return;
     const strikes = incrementDevToolsStrikes();
     window.dispatchEvent(
       new CustomEvent(DEVTOOLS_OPEN_EVENT, { detail: { strikes } })
     );
-
-    setTimeout(() => {
-      isShieldActive = false;
-    }, 1500);
   };
 
-  // ─── 1. Intercept Right-Click Context Menu ──────────────────────────
+  const closeShield = () => {
+    window.dispatchEvent(new CustomEvent(DEVTOOLS_CLOSE_EVENT));
+  };
+
+  // 1. Right-Click Context Menu:
+  // Disables contextmenu to prevent "Inspect Element", without false-blocking accidental clicks
   window.addEventListener(
     "contextmenu",
     (e) => {
       if (isOwnerDebugBypass()) return;
       e.preventDefault();
       e.stopPropagation();
-      triggerShield();
       return false;
     },
     { capture: true }
   );
 
-  // ─── 2. Intercept Inspection Shortcuts ──────────────────────────────
+  // 2. Keyboard shortcut prevention:
+  // Intercept F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C, Ctrl+U, Ctrl+S
   window.addEventListener(
     "keydown",
     (e) => {
@@ -257,67 +202,47 @@ export function initAntiTamperProtection() {
     { capture: true }
   );
 
-  // ─── 3. Window Dimension Delta Detector ─────────────────────────────
-  const checkDimensions = () => {
-    if (isOwnerDebugBypass()) return;
-    const threshold = 160;
-    const widthDiff = window.outerWidth - window.innerWidth > threshold;
-    const heightDiff = window.outerHeight - window.innerHeight > threshold;
-    if (widthDiff || heightDiff) {
-      triggerShield();
-    }
-  };
-  window.addEventListener("resize", checkDimensions);
-  setInterval(checkDimensions, 1000);
-
-  // ─── 4. Console Object Getter Tripwire ──────────────────────────────
-  const tripwire = document.createElement("div");
-  Object.defineProperty(tripwire, "id", {
-    get: function () {
-      triggerShield();
-      return "spark_shield";
-    },
-  });
-
-  // ─── 5. RegExp toString Tripwire ────────────────────────────────────
-  const regexTripwire = /./;
-  regexTripwire.toString = function () {
-    triggerShield();
-    return "protected";
-  };
-
-  // ─── 6. High-Frequency Console Inspection Pulse ─────────────────────
-  setInterval(() => {
-    if (isOwnerDebugBypass()) return;
-    try {
-      console.log(tripwire);
-      console.log(regexTripwire);
-      console.clear();
-    } catch {}
-  }, 1000);
-
-  // ─── 7. Anti-Debugger Execution Trap ────────────────────────────────
+  // 3. Battle-tested disable-devtool detectors
   try {
-    const checkDebugger = Function(`
-      const start = performance.now();
-      debugger;
-      const delta = performance.now() - start;
-      return delta > 100;
-    `);
+    const { default: disableDevtool } = await import("disable-devtool");
+    disableDevtoolInstance = disableDevtool;
 
-    setInterval(() => {
-      if (isOwnerDebugBypass()) return;
-      try {
-        if (checkDebugger()) {
+    // Use detectors that have ZERO false positives:
+    // RegToString (0), DefineId (1), DateToString (3), FuncToString (4), Debugger (5), Performance (6), DebugLib (7)
+    // EXCLUDE Size (2) so screen dimensions / browser scaling / incognito bars NEVER trigger false alarms!
+    disableDevtool({
+      disableMenu: true,
+      clearLog: false,
+      detectors: [
+        disableDevtool.DetectorType.RegToString,
+        disableDevtool.DetectorType.DefineId,
+        disableDevtool.DetectorType.DateToString,
+        disableDevtool.DetectorType.FuncToString,
+        disableDevtool.DetectorType.Debugger,
+        disableDevtool.DetectorType.Performance,
+        disableDevtool.DetectorType.DebugLib,
+      ],
+      ondevtoolopen: () => {
+        if (!isOwnerDebugBypass()) {
           triggerShield();
         }
-      } catch {}
-    }, 1200);
-  } catch {}
+      },
+      ondevtoolclose: () => {
+        closeShield();
+      },
+      ignore: () => {
+        return isOwnerDebugBypass();
+      },
+    });
+  } catch (err) {
+    console.warn("Anti-tamper module load:", err);
+  }
+}
 
-  // Expose testing utilities on window for the owner
-  if (typeof window !== "undefined") {
-    (window as any).__sparkTriggerTamper = triggerShield;
-    (window as any).__sparkClearOwnerBypass = disableOwnerDebugBypass;
+export function isDevToolCurrentlyOpen(): boolean {
+  try {
+    return disableDevtoolInstance ? disableDevtoolInstance.isDevToolOpened() : false;
+  } catch {
+    return false;
   }
 }

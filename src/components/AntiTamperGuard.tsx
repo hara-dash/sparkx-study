@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
 import {
   DEVTOOLS_OPEN_EVENT,
+  DEVTOOLS_CLOSE_EVENT,
   getDevToolsStrikes,
   isOwnerDebugBypass,
-  enableOwnerDebugBypass,
+  isDevToolCurrentlyOpen,
 } from "@/lib/anti-tamper";
 import { useIsAdmin } from "@/lib/auth";
 import { ShieldAlert, BookOpen } from "lucide-react";
@@ -18,7 +19,7 @@ export function AntiTamperGuard() {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const handleDevTools = (e: Event) => {
+    const handleDevToolsOpen = (e: Event) => {
       if (isAdmin || isOwnerDebugBypass()) return;
       const customEvent = e as CustomEvent<{ strikes: number }>;
       const currentStrikes = customEvent.detail?.strikes || getDevToolsStrikes();
@@ -28,16 +29,27 @@ export function AntiTamperGuard() {
       });
     };
 
-    window.addEventListener(DEVTOOLS_OPEN_EVENT, handleDevTools);
-    return () => window.removeEventListener(DEVTOOLS_OPEN_EVENT, handleDevTools);
+    const handleDevToolsClose = () => {
+      setState((prev) => ({ ...prev, detected: false }));
+    };
+
+    window.addEventListener(DEVTOOLS_OPEN_EVENT, handleDevToolsOpen);
+    window.addEventListener(DEVTOOLS_CLOSE_EVENT, handleDevToolsClose);
+    return () => {
+      window.removeEventListener(DEVTOOLS_OPEN_EVENT, handleDevToolsOpen);
+      window.removeEventListener(DEVTOOLS_CLOSE_EVENT, handleDevToolsClose);
+    };
   }, [isAdmin]);
 
-  // NEVER block the app owner or anyone in Lovable/localhost
+  // NEVER block the app owner or anyone in Lovable / localhost
   if (isAdmin || isOwnerDebugBypass() || !state.detected) return null;
 
   const isRepeated = state.strikes > 1;
 
   const handleDismiss = () => {
+    if (isDevToolCurrentlyOpen()) {
+      return;
+    }
     setState((prev) => ({ ...prev, detected: false }));
   };
 
@@ -107,17 +119,7 @@ export function AntiTamperGuard() {
           Close DevTools &amp; Go Study
         </button>
 
-        <div className="mt-4 flex items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => enableOwnerDebugBypass()}
-            className="text-[11px] text-zinc-500 hover:text-zinc-300 font-mono transition underline cursor-pointer"
-          >
-            👑 Owner Override
-          </button>
-        </div>
-
-        <p className="text-[11px] text-zinc-600 font-medium mt-4">
+        <p className="text-[11px] text-zinc-600 font-medium mt-6">
           Study Spark Security Protocol • Zero-Inspection Policy
         </p>
       </div>
