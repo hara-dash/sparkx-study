@@ -18,6 +18,7 @@ import {
 } from "@/lib/study-schedule";
 import { checkScheduleReminders } from "@/lib/schedule-reminders";
 import { AiSchedulePlannerModal } from "@/components/schedule/AiSchedulePlannerModal";
+import { GoogleSyncModal } from "@/components/schedule/GoogleSyncModal";
 import { DayTimelineView } from "@/components/schedule/DayTimelineView";
 import { Button } from "@/components/ui/button";
 
@@ -85,7 +86,7 @@ export function TodayPlan({
   const qc = useQueryClient();
   const [title, setTitle] = useState("");
   const [aiModalOpen, setAiModalOpen] = useState(false);
-  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleModalOpen, setGoogleModalOpen] = useState(false);
   const [googleSync, setGoogleSync] = useState(getStoredGoogleSync());
 
   const globalClientId = useConfigKey<string>("google_client_id", "");
@@ -210,35 +211,8 @@ export function TodayPlan({
     onError: () => toast.error("Could not delete task"),
   });
 
-  const handleConnectGoogle = async () => {
-    setGoogleBusy(true);
-    try {
-      const clientId =
-        globalClientId ||
-        (typeof window !== "undefined"
-          ? localStorage.getItem("spark_google_client_id") || ""
-          : "");
-
-      if (!clientId) {
-        const manual = prompt(
-          "Enter your Google OAuth Client ID (or configure in Owner Dashboard):"
-        );
-        if (manual && manual.trim()) {
-          localStorage.setItem("spark_google_client_id", manual.trim());
-          await connectGoogleServices(manual.trim());
-          toast.success("Connected to Google Calendar & Tasks!");
-        } else {
-          toast.info("Google Client ID needed to connect Google Tasks & Calendar.");
-        }
-      } else {
-        await connectGoogleServices(clientId);
-        toast.success("Connected to Google Calendar & Tasks!");
-      }
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to connect to Google.");
-    } finally {
-      setGoogleBusy(false);
-    }
+  const handleConnectGoogle = () => {
+    setGoogleModalOpen(true);
   };
 
   const handleDisconnectGoogle = () => {
@@ -308,27 +282,23 @@ export function TodayPlan({
 
           {/* Google Sync Status / Voluntary Connect Button */}
           {googleSync.connected ? (
-            <div className="flex items-center gap-1 rounded-xl bg-blue-500/10 border border-blue-500/30 px-2 py-1 text-[11px] font-bold text-blue-500">
-              <span className="truncate max-w-[100px]">{googleSync.email || "Google"}</span>
-              <button
-                type="button"
-                onClick={handleDisconnectGoogle}
-                title="Disconnect Google"
-                className="text-blue-500/60 hover:text-red-500 cursor-pointer ml-1"
-              >
-                <Unlink className="size-3" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setGoogleModalOpen(true)}
+              className="flex items-center gap-1.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 px-2.5 py-1 text-[11px] font-bold text-blue-500 transition cursor-pointer"
+            >
+              <span className="size-2 rounded-full bg-blue-500 animate-pulse" />
+              <span className="truncate max-w-[110px]">{googleSync.email || "Google Synced"}</span>
+            </button>
           ) : (
             <button
               type="button"
-              onClick={() => void handleConnectGoogle()}
-              disabled={googleBusy}
-              title="Voluntarily connect Google Tasks & Calendar"
-              className="rounded-xl bg-muted/40 hover:bg-muted/70 border border-border/60 px-2 py-1 text-[11px] font-semibold text-muted-foreground hover:text-foreground transition cursor-pointer flex items-center gap-1"
+              onClick={() => setGoogleModalOpen(true)}
+              title="Connect Google Tasks & Calendar"
+              className="rounded-xl bg-muted/40 hover:bg-muted/70 border border-border/60 px-2.5 py-1 text-[11px] font-bold text-muted-foreground hover:text-foreground transition cursor-pointer flex items-center gap-1.5"
             >
-              <Link2 className="size-3" />
-              <span className="hidden sm:inline">Google Tasks</span>
+              <Link2 className="size-3 text-[#E5613A]" />
+              <span>Google Sync</span>
             </button>
           )}
         </div>
@@ -456,6 +426,13 @@ export function TodayPlan({
           }}
         />
       )}
+
+      {/* ─── Google Tasks & Calendar Modal ─────────────────────────── */}
+      <GoogleSyncModal
+        open={googleModalOpen}
+        onOpenChange={setGoogleModalOpen}
+        onOpenAiPlanner={() => setAiModalOpen(true)}
+      />
     </section>
   );
 }

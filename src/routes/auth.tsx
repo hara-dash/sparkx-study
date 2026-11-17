@@ -103,7 +103,7 @@ function AuthPage() {
           password,
           options: {
             data: { display_name: name || email.split("@")[0] },
-            emailRedirectTo: window.location.origin,
+            emailRedirectTo: `${window.location.origin}/auth`,
           },
         });
         if (error) throw error;
@@ -128,8 +128,9 @@ function AuthPage() {
     if (googleBusy) return;
     setGoogleBusy(true);
     try {
+      const redirectUri = `${window.location.origin}/auth`;
       const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+        redirect_uri: redirectUri,
         extraParams: { prompt: "select_account" },
       });
       if (result.redirected) return; // browser is going to Google

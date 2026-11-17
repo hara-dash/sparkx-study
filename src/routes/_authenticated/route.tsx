@@ -6,24 +6,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { SplashMessage, firstNameOf } from "@/components/SplashMessage";
 import { claimReferralCode, clearPendingReferral, readPendingReferral } from "@/lib/referrals";
 
-let profileEnsuredFor: string | null = null;
-
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
+    // Instant fast check: returns instantly from localStorage in Supabase JS client
     const { data } = await supabase.auth.getSession();
     const user = data.session?.user;
     if (!user) throw redirect({ to: "/auth" });
-    if (profileEnsuredFor !== user.id && navigator.onLine) {
-      const { error: pErr } = await supabase.rpc("ensure_profile");
-      if (!pErr) profileEnsuredFor = user.id;
-      const { data: prof } = await supabase.from("profiles").select("banned").eq("id", user.id).maybeSingle();
-      if (prof?.banned) {
-        await supabase.auth.signOut();
-        sessionStorage.setItem("spark-banned", "1");
-        throw redirect({ to: "/auth" });
-      }
-    }
     return { user };
   },
   component: AuthedLayout,
@@ -37,12 +26,40 @@ function AuthedLayout() {
     if (typeof window === "undefined") return false;
     return sessionStorage.getItem("spark-welcome") === "1";
   });
+
   useEffect(() => {
     if (!welcome) return;
     sessionStorage.removeItem("spark-welcome");
     const t = setTimeout(() => setWelcome(false), 2200);
     return () => clearTimeout(t);
   }, [welcome]);
+
+  // Non-blocking background profile initialization & ban check (never hangs initial page load)
+  useEffect(() => {
+    if (!user?.id || !navigator.onLine) return;
+    const cacheKey = `spark_ensured_${user.id}`;
+    if (typeof sessionStorage !== "undefined" && sessionStorage.getItem(cacheKey)) {
+      return;
+    }
+
+    Promise.all([
+      supabase.rpc("ensure_profile"),
+      supabase.from("profiles").select("banned").eq("id", user.id).maybeSingle(),
+    ])
+      .then(([, { data: prof }]) => {
+        if (typeof sessionStorage !== "undefined") {
+          sessionStorage.setItem(cacheKey, "1");
+        }
+        if (prof?.banned) {
+          void supabase.auth.signOut().then(() => {
+            sessionStorage.setItem("spark-banned", "1");
+            window.location.href = "/auth";
+          });
+        }
+      })
+      .catch(() => {});
+  }, [user?.id]);
+
   useEffect(() => {
     const pendingRef = readPendingReferral();
     if (!pendingRef || !user?.id) return;
@@ -55,6 +72,7 @@ function AuthedLayout() {
       }
     });
   }, [user?.id, qc]);
+
   const name = firstNameOf(user);
   return (
     <>

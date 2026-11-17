@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
 import { useLandingVersion } from "@/lib/app-config";
 import { ClassicLanding } from "@/components/landing/ClassicLanding";
 import { BetaLanding } from "@/components/landing/BetaLanding";
@@ -33,13 +34,17 @@ export const Route = createFileRoute("/")({
 });
 
 function LandingRoot() {
+  const navigate = useNavigate();
   const serverVersion = useLandingVersion();
   const [activeVersion, setActiveVersion] = useState<"classic" | "beta">(() => {
     if (typeof window !== "undefined") {
       const param = new URLSearchParams(window.location.search).get("v");
       if (param === "classic" || param === "beta") return param;
+      const local = localStorage.getItem("studyspark_landing_version");
+      if (local === "classic" || local === "beta") return local;
     }
-    return serverVersion || "classic";
+    // Default to Beta Modern Landing as primary
+    return serverVersion || "beta";
   });
 
   useEffect(() => {
@@ -49,15 +54,48 @@ function LandingRoot() {
         setActiveVersion(param);
         return;
       }
+      const local = localStorage.getItem("studyspark_landing_version");
+      if (local === "classic" || local === "beta") {
+        setActiveVersion(local);
+        return;
+      }
     }
-    setActiveVersion(serverVersion || "classic");
+    setActiveVersion(serverVersion || "beta");
   }, [serverVersion]);
 
-  // Beta Modern Landing (Single-Viewport Experimental Layout)
+  // Auth Redirect: If user is signed in or returning from OAuth with tokens, send directly to /focus!
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    // 1. Check for OAuth hash/code in URL
+    const hash = window.location.hash;
+    const search = window.location.search;
+    if (hash.includes("access_token") || search.includes("code=")) {
+      void navigate({ to: "/focus", replace: true });
+      return;
+    }
+
+    // 2. Check for active session
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session?.user) {
+        void navigate({ to: "/focus", replace: true });
+      }
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" && session?.user) {
+        void navigate({ to: "/focus", replace: true });
+      }
+    });
+
+    return () => sub.subscription.unsubscribe();
+  }, [navigate]);
+
+  // Beta Modern Landing (Primary Default)
   if (activeVersion === "beta") {
     return <BetaLanding />;
   }
 
-  // Classic OG Landing (Primary Default)
+  // Classic OG Landing
   return <ClassicLanding />;
 }

@@ -138,7 +138,16 @@ export async function connectGoogleServices(clientId: string): Promise<boolean> 
         scope: GOOGLE_SCOPES,
         callback: async (response: any) => {
           if (response.error) {
-            reject(new Error(response.error_description || response.error));
+            const errStr = String(response.error_description || response.error || "");
+            if (errStr.includes("access_denied") || errStr.includes("cancel") || errStr.includes("popup_closed")) {
+              reject(new Error("Google connection was cancelled."));
+              return;
+            }
+            if (errStr.includes("401") || errStr.includes("invalid_client")) {
+              reject(new Error("Invalid Google Client ID. Please check configuration in Owner Studio."));
+              return;
+            }
+            reject(new Error(errStr));
             return;
           }
           if (response.access_token) {
@@ -164,7 +173,7 @@ export async function connectGoogleServices(clientId: string): Promise<boolean> 
         },
       });
 
-      client.requestAccessToken({ prompt: "consent" });
+      client.requestAccessToken({ prompt: "" });
     } catch (err) {
       reject(err);
     }

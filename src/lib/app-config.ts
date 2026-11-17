@@ -293,7 +293,13 @@ export function useDonations() {
   return useConfig().donations;
 }
 export function useLandingVersion(): "classic" | "beta" {
-  return useConfig().landingVersion ?? "classic";
+  if (typeof window !== "undefined") {
+    try {
+      const local = window.localStorage.getItem("studyspark_landing_version");
+      if (local === "classic" || local === "beta") return local;
+    } catch {}
+  }
+  return useConfig().landingVersion ?? "beta";
 }
 
 export function useNav() {
