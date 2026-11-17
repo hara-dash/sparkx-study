@@ -29,7 +29,7 @@ export const BRAND_DEFAULTS: BrandCfg = {
   shortName: 'Study Spark',
   tagline: 'Make every hour count.',
   logo: null,
-  pwaLogo: '/app-launcher-icon.png',
+  pwaLogo: '/brand/study-spark-icon.png',
   inAppLogoMode: 'official',
   brand: '',
   accent: '',
@@ -86,7 +86,7 @@ export function useBranding() {
   });
 
   const customLogoUrl = isDirectUrl ? b.logo : (image.data ?? b.logo);
-  const logoUrl = b.inAppLogoMode === "official" ? (b.pwaLogo || "/app-launcher-icon.png") : customLogoUrl;
+  const logoUrl = b.inAppLogoMode === "official" ? (b.pwaLogo || "/brand/study-spark-icon.png") : customLogoUrl;
 
   return { ...b, logoUrl };
 }

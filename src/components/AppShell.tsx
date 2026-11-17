@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode, type ComponentProps } from "react"
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { PanelLeftClose, PanelLeftOpen, Pencil, X, Menu } from "lucide-react";
 import { useTheme } from "@/lib/theme";
-import { Brand } from "@/components/Brand";
+import { Brand, StudySparkIcon, BrandText } from "@/components/Brand";
 import { useBranding } from "@/lib/branding";
 import { useIsAdmin, useUser, initials } from "@/lib/auth";
 import { useMyStreak, useMyStats } from "@/lib/stats";
@@ -154,28 +154,35 @@ export function InAppBrandLogo({
   const b = useBranding();
   const mode = b.inAppLogoMode;
   const logoSrc = mode === "official"
-    ? (b.pwaLogo || "/app-launcher-icon.png")
-    : (b.logoUrl || b.logo || "/app-launcher-icon.png");
+    ? (b.pwaLogo || "/brand/study-spark-icon.png")
+    : (b.logoUrl || b.logo || "/brand/study-spark-icon.png");
 
-  const dims = size === "sm" ? "size-6.5 sm:size-7" : size === "lg" ? "size-9 sm:size-10" : "size-8 sm:size-8.5";
-  const iconSize = size === "sm" ? "text-xs" : size === "lg" ? "text-sm sm:text-base" : "text-sm";
+  const numSize = size === "sm" ? 28 : size === "lg" ? 40 : 34;
 
   return (
     <div className="flex shrink-0 items-center gap-1.5 sm:gap-2 min-w-0">
-      <Link to="/focus" className="group flex items-center gap-1.5 sm:gap-2 min-w-0">
-        {mode === "official" || (mode === "custom" && logoSrc) ? (
-          <div className={`flex ${dims} items-center justify-center rounded-2xl border border-border/60 bg-card p-0.5 shadow-sm transition group-hover:scale-105 shrink-0 overflow-hidden`}>
+      <Link to="/focus" className="group flex items-center gap-2 min-w-0">
+        {mode === "official" ? (
+          <StudySparkIcon size={numSize} />
+        ) : mode === "custom" && logoSrc ? (
+          <div
+            className="flex items-center justify-center rounded-2xl border border-border/60 bg-card p-0.5 shadow-sm transition group-hover:scale-105 shrink-0 overflow-hidden"
+            style={{ width: numSize, height: numSize }}
+          >
             <img
               src={logoSrc}
               alt={b.name}
               className="size-full rounded-xl object-contain"
               onError={(e) => {
-                (e.currentTarget as HTMLImageElement).src = "/app-launcher-icon.png";
+                (e.currentTarget as HTMLImageElement).src = "/brand/study-spark-icon.png";
               }}
             />
           </div>
         ) : mode === "reticle" ? (
-          <div className={`flex ${dims} items-center justify-center rounded-2xl border border-brand/40 bg-brand/10 text-brand shadow-inner transition group-hover:scale-105 shrink-0`}>
+          <div
+            className="flex items-center justify-center rounded-2xl border border-brand/40 bg-brand/10 text-brand shadow-inner transition group-hover:scale-105 shrink-0"
+            style={{ width: numSize, height: numSize }}
+          >
             <svg viewBox="0 0 24 24" className="size-4.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M4.5 9A8 8 0 0 1 9 4.5" />
               <path d="M15 4.5A8 8 0 0 1 19.5 9" />
@@ -186,35 +193,33 @@ export function InAppBrandLogo({
             </svg>
           </div>
         ) : mode === "orbital" ? (
-          <div className={`flex ${dims} items-center justify-center rounded-2xl border border-primary/40 bg-primary/10 text-primary shadow-inner transition group-hover:scale-105 shrink-0`}>
+          <div
+            className="flex items-center justify-center rounded-2xl border border-primary/40 bg-primary/10 text-primary shadow-inner transition group-hover:scale-105 shrink-0"
+            style={{ width: numSize, height: numSize }}
+          >
             <svg viewBox="0 0 24 24" className="size-4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-30 12 12)" />
               <circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none" />
             </svg>
           </div>
         ) : mode === "flame" ? (
-          <div className={`flex ${dims} items-center justify-center rounded-2xl border border-amber-500/40 bg-amber-500/10 text-amber-500 shadow-inner transition group-hover:scale-105 shrink-0`}>
+          <div
+            className="flex items-center justify-center rounded-2xl border border-amber-500/40 bg-amber-500/10 text-amber-500 shadow-inner transition group-hover:scale-105 shrink-0"
+            style={{ width: numSize, height: numSize }}
+          >
             <svg viewBox="0 0 24 24" className="size-4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 2.5c1.5 2.5 4 4.5 4 8.5a6 6 0 0 1-12 0c0-2.5 1.5-5 3.5-6.5-.5 2 0 3.5 1.5 4.5.5-2 1.5-4 3-6.5z" />
             </svg>
           </div>
-        ) : mode === "text" ? null : (
-          <div className={`flex ${dims} items-center justify-center rounded-2xl border border-border/60 bg-brand/10 text-brand shadow-inner transition group-hover:scale-105 shrink-0`}>
-            <span className={`${iconSize} leading-none font-black animate-pulse`}>⚡</span>
-          </div>
+        ) : (
+          <StudySparkIcon size={numSize} />
         )}
 
         {showName && (
-          <div className="flex items-baseline min-w-0">
-            <span className={`font-display font-black tracking-tight text-foreground group-hover:text-brand transition-colors whitespace-nowrap truncate ${
-              compact ? "text-xs sm:text-sm" : "text-sm lg:text-base"
-            }`}>
-              {b.name.toUpperCase()}
-            </span>
-            {!compact && (
-              <span className="ml-1 hidden text-[10px] font-black text-brand sm:inline">®</span>
-            )}
-          </div>
+          <BrandText
+            name={b.name}
+            size={size === "sm" ? "xs" : size === "lg" ? "lg" : "sm"}
+          />
         )}
       </Link>
     </div>
