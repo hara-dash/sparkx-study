@@ -37,7 +37,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { TimerDispatcher } from "@/components/timer-themes/TimerDispatcher";
-import { useAmbient } from "@/hooks/use-ambient";
 import { clock, formatDuration, useUser } from "@/lib/auth";
 
 const DEFAULT_SUBJECTS = ["Physics", "Chemistry", "Maths"];
@@ -162,19 +161,6 @@ function FocusPage() {
   const pipCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const pipVideoRef = useRef<HTMLVideoElement | null>(null);
   const [isPipActive, setIsPipActive] = useState(false);
-  const ambient = useAmbient();
-
-  const handleAdjustTime = (deltaSeconds: number) => {
-    setTimer((cur) => {
-      const newAcc = Math.max(0, cur.acc - deltaSeconds);
-      const next = { ...cur, acc: newAcc };
-      try {
-        localStorage.setItem(TIMER_KEY, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-    toast.info(`Adjusted timer by ${deltaSeconds > 0 ? "+" : ""}${deltaSeconds / 60}m`);
-  };
 
   const { timerType, mode, round, running } = timer;
   useEffect(() => {
@@ -960,8 +946,6 @@ function FocusPage() {
           runLabel={runLabel}
           endAndSave={() => endAndSave()}
           skipBreak={skipBreak}
-          onAdjustTime={handleAdjustTime}
-          ambient={ambient}
           alerts={alerts}
           togglePip={togglePip}
           isPipActive={isPipActive}
@@ -979,7 +963,6 @@ function FocusPage() {
             endAndSave(done);
           }}
           hint={hint}
-          sessionSeconds={done}
         />
 
         {user && (

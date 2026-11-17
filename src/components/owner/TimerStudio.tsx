@@ -1,25 +1,16 @@
 import React, { useState, useEffect } from "react";
 import { TIMER_THEMES, TimerThemeId, useTimerTheme } from "@/lib/timer-themes";
 import { TimerDispatcher } from "@/components/timer-themes/TimerDispatcher";
-import { useAmbient } from "@/hooks/use-ambient";
 import { Button } from "@/components/ui/button";
 import {
   Sparkles,
   Zap,
-  Play,
-  Pause,
   RotateCcw,
   CheckCircle2,
-  Radio,
   Sliders,
-  Flame,
-  Compass,
-  Headphones,
   Check,
   Globe,
-  ArrowRight,
   Eye,
-  ShieldCheck,
   RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -38,7 +29,6 @@ export function TimerStudio() {
 
   // Selected theme in the studio (default to currently active)
   const [selectedTheme, setSelectedTheme] = useState<TimerThemeId>(activeThemeId);
-  const ambient = useAmbient();
 
   // Sandbox interactive simulation state
   const [simRunning, setSimRunning] = useState(false);
@@ -47,7 +37,7 @@ export function TimerStudio() {
   const [simMode, setSimMode] = useState<"focus" | "break">("focus");
   const [simType, setSimType] = useState<"pomodoro" | "normal">("pomodoro");
   const [simRound, setSimRound] = useState(2);
-  const [simSubject, setSimSubject] = useState("Physics PYQs");
+  const [simSubject, setSimSubject] = useState("Physics");
   const [alertsEnabled, setAlertsEnabled] = useState(true);
 
   // Keep studio selected theme in sync on initial mount
@@ -101,18 +91,18 @@ export function TimerStudio() {
             <div className="flex items-center gap-2">
               <span className="rounded-full bg-accent/25 text-accent border border-accent/40 px-3 py-0.5 text-xs font-black uppercase tracking-wider flex items-center gap-1.5">
                 <Sparkles className="size-3.5" />
-                Next-Gen Timer Lab
+                Pure Visual Timer Themes
               </span>
               <span className="flex items-center gap-1.5 text-xs font-bold text-cream/70 bg-white/10 px-2.5 py-0.5 rounded-full border border-white/10">
                 <Globe className="size-3 text-mint" />
-                Live in App: <strong className="text-accent">{TIMER_THEMES[serverThemeId]?.name || "Cosmic Halo"}</strong>
+                Live in App: <strong className="text-accent">{TIMER_THEMES[serverThemeId]?.name || "Neon Eclipse"}</strong>
               </span>
             </div>
             <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-cream">
-              Timer Redesign & Themes Studio
+              Clean Timer Redesign Lab
             </h2>
             <p className="text-sm text-cream/75 max-w-2xl leading-relaxed">
-              Test and compare all 4 next-generation timer concepts plus the classic original. Test animations, sounds, and states in the live interactive sandbox, then publish your favorite to all students with 1 click.
+              100% exact 1:1 controls, zero bloat, zero clutter. Every design keeps your exact layout (mode label, round count, action icons, numbers, subject pill, round pills, and big magnetic buttons) with high-end modern visual dial finishes.
             </p>
           </div>
 
@@ -148,7 +138,7 @@ export function TimerStudio() {
       </div>
 
       {/* Theme Cards Grid Selector */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {allThemes.map((t) => {
           const isSelected = selectedTheme === t.id;
           const isLive = serverThemeId === t.id;
@@ -208,7 +198,7 @@ export function TimerStudio() {
               Live Interactive Sandbox — {currentMeta.name}
             </h3>
             <span className="text-xs font-semibold text-muted-foreground">
-              Interact, tap buttons & adjust time below
+              Interact, tap buttons & test states below
             </span>
           </div>
 
@@ -216,7 +206,7 @@ export function TimerStudio() {
             <TimerDispatcher
               themeOverride={selectedTheme}
               clockText={formatTime(simSeconds)}
-              modeLabel={simType === "normal" ? "Stopwatch" : simMode === "focus" ? "Focus" : "Break"}
+              modeLabel={simType === "normal" ? "Stopwatch" : simMode === "focus" ? "Focus session" : "Break"}
               mode={simMode}
               timerType={simType}
               round={simRound}
@@ -224,46 +214,40 @@ export function TimerStudio() {
               running={simRunning}
               progress={simProgress}
               subject={simSubject}
-              subjects={["Physics PYQs", "Organic Chemistry", "Maths Calculus", "Biology NEET"]}
+              subjects={["Physics", "Chemistry", "Maths"]}
               onPickSubject={(s) => setSimSubject(s)}
-              focusTask={{ title: "Solve 15 Optics PYQs & Check Solutions" }}
+              focusTask={{ title: "Solve Optics PYQs" }}
               toggleRun={() => setSimRunning((r) => !r)}
-              runLabel={simRunning ? "Pause" : "Start Focus"}
+              runLabel={simRunning ? "Pause" : "Start"}
               endAndSave={() => {
-                toast.success("Session finished! In actual app, logs study hours & awards sparks.");
+                toast.success("End clicked: In live app, this saves the focus session.");
                 setSimRunning(false);
               }}
               skipBreak={() => {
                 setSimMode("focus");
                 setSimRound((r) => Math.min(4, r + 1));
-                toast.info("Break skipped, back to focus!");
+                toast.info("Break skipped, back to focus session!");
               }}
-              onAdjustTime={(delta) => {
-                setSimSeconds((s) => Math.max(0, s + delta));
-                toast.info(`Adjusted by ${delta > 0 ? "+" : ""}${delta / 60} minutes`);
-              }}
-              ambient={ambient}
               alerts={{
                 enabled: alertsEnabled,
                 toggle: () => setAlertsEnabled((e) => !e),
               }}
-              togglePip={() => toast.info("Picture-in-Picture preview in sandbox")}
+              togglePip={() => toast.info("Picture-in-Picture test")}
               isPipActive={false}
-              enterFocus={() => toast.info("Fullscreen focus mode preview")}
-              sessionSeconds={Math.floor((simProgress / 100) * 1500)}
-              hint="Sandbox mode · Full interactive controls enabled"
+              enterFocus={() => toast.info("Fullscreen focus mode test")}
+              hint="End to log 24m 58s"
             />
           </div>
         </div>
 
-        {/* Right: Sandbox Controls & Concept Psychology */}
+        {/* Right: Sandbox Controls & Theme Specs */}
         <div className="space-y-4">
           {/* Quick Simulation Adjusters Card */}
           <div className={`${card} space-y-4`}>
             <div className="flex items-center justify-between border-b border-border/60 pb-2.5">
               <h3 className="font-display text-sm font-bold text-foreground flex items-center gap-2">
                 <Sliders className="size-4 text-accent" />
-                Sandbox State Controls
+                Sandbox Controls
               </h3>
               <Button
                 variant="ghost"
@@ -285,7 +269,7 @@ export function TimerStudio() {
             {/* Progress Slider (Test all stages instantly) */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-muted-foreground">Session Progress Simulation:</span>
+                <span className="text-muted-foreground">Elapsed Arc Simulation:</span>
                 <span className="text-brand font-mono">{Math.round(simProgress)}% Complete</span>
               </div>
               <input
@@ -301,10 +285,11 @@ export function TimerStudio() {
                 className="w-full accent-brand cursor-pointer"
               />
               <div className="flex justify-between text-[10px] text-muted-foreground font-semibold px-0.5">
-                <span>0% (Ignition)</span>
-                <span>50% (Deep Flow)</span>
-                <span>85% (Hyperdrive)</span>
-                <span>100%</span>
+                <span>0% Start</span>
+                <span>25%</span>
+                <span>50%</span>
+                <span>75%</span>
+                <span>100% Complete</span>
               </div>
             </div>
 
@@ -316,7 +301,7 @@ export function TimerStudio() {
                 onClick={() => setSimMode("focus")}
                 className="text-xs font-bold rounded-xl"
               >
-                🔥 Focus Mode
+                Focus Phase
               </Button>
               <Button
                 size="sm"
@@ -324,7 +309,7 @@ export function TimerStudio() {
                 onClick={() => setSimMode("break")}
                 className="text-xs font-bold rounded-xl"
               >
-                ☕ Break Mode
+                Break Phase
               </Button>
             </div>
 
@@ -335,7 +320,7 @@ export function TimerStudio() {
                 onClick={() => setSimType("pomodoro")}
                 className="text-xs font-bold rounded-xl"
               >
-                🍅 Pomodoro
+                Pomodoro
               </Button>
               <Button
                 size="sm"
@@ -343,14 +328,14 @@ export function TimerStudio() {
                 onClick={() => setSimType("normal")}
                 className="text-xs font-bold rounded-xl"
               >
-                ⏱️ Stopwatch
+                Stopwatch
               </Button>
             </div>
 
             {/* Round Stepper */}
             {simType === "pomodoro" && (
               <div className="flex items-center justify-between text-xs font-bold pt-1">
-                <span className="text-muted-foreground">Current Round:</span>
+                <span className="text-muted-foreground">Round:</span>
                 <div className="flex items-center gap-1.5">
                   {[1, 2, 3, 4].map((r) => (
                     <button
@@ -370,7 +355,7 @@ export function TimerStudio() {
             )}
           </div>
 
-          {/* Concept Psychology & Specs Card */}
+          {/* Theme Specs & Description Card */}
           <div className={`${card} space-y-3`}>
             <div className="flex items-center gap-2">
               <span className="text-xl">{currentMeta.icon}</span>
@@ -383,31 +368,17 @@ export function TimerStudio() {
             </div>
 
             <p className="text-xs text-foreground/85 leading-relaxed bg-muted/40 p-3 rounded-2xl border border-border/50">
-              💡 <strong>Cognitive & Psychological Impact:</strong> {currentMeta.psychology}
+              {currentMeta.description}
             </p>
 
-            <div className="space-y-1.5 pt-1">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                Key Architectural Features:
-              </span>
-              <ul className="space-y-1 text-xs text-foreground/80">
-                {currentMeta.features.map((f, i) => (
-                  <li key={i} className="flex items-start gap-1.5">
-                    <Check className="size-3.5 text-mint shrink-0 mt-0.5" />
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="pt-3 border-t border-border/60 flex items-center justify-between">
+            <div className="pt-2 border-t border-border/60 flex items-center justify-between">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => handlePublish("classic")}
                 className="text-xs rounded-xl"
               >
-                Revert to Classic
+                Revert to Classic OG
               </Button>
 
               <Button

@@ -16,8 +16,6 @@ export type TimerThemeProps = {
   runLabel: string;
   endAndSave: () => void;
   skipBreak: () => void;
-  onAdjustTime?: (deltaSeconds: number) => void; // e.g. +300 for +5m, -300 for -5m
-  ambient?: { kind: string; play: (k: any) => void };
   alerts?: { enabled: boolean; toggle: () => void };
   togglePip?: () => void;
   isPipActive?: boolean;
@@ -27,6 +25,4 @@ export type TimerThemeProps = {
   onResumeIdle?: () => void;
   onFinishIdle?: () => void;
   hint?: string;
-  isOwnerPreview?: boolean;
-  sessionSeconds?: number;
 };

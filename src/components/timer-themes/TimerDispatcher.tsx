@@ -1,10 +1,9 @@
 import React from "react";
 import { TimerThemeProps } from "./types";
 import { TimerThemeId, useTimerTheme } from "@/lib/timer-themes";
-import { CosmicHaloTimer } from "./CosmicHaloTimer";
-import { SparkCoreTimer } from "./SparkCoreTimer";
-import { ZenMonolithTimer } from "./ZenMonolithTimer";
-import { TactileCockpitTimer } from "./TactileCockpitTimer";
+import { NeonEclipseTimer } from "./NeonEclipseTimer";
+import { CleanChronoTimer } from "./CleanChronoTimer";
+import { FrostedAuraTimer } from "./FrostedAuraTimer";
 import { ClassicSparkTimer } from "./ClassicSparkTimer";
 
 export interface TimerDispatcherProps extends TimerThemeProps {
@@ -18,14 +17,12 @@ export function TimerDispatcher(props: TimerDispatcherProps) {
   const currentTheme = themeOverride || activeThemeId;
 
   switch (currentTheme) {
-    case "cosmic-halo":
-      return <CosmicHaloTimer {...rest} />;
-    case "spark-core":
-      return <SparkCoreTimer {...rest} />;
-    case "zen-monolith":
-      return <ZenMonolithTimer {...rest} />;
-    case "tactile-cockpit":
-      return <TactileCockpitTimer {...rest} />;
+    case "neon-eclipse":
+      return <NeonEclipseTimer {...rest} />;
+    case "clean-chrono":
+      return <CleanChronoTimer {...rest} />;
+    case "frosted-aura":
+      return <FrostedAuraTimer {...rest} />;
     case "classic":
     default:
       return <ClassicSparkTimer {...rest} />;

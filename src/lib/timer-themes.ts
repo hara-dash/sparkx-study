@@ -4,10 +4,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 export type TimerThemeId =
-  | "cosmic-halo"
-  | "spark-core"
-  | "zen-monolith"
-  | "tactile-cockpit"
+  | "neon-eclipse"
+  | "clean-chrono"
+  | "frosted-aura"
   | "classic";
 
 export interface TimerThemeMeta {
@@ -18,111 +17,58 @@ export interface TimerThemeMeta {
   badge: string;
   icon: string;
   description: string;
-  psychology: string;
-  features: string[];
   accentColor: string;
 }
 
 export const TIMER_THEMES: Record<TimerThemeId, TimerThemeMeta> = {
-  "cosmic-halo": {
-    id: "cosmic-halo",
-    name: "The Cosmic Halo / Orbital Chrono",
-    shortName: "Cosmic Halo",
-    tagline: "Modern, Kinetic & High-Tech",
-    badge: "Most Popular ⚡",
-    icon: "🪐",
-    accentColor: "from-[#E85A3C] via-[#F4B838] to-[#10B981]",
+  "neon-eclipse": {
+    id: "neon-eclipse",
+    name: "The Neon Eclipse",
+    shortName: "Neon Eclipse",
+    tagline: "Sleek Minimalist Dark Dial",
+    badge: "Modern Luxury ⚡",
+    icon: "🌑",
+    accentColor: "from-[#E85A3C] via-[#F4B838] to-[#E85A3C]",
     description:
-      "Dual-ring SVG precision gauge with 60 micro-ticks, glowing gradient stroke, and an orbiting Spark bead that smoothly travels around the perimeter.",
-    psychology:
-      "Visual continuity reduces cognitive fatigue. The 60 bpm resting-heart ambient breath behind the digits gently entrains alpha brainwave states for uninterrupted deep work.",
-    features: [
-      "Dual-ring SVG gauge with 60 chronograph micro-ticks",
-      "Orbiting Spark particle that rotates smoothly with elapsed time",
-      "60 bpm ambient biometric breathing glow",
-      "Floating tactile quick adjustment chips (-5m, +5m, +10m)",
-    ],
+      "Ultra-deep charcoal disc surrounded by a razor-thin luminous coral-and-gold neon halo with a soft ambient backlight that pulses when active. Pure 1:1 OG controls.",
   },
-  "spark-core": {
-    id: "spark-core",
-    name: "The Spark Core / Elemental Reactor",
-    shortName: "Spark Core",
-    tagline: "Gamified, Dopamine & Reward-Driven",
-    badge: "Dopamine Boost 🔥",
-    icon: "🔥",
-    accentColor: "from-[#F59E0B] via-[#E85A3C] to-[#EF4444]",
+  "clean-chrono": {
+    id: "clean-chrono",
+    name: "The Clean Chrono",
+    shortName: "Clean Chrono",
+    tagline: "Technical & Modern SVG Gauge",
+    badge: "Precision ⏱️",
+    icon: "⏱️",
+    accentColor: "from-[#E85A3C] to-[#F4B838]",
     description:
-      "A dynamic energy reactor that evolves through stages (Ignition warm ember → Deep Focus plasma with rising ember sparks → Hyperdrive electric gold → Mint ripple break).",
-    psychology:
-      "Turns abstract passing seconds into tangible dopamine. Real-time live Spark accumulation rewards sustained effort and prevents session abandonment.",
-    features: [
-      "4 Dynamic visual energy stages (Ignition, Deep Focus, Hyperdrive, Break)",
-      "Real-time Live Sparks Accumulator (+1 Spark every 6 mins)",
-      "Floating CSS ember particle sparks",
-      "Interactive Pomodoro Phase Timeline tracker",
-    ],
+      "High-precision SVG progress ring that fills smoothly clockwise as session time elapses over a clean micro-ring track. Roomy, open, and distraction-free.",
   },
-  "zen-monolith": {
-    id: "zen-monolith",
-    name: "Zen Monolith / Flow State",
-    shortName: "Zen Monolith",
-    tagline: "Clean, Minimalist & Distraction-Free",
-    badge: "Zero Distraction 🧘",
-    icon: "🧘",
-    accentColor: "from-white/80 via-cream to-[#E85A3C]",
+  "frosted-aura": {
+    id: "frosted-aura",
+    name: "The Frosted Aura",
+    shortName: "Frosted Aura",
+    tagline: "Soft Glass & Ambient Bloom",
+    badge: "Calm & Premium 🫧",
+    icon: "🫧",
+    accentColor: "from-white/20 via-brand/30 to-accent/20",
     description:
-      "Massive, high-contrast Space Grotesk numerals taking center stage without circular constraints, featuring a sleek horizontal segmented ribbon and direct ambient audio toggles.",
-    psychology:
-      "Minimal cognitive load. Designed for students who find rotating circles overstimulating. Embedded soundscapes keep you inside flow state without switching apps.",
-    features: [
-      "Massive monolithic Space Grotesk tabular numerals",
-      "Horizontal segmented progress ribbon with interval markers",
-      "Embedded 1-click Ambient Audio soundscape bar (Rain, Noise, Cafe)",
-      "Active task quote spotlight with zero eye-strain dark glass",
-    ],
+      "Translucent frosted-glass circular lens with a warm coral bloom that softly breathes behind the glass when timer is running. Gentle on the eyes.",
   },
-  "tactile-cockpit": {
-    id: "tactile-cockpit",
-    name: "Tactile Cockpit / Studio Chronometer",
-    shortName: "Tactile Cockpit",
-    tagline: "Pro-Grade, Split HUD & Segmented",
-    badge: "Pro Student 🎛️",
-    icon: "🎛️",
-    accentColor: "from-[#3B82F6] via-[#8B5CF6] to-[#E85A3C]",
-    description:
-      "Ergonomic split-cockpit layout. The left side features a 4-quadrant progressive arc gauge that permanently illuminates completed rounds, while the right side houses active task metadata and fast session intent tagging.",
-    psychology:
-      "Gives students full situational awareness over their entire 2-hour study block. Single-tap session tagging creates deliberate study intentions.",
-    features: [
-      "Split-cockpit layout with progressive 4-segment quadrant arcs",
-      "Persistent round illumination (completed rounds stay lit)",
-      "1-Click Session Intent Tagging (Theory, PYQs, Revision, Mocks)",
-      "Integrated active task status HUD",
-    ],
-  },
-  "classic": {
+  classic: {
     id: "classic",
     name: "Classic Study Spark",
-    shortName: "Classic Spark",
-    tagline: "Original Beloved Pulse Ring",
-    badge: "Classic ⏱️",
-    icon: "⏱️",
+    shortName: "Classic OG",
+    tagline: "Original Signature Pulse Ring",
+    badge: "Original 🎯",
+    icon: "🔴",
     accentColor: "from-[#E85A3C] to-[#E85A3C]",
     description:
-      "The classic circular pulse-ring design that powered Study Spark from day one. Clean, friendly, and familiar.",
-    psychology:
-      "Familiar and predictable. Guaranteed zero learning curve for students who love the traditional look.",
-    features: [
-      "Signature pulsating coral circle ring",
-      "Clean center tabular clock with subject button",
-      "Simple round indicator dots",
-      "Lightweight and instant rendering",
-    ],
+      "The exact original solid coral disc with outer pulse-ring that powered Study Spark from day one.",
   },
 };
 
 const STORAGE_KEY = "spark-active-timer-theme";
-const DEFAULT_THEME: TimerThemeId = "cosmic-halo";
+const DEFAULT_THEME: TimerThemeId = "neon-eclipse";
 
 export function useTimerTheme() {
   const queryClient = useQueryClient();
@@ -196,8 +142,7 @@ export function useTimerTheme() {
       queryClient.invalidateQueries({ queryKey: ["app-config"] });
       toast.success(`Published "${TIMER_THEMES[themeId].name}" as the active app timer! 🎉`);
     },
-    onError: (err: any) => {
-      // If server write fails, still keep local preference
+    onError: () => {
       toast.info(`Theme set locally: ${TIMER_THEMES[activeThemeId].name}`);
     },
   });
