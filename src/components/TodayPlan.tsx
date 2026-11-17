@@ -1,5 +1,5 @@
 import { enqueue, isOffline } from "@/lib/offline-queue";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Check, Crosshair, Trash2, Sparkles, Calendar, ListTodo, CheckSquare, Square } from "lucide-react";
@@ -93,6 +93,7 @@ export function TodayPlan({
   const globalClientId = useConfigKey<string>("google_client_id", "");
   const { settings, update: updateSettings } = useScheduleUserSettings();
   const unifiedSchedule = useUnifiedSchedule(userId);
+  const key = useMemo(() => ["tasks", userId], [userId]);
 
   // Sync Google state changes
   useEffect(() => {
@@ -130,7 +131,6 @@ export function TodayPlan({
   }, [unifiedSchedule.data]);
 
   const q = useTodayTasks(userId);
-  const key = ["tasks", userId];
 
   const add = useMutation({
     mutationFn: async (t: string) => {
