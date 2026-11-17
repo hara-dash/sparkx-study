@@ -1,8 +1,15 @@
 import React, { useState, useEffect } from "react";
-import { DEVTOOLS_OPEN_EVENT, getDevToolsStrikes, isOwnerDebugBypass } from "@/lib/anti-tamper";
+import {
+  DEVTOOLS_OPEN_EVENT,
+  getDevToolsStrikes,
+  isOwnerDebugBypass,
+  enableOwnerDebugBypass,
+} from "@/lib/anti-tamper";
+import { useIsAdmin } from "@/lib/auth";
 import { ShieldAlert, BookOpen } from "lucide-react";
 
 export function AntiTamperGuard() {
+  const isAdmin = useIsAdmin();
   const [state, setState] = useState<{ detected: boolean; strikes: number }>({
     detected: false,
     strikes: 0,
@@ -12,7 +19,7 @@ export function AntiTamperGuard() {
     if (typeof window === "undefined") return;
 
     const handleDevTools = (e: Event) => {
-      if (isOwnerDebugBypass()) return;
+      if (isAdmin || isOwnerDebugBypass()) return;
       const customEvent = e as CustomEvent<{ strikes: number }>;
       const currentStrikes = customEvent.detail?.strikes || getDevToolsStrikes();
       setState({
@@ -23,9 +30,10 @@ export function AntiTamperGuard() {
 
     window.addEventListener(DEVTOOLS_OPEN_EVENT, handleDevTools);
     return () => window.removeEventListener(DEVTOOLS_OPEN_EVENT, handleDevTools);
-  }, []);
+  }, [isAdmin]);
 
-  if (!state.detected || isOwnerDebugBypass()) return null;
+  // NEVER block the app owner or anyone in Lovable/localhost
+  if (isAdmin || isOwnerDebugBypass() || !state.detected) return null;
 
   const isRepeated = state.strikes > 1;
 
@@ -99,7 +107,17 @@ export function AntiTamperGuard() {
           Close DevTools &amp; Go Study
         </button>
 
-        <p className="text-[11px] text-zinc-600 font-medium mt-6">
+        <div className="mt-4 flex items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => enableOwnerDebugBypass()}
+            className="text-[11px] text-zinc-500 hover:text-zinc-300 font-mono transition underline cursor-pointer"
+          >
+            👑 Owner Override
+          </button>
+        </div>
+
+        <p className="text-[11px] text-zinc-600 font-medium mt-4">
           Study Spark Security Protocol • Zero-Inspection Policy
         </p>
       </div>

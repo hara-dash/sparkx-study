@@ -36,14 +36,59 @@ export function incrementDevToolsStrikes(): number {
 export function isOwnerDebugBypass(): boolean {
   if (typeof window === "undefined") return false;
   try {
+    const host = window.location.hostname.toLowerCase();
+
+    // 1. Lovable Editor & Development Environments (ALWAYS bypassed for Owner)
+    if (
+      host.includes("lovableproject.com") ||
+      host.includes("lovable.app") ||
+      host.includes("lovable.dev") ||
+      host.includes("localhost") ||
+      host.includes("127.0.0.1") ||
+      host.includes("0.0.0.0")
+    ) {
+      return true;
+    }
+
+    // 2. Embedded in editor iframe (e.g. Lovable preview window)
+    if (window.self !== window.top) {
+      return true;
+    }
+
+    // 3. Persistent owner bypass flag
     if (localStorage.getItem(OWNER_BYPASS_KEY) === "true") return true;
+
+    // 4. URL param bypass (e.g. ?owner=true or ?dev=true or ?debug_bypass=spark_owner_auth)
     const url = new URL(window.location.href);
-    if (url.searchParams.get("debug_bypass") === "spark_owner_auth") {
+    if (
+      url.searchParams.get("debug_bypass") === "spark_owner_auth" ||
+      url.searchParams.get("owner") === "true" ||
+      url.searchParams.get("dev") === "true"
+    ) {
       localStorage.setItem(OWNER_BYPASS_KEY, "true");
       return true;
     }
+
+    // 5. Owner session in localStorage (cached Supabase user session)
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("sb-") && k.endsWith("-auth-token")) {
+        const item = localStorage.getItem(k);
+        if (item && (item.includes('"role":"admin"') || item.includes('"is_admin":true'))) {
+          return true;
+        }
+      }
+    }
   } catch {}
   return false;
+}
+
+export function enableOwnerDebugBypass(): void {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(OWNER_BYPASS_KEY, "true");
+    window.location.reload();
+  } catch {}
 }
 
 let isInitialized = false;
