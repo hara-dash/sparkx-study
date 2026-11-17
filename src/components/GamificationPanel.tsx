@@ -1,24 +1,17 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { ShieldCheck, ExternalLink } from "lucide-react";
 import { useUser } from "@/lib/auth";
 import {
   useUserLevel,
   useUserBadges,
-  useStreakFreeze,
-  useStreakFreezeActivate,
   getLevelInfo,
   BADGES,
 } from "@/lib/gamification";
 import { Achievement, useSharedAchievements } from "@/components/Achievement";
-import { Button } from "@/components/ui/button";
 
 export function GamificationPanel({ name }: { name: string }) {
   const { user } = useUser();
   const levelQuery = useUserLevel(user?.id);
   const badgesQuery = useUserBadges(user?.id);
-  const freezeQuery = useStreakFreeze(user?.id);
-  const freeze = useStreakFreezeActivate(user?.id);
   const shared = useSharedAchievements();
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -87,59 +80,6 @@ export function GamificationPanel({ name }: { name: string }) {
           name={name}
         />
       )}
-
-      {/* Streak Freeze Explained & Status Card */}
-      <div className="rounded-2xl border border-ink/10 bg-card p-4 space-y-2.5 shadow-sm">
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-0.5">
-            <p className="text-xs font-black text-ink flex items-center gap-1.5">
-              <ShieldCheck className="size-4 text-brand" />
-              Monthly Emergency Streak Freeze
-            </p>
-            <p className="text-[11px] font-semibold text-ink/60 leading-relaxed">
-              If you miss a study day, Streak Freeze auto-preserves your hard-earned streak so it never resets to zero. You receive 1 emergency freeze every month.
-            </p>
-          </div>
-          {freezeQuery.data ? (
-            <span className="rounded-full bg-mint/20 px-2.5 py-1 text-[10px] font-black text-mint shrink-0">
-              Active This Month
-            </span>
-          ) : (
-            <span className="rounded-full bg-brand/15 px-2.5 py-1 text-[10px] font-black text-brand shrink-0">
-              1 Ready
-            </span>
-          )}
-        </div>
-
-        {freezeQuery.data ? (
-          <p className="text-[11px] font-bold text-mint bg-mint/10 rounded-xl p-2.5 text-center">
-            🛡️ Your streak is shielded for this month. Keep studying consistently!
-          </p>
-        ) : (
-          <Button
-            variant="outline"
-            size="sm"
-            className="w-full rounded-xl text-xs font-bold py-2.5"
-            disabled={freeze.isPending}
-            onClick={() => {
-              if (confirm("Activate your monthly emergency streak freeze to protect your current streak?")) {
-                freeze.mutate();
-              }
-            }}
-          >
-            {freeze.isPending ? "Activating..." : "🛡️ Activate Emergency Freeze (1/Month)"}
-          </Button>
-        )}
-
-        <div className="pt-1 text-center">
-          <Link
-            to="/you"
-            className="text-[11px] font-extrabold text-brand hover:underline inline-flex items-center gap-1"
-          >
-            View full Streak Shield & Vault <ExternalLink className="size-3" />
-          </Link>
-        </div>
-      </div>
     </div>
   );
 }
