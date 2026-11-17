@@ -16,6 +16,8 @@ import {
   Headphones,
   ExternalLink,
   Sparkles,
+  Volume2,
+  Palette,
 } from "lucide-react";
 import { toast } from "sonner";
 import { SparkLogo } from "@/components/SparkLogo";
@@ -272,8 +274,10 @@ function SparkChat({ onClose }: { onClose: () => void }) {
               {[
                 "Clear all completed tasks from Today's Plan",
                 "Make a 3-hour study schedule for today",
-                "Add tasks: Physics Chapter 3 Formulas, 20 MCQs",
-                "Explain Newton's 3rd Law with JEE tips",
+                "Set timer to 50m focus / 10m break",
+                "Turn on Rain ambient focus sound",
+                "Who is the creator of Study Spark?",
+                "Explain Rotational Dynamics shortcuts",
               ].map((s) => (
                 <button
                   key={s}
@@ -325,8 +329,11 @@ function SparkChat({ onClose }: { onClose: () => void }) {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5 text-xs font-black text-[#E5613A]">
                         {act.kind === "manage_tasks" && <Trash2 className="size-3.5" />}
-                        {act.kind === "create_schedule" && <Calendar className="size-3.5" />}
+                        {(act.kind === "create_schedule" || act.kind === "clear_schedule") && <Calendar className="size-3.5" />}
                         {act.kind === "timer_settings" && <Clock className="size-3.5" />}
+                        {act.kind === "focus_environment" && <Volume2 className="size-3.5" />}
+                        {act.kind === "app_preferences" && <Palette className="size-3.5" />}
+                        {act.kind === "exam_target" && <Sparkles className="size-3.5" />}
                         {act.kind === "navigate" && <Navigation className="size-3.5" />}
                         <span className="uppercase tracking-wider">In-App Action Request</span>
                       </div>

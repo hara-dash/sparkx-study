@@ -4,7 +4,15 @@ import { type UnifiedScheduleItem } from "@/lib/study-schedule";
 
 export interface SparkAppAction {
   id: string;
-  kind: "manage_tasks" | "create_schedule" | "timer_settings" | "navigate";
+  kind:
+    | "manage_tasks"
+    | "create_schedule"
+    | "clear_schedule"
+    | "timer_settings"
+    | "focus_environment"
+    | "app_preferences"
+    | "exam_target"
+    | "navigate";
   summary: string;
   payload: any;
   status: "pending" | "applied" | "cancelled";
@@ -18,24 +26,27 @@ export interface SparkAppAction {
  */
 export function extractSparkActions(text: string): { cleanText: string; actions: SparkAppAction[] } {
   const actions: SparkAppAction[] = [];
-  const regex = /```action:(manage_tasks|create_schedule|timer_settings|navigate)\s*([\s\S]*?)\s*```/g;
+  const regex =
+    /```action:(manage_tasks|create_schedule|clear_schedule|timer_settings|focus_environment|app_preferences|exam_target|navigate)\s*([\s\S]*?)\s*```/g;
 
-  let cleanText = text.replace(regex, (match, kind, jsonStr) => {
-    try {
-      const payload = JSON.parse(jsonStr);
-      const actionId = `action_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      actions.push({
-        id: actionId,
-        kind: kind as SparkAppAction["kind"],
-        summary: payload.summary || `${kind.replace(/_/g, " ")} action`,
-        payload,
-        status: "pending",
-      });
-      return ""; // Strip raw JSON block from displayed prose
-    } catch {
-      return match; // If invalid JSON, leave as is
-    }
-  }).trim();
+  let cleanText = text
+    .replace(regex, (match, kind, jsonStr) => {
+      try {
+        const payload = JSON.parse(jsonStr);
+        const actionId = `action_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        actions.push({
+          id: actionId,
+          kind: kind as SparkAppAction["kind"],
+          summary: payload.summary || `${kind.replace(/_/g, " ")} action`,
+          payload,
+          status: "pending",
+        });
+        return ""; // Strip raw JSON block from displayed prose
+      } catch {
+        return match; // If invalid JSON, leave as is
+      }
+    })
+    .trim();
 
   return { cleanText, actions };
 }
@@ -53,7 +64,6 @@ export async function executeSparkAction(action: SparkAppAction, userId: string)
       // 1. Delete all tasks
       if (taskAction === "delete_all") {
         if (isOffline()) {
-          // Clear offline tasks
           window.dispatchEvent(new Event("spark-tasks-cleared"));
           return "All tasks deleted successfully!";
         }
@@ -71,7 +81,16 @@ export async function executeSparkAction(action: SparkAppAction, userId: string)
         return "All completed tasks have been cleared.";
       }
 
-      // 3. Delete specific task IDs
+      // 3. Mark all tasks as completed
+      if (taskAction === "mark_all_done") {
+        const now = new Date().toISOString();
+        const { error } = await supabase.from("tasks").update({ done: true, done_at: now }).eq("user_id", userId);
+        if (error) throw error;
+        window.dispatchEvent(new Event("spark-tasks-updated"));
+        return "All tasks marked as completed! Great progress! 🎉";
+      }
+
+      // 4. Delete specific task IDs
       if (taskAction === "delete_selected" && Array.isArray(taskIds) && taskIds.length > 0) {
         const { error } = await supabase.from("tasks").delete().in("id", taskIds);
         if (error) throw error;
@@ -79,9 +98,10 @@ export async function executeSparkAction(action: SparkAppAction, userId: string)
         return `${taskIds.length} tasks removed.`;
       }
 
-      // 4. Add new tasks
+      // 5. Add new tasks
       if (Array.isArray(newTasks) && newTasks.length > 0) {
-        for (const title of newTasks) {
+        for (const item of newTasks) {
+          const title = typeof item === "string" ? item : item?.title || "Study Task";
           const id = crypto.randomUUID();
           if (isOffline()) {
             enqueue({ kind: "task_add", id, title: String(title), userId });
@@ -148,6 +168,13 @@ export async function executeSparkAction(action: SparkAppAction, userId: string)
       return `Created ${newItems.length} study blocks in your daily schedule!`;
     }
 
+    case "clear_schedule": {
+      const scheduleKey = `spark_ai_study_blocks_${userId}`;
+      localStorage.removeItem(scheduleKey);
+      window.dispatchEvent(new Event("spark-schedule-updated"));
+      return "Daily study schedule reset successfully.";
+    }
+
     case "timer_settings": {
       const { focus, brk, rounds } = action.payload;
       if (typeof window !== "undefined") {
@@ -161,12 +188,70 @@ export async function executeSparkAction(action: SparkAppAction, userId: string)
       return `Timer updated to ${focus || 25}m focus / ${brk || 5}m break!`;
     }
 
+    case "focus_environment": {
+      const { ambient } = action.payload;
+      if (ambient && typeof window !== "undefined") {
+        localStorage.setItem("spark_ambient_preset", String(ambient));
+        window.dispatchEvent(new CustomEvent("spark-ambient-change", { detail: { ambient } }));
+        return `Ambient sound set to ${ambient}!`;
+      }
+      return "Focus environment updated!";
+    }
+
+    case "app_preferences": {
+      const { theme, daily_goal } = action.payload;
+      let msg = "";
+
+      if (theme && (theme === "dark" || theme === "light")) {
+        localStorage.setItem("studychamp-theme", theme);
+        document.documentElement.classList.toggle("dark", theme === "dark");
+        window.dispatchEvent(new Event("spark-theme-change"));
+        msg += `Theme switched to ${theme} mode. `;
+      }
+
+      if (typeof daily_goal === "number" && daily_goal > 0) {
+        await supabase
+          .from("profiles")
+          .update({ daily_target_hours: daily_goal })
+          .eq("id", userId);
+        msg += `Daily study target set to ${daily_goal} hours!`;
+      }
+
+      return msg.trim() || "Preferences updated!";
+    }
+
+    case "exam_target": {
+      const { exam_name, exam_date } = action.payload;
+      const updates: { custom_exam_name?: string; custom_exam_date?: string } = {};
+      if (exam_name) updates.custom_exam_name = String(exam_name);
+      if (exam_date) updates.custom_exam_date = String(exam_date);
+
+      if (Object.keys(updates).length > 0) {
+        await supabase.from("profiles").update(updates).eq("id", userId);
+        return `Target exam updated to ${exam_name || "selected exam"}!`;
+      }
+      return "Exam target saved.";
+    }
+
     case "navigate": {
       const { to } = action.payload;
-      if (to && typeof window !== "undefined") {
-        window.location.href = to;
+      if (!to || typeof window === "undefined") throw new Error("Destination not specified.");
+
+      const target = String(to).trim();
+      // Security guardrail: Owner dashboard is restricted to admin
+      if (target.toLowerCase().includes("/owner")) {
+        return "Owner and administrative settings are restricted to the Study Spark creator only.";
       }
-      return `Navigating to ${to}...`;
+
+      // Whitelisted safe student routes
+      const allowedPrefixes = ["/focus", "/hub", "/materials", "/feed", "/you", "/settings", "/support", "/premium"];
+      const isAllowed = allowedPrefixes.some((p) => target.startsWith(p));
+      if (!isAllowed) {
+        return `Navigation to "${target}" is not supported. You can visit Focus, Hub, Materials, Feed, Profile, Settings, or Support.`;
+      }
+
+      window.location.href = target;
+      return `Navigating to ${target}...`;
     }
 
     default:
