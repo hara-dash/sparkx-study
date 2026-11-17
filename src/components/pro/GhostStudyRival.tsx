@@ -42,8 +42,7 @@ export function GhostStudyRival({ className }: GhostRivalProps) {
       const dayEnd = new Date(dayStart);
       dayEnd.setHours(23, 59, 59, 999);
 
-      const { data } = await supabase
-        .from("focus_sessions")
+      const { data } = await (supabase as any).from("focus_sessions")
         .select("duration, subject")
         .eq("user_id", user.id)
         .gte("created_at", dayStart.toISOString())
@@ -51,9 +50,9 @@ export function GhostStudyRival({ className }: GhostRivalProps) {
         .order("created_at", { ascending: true });
 
       const rows = data ?? [];
-      const totalMinutes = rows.reduce((sum, r) => sum + Math.floor((r.duration ?? 0) / 60), 0);
+      const totalMinutes = rows.reduce((sum: number, r: any) => sum + Math.floor((r.duration ?? 0) / 60), 0);
       const topSubject = rows.length > 0
-        ? rows.sort((a, b) => (b.duration ?? 0) - (a.duration ?? 0))[0]?.subject ?? "Study"
+        ? rows.sort((a: any, b: any) => (b.duration ?? 0) - (a.duration ?? 0))[0]?.subject ?? "Study"
         : "Study";
 
       return { totalMinutes, subject: topSubject };

@@ -34,6 +34,9 @@ export interface ScheduleUserSettings {
   preSessionReminderMinutes: number;
   morningBriefing: boolean;
   streakProtectionAlert: boolean;
+  syncGoogleCalendar?: boolean;
+  syncGoogleTasks?: boolean;
+  remindBeforeMinutes?: number;
 }
 
 const DEFAULT_SETTINGS: ScheduleUserSettings = {
