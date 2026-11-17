@@ -138,10 +138,6 @@ export type MyStatsResult = {
   status: StreakStatus;
   studiedToday: boolean;
   hasUsedMonthlyFreeze: boolean;
-  autoUsedShield?: boolean;
-  canRecoverWithSaver?: boolean;
-  brokenYesterdayDate?: string | null;
-  streakBeforeBreak?: number;
 };
 
 /** Server + Client computed peak stats (timezone-aware streak incl. streak saver + freeze days). */

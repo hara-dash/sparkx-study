@@ -840,9 +840,8 @@ export function SparkSkoreEngine() {
                   </div>
                 </div>
 
-                {/* MCQ Options */}
-                {activeQuestion.question.type?.toLowerCase().includes("mcq") &&
-                  activeQuestion.question.options &&
+                {/* Question Options (MCQ, Assertion-Reason, Match-the-Following) */}
+                {activeQuestion.question.options &&
                   Object.keys(activeQuestion.question.options).length > 0 && (
                   <div className="space-y-2.5">
                     {(["A", "B", "C", "D"] as const).map((optKey, oIdx) => {
@@ -889,8 +888,9 @@ export function SparkSkoreEngine() {
                   </div>
                 )}
 
-                {/* Numerical Input */}
-                {activeQuestion.question.type?.toLowerCase().includes("numerical") && (
+                {/* Numerical Input (Numerical Questions or questions without options) */}
+                {((!activeQuestion.question.options || Object.keys(activeQuestion.question.options).length === 0) ||
+                  activeQuestion.question.type?.toLowerCase().includes("numerical")) && (
                   <div className="rounded-xl border border-orange-400/30 bg-orange-500/5 p-4 space-y-3">
                     <div className="flex items-center gap-2 text-xs font-bold text-orange-600 dark:text-orange-400">
                       <Hash className="size-3.5" />

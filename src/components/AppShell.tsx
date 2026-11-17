@@ -14,6 +14,7 @@ import { NavIcon } from "@/components/NavIcon";
 import { NotificationBell } from "@/components/Notifications";
 import { Button } from "@/components/ui/button";
 import { SparkAIFloating } from "@/components/SparkAI";
+import { SparkLogo } from "@/components/SparkLogo";
 import { AvatarMigration, useMediaUrl } from "@/lib/media";
 import { Onboarding } from "@/components/Onboarding";
 import { LegalFooter } from "@/components/LegalFooter";
@@ -318,6 +319,15 @@ function TopNavBar({
           {/* Right: Actions */}
           <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 lg:gap-2">
             {action}
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("spark-ai-open"))}
+              className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-orange-500/15 to-amber-500/15 hover:from-orange-500/25 hover:to-amber-500/25 border border-orange-500/30 px-3 py-1 text-xs font-black text-orange-500 transition-all hover:scale-105 active:scale-95 cursor-pointer shrink-0"
+              title="Open Spark AI Copilot & In-App Manager"
+            >
+              <SparkLogo className="size-3.5" variant="gradient" />
+              <span>Spark AI</span>
+            </button>
             <Link
               to="/premium"
               className="hidden xl:inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-black text-amber-600 transition-all hover:bg-amber-500/20 active:scale-95 dark:text-amber-400 shrink-0"
@@ -488,6 +498,19 @@ function Sidebar({ action }: { action?: ReactNode }) {
             )}
           </Link>
         ))}
+        {/* Spark AI Sidebar Trigger */}
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event("spark-ai-open"))}
+          aria-label="Spark AI Copilot"
+          title={collapsed ? "Spark AI" : undefined}
+          className={`group flex items-center rounded-2xl py-2.5 text-sm font-extrabold bg-gradient-to-r from-orange-500/10 to-amber-500/10 border border-orange-500/20 text-orange-500 transition hover:from-orange-500/20 hover:to-amber-500/20 active:scale-[0.98] cursor-pointer ${
+            collapsed ? "justify-center px-2" : "gap-3 px-3"
+          }`}
+        >
+          <SparkLogo className="size-4 shrink-0" variant="gradient" />
+          {!collapsed && <span>Spark AI</span>}
+        </button>
       </nav>
       <div className={`mt-auto flex flex-col gap-3 ${collapsed ? "items-center" : ""}`}>
         {action && !collapsed && <div className="flex flex-wrap gap-2">{action}</div>}
@@ -699,6 +722,15 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
 
             <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
               {action}
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("spark-ai-open"))}
+                aria-label="Open Spark AI"
+                className="flex size-7 sm:size-8 items-center justify-center rounded-full bg-gradient-to-br from-[#FC9256] to-[#E5613A] text-white shadow-xs active:scale-90 shrink-0 cursor-pointer"
+                title="Open Spark AI Copilot"
+              >
+                <SparkLogo className="size-3.5 sm:size-4" variant="gradient" />
+              </button>
               <StreakChip />
               <NotificationBell />
               <ThemeToggle />
@@ -723,6 +755,15 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
                 Menu
               </span>
             </button>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("spark-ai-open"))}
+              aria-label="Open Spark AI"
+              className="flex size-7 items-center justify-center rounded-full bg-gradient-to-br from-[#FC9256] to-[#E5613A] text-white shadow-sm active:scale-90 shrink-0 cursor-pointer"
+              title="Open Spark AI Copilot"
+            >
+              <SparkLogo className="size-3.5" variant="gradient" />
+            </button>
             <StreakChip />
             <ThemeToggle />
             <TopNavUserAvatar />
@@ -730,7 +771,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
         )}
 
         <main className="flex-1 space-y-3 px-3 pb-24 md:space-y-6 md:px-0 md:pb-4 md:py-8">{children}</main>
-        {sparkAi && <SparkAIFloating />}
+        <SparkAIFloating />
 
         {/* Mobile Slidebar Drawer (opens when side menu button is clicked) */}
         {mobileDrawerOpen && (
@@ -754,6 +795,30 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
                     <X className="size-4" />
                   </button>
                 </div>
+
+                {/* Mobile Drawer Spark AI Feature Card */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileDrawerOpen(false);
+                    window.dispatchEvent(new Event("spark-ai-open"));
+                  }}
+                  className="flex w-full items-center justify-between rounded-2xl bg-gradient-to-r from-orange-500/15 via-amber-500/10 to-orange-500/5 border border-orange-500/30 p-3 text-left transition hover:scale-[1.01] active:scale-95 cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex size-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#FC9256] to-[#E5613A] text-white shadow-xs">
+                      <SparkLogo className="size-4" variant="gradient" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-black text-foreground flex items-center gap-1.5">
+                        <span>Spark AI Copilot</span>
+                        <span className="rounded bg-orange-500/20 text-orange-600 dark:text-orange-400 text-[9px] px-1 py-0.2 font-mono font-bold">MANAGER</span>
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">In-App Manager & Study Coach</p>
+                    </div>
+                  </div>
+                  <span className="text-xs font-bold text-orange-500">Ask →</span>
+                </button>
 
                 <nav className="flex flex-col gap-1.5 overflow-y-auto max-h-[calc(100dvh-240px)] pr-1">
                   {tabs.map((tab) => (

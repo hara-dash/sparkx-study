@@ -44,6 +44,37 @@ export function StudySparkIcon({
 }
 
 /**
+ * Official Study Spark Combined Wordmark & Icon Logo
+ * Features official coral squircle spark badge + "Study Spark" duotone typography.
+ */
+export function StudySparkOfficialLogo({
+  height = 36,
+  className = "",
+}: {
+  height?: number | string;
+  className?: string;
+}) {
+  const pixelHeight = typeof height === "number" ? `${height}px` : height;
+
+  return (
+    <div
+      style={{ height: pixelHeight }}
+      className={`relative inline-flex items-center shrink-0 group-hover:scale-105 transition-transform ${className}`}
+    >
+      <img
+        src="/brand/study-spark-logo.png"
+        alt="Study Spark"
+        style={{ height: pixelHeight, width: "auto" }}
+        className="h-full w-auto object-contain pointer-events-none select-none max-h-full"
+        onError={(e) => {
+          (e.currentTarget as HTMLImageElement).src = "/brand/study-spark-icon.png";
+        }}
+      />
+    </div>
+  );
+}
+
+/**
  * Official Study Spark Duotone Typography
  * "Study" in deep midnight navy (#0B1E46 / white in dark mode)
  * "Spark" in warm bold coral-orange (#E5613A)

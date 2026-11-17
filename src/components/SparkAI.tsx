@@ -498,12 +498,7 @@ function SparkChat({ onClose }: { onClose: () => void }) {
 
 /** Movable floating button */
 export function SparkAIFloating() {
-  const hidden = useHidden();
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
-  const [dragging, setDragging] = useState(false);
-  const [overZone, setOverZone] = useState(false);
-  const drag = useRef<{ dx: number; dy: number; moved: boolean } | null>(null);
 
   useEffect(() => {
     const onOpen = () => setOpen(true);
@@ -511,20 +506,20 @@ export function SparkAIFloating() {
     return () => window.removeEventListener("spark-ai-open", onOpen);
   }, []);
 
-  if (hidden) return null;
-
   return (
     <>
       {open ? (
         <SparkChat onClose={() => setOpen(false)} />
       ) : (
         <button
+          type="button"
           onClick={() => setOpen(true)}
           aria-label="Open Spark AI Copilot"
-          className="fixed bottom-20 right-4 z-40 flex items-center gap-2 rounded-full bg-gradient-to-r from-[#FC9256] to-[#E5613A] px-3.5 py-2.5 text-white font-display font-black text-xs shadow-xl hover:scale-105 active:scale-95 transition-transform"
+          className="fixed bottom-20 right-4 md:bottom-8 md:right-8 z-[100] flex items-center gap-2 rounded-full bg-gradient-to-r from-[#FC9256] via-orange-500 to-[#E5613A] px-4 py-2.5 text-white font-display font-black text-xs sm:text-sm shadow-2xl hover:scale-105 active:scale-95 transition-all shadow-orange-500/30 ring-2 ring-white/20 cursor-pointer"
         >
-          <SparkLogo className="size-4" variant="gradient" />
+          <SparkLogo className="size-4 animate-pulse" variant="gradient" />
           <span>Spark AI</span>
+          <span className="flex size-2 rounded-full bg-emerald-400 animate-ping" />
         </button>
       )}
     </>

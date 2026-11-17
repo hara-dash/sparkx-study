@@ -7,7 +7,6 @@ import { SplashMessage, firstNameOf } from "@/components/SplashMessage";
 import { claimReferralCode, clearPendingReferral, readPendingReferral } from "@/lib/referrals";
 
 export const Route = createFileRoute("/_authenticated")({
-  staticData: { sitemap: "exclude-subtree" },
   ssr: false,
   beforeLoad: async () => {
     // Instant fast check: returns instantly from localStorage in Supabase JS client

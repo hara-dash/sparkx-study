@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import katex from "katex";
 import "katex/dist/katex.min.css";
+import "katex/dist/contrib/mhchem.js";
 
 interface MathViewProps {
   text: string;
@@ -13,19 +14,76 @@ interface MathViewProps {
  */
 function cleanLatexMath(raw: string): string {
   if (!raw) return "";
-  return raw
+  let s = raw
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
-    // Clean \mathrm{~d} or similar tilde-separated symbols
-    .replace(/\\mathrm\{~([a-zA-Z0-9]+)\}/g, "\\mathrm{ $1 }")
-    .replace(/\\mathrm\{([a-zA-Z0-9]+)~/g, "\\mathrm{ $1 }")
-    .replace(/~\s*\\mathrm\{/g, " \\mathrm{")
-    .replace(/\\mathrm\{~\s*/g, "\\mathrm{")
-    // Fix single backslash vs double backslash for common tags
+    .replace(/_\\limits/g, "\\limits")
+    .replace(/~+/g, "\\ ")
+    .replace(/\\degree/g, "^\\circ")
     .replace(/\\\\([a-zA-Z]+)/g, "\\$1")
-    .replace(/\\degree/g, "^\\circ");
+    .replace(/\\begin\{equation\}/g, "\\begin{aligned}")
+    .replace(/\\end\{equation\}/g, "\\end{aligned}")
+    // TeX arrow with condition: \buildrel {uv} \over \longrightarrow or \buildrel \Delta \over \longrightarrow
+    .replace(/\\buildrel\s*(\\\w+|\{[^}]*\})\s*\\over\s*\\longrightarrow/g, (m, label) => {
+      const cleanLabel = label.startsWith("{") && label.endsWith("}") ? label.slice(1, -1) : label;
+      return cleanLabel ? `\\xrightarrow{${cleanLabel}}` : "\\longrightarrow";
+    })
+    .replace(/\\buildrel\s*\{\}\s*\\over\s*\\longrightarrow/g, "\\longrightarrow")
+    .replace(/\\buildrel\s*(\\\w+|\{[^}]*\})\s*\\over\s*\\rightarrow/g, (m, label) => {
+      const cleanLabel = label.startsWith("{") && label.endsWith("}") ? label.slice(1, -1) : label;
+      return cleanLabel ? `\\xrightarrow{${cleanLabel}}` : "\\rightarrow";
+    })
+    // Free radicals \mathop C\limits^\bullet -> C^{\bullet}
+    .replace(/\\mathop\s*([a-zA-Z]+)\\limits\^\s*\\bullet/g, "$1^{\\bullet}")
+    .replace(/\\mathop\s*([a-zA-Z]+)\\limits\^/g, "$1^");
+
+  // Handle plain TeX \matrix{ ... \cr } -> \begin{matrix} ... \end{matrix}
+  s = s.replace(/\\matrix\{([\s\S]*?\\cr\s*)\}/g, (match, body) => {
+    const fixedBody = body.replace(/\\cr\s*/g, "\\\\ ");
+    return `\\begin{matrix}${fixedBody}\\end{matrix}`;
+  });
+
+  // Auto-close unbalanced \left( / \left[ / \left\{ with \right.
+  const leftCount = (s.match(/\\left[\(\[\{]/g) || []).length;
+  const rightCount = (s.match(/\\right[\)\]\}]/g) || []).length;
+  if (leftCount > rightCount) {
+    s += "\\right.".repeat(leftCount - rightCount);
+  }
+
+  return s;
+}
+
+/**
+ * Fallback parser when a formula cannot be parsed by KaTeX:
+ * Strips raw macro markers so text remains human-readable.
+ */
+function fallbackHumanReadable(latex: string): string {
+  return latex
+    .replace(/\\mathrm\{([^}]*)\}/g, "$1")
+    .replace(/\\mathbf\{([^}]*)\}/g, "$1")
+    .replace(/\\mathit\{([^}]*)\}/g, "$1")
+    .replace(/\\text\{([^}]*)\}/g, "$1")
+    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, "($1)/($2)")
+    .replace(/\\sqrt\{([^}]*)\}/g, "√($1)")
+    .replace(/\\times/g, "×")
+    .replace(/\\circ/g, "°")
+    .replace(/\\alpha/g, "α")
+    .replace(/\\beta/g, "β")
+    .replace(/\\gamma/g, "γ")
+    .replace(/\\theta/g, "θ")
+    .replace(/\\lambda/g, "λ")
+    .replace(/\\pi/g, "π")
+    .replace(/\\rightarrow/g, "→")
+    .replace(/\\longrightarrow/g, "→")
+    .replace(/\\pm/g, "±")
+    .replace(/\\le/g, "≤")
+    .replace(/\\ge/g, "≥")
+    .replace(/\\Delta/g, "Δ")
+    .replace(/\\sum/g, "Σ")
+    .replace(/\\int/g, "∫")
+    .replace(/[{}\\]/g, "");
 }
 
 /**
@@ -34,8 +92,10 @@ function cleanLatexMath(raw: string): string {
 export function renderMathToHtml(text: string): string {
   if (!text) return "";
 
-  // Normalize HTML entities in text
+  // Normalize HTML entities in text and clean stray paragraph tags
   let normalized = text
+    .replace(/<\/?p>/gi, "")
+    .replace(/<br\s*\/?>/gi, " ")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&");
 
@@ -43,16 +103,17 @@ export function renderMathToHtml(text: string): string {
   const mathRegex = /(\$\$[\s\S]*?\$\$|\$[^\$]+?\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))/g;
 
   return normalized.replace(mathRegex, (match) => {
-    const isDisplay = match.startsWith("$$") || match.startsWith("\\[");
+    let isDisplay = match.startsWith("$$") || match.startsWith("\\[");
     let inner = isDisplay
-      ? match.startsWith("$$")
-        ? match.slice(2, -2)
-        : match.slice(2, -2)
+      ? match.slice(2, -2)
       : match.startsWith("$")
       ? match.slice(1, -1)
       : match.slice(2, -2);
 
     inner = cleanLatexMath(inner.trim());
+    if (inner.includes("\\begin{aligned}") || inner.includes("\\begin{matrix}")) {
+      isDisplay = true;
+    }
 
     try {
       return katex.renderToString(inner, {
@@ -61,8 +122,8 @@ export function renderMathToHtml(text: string): string {
         strict: false,
       });
     } catch {
-      // Fallback: return escaped inner text
-      return `<code class="font-mono text-sm px-1 rounded bg-muted">${inner}</code>`;
+      const readable = fallbackHumanReadable(inner);
+      return `<span class="font-medium text-foreground">${readable}</span>`;
     }
   });
 }

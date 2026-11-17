@@ -27,6 +27,9 @@ import {
   LogOut,
   HelpCircle,
   TrendingUp,
+  Hash,
+  Delete,
+  LayoutGrid,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Lock, Crown } from "lucide-react";
@@ -70,6 +73,8 @@ export interface Question {
   answer: number;
   explanation: string;
   difficulty?: "easy" | "medium" | "hard";
+  type?: "mcq" | "numerical";
+  numericalAnswer?: string;
 }
 
 export interface TestResultSummary {
@@ -86,6 +91,7 @@ export interface TestResultSummary {
   timeSpentSeconds: number;
   completedAt: string;
   answers: Record<number, number>;
+  numericalAnswers?: Record<number, string>;
   questions: Question[];
 }
 
@@ -194,12 +200,29 @@ import localBank from "@/lib/skore-questions-bank.json";
 function parseBankQuestion(raw: any, fallbackSubject: string, fallbackChapter: string, index: number): Question {
   const q = raw.question || raw;
   const optionsMap = q.options || {};
-  const options = [
-    optionsMap.A?.text || optionsMap.A || "Option A",
-    optionsMap.B?.text || optionsMap.B || "Option B",
-    optionsMap.C?.text || optionsMap.C || "Option C",
-    optionsMap.D?.text || optionsMap.D || "Option D",
-  ];
+  const hasOptions = Boolean(
+    optionsMap &&
+    (optionsMap.A !== undefined || optionsMap.B !== undefined || optionsMap.C !== undefined || optionsMap.D !== undefined)
+  );
+  const qType = String(q.type || "").toLowerCase();
+  const isNumerical = !hasOptions || qType.includes("numerical");
+
+  const cleanOpt = (opt: any, fallback: string) => {
+    if (!opt) return fallback;
+    if (typeof opt === "string") return opt.replace(/<\/?p>/gi, "").trim();
+    if (opt.text) return String(opt.text).replace(/<\/?p>/gi, "").trim();
+    if (opt.html) return String(opt.html).replace(/<[^>]+>/g, "").trim();
+    return fallback;
+  };
+
+  const options = hasOptions
+    ? [
+        cleanOpt(optionsMap.A, "Option A"),
+        cleanOpt(optionsMap.B, "Option B"),
+        cleanOpt(optionsMap.C, "Option C"),
+        cleanOpt(optionsMap.D, "Option D"),
+      ]
+    : [];
 
   let answer = 0;
   const ansLetter = String(q.correct_answer || "A").trim().toUpperCase();
@@ -217,6 +240,8 @@ function parseBankQuestion(raw: any, fallbackSubject: string, fallbackChapter: s
     answer,
     explanation: q.solution_text || "Step-by-step solution verified by Study Spark subject experts.",
     difficulty: "medium",
+    type: isNumerical ? "numerical" : "mcq",
+    numericalAnswer: String(q.correct_answer || "").trim(),
   };
 }
 
@@ -445,8 +470,11 @@ export function SparkPrepEngine({
   const [activeQuestions, setActiveQuestions] = useState<Question[]>([]);
   const [currentQIndex, setCurrentQIndex] = useState(0);
   const [userAnswers, setUserAnswers] = useState<Record<number, number>>({});
+  const [userNumericalAnswers, setUserNumericalAnswers] = useState<Record<number, string>>({});
   const [markedForReview, setMarkedForReview] = useState<Record<number, boolean>>({});
   const [visitedQuestions, setVisitedQuestions] = useState<Record<number, boolean>>({ 0: true });
+  const [showQuestionPaletteModal, setShowQuestionPaletteModal] = useState(false);
+  const [paletteFilter, setPaletteFilter] = useState<"all" | "attempted" | "unattempted" | "review">("all");
   const [testTitle, setTestTitle] = useState("");
   const [timeLeft, setTimeLeft] = useState(180 * 60);
   const [testStartTime, setTestStartTime] = useState(Date.now());
@@ -509,8 +537,11 @@ export function SparkPrepEngine({
     setActiveQuestions(questions);
     setCurrentQIndex(0);
     setUserAnswers({});
+    setUserNumericalAnswers({});
     setMarkedForReview({});
     setVisitedQuestions({ 0: true });
+    setShowQuestionPaletteModal(false);
+    setPaletteFilter("all");
     setTimeLeft(180 * 60);
     setTestStartTime(Date.now());
     setSelectedSection(questions[0]?.subject || "Physics");
@@ -539,23 +570,50 @@ export function SparkPrepEngine({
     const newMistakes: MistakeItem[] = [];
 
     activeQuestions.forEach((q, idx) => {
-      const ans = userAnswers[idx];
-      if (ans === undefined) {
-        unattempted++;
-      } else if (ans === q.answer) {
-        correct++;
+      if (q.type === "numerical") {
+        const userNum = (userNumericalAnswers[idx] || "").trim();
+        if (!userNum) {
+          unattempted++;
+        } else {
+          const expected = String(q.numericalAnswer || "").trim();
+          const isNumCorrect =
+            userNum === expected ||
+            Math.abs(parseFloat(userNum) - parseFloat(expected)) < 0.01;
+          if (isNumCorrect) {
+            correct++;
+          } else {
+            wrong++;
+            newMistakes.push({
+              id: `mistake-${Date.now()}-${idx}`,
+              question: q.question,
+              userAnswer: userNum,
+              correctAnswer: expected || "Numerical Value",
+              explanation: q.explanation,
+              subject: q.subject,
+              chapter: q.chapter,
+              timestamp: new Date().toISOString(),
+            });
+          }
+        }
       } else {
-        wrong++;
-        newMistakes.push({
-          id: `mistake-${Date.now()}-${idx}`,
-          question: q.question,
-          userAnswer: q.options[ans] || "Selected Option",
-          correctAnswer: q.options[q.answer] || "Correct Option",
-          explanation: q.explanation,
-          subject: q.subject,
-          chapter: q.chapter,
-          timestamp: new Date().toISOString(),
-        });
+        const ans = userAnswers[idx];
+        if (ans === undefined) {
+          unattempted++;
+        } else if (ans === q.answer) {
+          correct++;
+        } else {
+          wrong++;
+          newMistakes.push({
+            id: `mistake-${Date.now()}-${idx}`,
+            question: q.question,
+            userAnswer: q.options[ans] || "Selected Option",
+            correctAnswer: q.options[q.answer] || "Correct Option",
+            explanation: q.explanation,
+            subject: q.subject,
+            chapter: q.chapter,
+            timestamp: new Date().toISOString(),
+          });
+        }
       }
     });
 
@@ -600,6 +658,7 @@ export function SparkPrepEngine({
         minute: "2-digit",
       }),
       answers: userAnswers,
+      numericalAnswers: userNumericalAnswers,
       questions: activeQuestions,
     };
 
@@ -717,6 +776,19 @@ export function SparkPrepEngine({
               </div>
 
               <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setShowQuestionPaletteModal(true)}
+                className="rounded-xl text-xs font-bold gap-1.5 border-brand/40 bg-brand/5 text-foreground hover:bg-brand/10 shadow-xs"
+              >
+                <LayoutGrid className="size-3.5 text-brand" />
+                <span className="hidden sm:inline">Question Palette</span>
+                <span className="rounded-full bg-brand text-white px-1.5 py-0.2 text-[10px] font-black">
+                  {Object.keys(userAnswers).length + Object.keys(userNumericalAnswers).filter(k => (userNumericalAnswers[Number(k)] || "").trim()).length}/{activeQuestions.length}
+                </span>
+              </Button>
+
+              <Button
                 size="icon"
                 variant="ghost"
                 onClick={toggleFullscreen}
@@ -809,39 +881,119 @@ export function SparkPrepEngine({
                 <MathView text={activeQ.question} />
               </div>
 
-              {/* Options */}
-              <div className="space-y-3 pt-2">
-                {activeQ.options.map((opt, optIdx) => {
-                  const isSelected = userAnswers[currentQIndex] === optIdx;
-                  return (
-                    <button
-                      key={optIdx}
-                      onClick={() => {
-                        setUserAnswers((prev) => ({ ...prev, [currentQIndex]: optIdx }));
+              {/* Options (MCQ) or Numerical Input */}
+              {activeQ.type === "numerical" ? (
+                <div className="rounded-2xl border border-brand/30 bg-brand/5 p-4 sm:p-6 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-xs font-bold text-brand uppercase tracking-wider">
+                      <Hash className="size-4" />
+                      <span>Section B · Numerical Value Type</span>
+                    </div>
+                    <span className="text-[11px] font-semibold text-muted-foreground">
+                      Enter integer or decimal value
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      placeholder="Type your numerical answer..."
+                      value={userNumericalAnswers[currentQIndex] || ""}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setUserNumericalAnswers((prev) => ({ ...prev, [currentQIndex]: val }));
                         setVisitedQuestions((prev) => ({ ...prev, [currentQIndex]: true }));
                       }}
-                      className={`w-full text-left p-4 rounded-2xl border transition-all flex items-center justify-between text-sm cursor-pointer ${
-                        isSelected
-                          ? "border-brand bg-brand/10 ring-2 ring-brand/40 shadow-sm"
-                          : "border-border bg-card hover:border-brand/40"
-                      }`}
+                      className="flex-1 rounded-xl border-2 border-border bg-card px-4 py-3 text-base sm:text-lg font-mono font-bold focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 text-foreground transition"
+                    />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setUserNumericalAnswers((prev) => {
+                          const copy = { ...prev };
+                          delete copy[currentQIndex];
+                          return copy;
+                        });
+                      }}
+                      className="rounded-xl text-xs font-bold h-11 px-3"
                     >
-                      <div className="flex items-center gap-3">
-                        <span
-                          className={`size-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
-                            isSelected
-                              ? "bg-brand text-white"
-                              : "border border-border text-muted-foreground"
-                          }`}
+                      Clear
+                    </Button>
+                  </div>
+
+                  {/* Virtual Numerical Keypad */}
+                  <div className="pt-2 border-t border-border/40">
+                    <div className="text-[10px] font-bold text-muted-foreground mb-2 uppercase tracking-wider">
+                      Virtual Numerical Keypad
+                    </div>
+                    <div className="grid grid-cols-6 sm:grid-cols-12 gap-1.5">
+                      {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", ".", "-"].map((key) => (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => {
+                            setUserNumericalAnswers((prev) => ({
+                              ...prev,
+                              [currentQIndex]: (prev[currentQIndex] || "") + key,
+                            }));
+                            setVisitedQuestions((prev) => ({ ...prev, [currentQIndex]: true }));
+                          }}
+                          className="h-10 rounded-lg bg-card border border-border font-mono text-sm font-bold hover:bg-muted active:scale-95 transition flex items-center justify-center text-foreground"
                         >
-                          {String.fromCharCode(65 + optIdx)}
-                        </span>
-                        <MathView text={opt} isOption className="font-medium text-foreground" />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+                          {key}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUserNumericalAnswers((prev) => {
+                            const cur = prev[currentQIndex] || "";
+                            return { ...prev, [currentQIndex]: cur.slice(0, -1) };
+                          });
+                        }}
+                        className="col-span-3 sm:col-span-2 h-10 rounded-lg bg-destructive/10 text-destructive border border-destructive/20 text-xs font-bold hover:bg-destructive/20 active:scale-95 transition flex items-center justify-center gap-1"
+                      >
+                        <Delete className="size-3.5" /> Backspace
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3 pt-2">
+                  {activeQ.options.map((opt, optIdx) => {
+                    const isSelected = userAnswers[currentQIndex] === optIdx;
+                    return (
+                      <button
+                        key={optIdx}
+                        onClick={() => {
+                          setUserAnswers((prev) => ({ ...prev, [currentQIndex]: optIdx }));
+                          setVisitedQuestions((prev) => ({ ...prev, [currentQIndex]: true }));
+                        }}
+                        className={`w-full text-left p-4 rounded-2xl border transition-all flex items-center justify-between text-sm cursor-pointer ${
+                          isSelected
+                            ? "border-brand bg-brand/10 ring-2 ring-brand/40 shadow-sm"
+                            : "border-border bg-card hover:border-brand/40"
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <span
+                            className={`size-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
+                              isSelected
+                                ? "bg-brand text-white"
+                                : "border border-border text-muted-foreground"
+                            }`}
+                          >
+                            {String.fromCharCode(65 + optIdx)}
+                          </span>
+                          <MathView text={opt} isOption className="font-medium text-foreground" />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               {/* Bottom CBT Action Bar */}
               <div className="mt-auto pt-6 border-t border-border flex flex-wrap items-center justify-between gap-2">
@@ -865,6 +1017,11 @@ export function SparkPrepEngine({
                     size="sm"
                     onClick={() => {
                       setUserAnswers((prev) => {
+                        const copy = { ...prev };
+                        delete copy[currentQIndex];
+                        return copy;
+                      });
+                      setUserNumericalAnswers((prev) => {
                         const copy = { ...prev };
                         delete copy[currentQIndex];
                         return copy;
@@ -917,25 +1074,36 @@ export function SparkPrepEngine({
 
             {/* Right: CBT Question Palette */}
             <aside className="w-72 border-l border-border bg-card p-4 flex flex-col gap-4 overflow-y-auto hidden md:flex shrink-0">
-              <div>
-                <h3 className="font-display text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  Question Palette
-                </h3>
-                <p className="text-[11px] text-muted-foreground/80 mt-0.5">
-                  Click any number to jump instantly.
-                </p>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-display text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Question Palette
+                  </h3>
+                  <p className="text-[11px] text-muted-foreground/80 mt-0.5">
+                    Click any number to jump instantly.
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setShowQuestionPaletteModal(true)}
+                  className="size-7 p-0 rounded-lg text-muted-foreground hover:text-foreground"
+                  title="Expand Overview"
+                >
+                  <LayoutGrid className="size-3.5" />
+                </Button>
               </div>
 
               {/* Status Legend */}
               <div className="grid grid-cols-2 gap-2 text-[10px] font-bold">
                 <div className="flex items-center gap-1.5">
-                  <span className="size-3 rounded bg-mint" /> Answered
+                  <span className="size-3 rounded bg-emerald-500" /> Answered
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="size-3 rounded bg-purple-400" /> Review
+                  <span className="size-3 rounded bg-purple-500" /> Review
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="size-3 rounded bg-rose-400" /> Not Answered
+                  <span className="size-3 rounded bg-rose-500" /> Not Answered
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="size-3 rounded bg-muted-foreground/30" /> Not Visited
@@ -945,15 +1113,18 @@ export function SparkPrepEngine({
               {/* Palette Grid */}
               <div className="grid grid-cols-5 gap-2 pt-2 border-t border-border">
                 {activeQuestions.map((_, idx) => {
-                  const isAnswered = userAnswers[idx] !== undefined;
+                  const isAnswered =
+                    userAnswers[idx] !== undefined ||
+                    Boolean((userNumericalAnswers[idx] || "").trim());
                   const isReview = markedForReview[idx] === true;
                   const isCurrent = currentQIndex === idx;
                   const isVisited = visitedQuestions[idx] === true;
 
                   let btnClass = "bg-muted text-muted-foreground";
-                  if (isAnswered) btnClass = "bg-mint text-white";
+                  if (isAnswered && isReview) btnClass = "bg-purple-600 text-white ring-2 ring-emerald-400";
+                  else if (isAnswered) btnClass = "bg-emerald-500 text-white";
                   else if (isReview) btnClass = "bg-purple-500 text-white";
-                  else if (isVisited) btnClass = "bg-rose-400 text-white";
+                  else if (isVisited) btnClass = "bg-rose-500 text-white";
 
                   return (
                     <button
@@ -962,11 +1133,14 @@ export function SparkPrepEngine({
                         setCurrentQIndex(idx);
                         setVisitedQuestions((prev) => ({ ...prev, [idx]: true }));
                       }}
-                      className={`size-9 rounded-xl font-mono text-xs font-bold transition flex items-center justify-center ${btnClass} ${
+                      className={`relative size-9 rounded-xl font-mono text-xs font-bold transition flex items-center justify-center ${btnClass} ${
                         isCurrent ? "ring-2 ring-ink dark:ring-white scale-110 z-10" : "hover:opacity-90"
                       }`}
                     >
                       {idx + 1}
+                      {isAnswered && isReview && (
+                        <span className="absolute -top-1 -right-1 size-2 rounded-full bg-emerald-400 ring-1 ring-background" />
+                      )}
                     </button>
                   );
                 })}
@@ -976,21 +1150,191 @@ export function SparkPrepEngine({
               <div className="mt-auto rounded-2xl bg-muted/40 p-3 space-y-1 text-xs">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Answered:</span>
-                  <span className="font-bold text-mint">{Object.keys(userAnswers).length}</span>
+                  <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                    {Object.keys(userAnswers).length + Object.keys(userNumericalAnswers).filter(k => (userNumericalAnswers[Number(k)] || "").trim()).length}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Marked for Review:</span>
-                  <span className="font-bold text-purple-400">{Object.keys(markedForReview).filter((k) => markedForReview[Number(k)]).length}</span>
+                  <span className="font-bold text-purple-400">
+                    {Object.keys(markedForReview).filter((k) => markedForReview[Number(k)]).length}
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Unanswered:</span>
                   <span className="font-bold text-rose-400">
-                    {activeQuestions.length - Object.keys(userAnswers).length}
+                    {activeQuestions.length - (Object.keys(userAnswers).length + Object.keys(userNumericalAnswers).filter(k => (userNumericalAnswers[Number(k)] || "").trim()).length)}
                   </span>
                 </div>
               </div>
             </aside>
           </div>
+
+          {/* Authentic NTA CBT Question Palette & Overview Modal */}
+          {showQuestionPaletteModal && (
+            <div className="fixed inset-0 z-[10000] bg-ink/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 animate-in fade-in duration-150">
+              <div className="rounded-3xl bg-card max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-border overflow-hidden">
+                {/* Header */}
+                <div className="flex items-center justify-between border-b border-border px-5 py-4 bg-muted/30">
+                  <div className="flex items-center gap-2.5">
+                    <div className="size-8 rounded-xl bg-brand/10 text-brand flex items-center justify-center">
+                      <LayoutGrid className="size-4" />
+                    </div>
+                    <div>
+                      <h3 className="font-display text-sm sm:text-base font-bold text-foreground">
+                        Question Palette & Paper Preview
+                      </h3>
+                      <p className="text-[11px] text-muted-foreground">
+                        Authentic CBT overview · Tap any question to jump directly
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setShowQuestionPaletteModal(false)}
+                    className="size-8 rounded-xl bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                {/* Status Counter Pills */}
+                <div className="p-4 border-b border-border/60 bg-card grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div className="flex items-center gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-2.5">
+                    <span className="size-4 rounded-md bg-emerald-500 shrink-0 flex items-center justify-center text-[10px] text-white font-black">✓</span>
+                    <div>
+                      <div className="text-xs font-black text-emerald-600 dark:text-emerald-400">
+                        {Object.keys(userAnswers).length + Object.keys(userNumericalAnswers).filter(k => (userNumericalAnswers[Number(k)] || "").trim()).length}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground font-semibold">Answered</div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 rounded-xl bg-purple-500/10 border border-purple-500/20 p-2.5">
+                    <span className="size-4 rounded-md bg-purple-500 shrink-0 flex items-center justify-center text-[10px] text-white font-black">★</span>
+                    <div>
+                      <div className="text-xs font-black text-purple-600 dark:text-purple-400">
+                        {Object.keys(markedForReview).filter(k => markedForReview[Number(k)]).length}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground font-semibold">Marked Review</div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 rounded-xl bg-rose-500/10 border border-rose-500/20 p-2.5">
+                    <span className="size-4 rounded-md bg-rose-500 shrink-0 flex items-center justify-center text-[10px] text-white font-black">!</span>
+                    <div>
+                      <div className="text-xs font-black text-rose-600 dark:text-rose-400">
+                        {activeQuestions.filter((_, idx) => {
+                          const isAns = userAnswers[idx] !== undefined || Boolean((userNumericalAnswers[idx] || "").trim());
+                          return visitedQuestions[idx] && !isAns;
+                        }).length}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground font-semibold">Not Answered</div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 rounded-xl bg-muted/60 border border-border p-2.5">
+                    <span className="size-4 rounded-md bg-muted-foreground/30 shrink-0 flex items-center justify-center text-[10px] text-foreground font-black">○</span>
+                    <div>
+                      <div className="text-xs font-black text-foreground">
+                        {activeQuestions.filter((_, idx) => !visitedQuestions[idx]).length}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground font-semibold">Not Visited</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Filter Tabs */}
+                <div className="flex items-center gap-1.5 px-4 pt-3 pb-1 border-b border-border/40 overflow-x-auto text-xs font-bold">
+                  {(["all", "attempted", "unattempted", "review"] as const).map((filter) => (
+                    <button
+                      key={filter}
+                      onClick={() => setPaletteFilter(filter)}
+                      className={`px-3 py-1.5 rounded-xl capitalize transition shrink-0 ${
+                        paletteFilter === filter
+                          ? "bg-brand text-white shadow-xs"
+                          : "bg-muted/40 text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {filter === "all" ? `All (${activeQuestions.length})` : filter}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Grid of Questions */}
+                <div className="flex-1 overflow-y-auto p-4 sm:p-6">
+                  <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2.5">
+                    {activeQuestions.map((q, idx) => {
+                      const isAnswered =
+                        userAnswers[idx] !== undefined ||
+                        Boolean((userNumericalAnswers[idx] || "").trim());
+                      const isReview = markedForReview[idx] === true;
+                      const isVisited = visitedQuestions[idx] === true;
+                      const isCurrent = currentQIndex === idx;
+
+                      if (paletteFilter === "attempted" && !isAnswered) return null;
+                      if (paletteFilter === "unattempted" && isAnswered) return null;
+                      if (paletteFilter === "review" && !isReview) return null;
+
+                      let btnStyle = "bg-muted text-muted-foreground border-border";
+                      if (isAnswered && isReview) {
+                        btnStyle = "bg-purple-600 text-white border-purple-400 ring-2 ring-emerald-400";
+                      } else if (isAnswered) {
+                        btnStyle = "bg-emerald-500 text-white border-emerald-400";
+                      } else if (isReview) {
+                        btnStyle = "bg-purple-500 text-white border-purple-400";
+                      } else if (isVisited) {
+                        btnStyle = "bg-rose-500 text-white border-rose-400";
+                      }
+
+                      return (
+                        <button
+                          key={idx}
+                          onClick={() => {
+                            setCurrentQIndex(idx);
+                            setVisitedQuestions((prev) => ({ ...prev, [idx]: true }));
+                            setShowQuestionPaletteModal(false);
+                          }}
+                          className={`relative h-12 rounded-2xl border font-mono font-bold text-xs flex flex-col items-center justify-center transition-all ${btnStyle} ${
+                            isCurrent ? "ring-2 ring-primary ring-offset-2 scale-105 z-10" : "hover:opacity-90 active:scale-95"
+                          }`}
+                        >
+                          <span className="text-xs leading-none">{idx + 1}</span>
+                          <span className="text-[9px] font-semibold opacity-75 mt-0.5 uppercase tracking-tighter">
+                            {q.subject.slice(0, 3)}
+                          </span>
+                          {isAnswered && isReview && (
+                            <span className="absolute -top-1 -right-1 size-3 rounded-full bg-emerald-400 border-2 border-background" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Footer */}
+                <div className="flex items-center justify-between border-t border-border px-5 py-3.5 bg-muted/20">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowQuestionPaletteModal(false)}
+                    className="rounded-xl text-xs font-bold"
+                  >
+                    Resume Exam
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setShowQuestionPaletteModal(false);
+                      setShowSubmitConfirm(true);
+                    }}
+                    className="rounded-xl bg-brand text-xs font-black text-white hover:bg-brand/90"
+                  >
+                    Proceed to Submit
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Exit Confirmation Modal */}
           {showExitConfirm && (
@@ -1129,9 +1473,29 @@ export function SparkPrepEngine({
             <h3 className="font-display text-sm font-bold text-foreground">Question-by-Question Verified Solutions</h3>
             <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
               {lastResult.questions.map((q, idx) => {
-                const userAns = lastResult.answers[idx];
-                const isCorrect = userAns === q.answer;
-                const isUnattempted = userAns === undefined;
+                const isNumerical = q.type === "numerical";
+                let isCorrect = false;
+                let isUnattempted = true;
+                let userDisplayAnswer = "None";
+                let officialDisplayAnswer = "";
+
+                if (isNumerical) {
+                  const userNum = (lastResult.numericalAnswers?.[idx] || "").trim();
+                  isUnattempted = !userNum;
+                  const expected = String(q.numericalAnswer || "").trim();
+                  isCorrect = Boolean(
+                    userNum &&
+                    (userNum === expected || Math.abs(parseFloat(userNum) - parseFloat(expected)) < 0.01)
+                  );
+                  userDisplayAnswer = userNum || "None";
+                  officialDisplayAnswer = expected || "Value";
+                } else {
+                  const userAns = lastResult.answers[idx];
+                  isUnattempted = userAns === undefined;
+                  isCorrect = userAns === q.answer;
+                  userDisplayAnswer = userAns !== undefined ? (q.options[userAns] || "Selected Option") : "None";
+                  officialDisplayAnswer = q.options[q.answer] || "Correct Option";
+                }
 
                 return (
                   <div
@@ -1145,7 +1509,7 @@ export function SparkPrepEngine({
                     }`}
                   >
                     <div className="flex items-center justify-between font-bold">
-                      <span>Q{idx + 1}. {q.subject}</span>
+                      <span>Q{idx + 1}. {q.subject} {isNumerical ? "(Numerical)" : ""}</span>
                       <span className={isCorrect ? "text-mint font-extrabold" : isUnattempted ? "text-muted-foreground" : "text-rose-400 font-extrabold"}>
                         {isCorrect ? "✓ Correct (+4)" : isUnattempted ? "○ Unattempted (0)" : "✗ Incorrect (-1)"}
                       </span>
@@ -1157,12 +1521,12 @@ export function SparkPrepEngine({
                       <div className="text-[11px] font-bold text-muted-foreground flex flex-wrap items-center gap-1.5">
                         <span>Your Answer:</span>
                         <span className="text-foreground">
-                          {userAns !== undefined ? <MathView text={q.options[userAns]} isOption /> : "None"}
+                          {isNumerical ? userDisplayAnswer : <MathView text={userDisplayAnswer} isOption />}
                         </span>
                       </div>
                       <div className="text-[11px] font-bold text-mint flex flex-wrap items-center gap-1.5">
                         <span>Official Answer:</span>
-                        <MathView text={q.options[q.answer]} isOption />
+                        {isNumerical ? officialDisplayAnswer : <MathView text={officialDisplayAnswer} isOption />}
                       </div>
                       <div className="text-[11px] text-muted-foreground pt-1.5 border-t border-border/40 leading-relaxed space-y-1">
                         <div className="font-bold text-foreground">💡 Explanation:</div>
