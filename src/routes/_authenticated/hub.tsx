@@ -3,6 +3,7 @@ import { AppShell } from "@/components/AppShell";
 import { ExamHub } from "@/components/ExamHub";
 
 export const Route = createFileRoute("/_authenticated/hub")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Exam Hub & Progress — Study Spark" },

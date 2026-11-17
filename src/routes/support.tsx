@@ -26,6 +26,7 @@ import { useConfig } from "@/lib/app-config";
 import { initiateRazorpayDonation } from "@/lib/razorpay";
 
 export const Route = createFileRoute("/support")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Support & Donate — Study Spark" },
@@ -107,9 +108,9 @@ export function SupportPage() {
     setSending(true);
 
     try {
-      await supabase.from("feedback_inbox").insert({
-        user_id: user?.id ?? null,
-        message: `[SUPPORT: ${subject}] Contact: ${email}\n\n${message}`,
+      await supabase.rpc("send_feedback", {
+        _kind: "support",
+        _body: `[SUPPORT: ${subject}] Contact: ${email}\n\n${message}`,
       });
     } catch {
       // safe fallback
