@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import {
   Sparkles, Flame, Award, BookOpen, CheckCircle2, XCircle, ArrowRight, ArrowLeft,
   Bookmark, BookmarkCheck, Layers, ChevronRight, ListFilter, AlertTriangle, Play,
@@ -57,6 +57,9 @@ export function SparkSkoreEngine() {
 
   // ── Tier state ──
   const [selectedTier, setSelectedTier] = useState<"TIER_1" | "TIER_2" | "TIER_3">("TIER_1");
+  const [tierSubjectFilter, setTierSubjectFilter] = useState<"all" | "physics" | "chemistry" | "mathematics" | "biology">("all");
+  const [tierSortOrder, setTierSortOrder] = useState<"roi" | "p_appear" | "questions" | "alpha">("roi");
+  const [tierSearch, setTierSearch] = useState("");
 
   // ── Practice filter state ──
   const [examFilter, setExamFilter] = useState("JEE_MAIN");
@@ -320,6 +323,49 @@ export function SparkSkoreEngine() {
   const activeQuestion = questions[activeIndex];
   const currentTierData = SKORE_TIERS[selectedTier];
 
+  const processedTierTopics = useMemo(() => {
+    let list = currentTierData.topics;
+    if (tierSubjectFilter !== "all") {
+      list = list.filter((t) => t.subject.toLowerCase() === tierSubjectFilter.toLowerCase());
+    }
+    if (tierSearch.trim()) {
+      const q = tierSearch.toLowerCase();
+      list = list.filter(
+        (t) =>
+          t.topic_name.toLowerCase().includes(q) ||
+          (t.chapter && t.chapter.toLowerCase().includes(q))
+      );
+    }
+    return [...list].sort((a, b) => {
+      if (tierSortOrder === "p_appear") return b.p_appear - a.p_appear;
+      if (tierSortOrder === "questions") return b.question_count - a.question_count;
+      if (tierSortOrder === "alpha") return a.topic_name.localeCompare(b.topic_name);
+      return b.roi_score - a.roi_score; // default: highest ROI
+    });
+  }, [currentTierData, tierSubjectFilter, tierSearch, tierSortOrder]);
+
+  const practiceStats = useMemo(() => {
+    let correct = 0;
+    let wrong = 0;
+    questions.forEach((q) => {
+      const id = q.unique_id;
+      if (q.question.type?.toLowerCase().includes("numerical")) {
+        if (numericalResults[id] === "correct") correct++;
+        else if (numericalResults[id] === "wrong") wrong++;
+      } else {
+        const userAns = selectedAnswers[id];
+        if (userAns) {
+          const expected = String(q.question.correct_answer || "A").trim().toUpperCase();
+          if (userAns.toUpperCase() === expected) correct++;
+          else wrong++;
+        }
+      }
+    });
+    const totalAttempted = correct + wrong;
+    const accuracy = totalAttempted > 0 ? Math.round((correct / totalAttempted) * 100) : 0;
+    return { correct, wrong, totalAttempted, accuracy };
+  }, [questions, selectedAnswers, numericalResults]);
+
   return (
     <div className="space-y-5">
       {confettiActive && <ConfettiPop />}
@@ -453,21 +499,78 @@ export function SparkSkoreEngine() {
 
           {/* Active tier topic clusters */}
           <div className="rounded-2xl border border-border/70 bg-card shadow-sm overflow-hidden">
-            <div className="flex items-center justify-between p-4 border-b border-border/60 bg-muted/20">
-              <div>
-                <h3 className="text-base font-black text-foreground">{currentTierData.title}</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Sorted by ROI × Appearance Probability · {currentTierData.topics.length} clusters shown
-                </p>
+            <div className="p-4 border-b border-border/60 bg-muted/20 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <h3 className="text-base font-black text-foreground">{currentTierData.title}</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {currentTierData.overview.topicsCount} Clusters Total · {processedTierTopics.length} Matched · Sorted by {tierSortOrder.toUpperCase()}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <div className="relative min-w-[180px]">
+                    <Search className="size-3.5 absolute left-2.5 top-2.5 text-muted-foreground" />
+                    <input
+                      type="text"
+                      placeholder="Search clusters..."
+                      value={tierSearch}
+                      onChange={(e) => setTierSearch(e.target.value)}
+                      className="w-full rounded-xl border border-border bg-background pl-8 pr-3 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-primary/25"
+                    />
+                    {tierSearch && (
+                      <button onClick={() => setTierSearch("")} className="absolute right-2.5 top-2 text-xs text-muted-foreground hover:text-foreground">×</button>
+                    )}
+                  </div>
+                  <select
+                    value={tierSortOrder}
+                    onChange={(e: any) => setTierSortOrder(e.target.value)}
+                    className="rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-primary/25"
+                  >
+                    <option value="roi">🔥 Highest ROI</option>
+                    <option value="p_appear">🎯 High Appearance Prob</option>
+                    <option value="questions">📚 Most Questions</option>
+                    <option value="alpha">🔤 Alphabetical (A-Z)</option>
+                  </select>
+                </div>
               </div>
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold">
-                <TrendingUp className="size-3.5 text-emerald-500" />
-                <span>Highest impact first</span>
+
+              {/* Subject Filter Pills */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+                {[
+                  { id: "all", label: `All (${currentTierData.topics.length})` },
+                  { id: "physics", label: `⚛️ Physics (${currentTierData.topics.filter(t => t.subject === 'physics').length})` },
+                  { id: "chemistry", label: `🧪 Chemistry (${currentTierData.topics.filter(t => t.subject === 'chemistry').length})` },
+                  { id: "mathematics", label: `📐 Mathematics (${currentTierData.topics.filter(t => t.subject === 'mathematics').length})` },
+                  { id: "biology", label: `🧬 Biology (${currentTierData.topics.filter(t => t.subject === 'biology').length})` },
+                ].map((s) => {
+                  const isSel = tierSubjectFilter === s.id;
+                  return (
+                    <button
+                      key={s.id}
+                      onClick={() => setTierSubjectFilter(s.id as any)}
+                      className={`rounded-xl px-3 py-1 text-xs font-bold transition-all shrink-0 cursor-pointer ${
+                        isSel
+                          ? "bg-primary text-primary-foreground shadow-sm font-black"
+                          : "bg-background text-muted-foreground hover:text-foreground border border-border"
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3">
-              {currentTierData.topics.map((topic, idx) => {
+              {processedTierTopics.length === 0 ? (
+                <div className="col-span-2 p-12 text-center space-y-2">
+                  <p className="text-sm font-bold text-muted-foreground">No clusters found matching your filter</p>
+                  <Button size="sm" variant="outline" onClick={() => { setTierSubjectFilter("all"); setTierSearch(""); }} className="text-xs">Reset Filters</Button>
+                </div>
+              ) : processedTierTopics.map((topic, idx) => {
+                const topicNameLower = topic.topic_name.toLowerCase();
+                const isReduced = topicNameLower.includes("reduced");
+                const isDeleted = topicNameLower.includes("out of syllabus");
                 const subjectColors: Record<string, string> = {
                   chemistry: "text-green-600 dark:text-green-400 bg-green-500/10",
                   mathematics: "text-blue-600 dark:text-blue-400 bg-blue-500/10",
@@ -493,6 +596,19 @@ export function SparkSkoreEngine() {
                         {topic.p_appear >= 0.9 && (
                           <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
                             🔥 HOT
+                          </span>
+                        )}
+                        {isReduced ? (
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+                            ⚠️ Reduced 2026
+                          </span>
+                        ) : isDeleted ? (
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20">
+                            🚫 Deleted
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                            ✨ Core Active
                           </span>
                         )}
                       </div>
@@ -725,6 +841,43 @@ export function SparkSkoreEngine() {
             </div>
           ) : activeQuestion ? (
             <div className="space-y-3">
+              {/* Live Session Scorecard */}
+              <div className="rounded-xl border border-border/60 bg-muted/20 p-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 text-xs font-bold flex-wrap">
+                  <span className="flex items-center gap-1.5 text-foreground">
+                    <Brain className="size-4 text-primary" />
+                    <span>Accuracy: <strong className="text-emerald-500 font-black">{practiceStats.accuracy}%</strong></span>
+                  </span>
+                  <span className="text-border">·</span>
+                  <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                    <CheckCircle2 className="size-3.5" /> {practiceStats.correct} Correct
+                  </span>
+                  <span className="text-border">·</span>
+                  <span className="flex items-center gap-1 text-rose-500">
+                    <XCircle className="size-3.5" /> {practiceStats.wrong} Wrong
+                  </span>
+                  <span className="text-border">·</span>
+                  <span className="text-muted-foreground">
+                    Attempted: {practiceStats.totalAttempted} / {questions.length}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const shuffled = [...questions].sort(() => Math.random() - 0.5);
+                      setQuestions(shuffled);
+                      setActiveIndex(0);
+                      toast.success("Shuffled questions!");
+                    }}
+                    className="h-7 text-xs font-bold px-2.5 rounded-lg"
+                  >
+                    <RefreshCw className="size-3 mr-1" /> Shuffle
+                  </Button>
+                </div>
+              </div>
+
               {/* Question Index Palette (NTA Exam Style) */}
               {questions.length > 1 && (
                 <div className="rounded-xl border border-border/60 bg-card p-3 shadow-sm space-y-2">
@@ -738,7 +891,10 @@ export function SparkSkoreEngine() {
                   <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
                     {questions.map((q, idx) => {
                       const isCurrent = idx === activeIndex;
-                      const isAnswered = !!selectedAnswers[q.unique_id] || !!numericalResults[q.unique_id];
+                      const userAns = selectedAnswers[q.unique_id];
+                      const numRes = numericalResults[q.unique_id];
+                      const isCorrect = numRes === "correct" || (userAns && userAns.toUpperCase() === String(q.question.correct_answer || "A").trim().toUpperCase());
+                      const isWrong = numRes === "wrong" || (userAns && userAns.toUpperCase() !== String(q.question.correct_answer || "A").trim().toUpperCase());
                       const isSaved = bookmarkedIds.includes(q.unique_id);
                       return (
                         <button
@@ -750,8 +906,10 @@ export function SparkSkoreEngine() {
                           className={`size-7 rounded-lg text-xs font-bold shrink-0 transition flex items-center justify-center relative ${
                             isCurrent
                               ? "bg-primary text-primary-foreground shadow ring-2 ring-primary/40 font-black"
-                              : isAnswered
-                              ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
+                              : isCorrect
+                              ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 font-bold"
+                              : isWrong
+                              ? "bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/40 font-bold"
                               : "bg-muted/40 text-muted-foreground hover:bg-muted"
                           }`}
                         >
