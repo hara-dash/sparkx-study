@@ -42,7 +42,7 @@ export function GhostStudyRival({ className }: GhostRivalProps) {
       const dayEnd = new Date(dayStart);
       dayEnd.setHours(23, 59, 59, 999);
 
-      const { data } = await supabase
+      const { data }: { data: any[] | null } = await (supabase as any)
         .from("focus_sessions")
         .select("duration, subject")
         .eq("user_id", user.id)

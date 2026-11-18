@@ -25,4 +25,7 @@ export type TimerThemeProps = {
   onResumeIdle?: () => void;
   onFinishIdle?: () => void;
   hint?: string;
+  onAdjustTime?: (deltaSeconds: number) => void;
+  sessionSeconds?: number;
+  ambient?: { kind: string | null; play: (k: any) => void } | any;
 };

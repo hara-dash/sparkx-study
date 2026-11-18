@@ -2,6 +2,9 @@ import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+
+// Optional owner tables that may not exist in this backend; kept untyped on purpose.
+const legacyDb = supabase as any;
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -484,7 +487,7 @@ export function KeysAdmin() {
         .in("key", ["system_activation_keys", "keys_global_paused"]);
       if (error) throw error;
       const map = Object.fromEntries(data.map((r) => [r.key, r.value]));
-      const list = (Array.isArray(map["system_activation_keys"]) ? map["system_activation_keys"] : []) as StoredActivationKey[];
+      const list = (Array.isArray(map["system_activation_keys"]) ? map["system_activation_keys"] : []) as unknown as StoredActivationKey[];
       const globalPaused = map["keys_global_paused"] === true;
       return { list, globalPaused };
     },
@@ -601,7 +604,7 @@ export function KeysAdmin() {
 
       await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updatedKeys,
+        value: updatedKeys as any,
         updated_at: new Date().toISOString(),
       });
     },
@@ -641,7 +644,7 @@ export function KeysAdmin() {
       if (changed) {
         await supabase.from("app_config").upsert({
           key: "system_activation_keys",
-          value: updatedKeys,
+          value: updatedKeys as any,
           updated_at: new Date().toISOString(),
         });
       }
@@ -726,14 +729,14 @@ export function KeysAdmin() {
       // Save to app_config
       const { error: appConfigErr } = await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updated,
+        value: updated as any,
         updated_at: new Date().toISOString(),
       });
       if (appConfigErr) throw appConfigErr;
 
       // Also attempt writing to activation_keys table if it exists (dual write)
       try {
-        await supabase.from("activation_keys").insert({
+        await legacyDb.from("activation_keys").insert({
           key_hash: hashHex,
           display_prefix: key.slice(0, 9) + "…",
           note: note.trim() || null,
@@ -761,7 +764,7 @@ export function KeysAdmin() {
       const updated = keysList.map((k) => (k.id === id ? { ...k, is_paused: paused } : k));
       const { error } = await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updated,
+        value: updated as any,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;
@@ -779,7 +782,7 @@ export function KeysAdmin() {
       const updated = keysList.filter((k) => k.id !== id);
       const { error } = await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updated,
+        value: updated as any,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;
@@ -1316,7 +1319,7 @@ export function ModerationAdmin() {
     queryKey: ["chat-reports"],
     queryFn: async () => {
       try {
-        const { data, error } = await supabase
+        const { data, error } = await legacyDb
           .from("chat_reports")
           .select("id, message_content, violation_type, severity, reviewed, created_at, user_id")
           .order("created_at", { ascending: false })
@@ -1336,7 +1339,7 @@ export function ModerationAdmin() {
     queryKey: ["chat-bans"],
     queryFn: async () => {
       try {
-        const { data, error } = await supabase
+        const { data, error } = await legacyDb
           .from("chat_bans")
           .select("id, user_id, banned_until, is_permanent, reason, created_at")
           .order("created_at", { ascending: false })
@@ -1354,7 +1357,7 @@ export function ModerationAdmin() {
 
   const markReviewed = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("chat_reports").update({ reviewed: true }).eq("id", id);
+      const { error } = await legacyDb.from("chat_reports").update({ reviewed: true }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -1365,7 +1368,7 @@ export function ModerationAdmin() {
 
   const liftBan = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("chat_bans").delete().eq("id", id);
+      const { error } = await legacyDb.from("chat_bans").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -1374,9 +1377,9 @@ export function ModerationAdmin() {
     },
   });
 
-  const unreviewed = (reports.data ?? []).filter((r) => !r.reviewed);
+  const unreviewed = (reports.data ?? []).filter((r: any) => !r.reviewed);
   const activeBans = (bans.data ?? []).filter(
-    (b) => b.is_permanent || (b.banned_until && new Date(b.banned_until) > new Date()),
+    (b: any) => b.is_permanent || (b.banned_until && new Date(b.banned_until) > new Date()),
   );
 
   return (
@@ -1394,7 +1397,7 @@ export function ModerationAdmin() {
           <p className="mt-3 text-sm text-ink/40">No unreviewed reports. All clear ✅</p>
         )}
         <div className="mt-3 space-y-2">
-          {unreviewed.map((r) => (
+          {unreviewed.map((r: any) => (
             <div key={r.id} className="rounded-2xl bg-brand/8 px-4 py-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex-1 min-w-0">
@@ -1426,7 +1429,7 @@ export function ModerationAdmin() {
           <p className="mt-3 text-sm text-ink/40">No active bans or restrictions.</p>
         )}
         <div className="mt-3 space-y-2">
-          {activeBans.map((b) => (
+          {activeBans.map((b: any) => (
             <div
               key={b.id}
               className="flex items-center justify-between rounded-2xl bg-ink/5 px-4 py-3"
@@ -1468,7 +1471,7 @@ export function AnnouncementsAdmin() {
     queryKey: ["announcements"],
     queryFn: async () => {
       try {
-        const { data, error } = await supabase
+        const { data, error } = await legacyDb
           .from("announcements")
           .select("id, title, message, target_exam, is_active, created_at")
           .order("created_at", { ascending: false })
@@ -1486,7 +1489,7 @@ export function AnnouncementsAdmin() {
   const create = useMutation({
     mutationFn: async () => {
       if (!title.trim() || !message.trim()) throw new Error("Title and message required");
-      const { error } = await supabase.from("announcements").insert({
+      const { error } = await legacyDb.from("announcements").insert({
         title: title.trim(),
         message: message.trim(),
         target_exam: targetExam,
@@ -1505,7 +1508,7 @@ export function AnnouncementsAdmin() {
 
   const toggleActive = useMutation({
     mutationFn: async ({ id, val }: { id: string; val: boolean }) => {
-      const { error } = await supabase.from("announcements").update({ is_active: val }).eq("id", id);
+      const { error } = await legacyDb.from("announcements").update({ is_active: val }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["announcements"] }),
@@ -1559,7 +1562,7 @@ export function AnnouncementsAdmin() {
           <p className="mt-3 text-sm text-ink/40">No announcements yet.</p>
         )}
         <div className="mt-3 space-y-2">
-          {(announcements.data ?? []).map((a) => (
+          {(announcements.data ?? []).map((a: any) => (
             <div
               key={a.id}
               className="flex items-start justify-between gap-3 rounded-2xl bg-ink/5 px-4 py-3"
