@@ -87,16 +87,33 @@ export const Route = createFileRoute("/api/questions")({
           let filtered = [...(localBank as any[])];
 
           if (exam && exam !== "all") {
-            filtered = filtered.filter((q) => q.question?.exam?.toUpperCase() === exam.toUpperCase());
+            const examUpper = exam.toUpperCase();
+            filtered = filtered.filter((q) => {
+              if (q.question?.exam?.toUpperCase() !== examUpper) return false;
+              const qSubj = (q.question?.subject || "").toLowerCase();
+              if (examUpper === "JEE_MAIN" || examUpper === "JEE") {
+                return qSubj === "physics" || qSubj === "chemistry" || qSubj === "mathematics";
+              }
+              if (examUpper === "NEET" || examUpper === "NEET_UG") {
+                return (
+                  qSubj === "physics" ||
+                  qSubj === "chemistry" ||
+                  qSubj === "biology" ||
+                  qSubj === "botany" ||
+                  qSubj === "zoology"
+                );
+              }
+              return true;
+            });
           }
           if (subject && subject !== "all") {
             filtered = filtered.filter(
-              (q) => q.question?.subject?.toLowerCase() === subject.toLowerCase()
+              (q) => q.question?.subject?.toLowerCase() === subject.toLowerCase(),
             );
           }
           if (topic && topic !== "all") {
             filtered = filtered.filter((q) =>
-              q.question?.topic?.toLowerCase().includes(topic.toLowerCase())
+              q.question?.topic?.toLowerCase().includes(topic.toLowerCase()),
             );
           }
           if (year && !isNaN(year) && year > 0) {
@@ -104,7 +121,7 @@ export const Route = createFileRoute("/api/questions")({
           }
           if (type && type !== "all") {
             filtered = filtered.filter((q) =>
-              q.question?.type?.toLowerCase().includes(type.toLowerCase())
+              q.question?.type?.toLowerCase().includes(type.toLowerCase()),
             );
           }
           if (query) {
@@ -112,7 +129,7 @@ export const Route = createFileRoute("/api/questions")({
               (q) =>
                 q.question?.text?.toLowerCase().includes(query) ||
                 q.question?.topic?.toLowerCase().includes(query) ||
-                q.question?.solution_text?.toLowerCase().includes(query)
+                q.question?.solution_text?.toLowerCase().includes(query),
             );
           }
 
@@ -131,7 +148,10 @@ export const Route = createFileRoute("/api/questions")({
           cache.set(cacheKey, { time: Date.now(), data: fallbackResult });
           return jsonResponse(200, fallbackResult);
         } catch (err: any) {
-          return jsonResponse(500, { error: "Failed to process question request", message: err?.message });
+          return jsonResponse(500, {
+            error: "Failed to process question request",
+            message: err?.message,
+          });
         }
       },
     },

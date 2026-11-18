@@ -40,6 +40,8 @@ import { MathView } from "@/components/MathView";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import examsideCatalog from "@/lib/examside-papers.json";
+import { resolveSparkEngineExam } from "@/lib/active-exam";
+import { isSubjectAllowedForExam } from "@/lib/skore-data";
 
 export interface PastPaperItem {
   id: string;
@@ -116,93 +118,562 @@ export const PAST_PAPERS: PastPaperItem[] = examsideCatalog as PastPaperItem[];
 // ============================================================================
 export const CHAPTER_PYQS: ChapterPYQItem[] = [
   // Physics
-  { id: "phy-kinematics", name: "Kinematics & Laws of Motion", subject: "Physics", exam: "jee", pyqCount: 28, weightage: "9% Weightage", importantTopics: ["Projectile Motion", "Friction", "Relative Velocity"] },
-  { id: "phy-rotational", name: "Rotational Dynamics & Gravitation", subject: "Physics", exam: "jee", pyqCount: 32, weightage: "11% Weightage", importantTopics: ["Moment of Inertia", "Rolling", "Orbital Velocity"] },
-  { id: "phy-current", name: "Current Electricity & Magnetism", subject: "Physics", exam: "jee", pyqCount: 38, weightage: "13% Weightage", importantTopics: ["Kirchhoff's Laws", "Biot-Savart", "Cyclotron"] },
-  { id: "phy-optics", name: "Ray & Wave Optics", subject: "Physics", exam: "jee", pyqCount: 34, weightage: "12% Weightage", importantTopics: ["TIR & Prisms", "Interference", "Diffraction"] },
-  { id: "phy-thermo", name: "Thermodynamics & Kinetic Theory", subject: "Physics", exam: "jee", pyqCount: 26, weightage: "8% Weightage", importantTopics: ["Carnot Engine", "Adiabatic Process", "Mean Free Path"] },
-  { id: "phy-modern", name: "Modern Physics & Semiconductors", subject: "Physics", exam: "jee", pyqCount: 42, weightage: "14% Weightage", importantTopics: ["Photoelectric Effect", "Bohr Model", "p-n Junction"] },
+  {
+    id: "phy-kinematics",
+    name: "Kinematics & Laws of Motion",
+    subject: "Physics",
+    exam: "jee",
+    pyqCount: 28,
+    weightage: "9% Weightage",
+    importantTopics: ["Projectile Motion", "Friction", "Relative Velocity"],
+  },
+  {
+    id: "phy-rotational",
+    name: "Rotational Dynamics & Gravitation",
+    subject: "Physics",
+    exam: "jee",
+    pyqCount: 32,
+    weightage: "11% Weightage",
+    importantTopics: ["Moment of Inertia", "Rolling", "Orbital Velocity"],
+  },
+  {
+    id: "phy-current",
+    name: "Current Electricity & Magnetism",
+    subject: "Physics",
+    exam: "jee",
+    pyqCount: 38,
+    weightage: "13% Weightage",
+    importantTopics: ["Kirchhoff's Laws", "Biot-Savart", "Cyclotron"],
+  },
+  {
+    id: "phy-optics",
+    name: "Ray & Wave Optics",
+    subject: "Physics",
+    exam: "jee",
+    pyqCount: 34,
+    weightage: "12% Weightage",
+    importantTopics: ["TIR & Prisms", "Interference", "Diffraction"],
+  },
+  {
+    id: "phy-thermo",
+    name: "Thermodynamics & Kinetic Theory",
+    subject: "Physics",
+    exam: "jee",
+    pyqCount: 26,
+    weightage: "8% Weightage",
+    importantTopics: ["Carnot Engine", "Adiabatic Process", "Mean Free Path"],
+  },
+  {
+    id: "phy-modern",
+    name: "Modern Physics & Semiconductors",
+    subject: "Physics",
+    exam: "jee",
+    pyqCount: 42,
+    weightage: "14% Weightage",
+    importantTopics: ["Photoelectric Effect", "Bohr Model", "p-n Junction"],
+  },
 
   // Chemistry
-  { id: "chem-bonding", name: "Chemical Bonding & Molecular Structure", subject: "Chemistry", exam: "jee", pyqCount: 36, weightage: "11% Weightage", importantTopics: ["VSEPR Theory", "Hybridization", "MOT"] },
-  { id: "chem-thermo", name: "Thermodynamics & Chemical Equilibrium", subject: "Chemistry", exam: "jee", pyqCount: 30, weightage: "9% Weightage", importantTopics: ["Gibbs Free Energy", "Le Chatelier", "Buffer Solutions"] },
-  { id: "chem-coord", name: "Coordination Compounds & Metallurgy", subject: "Chemistry", exam: "jee", pyqCount: 28, weightage: "10% Weightage", importantTopics: ["CFT & Isomerism", "IUPAC Naming", "Magnetic Moments"] },
-  { id: "chem-organic", name: "Organic Reaction Mechanisms & Hydrocarbons", subject: "Chemistry", exam: "jee", pyqCount: 44, weightage: "15% Weightage", importantTopics: ["SN1 vs SN2", "Electrophilic Addition", "Aldol & Cannizzaro"] },
-  { id: "chem-electro", name: "Electrochemistry & Chemical Kinetics", subject: "Chemistry", exam: "jee", pyqCount: 32, weightage: "10% Weightage", importantTopics: ["Nernst Equation", "Arrhenius Law", "Conductance"] },
-  { id: "chem-pblock", name: "p-Block & d-Block Elements", subject: "Chemistry", exam: "jee", pyqCount: 26, weightage: "8% Weightage", importantTopics: ["Lanthanoid Contraction", "Oxoacids", "Interhalogens"] },
+  {
+    id: "chem-bonding",
+    name: "Chemical Bonding & Molecular Structure",
+    subject: "Chemistry",
+    exam: "jee",
+    pyqCount: 36,
+    weightage: "11% Weightage",
+    importantTopics: ["VSEPR Theory", "Hybridization", "MOT"],
+  },
+  {
+    id: "chem-thermo",
+    name: "Thermodynamics & Chemical Equilibrium",
+    subject: "Chemistry",
+    exam: "jee",
+    pyqCount: 30,
+    weightage: "9% Weightage",
+    importantTopics: ["Gibbs Free Energy", "Le Chatelier", "Buffer Solutions"],
+  },
+  {
+    id: "chem-coord",
+    name: "Coordination Compounds & Metallurgy",
+    subject: "Chemistry",
+    exam: "jee",
+    pyqCount: 28,
+    weightage: "10% Weightage",
+    importantTopics: ["CFT & Isomerism", "IUPAC Naming", "Magnetic Moments"],
+  },
+  {
+    id: "chem-organic",
+    name: "Organic Reaction Mechanisms & Hydrocarbons",
+    subject: "Chemistry",
+    exam: "jee",
+    pyqCount: 44,
+    weightage: "15% Weightage",
+    importantTopics: ["SN1 vs SN2", "Electrophilic Addition", "Aldol & Cannizzaro"],
+  },
+  {
+    id: "chem-electro",
+    name: "Electrochemistry & Chemical Kinetics",
+    subject: "Chemistry",
+    exam: "jee",
+    pyqCount: 32,
+    weightage: "10% Weightage",
+    importantTopics: ["Nernst Equation", "Arrhenius Law", "Conductance"],
+  },
+  {
+    id: "chem-pblock",
+    name: "p-Block & d-Block Elements",
+    subject: "Chemistry",
+    exam: "jee",
+    pyqCount: 26,
+    weightage: "8% Weightage",
+    importantTopics: ["Lanthanoid Contraction", "Oxoacids", "Interhalogens"],
+  },
 
   // Mathematics (JEE)
-  { id: "math-calculus", name: "Calculus: Differential & Integral", subject: "Mathematics", exam: "jee", pyqCount: 48, weightage: "22% Weightage", importantTopics: ["L'Hopital Rule", "Definite Integrals", "Differential Equations"] },
-  { id: "math-conics", name: "Coordinate Geometry & Conics", subject: "Mathematics", exam: "jee", pyqCount: 36, weightage: "14% Weightage", importantTopics: ["Parabola & Tangents", "Circles", "Hyperbola"] },
-  { id: "math-matrices", name: "Matrices, Determinants & Equations", subject: "Mathematics", exam: "jee", pyqCount: 24, weightage: "10% Weightage", importantTopics: ["Cramer's Rule", "Adjoint & Inverse", "Eigenproperties"] },
-  { id: "math-vectors", name: "Vectors & 3D Geometry", subject: "Mathematics", exam: "jee", pyqCount: 32, weightage: "13% Weightage", importantTopics: ["Shortest Distance", "Dot & Cross Product", "Planes"] },
-  { id: "math-prob", name: "Probability & Statistics", subject: "Mathematics", exam: "jee", pyqCount: 22, weightage: "9% Weightage", importantTopics: ["Bayes' Theorem", "Binomial Distribution", "Variance"] },
-  { id: "math-complex", name: "Complex Numbers & Quadratics", subject: "Mathematics", exam: "jee", pyqCount: 26, weightage: "10% Weightage", importantTopics: ["De Moivre's Theorem", "Roots of Unity", "Location of Roots"] },
+  {
+    id: "math-calculus",
+    name: "Calculus: Differential & Integral",
+    subject: "Mathematics",
+    exam: "jee",
+    pyqCount: 48,
+    weightage: "22% Weightage",
+    importantTopics: ["L'Hopital Rule", "Definite Integrals", "Differential Equations"],
+  },
+  {
+    id: "math-conics",
+    name: "Coordinate Geometry & Conics",
+    subject: "Mathematics",
+    exam: "jee",
+    pyqCount: 36,
+    weightage: "14% Weightage",
+    importantTopics: ["Parabola & Tangents", "Circles", "Hyperbola"],
+  },
+  {
+    id: "math-matrices",
+    name: "Matrices, Determinants & Equations",
+    subject: "Mathematics",
+    exam: "jee",
+    pyqCount: 24,
+    weightage: "10% Weightage",
+    importantTopics: ["Cramer's Rule", "Adjoint & Inverse", "Eigenproperties"],
+  },
+  {
+    id: "math-vectors",
+    name: "Vectors & 3D Geometry",
+    subject: "Mathematics",
+    exam: "jee",
+    pyqCount: 32,
+    weightage: "13% Weightage",
+    importantTopics: ["Shortest Distance", "Dot & Cross Product", "Planes"],
+  },
+  {
+    id: "math-prob",
+    name: "Probability & Statistics",
+    subject: "Mathematics",
+    exam: "jee",
+    pyqCount: 22,
+    weightage: "9% Weightage",
+    importantTopics: ["Bayes' Theorem", "Binomial Distribution", "Variance"],
+  },
+  {
+    id: "math-complex",
+    name: "Complex Numbers & Quadratics",
+    subject: "Mathematics",
+    exam: "jee",
+    pyqCount: 26,
+    weightage: "10% Weightage",
+    importantTopics: ["De Moivre's Theorem", "Roots of Unity", "Location of Roots"],
+  },
 
   // Biology (NEET)
-  { id: "bio-physio", name: "Human Physiology & Organ Systems", subject: "Zoology", exam: "neet", pyqCount: 56, weightage: "20% Weightage", importantTopics: ["Neural Control", "Endocrine System", "Cardiac Cycle"] },
-  { id: "bio-genetics", name: "Genetics & Molecular Basis", subject: "Botany", exam: "neet", pyqCount: 62, weightage: "22% Weightage", importantTopics: ["DNA Replication", "Mendelian Ratios", "Lac Operon"] },
-  { id: "bio-ecology", name: "Ecology, Biodiversity & Environment", subject: "Botany", exam: "neet", pyqCount: 34, weightage: "12% Weightage", importantTopics: ["Ecological Pyramids", "Biodiversity Hotspots", "Succession"] },
-  { id: "bio-plant", name: "Plant Physiology & Photosynthesis", subject: "Botany", exam: "neet", pyqCount: 38, weightage: "14% Weightage", importantTopics: ["C3 vs C4 Cycle", "Plant Hormones", "Transpiration"] },
-  { id: "bio-cell", name: "Cell Biology & Biomolecules", subject: "Botany", exam: "neet", pyqCount: 40, weightage: "14% Weightage", importantTopics: ["Meiosis Phases", "Enzyme Kinetics", "Endomembrane System"] },
-  { id: "bio-repro", name: "Reproduction in Organisms & Humans", subject: "Zoology", exam: "neet", pyqCount: 36, weightage: "13% Weightage", importantTopics: ["Double Fertilization", "Menstrual Cycle", "Assisted Reproduction"] },
+  {
+    id: "bio-physio",
+    name: "Human Physiology & Organ Systems",
+    subject: "Zoology",
+    exam: "neet",
+    pyqCount: 56,
+    weightage: "20% Weightage",
+    importantTopics: ["Neural Control", "Endocrine System", "Cardiac Cycle"],
+  },
+  {
+    id: "bio-genetics",
+    name: "Genetics & Molecular Basis",
+    subject: "Botany",
+    exam: "neet",
+    pyqCount: 62,
+    weightage: "22% Weightage",
+    importantTopics: ["DNA Replication", "Mendelian Ratios", "Lac Operon"],
+  },
+  {
+    id: "bio-ecology",
+    name: "Ecology, Biodiversity & Environment",
+    subject: "Botany",
+    exam: "neet",
+    pyqCount: 34,
+    weightage: "12% Weightage",
+    importantTopics: ["Ecological Pyramids", "Biodiversity Hotspots", "Succession"],
+  },
+  {
+    id: "bio-plant",
+    name: "Plant Physiology & Photosynthesis",
+    subject: "Botany",
+    exam: "neet",
+    pyqCount: 38,
+    weightage: "14% Weightage",
+    importantTopics: ["C3 vs C4 Cycle", "Plant Hormones", "Transpiration"],
+  },
+  {
+    id: "bio-cell",
+    name: "Cell Biology & Biomolecules",
+    subject: "Botany",
+    exam: "neet",
+    pyqCount: 40,
+    weightage: "14% Weightage",
+    importantTopics: ["Meiosis Phases", "Enzyme Kinetics", "Endomembrane System"],
+  },
+  {
+    id: "bio-repro",
+    name: "Reproduction in Organisms & Humans",
+    subject: "Zoology",
+    exam: "neet",
+    pyqCount: 36,
+    weightage: "13% Weightage",
+    importantTopics: ["Double Fertilization", "Menstrual Cycle", "Assisted Reproduction"],
+  },
 
   // BITSAT Chapters
-  { id: "bitsat-phy-mech", name: "Kinematics & Dynamics of Particles", subject: "Physics", exam: "bitsat", pyqCount: 42, weightage: "18% Weightage", importantTopics: ["Error Analysis", "Vernier & Screw Gauge", "Projectile"] },
-  { id: "bitsat-chem-organic", name: "Organic Reaction Pathways & Aromaticity", subject: "Chemistry", exam: "bitsat", pyqCount: 38, weightage: "16% Weightage", importantTopics: ["SN1 vs SN2", "Electrophilic Substitution", "Polymers"] },
-  { id: "bitsat-math-calc", name: "Calculus & Vector Geometry", subject: "Mathematics", exam: "bitsat", pyqCount: 46, weightage: "24% Weightage", importantTopics: ["Definite Integrals", "Tangents & Normals", "Dot & Cross Product"] },
-  { id: "bitsat-eng-vocab", name: "English Proficiency & Spotting Errors", subject: "English", exam: "bitsat", pyqCount: 32, weightage: "10% Weightage", importantTopics: ["Synonyms/Antonyms", "Sentence Completion", "Grammar Rules"] },
-  { id: "bitsat-reasoning", name: "Logical Reasoning & Pattern Analysis", subject: "Logical Reasoning", exam: "bitsat", pyqCount: 36, weightage: "12% Weightage", importantTopics: ["Series Completion", "Analogy", "Deductive Syllogisms"] },
+  {
+    id: "bitsat-phy-mech",
+    name: "Kinematics & Dynamics of Particles",
+    subject: "Physics",
+    exam: "bitsat",
+    pyqCount: 42,
+    weightage: "18% Weightage",
+    importantTopics: ["Error Analysis", "Vernier & Screw Gauge", "Projectile"],
+  },
+  {
+    id: "bitsat-chem-organic",
+    name: "Organic Reaction Pathways & Aromaticity",
+    subject: "Chemistry",
+    exam: "bitsat",
+    pyqCount: 38,
+    weightage: "16% Weightage",
+    importantTopics: ["SN1 vs SN2", "Electrophilic Substitution", "Polymers"],
+  },
+  {
+    id: "bitsat-math-calc",
+    name: "Calculus & Vector Geometry",
+    subject: "Mathematics",
+    exam: "bitsat",
+    pyqCount: 46,
+    weightage: "24% Weightage",
+    importantTopics: ["Definite Integrals", "Tangents & Normals", "Dot & Cross Product"],
+  },
+  {
+    id: "bitsat-eng-vocab",
+    name: "English Proficiency & Spotting Errors",
+    subject: "English",
+    exam: "bitsat",
+    pyqCount: 32,
+    weightage: "10% Weightage",
+    importantTopics: ["Synonyms/Antonyms", "Sentence Completion", "Grammar Rules"],
+  },
+  {
+    id: "bitsat-reasoning",
+    name: "Logical Reasoning & Pattern Analysis",
+    subject: "Logical Reasoning",
+    exam: "bitsat",
+    pyqCount: 36,
+    weightage: "12% Weightage",
+    importantTopics: ["Series Completion", "Analogy", "Deductive Syllogisms"],
+  },
 
   // GATE CSE Chapters
-  { id: "gate-toc", name: "Theory of Computation & Automata", subject: "Computer Science", exam: "gate", pyqCount: 44, weightage: "11% Weightage", importantTopics: ["DFA & NFA", "Context-Free Grammars", "Pumping Lemma", "Turing Machines"] },
-  { id: "gate-algo", name: "Algorithms & Asymptotic Analysis", subject: "Computer Science", exam: "gate", pyqCount: 52, weightage: "14% Weightage", importantTopics: ["Dynamic Programming", "Dijkstra & MST", "Recurrence Relations"] },
-  { id: "gate-os", name: "Operating Systems & Concurrency", subject: "Computer Science", exam: "gate", pyqCount: 48, weightage: "12% Weightage", importantTopics: ["Virtual Memory & Paging", "Semaphores & Mutex", "Deadlock Prevention"] },
-  { id: "gate-cn", name: "Computer Networks & Flow Control", subject: "Computer Science", exam: "gate", pyqCount: 42, weightage: "10% Weightage", importantTopics: ["TCP Sliding Window", "IP Subnetting", "Routing Algorithms"] },
-  { id: "gate-dbms", name: "Database Systems & Transactions", subject: "Computer Science", exam: "gate", pyqCount: 40, weightage: "10% Weightage", importantTopics: ["B+ Trees", "ACID & Serializability", "Relational Algebra"] },
-  { id: "gate-math", name: "Discrete Maths & Linear Algebra", subject: "Engineering Mathematics", exam: "gate", pyqCount: 46, weightage: "13% Weightage", importantTopics: ["Graph Theory", "Eigenvalues", "Probability & Baye's Rule"] },
+  {
+    id: "gate-toc",
+    name: "Theory of Computation & Automata",
+    subject: "Computer Science",
+    exam: "gate",
+    pyqCount: 44,
+    weightage: "11% Weightage",
+    importantTopics: ["DFA & NFA", "Context-Free Grammars", "Pumping Lemma", "Turing Machines"],
+  },
+  {
+    id: "gate-algo",
+    name: "Algorithms & Asymptotic Analysis",
+    subject: "Computer Science",
+    exam: "gate",
+    pyqCount: 52,
+    weightage: "14% Weightage",
+    importantTopics: ["Dynamic Programming", "Dijkstra & MST", "Recurrence Relations"],
+  },
+  {
+    id: "gate-os",
+    name: "Operating Systems & Concurrency",
+    subject: "Computer Science",
+    exam: "gate",
+    pyqCount: 48,
+    weightage: "12% Weightage",
+    importantTopics: ["Virtual Memory & Paging", "Semaphores & Mutex", "Deadlock Prevention"],
+  },
+  {
+    id: "gate-cn",
+    name: "Computer Networks & Flow Control",
+    subject: "Computer Science",
+    exam: "gate",
+    pyqCount: 42,
+    weightage: "10% Weightage",
+    importantTopics: ["TCP Sliding Window", "IP Subnetting", "Routing Algorithms"],
+  },
+  {
+    id: "gate-dbms",
+    name: "Database Systems & Transactions",
+    subject: "Computer Science",
+    exam: "gate",
+    pyqCount: 40,
+    weightage: "10% Weightage",
+    importantTopics: ["B+ Trees", "ACID & Serializability", "Relational Algebra"],
+  },
+  {
+    id: "gate-math",
+    name: "Discrete Maths & Linear Algebra",
+    subject: "Engineering Mathematics",
+    exam: "gate",
+    pyqCount: 46,
+    weightage: "13% Weightage",
+    importantTopics: ["Graph Theory", "Eigenvalues", "Probability & Baye's Rule"],
+  },
 
   // UPSC CSE Chapters
-  { id: "upsc-polity", name: "Indian Constitution, Rights & Governance", subject: "Polity", exam: "upsc", pyqCount: 65, weightage: "18% Weightage", importantTopics: ["Fundamental Rights", "Parliamentary Procedures", "Judicial Review"] },
-  { id: "upsc-history", name: "Modern Indian History & Freedom Struggle", subject: "History", exam: "upsc", pyqCount: 55, weightage: "15% Weightage", importantTopics: ["1857 Revolt to 1947", "Socio-Religious Movements", "Governor Generals"] },
-  { id: "upsc-geo", name: "Physical & Economic Geography", subject: "Geography", exam: "upsc", pyqCount: 50, weightage: "14% Weightage", importantTopics: ["Monsoon Mechanism", "Plate Tectonics", "River Systems & Minerals"] },
-  { id: "upsc-eco", name: "Indian Economy, Fiscal Policy & Banking", subject: "Economy", exam: "upsc", pyqCount: 60, weightage: "17% Weightage", importantTopics: ["Monetary Policy", "Inflation & CPI", "Balance of Payments", "Budget"] },
-  { id: "upsc-env", name: "Ecology, Biodiversity & Conventions", subject: "Environment", exam: "upsc", pyqCount: 58, weightage: "16% Weightage", importantTopics: ["National Parks & Wildlife", "UNFCCC & COP", "Pollutants & Ramsar"] },
-  { id: "upsc-scitech", name: "Science, Biotechnology & Space Technology", subject: "Science & Tech", exam: "upsc", pyqCount: 48, weightage: "12% Weightage", importantTopics: ["Genome Editing & CRISPR", "ISRO & Gaganyaan", "Nanotechnology"] },
+  {
+    id: "upsc-polity",
+    name: "Indian Constitution, Rights & Governance",
+    subject: "Polity",
+    exam: "upsc",
+    pyqCount: 65,
+    weightage: "18% Weightage",
+    importantTopics: ["Fundamental Rights", "Parliamentary Procedures", "Judicial Review"],
+  },
+  {
+    id: "upsc-history",
+    name: "Modern Indian History & Freedom Struggle",
+    subject: "History",
+    exam: "upsc",
+    pyqCount: 55,
+    weightage: "15% Weightage",
+    importantTopics: ["1857 Revolt to 1947", "Socio-Religious Movements", "Governor Generals"],
+  },
+  {
+    id: "upsc-geo",
+    name: "Physical & Economic Geography",
+    subject: "Geography",
+    exam: "upsc",
+    pyqCount: 50,
+    weightage: "14% Weightage",
+    importantTopics: ["Monsoon Mechanism", "Plate Tectonics", "River Systems & Minerals"],
+  },
+  {
+    id: "upsc-eco",
+    name: "Indian Economy, Fiscal Policy & Banking",
+    subject: "Economy",
+    exam: "upsc",
+    pyqCount: 60,
+    weightage: "17% Weightage",
+    importantTopics: ["Monetary Policy", "Inflation & CPI", "Balance of Payments", "Budget"],
+  },
+  {
+    id: "upsc-env",
+    name: "Ecology, Biodiversity & Conventions",
+    subject: "Environment",
+    exam: "upsc",
+    pyqCount: 58,
+    weightage: "16% Weightage",
+    importantTopics: ["National Parks & Wildlife", "UNFCCC & COP", "Pollutants & Ramsar"],
+  },
+  {
+    id: "upsc-scitech",
+    name: "Science, Biotechnology & Space Technology",
+    subject: "Science & Tech",
+    exam: "upsc",
+    pyqCount: 48,
+    weightage: "12% Weightage",
+    importantTopics: ["Genome Editing & CRISPR", "ISRO & Gaganyaan", "Nanotechnology"],
+  },
 
   // NDA Chapters
-  { id: "nda-math-algebra", name: "Algebra, Matrices & Determinants", subject: "Mathematics", exam: "nda", pyqCount: 55, weightage: "25% Weightage", importantTopics: ["Complex Numbers", "Quadratic Equations", "Cramer's Rule"] },
-  { id: "nda-math-trig", name: "Trigonometry & Properties of Triangles", subject: "Mathematics", exam: "nda", pyqCount: 45, weightage: "20% Weightage", importantTopics: ["Trigonometric Identities", "Heights and Distances", "Inverse Trig"] },
-  { id: "nda-math-calc", name: "Differential & Integral Calculus", subject: "Mathematics", exam: "nda", pyqCount: 50, weightage: "22% Weightage", importantTopics: ["Limits & Continuity", "Definite Integrals", "Differential Equations"] },
-  { id: "nda-gat-eng", name: "English Comprehension & Grammar", subject: "General Ability", exam: "nda", pyqCount: 60, weightage: "20% Weightage", importantTopics: ["Spotting Errors", "Idioms & Phrases", "Antonyms/Synonyms"] },
-  { id: "nda-gat-sci", name: "General Science (Physics & Chemistry)", subject: "General Ability", exam: "nda", pyqCount: 55, weightage: "20% Weightage", importantTopics: ["Newton's Laws", "Thermodynamics", "Chemical Reactions"] },
+  {
+    id: "nda-math-algebra",
+    name: "Algebra, Matrices & Determinants",
+    subject: "Mathematics",
+    exam: "nda",
+    pyqCount: 55,
+    weightage: "25% Weightage",
+    importantTopics: ["Complex Numbers", "Quadratic Equations", "Cramer's Rule"],
+  },
+  {
+    id: "nda-math-trig",
+    name: "Trigonometry & Properties of Triangles",
+    subject: "Mathematics",
+    exam: "nda",
+    pyqCount: 45,
+    weightage: "20% Weightage",
+    importantTopics: ["Trigonometric Identities", "Heights and Distances", "Inverse Trig"],
+  },
+  {
+    id: "nda-math-calc",
+    name: "Differential & Integral Calculus",
+    subject: "Mathematics",
+    exam: "nda",
+    pyqCount: 50,
+    weightage: "22% Weightage",
+    importantTopics: ["Limits & Continuity", "Definite Integrals", "Differential Equations"],
+  },
+  {
+    id: "nda-gat-eng",
+    name: "English Comprehension & Grammar",
+    subject: "General Ability",
+    exam: "nda",
+    pyqCount: 60,
+    weightage: "20% Weightage",
+    importantTopics: ["Spotting Errors", "Idioms & Phrases", "Antonyms/Synonyms"],
+  },
+  {
+    id: "nda-gat-sci",
+    name: "General Science (Physics & Chemistry)",
+    subject: "General Ability",
+    exam: "nda",
+    pyqCount: 55,
+    weightage: "20% Weightage",
+    importantTopics: ["Newton's Laws", "Thermodynamics", "Chemical Reactions"],
+  },
 
   // SSC CGL Chapters
-  { id: "ssc-reasoning", name: "General Intelligence & Reasoning", subject: "Reasoning", exam: "ssc", pyqCount: 50, weightage: "25% Weightage", importantTopics: ["Analogies", "Blood Relations", "Coding-Decoding", "Syllogisms"] },
-  { id: "ssc-quant", name: "Quantitative Aptitude & Arithmetic", subject: "Quantitative", exam: "ssc", pyqCount: 50, weightage: "25% Weightage", importantTopics: ["Percentages & Profit/Loss", "Time & Work", "Trigonometry", "Geometry"] },
-  { id: "ssc-ga", name: "General Awareness & Static GK", subject: "General Awareness", exam: "ssc", pyqCount: 50, weightage: "25% Weightage", importantTopics: ["Indian Polity", "History & Culture", "Science & Current Affairs"] },
-  { id: "ssc-eng", name: "English Comprehension & Vocabulary", subject: "English", exam: "ssc", pyqCount: 50, weightage: "25% Weightage", importantTopics: ["Cloze Test", "Active/Passive Voice", "Direct/Indirect Speech"] },
+  {
+    id: "ssc-reasoning",
+    name: "General Intelligence & Reasoning",
+    subject: "Reasoning",
+    exam: "ssc",
+    pyqCount: 50,
+    weightage: "25% Weightage",
+    importantTopics: ["Analogies", "Blood Relations", "Coding-Decoding", "Syllogisms"],
+  },
+  {
+    id: "ssc-quant",
+    name: "Quantitative Aptitude & Arithmetic",
+    subject: "Quantitative",
+    exam: "ssc",
+    pyqCount: 50,
+    weightage: "25% Weightage",
+    importantTopics: ["Percentages & Profit/Loss", "Time & Work", "Trigonometry", "Geometry"],
+  },
+  {
+    id: "ssc-ga",
+    name: "General Awareness & Static GK",
+    subject: "General Awareness",
+    exam: "ssc",
+    pyqCount: 50,
+    weightage: "25% Weightage",
+    importantTopics: ["Indian Polity", "History & Culture", "Science & Current Affairs"],
+  },
+  {
+    id: "ssc-eng",
+    name: "English Comprehension & Vocabulary",
+    subject: "English",
+    exam: "ssc",
+    pyqCount: 50,
+    weightage: "25% Weightage",
+    importantTopics: ["Cloze Test", "Active/Passive Voice", "Direct/Indirect Speech"],
+  },
 
   // CAT Chapters
-  { id: "cat-qa", name: "Quantitative Aptitude & Arithmetic", subject: "QA", exam: "cat", pyqCount: 45, weightage: "33% Weightage", importantTopics: ["Number Systems", "Algebra & Quadratics", "Time-Speed-Distance", "Geometry"] },
-  { id: "cat-dilr", name: "Data Interpretation & Logical Reasoning", subject: "DILR", exam: "cat", pyqCount: 40, weightage: "33% Weightage", importantTopics: ["Arrangements & Puzzles", "Venn Diagrams", "Matrix & Tables", "Games & Tournaments"] },
-  { id: "cat-varc", name: "Verbal Ability & Reading Comprehension", subject: "VARC", exam: "cat", pyqCount: 45, weightage: "33% Weightage", importantTopics: ["RC Passages & Inferences", "Para Jumbles", "Para Summary", "Odd One Out"] },
+  {
+    id: "cat-qa",
+    name: "Quantitative Aptitude & Arithmetic",
+    subject: "QA",
+    exam: "cat",
+    pyqCount: 45,
+    weightage: "33% Weightage",
+    importantTopics: ["Number Systems", "Algebra & Quadratics", "Time-Speed-Distance", "Geometry"],
+  },
+  {
+    id: "cat-dilr",
+    name: "Data Interpretation & Logical Reasoning",
+    subject: "DILR",
+    exam: "cat",
+    pyqCount: 40,
+    weightage: "33% Weightage",
+    importantTopics: [
+      "Arrangements & Puzzles",
+      "Venn Diagrams",
+      "Matrix & Tables",
+      "Games & Tournaments",
+    ],
+  },
+  {
+    id: "cat-varc",
+    name: "Verbal Ability & Reading Comprehension",
+    subject: "VARC",
+    exam: "cat",
+    pyqCount: 45,
+    weightage: "33% Weightage",
+    importantTopics: ["RC Passages & Inferences", "Para Jumbles", "Para Summary", "Odd One Out"],
+  },
 
   // CLAT Chapters
-  { id: "clat-legal", name: "Legal Reasoning & Constitutional Law", subject: "Legal Reasoning", exam: "clat", pyqCount: 45, weightage: "25% Weightage", importantTopics: ["Law of Torts", "Contracts", "Criminal Law", "Constitutional Articles"] },
-  { id: "clat-logical", name: "Logical Reasoning & Critical Analysis", subject: "Logical Reasoning", exam: "clat", pyqCount: 40, weightage: "20% Weightage", importantTopics: ["Statement-Assumption", "Strengthening/Weakening Arguments", "Inferences"] },
-  { id: "clat-gk", name: "Current Affairs & International News", subject: "Current Affairs", exam: "clat", pyqCount: 45, weightage: "25% Weightage", importantTopics: ["Judicial Judgments", "Global Summits", "Government Schemes", "Awards"] },
-  { id: "clat-eng", name: "English Language & Contextual Vocabulary", subject: "English", exam: "clat", pyqCount: 40, weightage: "20% Weightage", importantTopics: ["Passage Inferences", "Grammar & Modifiers", "Idiomatic Usage"] },
+  {
+    id: "clat-legal",
+    name: "Legal Reasoning & Constitutional Law",
+    subject: "Legal Reasoning",
+    exam: "clat",
+    pyqCount: 45,
+    weightage: "25% Weightage",
+    importantTopics: ["Law of Torts", "Contracts", "Criminal Law", "Constitutional Articles"],
+  },
+  {
+    id: "clat-logical",
+    name: "Logical Reasoning & Critical Analysis",
+    subject: "Logical Reasoning",
+    exam: "clat",
+    pyqCount: 40,
+    weightage: "20% Weightage",
+    importantTopics: ["Statement-Assumption", "Strengthening/Weakening Arguments", "Inferences"],
+  },
+  {
+    id: "clat-gk",
+    name: "Current Affairs & International News",
+    subject: "Current Affairs",
+    exam: "clat",
+    pyqCount: 45,
+    weightage: "25% Weightage",
+    importantTopics: ["Judicial Judgments", "Global Summits", "Government Schemes", "Awards"],
+  },
+  {
+    id: "clat-eng",
+    name: "English Language & Contextual Vocabulary",
+    subject: "English",
+    exam: "clat",
+    pyqCount: 40,
+    weightage: "20% Weightage",
+    importantTopics: ["Passage Inferences", "Grammar & Modifiers", "Idiomatic Usage"],
+  },
 ];
 
 import localBank from "@/lib/skore-questions-bank.json";
 
-function parseBankQuestion(raw: any, fallbackSubject: string, fallbackChapter: string, index: number): Question {
+function parseBankQuestion(
+  raw: any,
+  fallbackSubject: string,
+  fallbackChapter: string,
+  index: number,
+): Question {
   const q = raw.question || raw;
   const optionsMap = q.options || {};
   const hasOptions = Boolean(
     optionsMap &&
-    (optionsMap.A !== undefined || optionsMap.B !== undefined || optionsMap.C !== undefined || optionsMap.D !== undefined)
+    (optionsMap.A !== undefined ||
+      optionsMap.B !== undefined ||
+      optionsMap.C !== undefined ||
+      optionsMap.D !== undefined),
   );
   const qType = String(q.type || "").toLowerCase();
   const isNumerical = !hasOptions || qType.includes("numerical");
@@ -210,8 +681,14 @@ function parseBankQuestion(raw: any, fallbackSubject: string, fallbackChapter: s
   const cleanOpt = (opt: any, fallback: string) => {
     if (!opt) return fallback;
     if (typeof opt === "string") return opt.replace(/<\/?p>/gi, "").trim();
-    if (opt.text) return String(opt.text).replace(/<\/?p>/gi, "").trim();
-    if (opt.html) return String(opt.html).replace(/<[^>]+>/g, "").trim();
+    if (opt.text)
+      return String(opt.text)
+        .replace(/<\/?p>/gi, "")
+        .trim();
+    if (opt.html)
+      return String(opt.html)
+        .replace(/<[^>]+>/g, "")
+        .trim();
     return fallback;
   };
 
@@ -225,20 +702,23 @@ function parseBankQuestion(raw: any, fallbackSubject: string, fallbackChapter: s
     : [];
 
   let answer = 0;
-  const ansLetter = String(q.correct_answer || "A").trim().toUpperCase();
+  const ansLetter = String(q.correct_answer || "A")
+    .trim()
+    .toUpperCase();
   if (ansLetter === "B" || ansLetter === "1") answer = 1;
   else if (ansLetter === "C" || ansLetter === "2") answer = 2;
   else if (ansLetter === "D" || ansLetter === "3") answer = 3;
 
   return {
     id: raw.unique_id || `q-${index}`,
-    subject: q.subject ? (q.subject.charAt(0).toUpperCase() + q.subject.slice(1)) : fallbackSubject,
+    subject: q.subject ? q.subject.charAt(0).toUpperCase() + q.subject.slice(1) : fallbackSubject,
     chapter: q.chapter || q.topic || fallbackChapter,
     year: q.year || 2024,
     question: q.text || "Question content",
     options,
     answer,
-    explanation: q.solution_text || "Step-by-step solution verified by Study Spark subject experts.",
+    explanation:
+      q.solution_text || "Step-by-step solution verified by Study Spark subject experts.",
     difficulty: "medium",
     type: isNumerical ? "numerical" : "mcq",
     numericalAnswer: String(q.correct_answer || "").trim(),
@@ -267,15 +747,18 @@ function generateQuestionsForPaper(paper: PastPaperItem): Question[] {
     }
     for (let i = 0; i < targetPerSubject; i++) {
       const item = chem[i % Math.max(1, chem.length)];
-      if (item) questions.push(parseBankQuestion(item, "Chemistry", "Chemistry", questions.length + 1));
+      if (item)
+        questions.push(parseBankQuestion(item, "Chemistry", "Chemistry", questions.length + 1));
     }
     for (let i = 0; i < targetPerSubject; i++) {
       const item = bio[i % Math.max(1, bio.length)];
-      if (item) questions.push(parseBankQuestion(item, "Botany", "Plant Biology", questions.length + 1));
+      if (item)
+        questions.push(parseBankQuestion(item, "Botany", "Plant Biology", questions.length + 1));
     }
     for (let i = 0; i < targetPerSubject; i++) {
       const item = bio[(i + 20) % Math.max(1, bio.length)];
-      if (item) questions.push(parseBankQuestion(item, "Zoology", "Animal Biology", questions.length + 1));
+      if (item)
+        questions.push(parseBankQuestion(item, "Zoology", "Animal Biology", questions.length + 1));
     }
     return questions;
   }
@@ -286,7 +769,8 @@ function generateQuestionsForPaper(paper: PastPaperItem): Question[] {
     const count = Math.min(paper.totalQuestions || 25, Math.max(15, gateBank.length));
     for (let i = 0; i < count; i++) {
       const item = gateBank[i % Math.max(1, gateBank.length)];
-      if (item) questions.push(parseBankQuestion(item, "Computer Science", "Theory of Computation", i + 1));
+      if (item)
+        questions.push(parseBankQuestion(item, "Computer Science", "Theory of Computation", i + 1));
     }
     return questions;
   }
@@ -308,7 +792,8 @@ function generateQuestionsForPaper(paper: PastPaperItem): Question[] {
     const count = Math.min(paper.totalQuestions || 25, Math.max(15, upscBank.length));
     for (let i = 0; i < count; i++) {
       const item = upscBank[i % Math.max(1, upscBank.length)];
-      if (item) questions.push(parseBankQuestion(item, "General Studies", "Science & Technology", i + 1));
+      if (item)
+        questions.push(parseBankQuestion(item, "General Studies", "Science & Technology", i + 1));
     }
     return questions;
   }
@@ -331,7 +816,10 @@ function generateQuestionsForPaper(paper: PastPaperItem): Question[] {
     const count = Math.min(paper.totalQuestions || 25, 25);
     for (let i = 0; i < count; i++) {
       const item = fallbackBank[i % fallbackBank.length];
-      if (item) questions.push(parseBankQuestion(item, "General Awareness", "Reasoning & Quantitative", i + 1));
+      if (item)
+        questions.push(
+          parseBankQuestion(item, "General Awareness", "Reasoning & Quantitative", i + 1),
+        );
     }
     return questions;
   }
@@ -343,7 +831,8 @@ function generateQuestionsForPaper(paper: PastPaperItem): Question[] {
     const count = Math.min(paper.totalQuestions || 25, 25);
     for (let i = 0; i < count; i++) {
       const item = fallbackBank[i % fallbackBank.length];
-      if (item) questions.push(parseBankQuestion(item, "QA", "Quantitative Aptitude & VARC", i + 1));
+      if (item)
+        questions.push(parseBankQuestion(item, "QA", "Quantitative Aptitude & VARC", i + 1));
     }
     return questions;
   }
@@ -355,7 +844,10 @@ function generateQuestionsForPaper(paper: PastPaperItem): Question[] {
     const count = Math.min(paper.totalQuestions || 25, 25);
     for (let i = 0; i < count; i++) {
       const item = fallbackBank[i % fallbackBank.length];
-      if (item) questions.push(parseBankQuestion(item, "Legal Reasoning", "Constitutional Law & GK", i + 1));
+      if (item)
+        questions.push(
+          parseBankQuestion(item, "Legal Reasoning", "Constitutional Law & GK", i + 1),
+        );
     }
     return questions;
   }
@@ -375,11 +867,13 @@ function generateQuestionsForPaper(paper: PastPaperItem): Question[] {
   }
   for (let i = 0; i < targetPerSubject; i++) {
     const item = chem[i % Math.max(1, chem.length)];
-    if (item) questions.push(parseBankQuestion(item, "Chemistry", "Chemistry", questions.length + 1));
+    if (item)
+      questions.push(parseBankQuestion(item, "Chemistry", "Chemistry", questions.length + 1));
   }
   for (let i = 0; i < targetPerSubject; i++) {
     const item = math[i % Math.max(1, math.length)];
-    if (item) questions.push(parseBankQuestion(item, "Mathematics", "Mathematics", questions.length + 1));
+    if (item)
+      questions.push(parseBankQuestion(item, "Mathematics", "Mathematics", questions.length + 1));
   }
 
   return questions;
@@ -388,24 +882,39 @@ function generateQuestionsForPaper(paper: PastPaperItem): Question[] {
 function generateQuestionsForChapter(chapter: ChapterPYQItem): Question[] {
   const allItems = localBank as any[];
   const examUpper = chapter.exam.toUpperCase();
+  const targetExamCode = examUpper === "NEET" ? "NEET" : "JEE_MAIN";
+  const chSubjLower = chapter.subject.toLowerCase();
 
-  const bank = allItems.filter((item) => {
+  // Strictly filter by both exam AND subject so JEE never gets Biology and NEET never gets Mathematics
+  const examBank = allItems.filter((item) => {
     const q = item.question;
     const itemExam = (q?.exam || "").toUpperCase();
-    if (examUpper === "JEE" && itemExam !== "JEE_MAIN") return false;
-    if (examUpper === "NEET" && itemExam !== "NEET") return false;
-    if (["GATE", "BITSAT", "UPSC", "NDA"].includes(examUpper) && itemExam !== examUpper) return false;
-    return true;
+    if (itemExam !== targetExamCode) return false;
+    return isSubjectAllowedForExam(q?.subject, targetExamCode);
   });
 
-  const kw = chapter.name.toLowerCase().split(/\s+/).filter((w) => w.length > 3);
-  let matched = bank.filter((item) => {
-    const text = `${item.question?.chapter || ""} ${item.question?.topic || ""} ${item.question?.text || ""}`.toLowerCase();
+  const subjectBank = examBank.filter((item) => {
+    const itemSubj = (item.question?.subject || "").toLowerCase();
+    if (chSubjLower === "botany" || chSubjLower === "zoology" || chSubjLower === "biology") {
+      return itemSubj === "biology" || itemSubj === "botany" || itemSubj === "zoology";
+    }
+    return itemSubj === chSubjLower;
+  });
+
+  const pool = subjectBank.length > 0 ? subjectBank : examBank;
+
+  const kw = chapter.name
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => w.length > 3);
+  let matched = pool.filter((item) => {
+    const text =
+      `${item.question?.chapter || ""} ${item.question?.topic || ""} ${item.question?.text || ""}`.toLowerCase();
     return kw.some((word) => text.includes(word));
   });
 
   if (matched.length < 5) {
-    matched = bank.length > 0 ? bank.slice(0, 15) : allItems.slice(0, 15);
+    matched = pool.slice(0, 15);
   }
 
   return matched.slice(0, Math.min(matched.length, 15)).map((item, idx) => {
@@ -417,24 +926,29 @@ export function SparkPrepEngine({
   exam = "jee",
   onSyllabusView,
 }: {
-  exam?: string;
+  exam?: "jee" | "neet" | string;
   onSyllabusView?: () => void;
 }) {
-  const [activeExamKey, setActiveExamKey] = useState<string>(() => exam || "jee");
+  const resolvedExam = resolveSparkEngineExam(exam) ?? "jee";
+  const [activeExamKey, setActiveExamKey] = useState<"jee" | "neet">(resolvedExam);
   useEffect(() => {
-    if (exam) {
-      setActiveExamKey(exam);
-    }
+    const nextExam = resolveSparkEngineExam(exam) ?? "jee";
+    setActiveExamKey(nextExam);
+    setSubjectFilter("All");
+    setYearFilter("all");
   }, [exam]);
 
   const isNeet = activeExamKey === "neet";
+  const examCode = isNeet ? "NEET" : "JEE_MAIN";
   const { user } = useUser();
   const qc = useQueryClient();
   const isPremiumQuery = useIsPremium();
   const isPremium = !!isPremiumQuery.data;
 
   // Subtabs
-  const [subTab, setSubTab] = useState<"overview" | "papers" | "pyqs" | "analytics" | "mistakes" | "bookmarks">("overview");
+  const [subTab, setSubTab] = useState<
+    "overview" | "papers" | "pyqs" | "analytics" | "mistakes" | "bookmarks"
+  >("overview");
 
   // Filter states
   const [yearFilter, setYearFilter] = useState<number | "all">("all");
@@ -474,7 +988,9 @@ export function SparkPrepEngine({
   const [markedForReview, setMarkedForReview] = useState<Record<number, boolean>>({});
   const [visitedQuestions, setVisitedQuestions] = useState<Record<number, boolean>>({ 0: true });
   const [showQuestionPaletteModal, setShowQuestionPaletteModal] = useState(false);
-  const [paletteFilter, setPaletteFilter] = useState<"all" | "attempted" | "unattempted" | "review">("all");
+  const [paletteFilter, setPaletteFilter] = useState<
+    "all" | "attempted" | "unattempted" | "review"
+  >("all");
   const [testTitle, setTestTitle] = useState("");
   const [timeLeft, setTimeLeft] = useState(180 * 60);
   const [testStartTime, setTestStartTime] = useState(Date.now());
@@ -487,25 +1003,41 @@ export function SparkPrepEngine({
   const [lastResult, setLastResult] = useState<TestResultSummary | null>(null);
   const [showScorecard, setShowScorecard] = useState(false);
 
-  // Dynamic KPI Stats derived strictly from user test history
-  const testsCount = testHistory.length;
-  const totalQuestionsSolved = testHistory.reduce((acc, h) => acc + (h.correctCount + h.incorrectCount), 0);
-  const avgAccuracy = testsCount > 0 ? Math.round(testHistory.reduce((acc, h) => acc + h.accuracy, 0) / testsCount) : null;
-  const avgPace = testsCount > 0 ? Math.round(testHistory.reduce((acc, h) => acc + (h.timeSpentSeconds / Math.max(1, h.correctCount + h.incorrectCount)), 0) / testsCount) : null;
-  const projectedScore = testsCount > 0 ? Math.round(testHistory.reduce((acc, h) => acc + h.score, 0) / testsCount) : null;
+  // Dynamic KPI Stats derived strictly from user test history for the active exam
+  const examTestHistory = useMemo(
+    () => testHistory.filter((h) => (h.exam || "jee") === activeExamKey),
+    [testHistory, activeExamKey],
+  );
+  const examMistakes = useMemo(
+    () => mistakes.filter((m) => isSubjectAllowedForExam(m.subject, examCode)),
+    [mistakes, examCode],
+  );
+  const testsCount = examTestHistory.length;
+  const totalQuestionsSolved = examTestHistory.reduce(
+    (acc, h) => acc + (h.correctCount + h.incorrectCount),
+    0,
+  );
+  const avgAccuracy =
+    testsCount > 0
+      ? Math.round(examTestHistory.reduce((acc, h) => acc + h.accuracy, 0) / testsCount)
+      : null;
+  const avgPace =
+    testsCount > 0
+      ? Math.round(
+          examTestHistory.reduce(
+            (acc, h) => acc + h.timeSpentSeconds / Math.max(1, h.correctCount + h.incorrectCount),
+            0,
+          ) / testsCount,
+        )
+      : null;
+  const projectedScore =
+    testsCount > 0
+      ? Math.round(examTestHistory.reduce((acc, h) => acc + h.score, 0) / testsCount)
+      : null;
   const maxScore = useMemo(() => {
-    if (activeExamKey === "neet") return 720;
-    if (activeExamKey === "bitsat") return 390;
-    if (activeExamKey === "gate") return 100;
-    if (activeExamKey === "upsc") return 200;
-    if (activeExamKey === "nda") return 300;
-    if (activeExamKey === "ssc") return 200;
-    if (activeExamKey === "cat") return 198;
-    if (activeExamKey === "clat") return 120;
-    return 300;
+    return activeExamKey === "neet" ? 720 : 300;
   }, [activeExamKey]);
 
-  
   // Countdown timer for active CBT test
   useEffect(() => {
     if (!isTestActive) return;
@@ -525,9 +1057,15 @@ export function SparkPrepEngine({
   // Fullscreen helper
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().then(() => setIsFullscreen(true)).catch(() => {});
+      document.documentElement
+        .requestFullscreen()
+        .then(() => setIsFullscreen(true))
+        .catch(() => {});
     } else {
-      document.exitFullscreen().then(() => setIsFullscreen(false)).catch(() => {});
+      document
+        .exitFullscreen()
+        .then(() => setIsFullscreen(false))
+        .catch(() => {});
     }
   };
 
@@ -552,8 +1090,15 @@ export function SparkPrepEngine({
 
     // Request full screen safely (mobile browsers might reject or not support)
     try {
-      if (typeof document !== "undefined" && !document.fullscreenElement && document.documentElement?.requestFullscreen) {
-        document.documentElement.requestFullscreen().then(() => setIsFullscreen(true)).catch(() => {});
+      if (
+        typeof document !== "undefined" &&
+        !document.fullscreenElement &&
+        document.documentElement?.requestFullscreen
+      ) {
+        document.documentElement
+          .requestFullscreen()
+          .then(() => setIsFullscreen(true))
+          .catch(() => {});
       }
     } catch (e) {}
 
@@ -577,8 +1122,7 @@ export function SparkPrepEngine({
         } else {
           const expected = String(q.numericalAnswer || "").trim();
           const isNumCorrect =
-            userNum === expected ||
-            Math.abs(parseFloat(userNum) - parseFloat(expected)) < 0.01;
+            userNum === expected || Math.abs(parseFloat(userNum) - parseFloat(expected)) < 0.01;
           if (isNumCorrect) {
             correct++;
           } else {
@@ -678,7 +1222,10 @@ export function SparkPrepEngine({
     setShowScorecard(true);
 
     if (document.fullscreenElement) {
-      document.exitFullscreen().then(() => setIsFullscreen(false)).catch(() => {});
+      document
+        .exitFullscreen()
+        .then(() => setIsFullscreen(false))
+        .catch(() => {});
     }
 
     toast.success("Exam submitted! Reviewing your CBT performance scorecard.");
@@ -688,7 +1235,10 @@ export function SparkPrepEngine({
     setIsTestActive(false);
     setShowExitConfirm(false);
     if (document.fullscreenElement) {
-      document.exitFullscreen().then(() => setIsFullscreen(false)).catch(() => {});
+      document
+        .exitFullscreen()
+        .then(() => setIsFullscreen(false))
+        .catch(() => {});
     }
     toast("Exam session ended.");
   };
@@ -709,11 +1259,14 @@ export function SparkPrepEngine({
     return Array.from(new Set(activeQuestions.map((q) => q.subject)));
   }, [activeQuestions]);
 
-  // Available subjects for the active exam
+  // Available subjects for the active exam (strictly PCM for JEE, PCB for NEET)
   const availableSubjects = useMemo(() => {
-    const set = new Set(CHAPTER_PYQS.filter((ch) => ch.exam === activeExamKey).map((ch) => ch.subject));
+    const chaptersForExam = CHAPTER_PYQS.filter(
+      (ch) => ch.exam === activeExamKey && isSubjectAllowedForExam(ch.subject, examCode),
+    );
+    const set = new Set(chaptersForExam.map((ch) => ch.subject));
     return ["All", ...Array.from(set)];
-  }, [activeExamKey]);
+  }, [activeExamKey, examCode]);
 
   // Filtered lists
   const availableYears = useMemo(() => {
@@ -732,10 +1285,11 @@ export function SparkPrepEngine({
   const filteredChapterPYQs = useMemo(() => {
     return CHAPTER_PYQS.filter((ch) => {
       if (ch.exam !== activeExamKey) return false;
+      if (!isSubjectAllowedForExam(ch.subject, examCode)) return false;
       if (subjectFilter !== "All" && ch.subject !== subjectFilter) return false;
       return true;
     });
-  }, [activeExamKey, subjectFilter]);
+  }, [activeExamKey, examCode, subjectFilter]);
 
   return (
     <div className="space-y-6">
@@ -751,7 +1305,9 @@ export function SparkPrepEngine({
                 {activeExamKey.toUpperCase()} CBT MOCK
               </span>
               <div className="min-w-0">
-                <h2 className="font-display text-sm font-bold truncate text-foreground">{testTitle}</h2>
+                <h2 className="font-display text-sm font-bold truncate text-foreground">
+                  {testTitle}
+                </h2>
                 <span className="text-[11px] font-semibold text-muted-foreground">
                   Q {currentQIndex + 1} of {activeQuestions.length}
                 </span>
@@ -784,7 +1340,11 @@ export function SparkPrepEngine({
                 <LayoutGrid className="size-3.5 text-brand" />
                 <span className="hidden sm:inline">Question Palette</span>
                 <span className="rounded-full bg-brand text-white px-1.5 py-0.2 text-[10px] font-black">
-                  {Object.keys(userAnswers).length + Object.keys(userNumericalAnswers).filter(k => (userNumericalAnswers[Number(k)] || "").trim()).length}/{activeQuestions.length}
+                  {Object.keys(userAnswers).length +
+                    Object.keys(userNumericalAnswers).filter((k) =>
+                      (userNumericalAnswers[Number(k)] || "").trim(),
+                    ).length}
+                  /{activeQuestions.length}
                 </span>
               </Button>
 
@@ -1066,7 +1626,9 @@ export function SparkPrepEngine({
                     }}
                     className="rounded-xl bg-brand text-xs font-bold text-white hover:bg-brand/90"
                   >
-                    {currentQIndex === activeQuestions.length - 1 ? "Review & Submit" : "Save & Next →"}
+                    {currentQIndex === activeQuestions.length - 1
+                      ? "Review & Submit"
+                      : "Save & Next →"}
                   </Button>
                 </div>
               </div>
@@ -1121,7 +1683,8 @@ export function SparkPrepEngine({
                   const isVisited = visitedQuestions[idx] === true;
 
                   let btnClass = "bg-muted text-muted-foreground";
-                  if (isAnswered && isReview) btnClass = "bg-purple-600 text-white ring-2 ring-emerald-400";
+                  if (isAnswered && isReview)
+                    btnClass = "bg-purple-600 text-white ring-2 ring-emerald-400";
                   else if (isAnswered) btnClass = "bg-emerald-500 text-white";
                   else if (isReview) btnClass = "bg-purple-500 text-white";
                   else if (isVisited) btnClass = "bg-rose-500 text-white";
@@ -1134,7 +1697,9 @@ export function SparkPrepEngine({
                         setVisitedQuestions((prev) => ({ ...prev, [idx]: true }));
                       }}
                       className={`relative size-9 rounded-xl font-mono text-xs font-bold transition flex items-center justify-center ${btnClass} ${
-                        isCurrent ? "ring-2 ring-ink dark:ring-white scale-110 z-10" : "hover:opacity-90"
+                        isCurrent
+                          ? "ring-2 ring-ink dark:ring-white scale-110 z-10"
+                          : "hover:opacity-90"
                       }`}
                     >
                       {idx + 1}
@@ -1151,7 +1716,10 @@ export function SparkPrepEngine({
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Answered:</span>
                   <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                    {Object.keys(userAnswers).length + Object.keys(userNumericalAnswers).filter(k => (userNumericalAnswers[Number(k)] || "").trim()).length}
+                    {Object.keys(userAnswers).length +
+                      Object.keys(userNumericalAnswers).filter((k) =>
+                        (userNumericalAnswers[Number(k)] || "").trim(),
+                      ).length}
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -1163,7 +1731,11 @@ export function SparkPrepEngine({
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Unanswered:</span>
                   <span className="font-bold text-rose-400">
-                    {activeQuestions.length - (Object.keys(userAnswers).length + Object.keys(userNumericalAnswers).filter(k => (userNumericalAnswers[Number(k)] || "").trim()).length)}
+                    {activeQuestions.length -
+                      (Object.keys(userAnswers).length +
+                        Object.keys(userNumericalAnswers).filter((k) =>
+                          (userNumericalAnswers[Number(k)] || "").trim(),
+                        ).length)}
                   </span>
                 </div>
               </div>
@@ -1200,45 +1772,71 @@ export function SparkPrepEngine({
                 {/* Status Counter Pills */}
                 <div className="p-4 border-b border-border/60 bg-card grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <div className="flex items-center gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 p-2.5">
-                    <span className="size-4 rounded-md bg-emerald-500 shrink-0 flex items-center justify-center text-[10px] text-white font-black">✓</span>
+                    <span className="size-4 rounded-md bg-emerald-500 shrink-0 flex items-center justify-center text-[10px] text-white font-black">
+                      ✓
+                    </span>
                     <div>
                       <div className="text-xs font-black text-emerald-600 dark:text-emerald-400">
-                        {Object.keys(userAnswers).length + Object.keys(userNumericalAnswers).filter(k => (userNumericalAnswers[Number(k)] || "").trim()).length}
+                        {Object.keys(userAnswers).length +
+                          Object.keys(userNumericalAnswers).filter((k) =>
+                            (userNumericalAnswers[Number(k)] || "").trim(),
+                          ).length}
                       </div>
-                      <div className="text-[10px] text-muted-foreground font-semibold">Answered</div>
+                      <div className="text-[10px] text-muted-foreground font-semibold">
+                        Answered
+                      </div>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 rounded-xl bg-purple-500/10 border border-purple-500/20 p-2.5">
-                    <span className="size-4 rounded-md bg-purple-500 shrink-0 flex items-center justify-center text-[10px] text-white font-black">★</span>
+                    <span className="size-4 rounded-md bg-purple-500 shrink-0 flex items-center justify-center text-[10px] text-white font-black">
+                      ★
+                    </span>
                     <div>
                       <div className="text-xs font-black text-purple-600 dark:text-purple-400">
-                        {Object.keys(markedForReview).filter(k => markedForReview[Number(k)]).length}
+                        {
+                          Object.keys(markedForReview).filter((k) => markedForReview[Number(k)])
+                            .length
+                        }
                       </div>
-                      <div className="text-[10px] text-muted-foreground font-semibold">Marked Review</div>
+                      <div className="text-[10px] text-muted-foreground font-semibold">
+                        Marked Review
+                      </div>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 rounded-xl bg-rose-500/10 border border-rose-500/20 p-2.5">
-                    <span className="size-4 rounded-md bg-rose-500 shrink-0 flex items-center justify-center text-[10px] text-white font-black">!</span>
+                    <span className="size-4 rounded-md bg-rose-500 shrink-0 flex items-center justify-center text-[10px] text-white font-black">
+                      !
+                    </span>
                     <div>
                       <div className="text-xs font-black text-rose-600 dark:text-rose-400">
-                        {activeQuestions.filter((_, idx) => {
-                          const isAns = userAnswers[idx] !== undefined || Boolean((userNumericalAnswers[idx] || "").trim());
-                          return visitedQuestions[idx] && !isAns;
-                        }).length}
+                        {
+                          activeQuestions.filter((_, idx) => {
+                            const isAns =
+                              userAnswers[idx] !== undefined ||
+                              Boolean((userNumericalAnswers[idx] || "").trim());
+                            return visitedQuestions[idx] && !isAns;
+                          }).length
+                        }
                       </div>
-                      <div className="text-[10px] text-muted-foreground font-semibold">Not Answered</div>
+                      <div className="text-[10px] text-muted-foreground font-semibold">
+                        Not Answered
+                      </div>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 rounded-xl bg-muted/60 border border-border p-2.5">
-                    <span className="size-4 rounded-md bg-muted-foreground/30 shrink-0 flex items-center justify-center text-[10px] text-foreground font-black">○</span>
+                    <span className="size-4 rounded-md bg-muted-foreground/30 shrink-0 flex items-center justify-center text-[10px] text-foreground font-black">
+                      ○
+                    </span>
                     <div>
                       <div className="text-xs font-black text-foreground">
                         {activeQuestions.filter((_, idx) => !visitedQuestions[idx]).length}
                       </div>
-                      <div className="text-[10px] text-muted-foreground font-semibold">Not Visited</div>
+                      <div className="text-[10px] text-muted-foreground font-semibold">
+                        Not Visited
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1277,7 +1875,8 @@ export function SparkPrepEngine({
 
                       let btnStyle = "bg-muted text-muted-foreground border-border";
                       if (isAnswered && isReview) {
-                        btnStyle = "bg-purple-600 text-white border-purple-400 ring-2 ring-emerald-400";
+                        btnStyle =
+                          "bg-purple-600 text-white border-purple-400 ring-2 ring-emerald-400";
                       } else if (isAnswered) {
                         btnStyle = "bg-emerald-500 text-white border-emerald-400";
                       } else if (isReview) {
@@ -1295,7 +1894,9 @@ export function SparkPrepEngine({
                             setShowQuestionPaletteModal(false);
                           }}
                           className={`relative h-12 rounded-2xl border font-mono font-bold text-xs flex flex-col items-center justify-center transition-all ${btnStyle} ${
-                            isCurrent ? "ring-2 ring-primary ring-offset-2 scale-105 z-10" : "hover:opacity-90 active:scale-95"
+                            isCurrent
+                              ? "ring-2 ring-primary ring-offset-2 scale-105 z-10"
+                              : "hover:opacity-90 active:scale-95"
                           }`}
                         >
                           <span className="text-xs leading-none">{idx + 1}</span>
@@ -1344,7 +1945,8 @@ export function SparkPrepEngine({
                   <AlertTriangle className="size-5" /> Exit Examination?
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Are you sure you want to leave this test session? Your answered questions will be evaluated and logged to your score report.
+                  Are you sure you want to leave this test session? Your answered questions will be
+                  evaluated and logged to your score report.
                 </p>
                 <div className="flex items-center justify-end gap-2 pt-2">
                   <Button
@@ -1379,11 +1981,18 @@ export function SparkPrepEngine({
                 </p>
                 <div className="grid grid-cols-3 gap-2 rounded-2xl bg-muted/40 p-3 text-center text-xs">
                   <div>
-                    <span className="block font-black text-mint text-base">{Object.keys(userAnswers).length}</span>
+                    <span className="block font-black text-mint text-base">
+                      {Object.keys(userAnswers).length}
+                    </span>
                     <span className="text-[10px] text-muted-foreground font-bold">Answered</span>
                   </div>
                   <div>
-                    <span className="block font-black text-purple-400 text-base">{Object.keys(markedForReview).filter((k) => markedForReview[Number(k)]).length}</span>
+                    <span className="block font-black text-purple-400 text-base">
+                      {
+                        Object.keys(markedForReview).filter((k) => markedForReview[Number(k)])
+                          .length
+                      }
+                    </span>
                     <span className="text-[10px] text-muted-foreground font-bold">In Review</span>
                   </div>
                   <div>
@@ -1429,7 +2038,9 @@ export function SparkPrepEngine({
                 </span>
                 <span className="text-xs text-muted-foreground">{lastResult.completedAt}</span>
               </div>
-              <h2 className="mt-1 font-display text-xl font-bold text-foreground">{lastResult.title}</h2>
+              <h2 className="mt-1 font-display text-xl font-bold text-foreground">
+                {lastResult.title}
+              </h2>
             </div>
             <Button
               size="sm"
@@ -1443,25 +2054,35 @@ export function SparkPrepEngine({
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-2xl bg-muted/40 p-4 text-center">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase">Marks Scored</span>
+              <span className="text-[10px] font-bold text-muted-foreground uppercase">
+                Marks Scored
+              </span>
               <div className="font-display text-2xl font-black text-brand">
-                {lastResult.score} <span className="text-xs text-muted-foreground">/ {lastResult.maxScore}</span>
+                {lastResult.score}{" "}
+                <span className="text-xs text-muted-foreground">/ {lastResult.maxScore}</span>
               </div>
             </div>
             <div className="rounded-2xl bg-muted/40 p-4 text-center">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase">Accuracy</span>
+              <span className="text-[10px] font-bold text-muted-foreground uppercase">
+                Accuracy
+              </span>
               <div className="font-display text-2xl font-black text-mint">
                 {lastResult.accuracy}%
               </div>
             </div>
             <div className="rounded-2xl bg-muted/40 p-4 text-center">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase">Correct / Wrong</span>
+              <span className="text-[10px] font-bold text-muted-foreground uppercase">
+                Correct / Wrong
+              </span>
               <div className="font-display text-2xl font-black text-foreground">
-                <span className="text-mint">{lastResult.correctCount}</span> / <span className="text-rose-400">{lastResult.incorrectCount}</span>
+                <span className="text-mint">{lastResult.correctCount}</span> /{" "}
+                <span className="text-rose-400">{lastResult.incorrectCount}</span>
               </div>
             </div>
             <div className="rounded-2xl bg-muted/40 p-4 text-center">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase">Time Spent</span>
+              <span className="text-[10px] font-bold text-muted-foreground uppercase">
+                Time Spent
+              </span>
               <div className="font-display text-2xl font-black text-accent">
                 {Math.floor(lastResult.timeSpentSeconds / 60)}m {lastResult.timeSpentSeconds % 60}s
               </div>
@@ -1470,7 +2091,9 @@ export function SparkPrepEngine({
 
           {/* Solution Walkthrough Accordion */}
           <div className="space-y-3 pt-2">
-            <h3 className="font-display text-sm font-bold text-foreground">Question-by-Question Verified Solutions</h3>
+            <h3 className="font-display text-sm font-bold text-foreground">
+              Question-by-Question Verified Solutions
+            </h3>
             <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
               {lastResult.questions.map((q, idx) => {
                 const isNumerical = q.type === "numerical";
@@ -1485,7 +2108,8 @@ export function SparkPrepEngine({
                   const expected = String(q.numericalAnswer || "").trim();
                   isCorrect = Boolean(
                     userNum &&
-                    (userNum === expected || Math.abs(parseFloat(userNum) - parseFloat(expected)) < 0.01)
+                    (userNum === expected ||
+                      Math.abs(parseFloat(userNum) - parseFloat(expected)) < 0.01),
                   );
                   userDisplayAnswer = userNum || "None";
                   officialDisplayAnswer = expected || "Value";
@@ -1493,7 +2117,8 @@ export function SparkPrepEngine({
                   const userAns = lastResult.answers[idx];
                   isUnattempted = userAns === undefined;
                   isCorrect = userAns === q.answer;
-                  userDisplayAnswer = userAns !== undefined ? (q.options[userAns] || "Selected Option") : "None";
+                  userDisplayAnswer =
+                    userAns !== undefined ? q.options[userAns] || "Selected Option" : "None";
                   officialDisplayAnswer = q.options[q.answer] || "Correct Option";
                 }
 
@@ -1504,14 +2129,28 @@ export function SparkPrepEngine({
                       isCorrect
                         ? "border-mint/30 bg-mint/5"
                         : isUnattempted
-                        ? "border-border bg-muted/20"
-                        : "border-rose-500/30 bg-rose-500/5"
+                          ? "border-border bg-muted/20"
+                          : "border-rose-500/30 bg-rose-500/5"
                     }`}
                   >
                     <div className="flex items-center justify-between font-bold">
-                      <span>Q{idx + 1}. {q.subject} {isNumerical ? "(Numerical)" : ""}</span>
-                      <span className={isCorrect ? "text-mint font-extrabold" : isUnattempted ? "text-muted-foreground" : "text-rose-400 font-extrabold"}>
-                        {isCorrect ? "✓ Correct (+4)" : isUnattempted ? "○ Unattempted (0)" : "✗ Incorrect (-1)"}
+                      <span>
+                        Q{idx + 1}. {q.subject} {isNumerical ? "(Numerical)" : ""}
+                      </span>
+                      <span
+                        className={
+                          isCorrect
+                            ? "text-mint font-extrabold"
+                            : isUnattempted
+                              ? "text-muted-foreground"
+                              : "text-rose-400 font-extrabold"
+                        }
+                      >
+                        {isCorrect
+                          ? "✓ Correct (+4)"
+                          : isUnattempted
+                            ? "○ Unattempted (0)"
+                            : "✗ Incorrect (-1)"}
                       </span>
                     </div>
                     <div className="font-semibold text-foreground/90">
@@ -1521,12 +2160,20 @@ export function SparkPrepEngine({
                       <div className="text-[11px] font-bold text-muted-foreground flex flex-wrap items-center gap-1.5">
                         <span>Your Answer:</span>
                         <span className="text-foreground">
-                          {isNumerical ? userDisplayAnswer : <MathView text={userDisplayAnswer} isOption />}
+                          {isNumerical ? (
+                            userDisplayAnswer
+                          ) : (
+                            <MathView text={userDisplayAnswer} isOption />
+                          )}
                         </span>
                       </div>
                       <div className="text-[11px] font-bold text-mint flex flex-wrap items-center gap-1.5">
                         <span>Official Answer:</span>
-                        {isNumerical ? officialDisplayAnswer : <MathView text={officialDisplayAnswer} isOption />}
+                        {isNumerical ? (
+                          officialDisplayAnswer
+                        ) : (
+                          <MathView text={officialDisplayAnswer} isOption />
+                        )}
                       </div>
                       <div className="text-[11px] text-muted-foreground pt-1.5 border-t border-border/40 leading-relaxed space-y-1">
                         <div className="font-bold text-foreground">💡 Explanation:</div>
@@ -1546,45 +2193,26 @@ export function SparkPrepEngine({
       {/* =================================================================== */}
       {!isTestActive && (
         <>
-          {/* Multi-Exam Switcher Pill Bar */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-            {[
-              { id: "jee", label: "🎯 JEE Main & Adv", badge: `${PAST_PAPERS.filter(p => p.exam === 'jee').length} Papers` },
-              { id: "neet", label: "🩺 NEET UG", badge: `${PAST_PAPERS.filter(p => p.exam === 'neet').length} Papers` },
-              { id: "gate", label: "⚡ GATE CSE / ECE", badge: `${PAST_PAPERS.filter(p => p.exam === 'gate').length} Papers` },
-              { id: "bitsat", label: "🚀 BITSAT", badge: `${PAST_PAPERS.filter(p => p.exam === 'bitsat').length} Papers` },
-              { id: "upsc", label: "🏛️ UPSC CSE Prelims", badge: `${PAST_PAPERS.filter(p => p.exam === 'upsc').length} Papers` },
-              { id: "nda", label: "🛡️ NDA & NA", badge: `${PAST_PAPERS.filter(p => p.exam === 'nda').length} Papers` },
-              { id: "ssc", label: "🏢 SSC CGL Tier I", badge: `${PAST_PAPERS.filter(p => p.exam === 'ssc').length} Papers` },
-              { id: "cat", label: "📊 CAT IIM", badge: `${PAST_PAPERS.filter(p => p.exam === 'cat').length} Papers` },
-              { id: "clat", label: "⚖️ CLAT Law", badge: `${PAST_PAPERS.filter(p => p.exam === 'clat').length} Papers` },
-            ].map((ep) => {
-              const isSelected = activeExamKey === ep.id;
-              return (
-                <button
-                  key={ep.id}
-                  onClick={() => {
-                    setActiveExamKey(ep.id);
-                    setSubjectFilter("All");
-                    setYearFilter("all");
-                  }}
-                  className={`flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-black transition-all shrink-0 cursor-pointer ${
-                    isSelected
-                      ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/20 scale-[1.02]"
-                      : "bg-card text-muted-foreground hover:text-foreground border border-border/70 hover:border-brand/40"
-                  }`}
-                >
-                  <span>{ep.label}</span>
-                  <span
-                    className={`text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
-                      isSelected ? "bg-black/20 text-white" : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {ep.badge}
-                  </span>
-                </button>
-              );
-            })}
+          {/* Active Exam Context Banner (Strictly locked to user's selected JEE or NEET stream) */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3 ring-1 ring-border/70 shadow-2xs">
+            <div className="flex items-center gap-2.5">
+              <span className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-3 py-1.5 text-xs font-black text-white shadow-xs">
+                {isNeet ? "🩺 NEET UG (PCB)" : "🎯 JEE Main (PCM)"}
+              </span>
+              <span className="text-xs font-bold text-muted-foreground">
+                {isNeet
+                  ? "Physics • Chemistry • Botany • Zoology"
+                  : "Physics • Chemistry • Mathematics"}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-[11px] font-bold text-muted-foreground">
+              <span className="rounded-full bg-muted px-2.5 py-0.5">
+                {filteredPapers.length} Official Papers
+              </span>
+              <span className="rounded-full bg-muted px-2.5 py-0.5">
+                {filteredChapterPYQs.length} Chapter PYQ Sets
+              </span>
+            </div>
           </div>
 
           {/* Sub Navigation Strip - Responsive without horizontal overlap */}
@@ -1592,10 +2220,20 @@ export function SparkPrepEngine({
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none w-full sm:w-auto flex-1 min-w-0 pr-1">
               {[
                 { id: "overview", label: "Overview", icon: Layers },
-                { id: "papers", label: "Mock Papers", count: filteredPapers.length, icon: Calendar },
-                { id: "pyqs", label: "Chapter PYQs", count: filteredChapterPYQs.length, icon: BookOpen },
+                {
+                  id: "papers",
+                  label: "Mock Papers",
+                  count: filteredPapers.length,
+                  icon: Calendar,
+                },
+                {
+                  id: "pyqs",
+                  label: "Chapter PYQs",
+                  count: filteredChapterPYQs.length,
+                  icon: BookOpen,
+                },
                 { id: "analytics", label: "AI Analytics", icon: BarChart3 },
-                { id: "mistakes", label: "Mistakes", count: mistakes.length, icon: XCircle },
+                { id: "mistakes", label: "Mistakes", count: examMistakes.length, icon: XCircle },
                 { id: "bookmarks", label: "Bookmarks", count: bookmarks.length, icon: Bookmark },
               ].map((t) => {
                 const Icon = t.icon;
@@ -1616,9 +2254,11 @@ export function SparkPrepEngine({
                     <Icon className="size-3.5" />
                     <span>{t.label}</span>
                     {t.count !== undefined && (
-                      <span className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono font-bold ${
-                        isActive ? "bg-white/20 text-white" : "bg-muted text-muted-foreground"
-                      }`}>
+                      <span
+                        className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono font-bold ${
+                          isActive ? "bg-white/20 text-white" : "bg-muted text-muted-foreground"
+                        }`}
+                      >
                         {t.count}
                       </span>
                     )}
@@ -1643,7 +2283,9 @@ export function SparkPrepEngine({
           {/* DYNAMIC KPI STRIP (Starts from strict NIL for clean state) */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-3xl bg-card p-4 space-y-1 ring-1 ring-border/60">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase">Projected Score</span>
+              <span className="text-[11px] font-bold text-muted-foreground uppercase">
+                Projected Score
+              </span>
               <div className="font-display text-2xl font-black text-brand">
                 {projectedScore !== null ? projectedScore : "—"}{" "}
                 <span className="text-xs text-muted-foreground font-normal">/ {maxScore}</span>
@@ -1654,7 +2296,9 @@ export function SparkPrepEngine({
             </div>
 
             <div className="rounded-3xl bg-card p-4 space-y-1 ring-1 ring-border/60">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase">Accuracy</span>
+              <span className="text-[11px] font-bold text-muted-foreground uppercase">
+                Accuracy
+              </span>
               <div className="font-display text-2xl font-black text-mint">
                 {avgAccuracy !== null ? `${avgAccuracy}%` : "—"}
               </div>
@@ -1664,7 +2308,9 @@ export function SparkPrepEngine({
             </div>
 
             <div className="rounded-3xl bg-card p-4 space-y-1 ring-1 ring-border/60">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase">Questions Solved</span>
+              <span className="text-[11px] font-bold text-muted-foreground uppercase">
+                Questions Solved
+              </span>
               <div className="font-display text-2xl font-black text-foreground">
                 {totalQuestionsSolved}
               </div>
@@ -1674,7 +2320,9 @@ export function SparkPrepEngine({
             </div>
 
             <div className="rounded-3xl bg-card p-4 space-y-1 ring-1 ring-border/60">
-              <span className="text-[11px] font-bold text-muted-foreground uppercase">Avg Dwell Speed</span>
+              <span className="text-[11px] font-bold text-muted-foreground uppercase">
+                Avg Dwell Speed
+              </span>
               <div className="font-display text-2xl font-black text-accent">
                 {avgPace !== null ? `${avgPace}s` : "—"}{" "}
                 <span className="text-xs text-muted-foreground font-normal">/ Q</span>
@@ -1703,7 +2351,9 @@ export function SparkPrepEngine({
                     Full-Length Mock Papers & Chapter PYQ Engine
                   </h2>
                   <p className="text-xs text-cream/75 max-w-xl">
-                    Practice with the exact 2020–2024 past year exam papers under real NTA CBT full-screen conditions, complete with timer, question palette, and verified solutions.
+                    Practice with the exact 2020–2024 past year exam papers under real NTA CBT
+                    full-screen conditions, complete with timer, question palette, and verified
+                    solutions.
                   </p>
                   <div className="flex flex-wrap gap-2.5 pt-2">
                     <Button
@@ -1711,7 +2361,8 @@ export function SparkPrepEngine({
                       onClick={() => setSubTab("papers")}
                       className="rounded-2xl bg-brand px-5 py-2.5 text-xs font-black text-white hover:bg-brand/90 shadow-sm"
                     >
-                      <Calendar className="size-3.5 mr-1.5" /> Explore {filteredPapers.length} Mock Papers →
+                      <Calendar className="size-3.5 mr-1.5" /> Explore {filteredPapers.length} Mock
+                      Papers →
                     </Button>
                     <Button
                       size="sm"
@@ -1719,7 +2370,8 @@ export function SparkPrepEngine({
                       onClick={() => setSubTab("pyqs")}
                       className="rounded-2xl bg-white/10 border-white/20 px-5 py-2.5 text-xs font-bold text-cream hover:bg-white/20"
                     >
-                      <BookOpen className="size-3.5 mr-1.5" /> Chapter-wise PYQs ({filteredChapterPYQs.length})
+                      <BookOpen className="size-3.5 mr-1.5" /> Chapter-wise PYQs (
+                      {filteredChapterPYQs.length})
                     </Button>
                   </div>
                 </div>
@@ -1740,12 +2392,18 @@ export function SparkPrepEngine({
                     {filteredPapers[0]?.title || "Official Past Year Paper"}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Experience the complete test in distraction-free CBT fullscreen mode with authentic question jumping and countdown.
+                    Experience the complete test in distraction-free CBT fullscreen mode with
+                    authentic question jumping and countdown.
                   </p>
                   {filteredPapers[0] && (
                     <Button
                       size="sm"
-                      onClick={() => startTestSession(filteredPapers[0].title, generateQuestionsForPaper(filteredPapers[0]))}
+                      onClick={() =>
+                        startTestSession(
+                          filteredPapers[0].title,
+                          generateQuestionsForPaper(filteredPapers[0]),
+                        )
+                      }
                       className="w-full rounded-2xl bg-ink text-white font-bold text-xs"
                     >
                       <Play className="size-3.5 mr-1.5" /> Launch CBT Simulator
@@ -1766,12 +2424,18 @@ export function SparkPrepEngine({
                     {filteredChapterPYQs[0]?.name || "High Yield Topic"}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    {filteredChapterPYQs[0]?.weightage} · Solve targeted PYQs with step-by-step verified explanations.
+                    {filteredChapterPYQs[0]?.weightage} · Solve targeted PYQs with step-by-step
+                    verified explanations.
                   </p>
                   {filteredChapterPYQs[0] && (
                     <Button
                       size="sm"
-                      onClick={() => startTestSession(filteredChapterPYQs[0].name, generateQuestionsForChapter(filteredChapterPYQs[0]))}
+                      onClick={() =>
+                        startTestSession(
+                          filteredChapterPYQs[0].name,
+                          generateQuestionsForChapter(filteredChapterPYQs[0]),
+                        )
+                      }
                       className="w-full rounded-2xl bg-accent text-accent-foreground font-bold text-xs hover:bg-accent/90"
                     >
                       <Play className="size-3.5 mr-1.5" /> Practice Chapter Drill
@@ -1800,7 +2464,9 @@ export function SparkPrepEngine({
                   <button
                     onClick={() => setYearFilter("all")}
                     className={`rounded-xl px-3 py-1 text-xs font-bold transition ${
-                      yearFilter === "all" ? "bg-ink text-cream" : "bg-card text-muted-foreground hover:text-foreground"
+                      yearFilter === "all"
+                        ? "bg-ink text-cream"
+                        : "bg-card text-muted-foreground hover:text-foreground"
                     }`}
                   >
                     All Years
@@ -1810,7 +2476,9 @@ export function SparkPrepEngine({
                       key={yr}
                       onClick={() => setYearFilter(yr)}
                       className={`rounded-xl px-3 py-1 text-xs font-bold transition ${
-                        yearFilter === yr ? "bg-ink text-cream" : "bg-card text-muted-foreground hover:text-foreground"
+                        yearFilter === yr
+                          ? "bg-ink text-cream"
+                          : "bg-card text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       {yr}
@@ -1835,12 +2503,16 @@ export function SparkPrepEngine({
                             <Check className="size-3" /> CBT Ready
                           </span>
                         </div>
-                        <h4 className="font-display text-sm font-bold text-foreground">{paper.title}</h4>
+                        <h4 className="font-display text-sm font-bold text-foreground">
+                          {paper.title}
+                        </h4>
                         <p className="text-[11px] text-muted-foreground">{paper.syllabus}</p>
                       </div>
 
                       <Button
-                        onClick={() => startTestSession(paper.title, generateQuestionsForPaper(paper))}
+                        onClick={() =>
+                          startTestSession(paper.title, generateQuestionsForPaper(paper))
+                        }
                         className="w-full rounded-2xl bg-brand text-white font-bold text-xs hover:bg-brand/90 shadow-sm transition active:scale-95 cursor-pointer"
                       >
                         <Play className="size-3.5 mr-1" /> Start Full CBT Mock
@@ -1861,7 +2533,8 @@ export function SparkPrepEngine({
                     Chapter-Wise PYQ Mastery
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Practice chapter-specific question banks with instant step-by-step verified solutions.
+                    Practice chapter-specific question banks with instant step-by-step verified
+                    solutions.
                   </p>
                 </div>
 
@@ -1872,7 +2545,9 @@ export function SparkPrepEngine({
                       key={subj}
                       onClick={() => setSubjectFilter(subj)}
                       className={`rounded-xl px-3 py-1 text-xs font-bold transition ${
-                        subjectFilter === subj ? "bg-ink text-cream" : "bg-card text-muted-foreground hover:text-foreground"
+                        subjectFilter === subj
+                          ? "bg-ink text-cream"
+                          : "bg-card text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       {subj}
@@ -1897,7 +2572,9 @@ export function SparkPrepEngine({
                             {ch.weightage}
                           </span>
                         </div>
-                        <h4 className="font-display text-sm font-bold text-foreground">{ch.name}</h4>
+                        <h4 className="font-display text-sm font-bold text-foreground">
+                          {ch.name}
+                        </h4>
                         <div className="flex flex-wrap gap-1 pt-1">
                           {ch.importantTopics.map((top, tIdx) => (
                             <span
@@ -1935,7 +2612,9 @@ export function SparkPrepEngine({
                     Performance Analytics are Clean
                   </h3>
                   <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                    You have not taken any tests yet. Solve your first full-length Mock Paper or Chapter PYQ drill to generate your accuracy curves, dwell speeds, and topic mastery heatmaps.
+                    You have not taken any tests yet. Solve your first full-length Mock Paper or
+                    Chapter PYQ drill to generate your accuracy curves, dwell speeds, and topic
+                    mastery heatmaps.
                   </p>
                   <Button
                     size="sm"
@@ -1953,19 +2632,25 @@ export function SparkPrepEngine({
                     </h3>
                     <div className="grid gap-3 sm:grid-cols-3 text-center">
                       <div className="rounded-2xl bg-muted/30 p-3">
-                        <span className="text-[10px] text-muted-foreground font-bold uppercase">Average Score</span>
+                        <span className="text-[10px] text-muted-foreground font-bold uppercase">
+                          Average Score
+                        </span>
                         <div className="font-display text-xl font-black text-brand">
                           {projectedScore} / {maxScore}
                         </div>
                       </div>
                       <div className="rounded-2xl bg-muted/30 p-3">
-                        <span className="text-[10px] text-muted-foreground font-bold uppercase">Average Accuracy</span>
+                        <span className="text-[10px] text-muted-foreground font-bold uppercase">
+                          Average Accuracy
+                        </span>
                         <div className="font-display text-xl font-black text-mint">
                           {avgAccuracy}%
                         </div>
                       </div>
                       <div className="rounded-2xl bg-muted/30 p-3">
-                        <span className="text-[10px] text-muted-foreground font-bold uppercase">Average Dwell Pace</span>
+                        <span className="text-[10px] text-muted-foreground font-bold uppercase">
+                          Average Dwell Pace
+                        </span>
                         <div className="font-display text-xl font-black text-accent">
                           {avgPace}s / Q
                         </div>
@@ -1975,19 +2660,25 @@ export function SparkPrepEngine({
 
                   {/* Test History List */}
                   <div className="rounded-3xl bg-card p-5 space-y-3 ring-1 ring-border/60">
-                    <h3 className="font-display text-sm font-bold text-foreground">Recent Test Attempts</h3>
+                    <h3 className="font-display text-sm font-bold text-foreground">
+                      Recent Test Attempts
+                    </h3>
                     <div className="divide-y divide-border text-xs">
-                      {testHistory.map((h) => (
+                      {examTestHistory.map((h) => (
                         <div key={h.id} className="py-3 flex items-center justify-between gap-3">
                           <div>
                             <p className="font-bold text-foreground">{h.title}</p>
-                            <span className="text-[11px] text-muted-foreground">{h.completedAt}</span>
+                            <span className="text-[11px] text-muted-foreground">
+                              {h.completedAt}
+                            </span>
                           </div>
                           <div className="text-right">
                             <span className="font-mono font-black text-brand text-sm">
                               {h.score} / {h.maxScore}
                             </span>
-                            <span className="block text-[11px] text-mint font-bold">{h.accuracy}% Acc</span>
+                            <span className="block text-[11px] text-mint font-bold">
+                              {h.accuracy}% Acc
+                            </span>
                           </div>
                         </div>
                       ))}
@@ -2001,28 +2692,35 @@ export function SparkPrepEngine({
           {/* ================= TAB 5: MISTAKES ================= */}
           {subTab === "mistakes" && (
             <div className="space-y-4">
-              {mistakes.length === 0 ? (
+              {examMistakes.length === 0 ? (
                 <div className="rounded-3xl bg-card p-10 text-center space-y-3 ring-1 ring-border/60">
                   <div className="mx-auto size-12 rounded-2xl bg-mint/10 text-mint flex items-center justify-center">
                     <CheckCircle2 className="size-6" />
                   </div>
-                  <h3 className="font-display text-lg font-bold text-foreground">Zero Mistakes Recorded</h3>
+                  <h3 className="font-display text-lg font-bold text-foreground">
+                    Zero Mistakes Recorded
+                  </h3>
                   <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                    Clean slate! Questions you answer incorrectly during mock tests or drills will automatically be saved here for targeted revision.
+                    Clean slate! Questions you answer incorrectly during{" "}
+                    {isNeet ? "NEET UG" : "JEE Main"} mock tests or drills will automatically be
+                    saved here for targeted revision.
                   </p>
                 </div>
               ) : (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <h3 className="font-display text-sm font-bold text-foreground">
-                      Mistake Notebook ({mistakes.length})
+                      Mistake Notebook ({examMistakes.length})
                     </h3>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => {
-                        setMistakes([]);
-                        localStorage.removeItem("sparkprep-mistakes");
+                        const remaining = mistakes.filter(
+                          (m) => !isSubjectAllowedForExam(m.subject, examCode),
+                        );
+                        setMistakes(remaining);
+                        localStorage.setItem("sparkprep-mistakes", JSON.stringify(remaining));
                         toast.success("Mistakes notebook cleared!");
                       }}
                       className="text-xs text-destructive hover:bg-destructive/10"
@@ -2031,10 +2729,15 @@ export function SparkPrepEngine({
                     </Button>
                   </div>
                   <div className="space-y-2.5">
-                    {mistakes.map((m) => (
-                      <div key={m.id} className="rounded-3xl bg-card p-4 ring-1 ring-border/60 space-y-2 text-xs">
+                    {examMistakes.map((m) => (
+                      <div
+                        key={m.id}
+                        className="rounded-3xl bg-card p-4 ring-1 ring-border/60 space-y-2 text-xs"
+                      >
                         <div className="flex items-center justify-between text-muted-foreground font-bold">
-                          <span>{m.subject} {m.chapter ? `· ${m.chapter}` : ""}</span>
+                          <span>
+                            {m.subject} {m.chapter ? `· ${m.chapter}` : ""}
+                          </span>
                           <span className="text-rose-400 font-extrabold">Incorrect</span>
                         </div>
                         <div className="font-semibold text-foreground">
@@ -2070,9 +2773,12 @@ export function SparkPrepEngine({
                   <div className="mx-auto size-12 rounded-2xl bg-accent/20 text-accent flex items-center justify-center">
                     <Bookmark className="size-6" />
                   </div>
-                  <h3 className="font-display text-lg font-bold text-foreground">No Bookmarked Questions</h3>
+                  <h3 className="font-display text-lg font-bold text-foreground">
+                    No Bookmarked Questions
+                  </h3>
                   <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                    Tap the bookmark icon on any tricky question during a mock exam or chapter drill to save it here.
+                    Tap the bookmark icon on any tricky question during a mock exam or chapter drill
+                    to save it here.
                   </p>
                 </div>
               ) : (
