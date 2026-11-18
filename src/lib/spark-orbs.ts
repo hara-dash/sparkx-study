@@ -321,14 +321,15 @@ export function useSparkOrbs(userId: string | undefined) {
     const handleOrbsChange = (e: Event) => {
       const customEvent = e as CustomEvent<{ userId: string; updated: SparkOrbsState }>;
       if (customEvent.detail && customEvent.detail.userId === userId) {
-        qc.setQueryData(queryKey, customEvent.detail.updated);
+        qc.setQueryData(["spark-orbs", userId], customEvent.detail.updated);
+        qc.setQueryData(["spark_orbs", userId], customEvent.detail.updated);
       }
     };
     window.addEventListener(SPARK_ORBS_CHANGE_EVENT, handleOrbsChange);
     return () => {
       window.removeEventListener(SPARK_ORBS_CHANGE_EVENT, handleOrbsChange);
     };
-  }, [userId, qc, queryKey]);
+  }, [userId, qc]);
 
   const isOwnerBypass = isAdmin && !normalOrbsMode;
 
@@ -339,14 +340,11 @@ export function useSparkOrbs(userId: string | undefined) {
     queryFn: async (): Promise<SparkOrbsState> => {
       if (!userId) return { ...EMPTY_ORBS };
 
-      // Try local cache first for instant render
+      let cachedOrbs = { ...EMPTY_ORBS };
       try {
         const cached = localStorage.getItem(`spark_orbs_${userId}`);
         if (cached) {
-          const parsed = JSON.parse(cached);
-          if (parsed && typeof parsed.balance === "number") {
-            // Still fetch remote, but return cached immediately
-          }
+          cachedOrbs = parseOrbsState(JSON.parse(cached));
         }
       } catch {}
 
@@ -354,26 +352,29 @@ export function useSparkOrbs(userId: string | undefined) {
         .from("profiles")
         .select("focus_layout")
         .eq("id", userId)
-        .single();
+        .maybeSingle();
 
-      if (error) {
-        // Fallback to localStorage
-        try {
-          const cached = localStorage.getItem(`spark_orbs_${userId}`);
-          if (cached) return parseOrbsState(JSON.parse(cached));
-        } catch {}
-        return { ...EMPTY_ORBS };
+      if (error || !data) {
+        return cachedOrbs;
       }
 
       const layout = (data?.focus_layout ?? {}) as Record<string, unknown>;
-      const orbs = parseOrbsState(layout["spark_orbs"]);
+      const remoteOrbs = parseOrbsState(layout["spark_orbs"]);
 
-      // Sync to local cache
+      // Intelligent Merge: Never wipe out locally credited orbs with stale remote values
+      const merged: SparkOrbsState = {
+        balance: Math.max(cachedOrbs.balance, remoteOrbs.balance),
+        lifetime_earned: Math.max(cachedOrbs.lifetime_earned, remoteOrbs.lifetime_earned),
+        unlocked_items: Array.from(new Set([...cachedOrbs.unlocked_items, ...remoteOrbs.unlocked_items])),
+        history: (remoteOrbs.history?.length >= cachedOrbs.history?.length ? remoteOrbs.history : cachedOrbs.history).slice(-50),
+      };
+
+      // Sync merged state to local cache
       try {
-        localStorage.setItem(`spark_orbs_${userId}`, JSON.stringify(orbs));
+        localStorage.setItem(`spark_orbs_${userId}`, JSON.stringify(merged));
       } catch {}
 
-      return orbs;
+      return merged;
     },
   });
 

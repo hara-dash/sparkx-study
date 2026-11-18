@@ -134,7 +134,7 @@ export async function initAntiTamperProtection() {
   // Intercept F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C, Ctrl+U, Ctrl+S
   window.addEventListener(
     "keydown",
-    (e: KeyboardEvent): any => {
+    (e) => {
       if (isOwnerDebugBypass()) return;
 
       const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
@@ -204,7 +204,7 @@ export async function initAntiTamperProtection() {
 
   // 3. Battle-tested disable-devtool detectors
   try {
-    const { default: disableDevtool } = await import("./vendor-disable-devtool.js" as string);
+    const { default: disableDevtool } = await import("./vendor-disable-devtool.js");
     disableDevtoolInstance = disableDevtool;
 
     if (disableDevtool) {

@@ -1,4 +1,5 @@
 import React from "react";
+import { motion } from "motion/react";
 import { TimerThemeProps } from "./types";
 import { Button } from "@/components/ui/button";
 import { MagneticButton } from "@/components/ui/magnetic-button";
@@ -105,8 +106,16 @@ export function ClassicSparkTimer(props: TimerThemeProps) {
         </div>
       </div>
 
-      {/* Classic Center Pulse Ring Dial */}
+      {/* Classic Center Pulse Ring Dial with Breathing Aura */}
       <div className="relative my-3 grid place-items-center md:my-4">
+        {running && (
+          <motion.div
+            initial={{ scale: 1, opacity: 0.25 }}
+            animate={{ scale: [1, 1.15, 1], opacity: [0.25, 0.6, 0.25] }}
+            transition={{ duration: 4.8, repeat: Infinity, ease: "easeInOut" }}
+            className="pointer-events-none absolute size-52 md:size-68 rounded-full bg-gradient-to-tr from-brand/40 via-accent/30 to-brand/40 blur-2xl -z-0"
+          />
+        )}
         <div
           className={`pointer-events-none grid size-48 place-items-center rounded-full bg-brand/20 md:size-60 ${
             running ? "pulse-ring" : ""

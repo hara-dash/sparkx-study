@@ -55,9 +55,10 @@ export function StreakVault({ displayName }: StreakVaultProps) {
       localStorage.setItem(claimedKey, "true");
 
       // Give orbs with universal reactivity
+      let updatedOrbs: any = null;
       if (m.orbs > 0) {
         try {
-          await creditUserOrbs(
+          updatedOrbs = await creditUserOrbs(
             user.id,
             m.orbs,
             `Streak Milestone (${m.days} Days): ${m.title}`
@@ -87,13 +88,17 @@ export function StreakVault({ displayName }: StreakVaultProps) {
       // Add avatar reward if unlocked
       if (m.avatarRewardId) {
         try {
-          await (supabase.from as any)("user_items").insert({
+          await supabase.from("user_items").insert({
             user_id: user.id,
             item_id: `studyicon_${m.avatarRewardId}`,
           });
         } catch {}
       }
 
+      if (updatedOrbs) {
+        qc.setQueryData(["spark-orbs", user.id], updatedOrbs);
+        qc.setQueryData(["spark_orbs", user.id], updatedOrbs);
+      }
       toast.success(`🎉 Milestone Claimed! +${m.orbs} Orbs, ${m.streakSavers > 0 ? `+${m.streakSavers} Saver, ` : ""}${m.badge}`);
       void qc.invalidateQueries({ queryKey: ["stats", user.id] });
       void qc.invalidateQueries({ queryKey: ["spark-orbs", user.id] });

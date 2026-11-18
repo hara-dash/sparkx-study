@@ -21,9 +21,7 @@ function handleDateInput(
     formatted = digits.slice(0, 2) + "/" + digits.slice(2, 4) + "/" + digits.slice(4);
   setDisplay(formatted);
   if (digits.length === 8) {
-    const dd = digits.slice(0, 2),
-      mm = digits.slice(2, 4),
-      yyyy = digits.slice(4);
+    const dd = digits.slice(0, 2), mm = digits.slice(2, 4), yyyy = digits.slice(4);
     setIso(`${yyyy}-${mm}-${dd}`);
   } else {
     setIso("");
@@ -47,7 +45,11 @@ function ProgressDots({ step }: { step: number }) {
         <div
           key={i}
           className={`h-2 rounded-full transition-all duration-300 ${
-            step === i ? "w-6 bg-brand" : step > i ? "w-2 bg-brand/40" : "w-2 bg-ink/15"
+            step === i
+              ? "w-6 bg-brand"
+              : step > i
+                ? "w-2 bg-brand/40"
+                : "w-2 bg-ink/15"
           }`}
         />
       ))}
@@ -101,8 +103,13 @@ export function Onboarding() {
     queryKey: ["onboarded", user?.id],
     enabled: !!user,
     queryFn: async () =>
-      (await supabase.from("profiles").select("onboarded_at").eq("id", user!.id).maybeSingle())
-        .data,
+      (
+        await supabase
+          .from("profiles")
+          .select("onboarded_at")
+          .eq("id", user!.id)
+          .maybeSingle()
+      ).data,
   });
 
   if (!user || !me.data || me.data.onboarded_at || dismissed) return null;
@@ -181,7 +188,9 @@ export function Onboarding() {
           <br />
           Study Spark
         </h1>
-        <p className="mt-3 text-lg font-semibold text-ink/55">Make every hour count.</p>
+        <p className="mt-3 text-lg font-semibold text-ink/55">
+          Make every hour count.
+        </p>
       </div>
       <div className="mt-2 w-full max-w-xs space-y-3">
         <button
@@ -203,7 +212,9 @@ export function Onboarding() {
   /* ── Slide 1: Exam pick ────────────────────────────────────────────── */
   const slide1 = (
     <Slide>
-      <h2 className="font-display text-2xl font-black text-ink">What are you preparing for? 🎯</h2>
+      <h2 className="font-display text-2xl font-black text-ink">
+        What are you preparing for? 🎯
+      </h2>
       <p className="mt-1 text-sm text-ink/50">Pick the one that fits you best.</p>
       <div className="mt-5 flex flex-wrap gap-2">
         {(exams.data ?? []).map((e) => (
@@ -239,11 +250,7 @@ export function Onboarding() {
       <div className="mt-auto space-y-3">
         <Teaser
           icon="💡"
-          text={
-            exam === "jee" || exam === "neet"
-              ? "We'll personalise your Exam Hub and unlock Spark Engine mock tests & PYQs for your stream."
-              : "We'll personalise your Exam Hub with a tailored syllabus tracker and daily study plan."
-          }
+          text="We'll personalise your Exam Hub and unlock relevant mock tests & PYQs."
         />
         <Button
           onClick={() => setStep(2)}
@@ -259,7 +266,9 @@ export function Onboarding() {
   /* ── Slide 2: Exam date ────────────────────────────────────────────── */
   const slide2 = (
     <Slide>
-      <h2 className="font-display text-2xl font-black text-ink">When is your exam? 📅</h2>
+      <h2 className="font-display text-2xl font-black text-ink">
+        When is your exam? 📅
+      </h2>
       <p className="mt-1 text-sm text-ink/50">We'll count down every day.</p>
       <div className="mt-5">
         <input
@@ -267,7 +276,9 @@ export function Onboarding() {
           inputMode="numeric"
           placeholder="DD / MM / YYYY"
           value={displayDate}
-          onChange={(e) => handleDateInput(e.target.value, setDisplayDate, setIsoDate)}
+          onChange={(e) =>
+            handleDateInput(e.target.value, setDisplayDate, setIsoDate)
+          }
           className="w-full rounded-2xl border-2 border-ink/10 bg-ink/5 px-5 py-4 text-center font-display text-2xl font-black tracking-widest text-ink placeholder:text-ink/25 focus:border-brand focus:outline-none"
         />
         {days !== null && (
@@ -298,7 +309,9 @@ export function Onboarding() {
       <h2 className="font-display text-2xl font-black text-ink">
         How many hours can you study daily? 💪
       </h2>
-      <p className="mt-1 text-sm text-ink/50">Be honest — you can always change this later.</p>
+      <p className="mt-1 text-sm text-ink/50">
+        Be honest — you can always change this later.
+      </p>
       <div className="mt-5 grid grid-cols-3 gap-3">
         {goalOptions.map((h) => (
           <button
@@ -332,7 +345,9 @@ export function Onboarding() {
   /* ── Slide 4: Subjects ─────────────────────────────────────────────── */
   const slide4 = (
     <Slide>
-      <h2 className="font-display text-2xl font-black text-ink">Your subjects 📚</h2>
+      <h2 className="font-display text-2xl font-black text-ink">
+        Your subjects 📚
+      </h2>
       <p className="mt-1 text-sm text-ink/50">
         Select all that apply — we'll set up your chapter tracker.
       </p>
@@ -342,7 +357,9 @@ export function Onboarding() {
             <button
               key={s}
               onClick={() =>
-                setPicked((p) => (p.includes(s) ? p.filter((x) => x !== s) : [...p, s]))
+                setPicked((p) =>
+                  p.includes(s) ? p.filter((x) => x !== s) : [...p, s],
+                )
               }
               className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-all ${
                 picked.includes(s)
@@ -354,7 +371,9 @@ export function Onboarding() {
             </button>
           ))
         ) : (
-          <p className="text-sm text-ink/40">Enter your subjects below, separated by commas.</p>
+          <p className="text-sm text-ink/40">
+            Enter your subjects below, separated by commas.
+          </p>
         )}
       </div>
       <input
@@ -383,21 +402,30 @@ export function Onboarding() {
     <Slide>
       <div className="flex flex-1 flex-col items-center justify-center text-center gap-4">
         <div className="text-5xl">🎉</div>
-        <h2 className="font-display text-3xl font-black text-ink">You're all set!</h2>
+        <h2 className="font-display text-3xl font-black text-ink">
+          You're all set!
+        </h2>
         <p className="text-sm text-ink/50">Here's what we've got for you:</p>
         <div className="mt-2 w-full rounded-2xl bg-ink/5 px-5 py-4 text-left space-y-2.5">
           <div className="flex items-center gap-3 text-sm font-bold text-ink">
             <span className="text-brand">✓</span>
             <span>
-              Exam: <span className="font-black">{examData?.name ?? exam ?? "Not set"}</span>
+              Exam:{" "}
+              <span className="font-black">
+                {examData?.name ?? exam ?? "Not set"}
+              </span>
             </span>
           </div>
           {days !== null && (
             <div className="flex items-center gap-3 text-sm font-bold text-ink">
               <span className="text-brand">✓</span>
               <span>
-                Exam date: <span className="font-black">{displayDate}</span>
-                <span className="text-ink/50 font-normal"> ({days} days away)</span>
+                Exam date:{" "}
+                <span className="font-black">{displayDate}</span>
+                <span className="text-ink/50 font-normal">
+                  {" "}
+                  ({days} days away)
+                </span>
               </span>
             </div>
           )}
@@ -461,9 +489,7 @@ export function Onboarding() {
                 </Button>
               </div>
               {referralMsg && (
-                <p
-                  className={`text-[11px] font-bold ${referralApplied ? "text-emerald-600" : "text-amber-600"}`}
-                >
+                <p className={`text-[11px] font-bold ${referralApplied ? "text-emerald-600" : "text-amber-600"}`}>
                   {referralMsg}
                 </p>
               )}

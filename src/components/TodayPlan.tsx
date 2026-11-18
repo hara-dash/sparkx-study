@@ -84,7 +84,7 @@ export function TodayPlan({
   locked: boolean;
 }) {
   const qc = useQueryClient();
-  const key = ["tasks", userId];
+  const tasksQueryKey = ["tasks", userId];
   const [title, setTitle] = useState("");
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [googleModalOpen, setGoogleModalOpen] = useState(false);
@@ -137,7 +137,7 @@ export function TodayPlan({
       const id = crypto.randomUUID();
       if (isOffline()) {
         enqueue({ kind: "task_add", id, title: t, userId });
-        qc.setQueryData(key, (old: { tasks: Task[]; time: Map<string, number> } | undefined) =>
+        qc.setQueryData(tasksQueryKey, (old: { tasks: Task[]; time: Map<string, number> } | undefined) =>
           old
             ? {
                 ...old,
@@ -157,7 +157,7 @@ export function TodayPlan({
     onSuccess: () => {
       setTitle("");
       if (!isOffline()) {
-        void qc.invalidateQueries({ queryKey: key });
+        void qc.invalidateQueries({ queryKey: tasksQueryKey });
         void qc.invalidateQueries({ queryKey: ["unified-schedule"] });
       }
     },
@@ -179,9 +179,9 @@ export function TodayPlan({
       if (error) throw error;
     },
     onMutate: async (t) => {
-      await qc.cancelQueries({ queryKey: key });
-      const prev = qc.getQueryData(key);
-      qc.setQueryData(key, (old: { tasks: Task[]; time: Map<string, number> } | undefined) =>
+      await qc.cancelQueries({ queryKey: tasksQueryKey });
+      const prev = qc.getQueryData(tasksQueryKey);
+      qc.setQueryData(tasksQueryKey, (old: { tasks: Task[]; time: Map<string, number> } | undefined) =>
         old
           ? {
               ...old,
@@ -196,12 +196,12 @@ export function TodayPlan({
       return { prev };
     },
     onError: (_e, _t, ctx) => {
-      qc.setQueryData(key, ctx?.prev);
+      qc.setQueryData(tasksQueryKey, ctx?.prev);
       toast.error("Could not update task");
     },
     onSettled: () => {
       if (!isOffline()) {
-        void qc.invalidateQueries({ queryKey: key });
+        void qc.invalidateQueries({ queryKey: tasksQueryKey });
         void qc.invalidateQueries({ queryKey: ["unified-schedule"] });
       }
     },
@@ -211,7 +211,7 @@ export function TodayPlan({
     mutationFn: async (id: string) => {
       if (isOffline()) {
         enqueue({ kind: "task_delete", id });
-        qc.setQueryData(key, (old: { tasks: Task[]; time: Map<string, number> } | undefined) =>
+        qc.setQueryData(tasksQueryKey, (old: { tasks: Task[]; time: Map<string, number> } | undefined) =>
           old ? { ...old, tasks: old.tasks.filter((x) => x.id !== id) } : old,
         );
         return;
@@ -226,7 +226,7 @@ export function TodayPlan({
         next.delete(id);
         return next;
       });
-      void qc.invalidateQueries({ queryKey: key });
+      void qc.invalidateQueries({ queryKey: tasksQueryKey });
       void qc.invalidateQueries({ queryKey: ["unified-schedule"] });
     },
     onError: () => toast.error("Could not delete task"),
@@ -237,7 +237,7 @@ export function TodayPlan({
       if (!ids.length) return;
       if (isOffline()) {
         for (const id of ids) enqueue({ kind: "task_delete", id });
-        qc.setQueryData(key, (old: { tasks: Task[]; time: Map<string, number> } | undefined) =>
+        qc.setQueryData(tasksQueryKey, (old: { tasks: Task[]; time: Map<string, number> } | undefined) =>
           old ? { ...old, tasks: old.tasks.filter((x) => !ids.includes(x.id)) } : old,
         );
         return;
@@ -249,7 +249,7 @@ export function TodayPlan({
       if (focusTaskId && ids.includes(focusTaskId)) onFocusTask(null);
       setSelectedTaskIds(new Set());
       toast.success(`${ids.length} task${ids.length > 1 ? "s" : ""} deleted`);
-      void qc.invalidateQueries({ queryKey: key });
+      void qc.invalidateQueries({ queryKey: tasksQueryKey });
       void qc.invalidateQueries({ queryKey: ["unified-schedule"] });
     },
     onError: () => toast.error("Could not delete selected tasks"),
@@ -520,7 +520,7 @@ export function TodayPlan({
           onClose={() => setAiModalOpen(false)}
           userId={userId}
           onApplySchedule={() => {
-            void qc.invalidateQueries({ queryKey: key });
+            void qc.invalidateQueries({ queryKey: tasksQueryKey });
             void qc.invalidateQueries({ queryKey: ["unified-schedule"] });
           }}
         />

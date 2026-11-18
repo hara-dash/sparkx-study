@@ -22,6 +22,7 @@ import { LegalFooter } from "@/components/LegalFooter";
 import { useConfig, useNav, useFlag, useDesktopNavMode, useMobileNavMode } from "@/lib/app-config";
 import { useStudio } from "@/lib/studio";
 import { GlobalLiveStudyTracker } from "@/lib/live-study-presence";
+import { OfflineBanner } from "@/components/OfflineBanner";
 function Banner() {
  const {banner}=useConfig(); const [gone,setGone]=useState(true);
  useEffect(()=>{setGone(localStorage.getItem('study-spark-banner')===banner.text);},[banner.text]);
@@ -669,6 +670,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
         <AvatarMigration />
         <MentionListener />
         <GlobalLiveStudyTracker />
+        <OfflineBanner />
         <FloatingMiniTimer />
         {/* Desktop Sidebar: only in sidebar mode */}
         {desktopNavMode === "sidebar" && <Sidebar action={action} />}

@@ -37,6 +37,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { TimerDispatcher } from "@/components/timer-themes/TimerDispatcher";
+import { FormulaQuickDrawer } from "@/components/FormulaQuickDrawer";
 import { clock, formatDuration, useUser } from "@/lib/auth";
 
 const DEFAULT_SUBJECTS = ["Physics", "Chemistry", "Maths"];
@@ -68,7 +69,6 @@ const IDLE: TimerState = {
 };
 
 export const Route = createFileRoute("/_authenticated/focus")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Focus timer — Study Spark" },
@@ -859,13 +859,19 @@ function FocusPage() {
                 {modeLabel}
                 {isPomo ? ` · Round ${round} of ${settings.rounds}` : ""}
               </span>
-              <button
-                onClick={exitFocus}
-                aria-label="Exit focus mode"
-                className="rounded-full bg-cream/10 px-4 py-2 text-sm font-extrabold transition active:scale-95"
-              >
-                ✕ Exit <span className="hidden sm:inline">(Esc)</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <FormulaQuickDrawer
+                  triggerClassName="bg-cream/10 text-cream hover:bg-cream/20 border-0"
+                  triggerVariant="ghost"
+                />
+                <button
+                  onClick={exitFocus}
+                  aria-label="Exit focus mode"
+                  className="rounded-full bg-cream/10 px-4 py-2 text-sm font-extrabold transition active:scale-95"
+                >
+                  ✕ Exit <span className="hidden sm:inline">(Esc)</span>
+                </button>
+              </div>
             </div>
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
               <p
@@ -911,7 +917,10 @@ function FocusPage() {
 
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display text-2xl"><T k="focus.title">Time to focus.</T></h1>
-        <Button asChild variant="ghost" size="sm"><Link to="/settings"><Settings2 /> <T k="focus.customize">Customize</T></Link></Button>
+        <div className="flex items-center gap-2">
+          <FormulaQuickDrawer />
+          <Button asChild variant="ghost" size="sm"><Link to="/settings"><Settings2 /> <T k="focus.customize">Customize</T></Link></Button>
+        </div>
       </div>
       <CustomCards place="focus" />
       <div className={`grid items-start gap-4 ${sideSections.length ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "lg:grid-cols-1"}`}>

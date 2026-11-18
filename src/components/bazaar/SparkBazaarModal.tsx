@@ -160,7 +160,7 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
                   Study Armory & Vault
                 </h3>
                 <p className="text-[11px] font-semibold text-muted-foreground mt-0.5">
-                  Instant Study Boosters & Cosmic Collectibles
+                  Study Armory & Cosmic Collectibles
                 </p>
               </div>
             </div>

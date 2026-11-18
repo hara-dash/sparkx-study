@@ -94,10 +94,6 @@ export function renderMathToHtml(text: string): string {
 
   // Normalize HTML entities in text and clean stray paragraph tags
   let normalized = text
-    .replace(/```(?:tex|latex)?\n?/g, "")
-    .replace(/<\/?m(?:i|o|n|row|text|over|sub|sup|frac|style|space)\b[^>]*>/gi, "")
-    .replace(/`([^`\n]*\\[^`\n]*)`/g, "$$$1$$")
-    .replace(/&deg;/g, "°").replace(/&rarr;/g, "→").replace(/&minus;/g, "−").replace(/&times;/g, "×").replace(/&plusmn;/g, "±")
     .replace(/<\/?p>/gi, "")
     .replace(/<br\s*\/?>/gi, " ")
     .replace(/&nbsp;/g, " ")
@@ -122,7 +118,7 @@ export function renderMathToHtml(text: string): string {
     try {
       return katex.renderToString(inner, {
         displayMode: isDisplay,
-        throwOnError: true,
+        throwOnError: false,
         strict: false,
       });
     } catch {
@@ -193,14 +189,14 @@ export const MathView: React.FC<MathViewProps> = ({ text, className = "", isOpti
     const html = renderMathToHtml(text || "");
     return (
       <span
-        className={`math-content font-sans leading-relaxed ${className}`}
+        className={`math-content font-sans leading-relaxed overflow-x-auto max-w-full inline-block align-middle scrollbar-none ${className}`}
         dangerouslySetInnerHTML={{ __html: html }}
       />
     );
   }
 
   return (
-    <div className={`space-y-3 font-sans leading-relaxed ${className}`}>
+    <div className={`space-y-3 font-sans leading-relaxed overflow-x-auto max-w-full scrollbar-none ${className}`}>
       {structuredBlocks.map((block, idx) => {
         const html = renderMathToHtml(block.content);
 
@@ -211,7 +207,7 @@ export const MathView: React.FC<MathViewProps> = ({ text, className = "", isOpti
               className="flex items-start gap-2.5 rounded-xl border border-border/70 bg-card/60 p-3 sm:px-4 sm:py-3 shadow-xs hover:border-brand/30 transition-colors"
             >
               <div
-                className="math-content flex-1 text-sm sm:text-base font-medium text-foreground overflow-x-auto"
+                className="math-content flex-1 text-sm sm:text-base font-medium text-foreground overflow-x-auto scrollbar-none"
                 dangerouslySetInnerHTML={{ __html: html }}
               />
             </div>
@@ -222,7 +218,7 @@ export const MathView: React.FC<MathViewProps> = ({ text, className = "", isOpti
           return (
             <p
               key={idx}
-              className="text-sm font-semibold text-foreground/90 pt-1"
+              className="text-sm font-semibold text-foreground/90 pt-1 overflow-x-auto scrollbar-none"
               dangerouslySetInnerHTML={{ __html: html }}
             />
           );
@@ -231,7 +227,7 @@ export const MathView: React.FC<MathViewProps> = ({ text, className = "", isOpti
         return (
           <p
             key={idx}
-            className="text-sm sm:text-base font-semibold text-foreground"
+            className="text-sm sm:text-base font-semibold text-foreground overflow-x-auto scrollbar-none"
             dangerouslySetInnerHTML={{ __html: html }}
           />
         );
