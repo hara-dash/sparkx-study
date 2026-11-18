@@ -94,6 +94,9 @@ export function renderMathToHtml(text: string): string {
 
   // Normalize HTML entities in text and clean stray paragraph tags
   let normalized = text
+    .replace(/<\/?m(?:i|o|n|row|text|over|sub|sup|frac|style|space)\b[^>]*>/gi, "")
+    .replace(/`([^`\n]*\\[^`\n]*)`/g, "$$$1$$")
+    .replace(/&deg;/g, "°").replace(/&rarr;/g, "→").replace(/&minus;/g, "−").replace(/&times;/g, "×").replace(/&plusmn;/g, "±")
     .replace(/<\/?p>/gi, "")
     .replace(/<br\s*\/?>/gi, " ")
     .replace(/&nbsp;/g, " ")
@@ -118,7 +121,7 @@ export function renderMathToHtml(text: string): string {
     try {
       return katex.renderToString(inner, {
         displayMode: isDisplay,
-        throwOnError: false,
+        throwOnError: true,
         strict: false,
       });
     } catch {
