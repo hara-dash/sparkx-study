@@ -41,6 +41,29 @@ import { useQueryClient } from "@tanstack/react-query";
 import { resolveBuiltInExamKey } from "@/lib/syllabus";
 import { toast } from "sonner";
 import examsideCatalog from "@/lib/examside-papers.json";
+import { CHAPTER_WISE_CATALOG, ChapterWiseItem } from "@/lib/jeeprep-chapterwise";
+import jeeprepMocksCatalog from "@/lib/jeeprep-mocks.json";
+
+export interface MockPaperItem {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  exam: string;
+  examType: string;
+  category: "full" | "physics" | "chemistry" | "mathematics" | "mini" | "biology" | string;
+  totalQuestions: number;
+  durationMinutes: number;
+  totalMarks: number;
+  marksPerCorrect: number;
+  marksPerWrong: number;
+  year: number;
+  syllabus: string;
+  isUnlocked: boolean;
+}
+
+export const MOCK_PAPERS: MockPaperItem[] = jeeprepMocksCatalog as MockPaperItem[];
+export const CHAPTER_WISE_ITEMS: ChapterWiseItem[] = CHAPTER_WISE_CATALOG;
 
 export interface PastPaperItem {
   id: string;
@@ -423,6 +446,119 @@ function generateQuestionsForPaper(paper: PastPaperItem): Question[] {
   return questions;
 }
 
+function generateQuestionsForMock(mock: MockPaperItem): Question[] {
+  const allItems = localBank as any[];
+  const category = (mock.category || "").toLowerCase();
+  
+  if (category === "physics") {
+    const phy = allItems.filter(item => item.question?.subject?.toLowerCase() === "physics");
+    const count = Math.min(mock.totalQuestions || 25, 30);
+    return Array.from({ length: count }, (_, i) => {
+      const item = phy[i % Math.max(1, phy.length)];
+      return parseBankQuestion(item, "Physics", mock.title, i + 1);
+    });
+  }
+  
+  if (category === "chemistry") {
+    const chem = allItems.filter(item => item.question?.subject?.toLowerCase() === "chemistry");
+    const count = Math.min(mock.totalQuestions || 25, 30);
+    return Array.from({ length: count }, (_, i) => {
+      const item = chem[i % Math.max(1, chem.length)];
+      return parseBankQuestion(item, "Chemistry", mock.title, i + 1);
+    });
+  }
+  
+  if (category === "mathematics") {
+    const math = allItems.filter(item => item.question?.subject?.toLowerCase() === "mathematics");
+    const count = Math.min(mock.totalQuestions || 25, 30);
+    return Array.from({ length: count }, (_, i) => {
+      const item = math[i % Math.max(1, math.length)];
+      return parseBankQuestion(item, "Mathematics", mock.title, i + 1);
+    });
+  }
+
+  if (category === "biology") {
+    const bio = allItems.filter(item => item.question?.subject?.toLowerCase() === "biology");
+    const count = Math.min(mock.totalQuestions || 45, 50);
+    return Array.from({ length: count }, (_, i) => {
+      const item = bio[i % Math.max(1, bio.length)];
+      return parseBankQuestion(item, "Biology", mock.title, i + 1);
+    });
+  }
+
+  // Full-Length or Mini Mock
+  const phy = allItems.filter(item => item.question?.subject?.toLowerCase() === "physics");
+  const chem = allItems.filter(item => item.question?.subject?.toLowerCase() === "chemistry");
+  const math = allItems.filter(item => item.question?.subject?.toLowerCase() === "mathematics");
+  const bio = allItems.filter(item => item.question?.subject?.toLowerCase() === "biology");
+
+  const isNeetMock = mock.exam === "neet" || mock.title.toLowerCase().includes("neet");
+  const questions: Question[] = [];
+
+  if (isNeetMock) {
+    const targetPerSec = mock.totalQuestions >= 180 ? 45 : 15;
+    for (let i = 0; i < targetPerSec; i++) {
+      questions.push(parseBankQuestion(phy[i % phy.length], "Physics", "Physics", questions.length + 1));
+    }
+    for (let i = 0; i < targetPerSec; i++) {
+      questions.push(parseBankQuestion(chem[i % chem.length], "Chemistry", "Chemistry", questions.length + 1));
+    }
+    for (let i = 0; i < targetPerSec; i++) {
+      questions.push(parseBankQuestion(bio[i % bio.length], "Botany", "Botany", questions.length + 1));
+    }
+    for (let i = 0; i < targetPerSec; i++) {
+      questions.push(parseBankQuestion(bio[(i + targetPerSec) % bio.length], "Zoology", "Zoology", questions.length + 1));
+    }
+  } else {
+    // JEE Main format
+    const targetPerSec = mock.totalQuestions >= 75 ? 25 : 10;
+    for (let i = 0; i < targetPerSec; i++) {
+      questions.push(parseBankQuestion(phy[i % phy.length], "Physics", "Physics", questions.length + 1));
+    }
+    for (let i = 0; i < targetPerSec; i++) {
+      questions.push(parseBankQuestion(chem[i % chem.length], "Chemistry", "Chemistry", questions.length + 1));
+    }
+    for (let i = 0; i < targetPerSec; i++) {
+      questions.push(parseBankQuestion(math[i % math.length], "Mathematics", "Mathematics", questions.length + 1));
+    }
+  }
+
+  return questions;
+}
+
+function generateQuestionsForChapterWise(chapter: ChapterWiseItem, limit: number = 20): Question[] {
+  const allItems = localBank as any[];
+  const subj = (chapter.subject || "").toLowerCase();
+  
+  let subjectBank = allItems.filter((item) => {
+    const qSubj = (item.question?.subject || "").toLowerCase();
+    if (subj.includes("phys")) return qSubj.includes("phys");
+    if (subj.includes("chem")) return qSubj.includes("chem");
+    if (subj.includes("math")) return qSubj.includes("math");
+    if (subj.includes("bio") || subj.includes("bot") || subj.includes("zoo")) return qSubj.includes("bio");
+    return true;
+  });
+
+  const searchKeywords = [
+    ...chapter.name.toLowerCase().split(/[\s,–-]+/).filter(w => w.length > 3),
+    ...(chapter.importantTopics || []).flatMap(t => t.toLowerCase().split(/[\s,–-]+/).filter(w => w.length > 3))
+  ];
+
+  let matched = subjectBank.filter((item) => {
+    const hay = `${item.question?.chapter || ""} ${item.question?.topic || ""} ${item.question?.text || ""}`.toLowerCase();
+    return searchKeywords.some(k => hay.includes(k));
+  });
+
+  if (matched.length < 5) {
+    matched = subjectBank.length > 0 ? subjectBank.slice(0, limit) : allItems.slice(0, limit);
+  }
+
+  const sliceCount = Math.min(matched.length, limit);
+  return matched.slice(0, sliceCount).map((item, idx) => {
+    return parseBankQuestion(item, chapter.subject, chapter.name, idx + 1);
+  });
+}
+
 function generateQuestionsForChapter(chapter: ChapterPYQItem): Question[] {
   const allItems = localBank as any[];
   const examUpper = chapter.exam.toUpperCase();
@@ -492,7 +628,11 @@ export function SparkPrepEngine({
   const isPremium = !!isPremiumQuery.data;
 
   // Subtabs
-  const [subTab, setSubTab] = useState<"overview" | "papers" | "pyqs" | "analytics" | "mistakes" | "bookmarks">("overview");
+  const [subTab, setSubTab] = useState<"overview" | "papers" | "mocks" | "chapterwise" | "analytics" | "mistakes" | "bookmarks">("overview");
+  const [mockCategoryFilter, setMockCategoryFilter] = useState<string>("all");
+  const [mockSearchQuery, setMockSearchQuery] = useState<string>("");
+  const [chapterSubjectFilter, setChapterSubjectFilter] = useState<string>("All");
+  const [chapterSearchQuery, setChapterSearchQuery] = useState<string>("");
 
   // Filter states
   const [yearFilter, setYearFilter] = useState<number | "all">("all");
@@ -835,6 +975,50 @@ export function SparkPrepEngine({
       return true;
     });
   }, [activeExamKey, subjectFilter]);
+
+  const isJeeOrNeet = activeExamKey === "jee" || activeExamKey === "neet";
+
+  const filteredMocks = useMemo(() => {
+    return MOCK_PAPERS.filter((m) => {
+      if (activeExamKey === "neet") {
+        if (m.exam !== "neet") return false;
+      } else {
+        if (m.exam !== "jee" && activeExamKey === "jee") return false;
+      }
+      if (mockCategoryFilter !== "all" && m.category !== mockCategoryFilter) return false;
+      if (mockSearchQuery.trim()) {
+        const q = mockSearchQuery.toLowerCase();
+        if (!m.title.toLowerCase().includes(q) && !m.description.toLowerCase().includes(q)) return false;
+      }
+      return true;
+    });
+  }, [activeExamKey, mockCategoryFilter, mockSearchQuery]);
+
+  const filteredChapterWise = useMemo(() => {
+    if (!isJeeOrNeet) return [];
+    return CHAPTER_WISE_CATALOG.filter((ch) => {
+      if (activeExamKey === "jee") {
+        if (ch.exam !== "jee") return false;
+      } else if (activeExamKey === "neet") {
+        if (ch.exam === "jee" && ch.subject === "Mathematics") return false;
+      }
+      if (chapterSubjectFilter !== "All" && ch.subject !== chapterSubjectFilter) return false;
+      if (chapterSearchQuery.trim()) {
+        const q = chapterSearchQuery.toLowerCase();
+        const matchName = ch.name.toLowerCase().includes(q);
+        const matchTopic = (ch.importantTopics || []).some(t => t.toLowerCase().includes(q));
+        if (!matchName && !matchTopic) return false;
+      }
+      return true;
+    });
+  }, [activeExamKey, isJeeOrNeet, chapterSubjectFilter, chapterSearchQuery]);
+
+  const chapterSubjects = useMemo(() => {
+    if (activeExamKey === "neet") {
+      return ["All", "Physics", "Chemistry", "Botany", "Zoology"];
+    }
+    return ["All", "Physics", "Chemistry", "Mathematics"];
+  }, [activeExamKey]);
 
   return (
     <div className="space-y-6">
@@ -1715,8 +1899,9 @@ export function SparkPrepEngine({
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none w-full sm:w-auto flex-1 min-w-0 pr-1">
               {[
                 { id: "overview", label: "Overview", icon: Layers },
-                { id: "papers", label: "Mock Papers", count: filteredPapers.length, icon: Calendar },
-                { id: "pyqs", label: "Chapter PYQs", count: filteredChapterPYQs.length, icon: BookOpen },
+                { id: "papers", label: "PYQ Papers", count: filteredPapers.length, icon: Calendar },
+                { id: "mocks", label: "Mock Papers", count: filteredMocks.length, icon: Award },
+                ...(isJeeOrNeet ? [{ id: "chapterwise", label: "Chapter-Wise", count: filteredChapterWise.length, icon: BookOpen }] : []),
                 { id: "analytics", label: "AI Analytics", icon: BarChart3 },
                 { id: "mistakes", label: "Mistakes", count: mistakes.length, icon: XCircle },
                 { id: "bookmarks", label: "Bookmarks", count: bookmarks.length, icon: Bookmark },
@@ -1834,16 +2019,25 @@ export function SparkPrepEngine({
                       onClick={() => setSubTab("papers")}
                       className="rounded-2xl bg-brand px-5 py-2.5 text-xs font-black text-white hover:bg-brand/90 shadow-sm"
                     >
-                      <Calendar className="size-3.5 mr-1.5" /> Explore {filteredPapers.length} Mock Papers →
+                      <Calendar className="size-3.5 mr-1.5" /> Explore {filteredPapers.length} PYQ Papers →
                     </Button>
                     <Button
                       size="sm"
-                      variant="outline"
-                      onClick={() => setSubTab("pyqs")}
-                      className="rounded-2xl bg-white/10 border-white/20 px-5 py-2.5 text-xs font-bold text-cream hover:bg-white/20"
+                      onClick={() => setSubTab("mocks")}
+                      className="rounded-2xl bg-amber-500 hover:bg-amber-600 px-5 py-2.5 text-xs font-black text-white shadow-sm"
                     >
-                      <BookOpen className="size-3.5 mr-1.5" /> Chapter-wise PYQs ({filteredChapterPYQs.length})
+                      <Award className="size-3.5 mr-1.5" /> Official Mock Tests ({filteredMocks.length}) →
                     </Button>
+                    {isJeeOrNeet && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setSubTab("chapterwise")}
+                        className="rounded-2xl bg-white/10 border-white/20 px-5 py-2.5 text-xs font-bold text-cream hover:bg-white/20"
+                      >
+                        <BookOpen className="size-3.5 mr-1.5" /> Chapter-Wise Practice ({filteredChapterWise.length})
+                      </Button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1905,25 +2099,28 @@ export function SparkPrepEngine({
             </div>
           )}
 
-          {/* ================= TAB 2: MOCK PAPERS ================= */}
+          {/* ================= TAB 2: OFFICIAL PYQ PAPERS (RENAMED FROM MOCK PAPERS) ================= */}
           {subTab === "papers" && (
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
-                  <h3 className="font-display text-base font-bold text-foreground">
-                    Official Question Papers Archive ({filteredPapers.length} Official Papers)
+                  <h3 className="font-display text-base font-bold text-foreground flex items-center gap-2">
+                    <span>Official PYQ Papers Archive</span>
+                    <span className="rounded-full bg-brand/10 text-brand text-xs font-mono px-2.5 py-0.5 font-bold">
+                      {filteredPapers.length} Papers
+                    </span>
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    Select any past year paper to begin an authentic NTA full-screen mock test.
+                    Attempt official authentic past year question papers under exact NTA CBT examination conditions.
                   </p>
                 </div>
 
                 {/* Year Filter */}
-                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
                   <button
                     onClick={() => setYearFilter("all")}
                     className={`rounded-xl px-3 py-1 text-xs font-bold transition ${
-                      yearFilter === "all" ? "bg-ink text-cream" : "bg-card text-muted-foreground hover:text-foreground"
+                      yearFilter === "all" ? "bg-ink text-cream dark:bg-white dark:text-ink shadow-sm" : "bg-card text-muted-foreground hover:text-foreground ring-1 ring-border/60"
                     }`}
                   >
                     All Years
@@ -1933,7 +2130,7 @@ export function SparkPrepEngine({
                       key={yr}
                       onClick={() => setYearFilter(yr)}
                       className={`rounded-xl px-3 py-1 text-xs font-bold transition ${
-                        yearFilter === yr ? "bg-ink text-cream" : "bg-card text-muted-foreground hover:text-foreground"
+                        yearFilter === yr ? "bg-ink text-cream dark:bg-white dark:text-ink shadow-sm" : "bg-card text-muted-foreground hover:text-foreground ring-1 ring-border/60"
                       }`}
                     >
                       {yr}
@@ -1947,26 +2144,31 @@ export function SparkPrepEngine({
                   return (
                     <div
                       key={paper.id}
-                      className="rounded-3xl p-5 transition flex flex-col justify-between space-y-4 shadow-sm bg-card ring-1 ring-border/60 hover:ring-brand/40"
+                      className="rounded-3xl p-5 transition flex flex-col justify-between space-y-4 shadow-sm bg-card ring-1 ring-border/60 hover:ring-brand/50 hover:shadow-md"
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="rounded-lg bg-brand/10 px-2 py-0.5 font-mono text-[11px] font-black text-brand">
-                            {paper.year}
+                          <span className="rounded-lg bg-brand/10 px-2.5 py-0.5 font-mono text-[11px] font-black text-brand">
+                            {paper.year} Paper
                           </span>
                           <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-1 border border-emerald-500/20">
                             <Check className="size-3" /> CBT Ready
                           </span>
                         </div>
-                        <h4 className="font-display text-sm font-bold text-foreground">{paper.title}</h4>
-                        <p className="text-[11px] text-muted-foreground">{paper.syllabus}</p>
+                        <h4 className="font-display text-sm font-bold text-foreground leading-snug">{paper.title}</h4>
+                        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                          <span>⏱️ {paper.durationMinutes || 180} min</span>
+                          <span>•</span>
+                          <span>📝 {paper.totalQuestions} Questions</span>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground/80 line-clamp-1">{paper.syllabus}</p>
                       </div>
 
                       <Button
                         onClick={() => startTestSession(paper.title, generateQuestionsForPaper(paper))}
                         className="w-full rounded-2xl bg-brand text-white font-bold text-xs hover:bg-brand/90 shadow-sm transition active:scale-95 cursor-pointer"
                       >
-                        <Play className="size-3.5 mr-1" /> Start Full CBT Mock
+                        <Play className="size-3.5 mr-1" /> Start CBT PYQ Paper
                       </Button>
                     </div>
                   );
@@ -1975,74 +2177,301 @@ export function SparkPrepEngine({
             </div>
           )}
 
-          {/* ================= TAB 3: CHAPTER PYQS ================= */}
-          {subTab === "pyqs" && (
-            <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div>
-                  <h3 className="font-display text-base font-bold text-foreground">
-                    Chapter-Wise PYQ Mastery
+          {/* ================= TAB 3: OFFICIAL MOCK PAPERS (FROM JEEPREP) ================= */}
+          {subTab === "mocks" && (
+            <div className="space-y-5">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-gradient-to-r from-amber-500/10 via-brand/10 to-transparent p-5 rounded-3xl border border-amber-500/20">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-[10px] font-black px-2.5 py-0.5 uppercase tracking-wider">
+                      ✨ Official NTA Pattern
+                    </span>
+                    <span className="text-xs text-muted-foreground font-semibold">
+                      Extracted JEEPrep Mocks
+                    </span>
+                  </div>
+                  <h3 className="font-display text-lg font-bold text-foreground">
+                    Mock Test Series ({filteredMocks.length} Verified Tests)
                   </h3>
-                  <p className="text-xs text-muted-foreground">
-                    Practice chapter-specific question banks with instant step-by-step verified solutions.
+                  <p className="text-xs text-muted-foreground max-w-xl">
+                    High-yield full-length simulations, subject-wise sprints, and mini mocks designed strictly around current NTA marking (+4 / -1).
                   </p>
                 </div>
 
-                {/* Subject Filter */}
-                <div className="flex gap-1.5 overflow-x-auto pb-1">
-                  {availableSubjects.map((subj) => (
-                    <button
-                      key={subj}
-                      onClick={() => setSubjectFilter(subj)}
-                      className={`rounded-xl px-3 py-1 text-xs font-bold transition ${
-                        subjectFilter === subj ? "bg-ink text-cream" : "bg-card text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      {subj}
-                    </button>
-                  ))}
+                {/* Mock Search Bar */}
+                <div className="w-full md:w-64">
+                  <input
+                    type="text"
+                    value={mockSearchQuery}
+                    onChange={(e) => setMockSearchQuery(e.target.value)}
+                    placeholder="Search mock tests..."
+                    className="w-full rounded-xl border border-border bg-background px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-amber-500/50"
+                  />
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredChapterPYQs.map((ch) => {
+              {/* Category Filter Pills */}
+              <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+                {[
+                  { id: "all", label: `All Mocks (${MOCK_PAPERS.filter(m => activeExamKey === "neet" ? m.exam === "neet" : m.exam === "jee").length})` },
+                  { id: "full", label: "🎯 Full-Length (180 min)" },
+                  { id: "physics", label: "⚛️ Physics Mocks" },
+                  { id: "chemistry", label: "🧪 Chemistry Mocks" },
+                  { id: "mathematics", label: "📐 Maths Mocks" },
+                  { id: "mini", label: "⚡ Mini Mocks (60 min)" },
+                ].map((cat) => (
+                  <button
+                    key={cat.id}
+                    onClick={() => setMockCategoryFilter(cat.id)}
+                    className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition shrink-0 ${
+                      mockCategoryFilter === cat.id
+                        ? "bg-amber-500 text-white shadow-sm"
+                        : "bg-card text-muted-foreground hover:text-foreground ring-1 ring-border/60"
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Mock Cards Grid */}
+              <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredMocks.map((mock) => {
                   return (
                     <div
-                      key={ch.id}
-                      className="rounded-3xl p-5 transition flex flex-col justify-between space-y-4 shadow-sm bg-card ring-1 ring-border/60 hover:ring-accent/40"
+                      key={mock.id}
+                      className="rounded-3xl p-5 transition flex flex-col justify-between space-y-4 shadow-sm bg-card ring-1 ring-border/60 hover:ring-amber-500/50 hover:shadow-md"
                     >
-                      <div className="space-y-2">
+                      <div className="space-y-2.5">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="rounded-lg bg-accent/20 px-2 py-0.5 text-[11px] font-bold text-accent-foreground">
-                            {ch.pyqCount} PYQs
+                          <span className="rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider">
+                            {mock.category === "full" ? "Full Mock" : mock.category.toUpperCase()}
                           </span>
-                          <span className="text-[11px] text-muted-foreground font-semibold">
-                            {ch.weightage}
+                          <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-1 border border-emerald-500/20">
+                            <Check className="size-3" /> NTA Pattern
                           </span>
                         </div>
-                        <h4 className="font-display text-sm font-bold text-foreground">{ch.name}</h4>
-                        <div className="flex flex-wrap gap-1 pt-1">
-                          {ch.importantTopics.map((top, tIdx) => (
-                            <span
-                              key={tIdx}
-                              className="rounded-md bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground"
-                            >
-                              {top}
-                            </span>
-                          ))}
+
+                        <div>
+                          <h4 className="font-display text-sm font-bold text-foreground leading-snug">{mock.title}</h4>
+                          <p className="text-[11px] text-muted-foreground line-clamp-1 pt-0.5">
+                            {mock.description || mock.syllabus}
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-1 rounded-2xl bg-muted/60 p-2 text-center text-[10px] font-bold">
+                          <div>
+                            <span className="block text-muted-foreground text-[9px] uppercase">Questions</span>
+                            <span className="text-foreground font-black text-xs">{mock.totalQuestions} Qs</span>
+                          </div>
+                          <div className="border-x border-border/60">
+                            <span className="block text-muted-foreground text-[9px] uppercase">Duration</span>
+                            <span className="text-foreground font-black text-xs">{mock.durationMinutes}m</span>
+                          </div>
+                          <div>
+                            <span className="block text-muted-foreground text-[9px] uppercase">Total Marks</span>
+                            <span className="text-amber-600 dark:text-amber-400 font-black text-xs">{mock.totalMarks}</span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between text-[10px] text-muted-foreground font-medium px-0.5">
+                          <span>Marking: +{mock.marksPerCorrect} / {mock.marksPerWrong}</span>
+                          <span className="font-semibold text-emerald-600 dark:text-emerald-400">✓ Step-by-Step Solutions</span>
                         </div>
                       </div>
 
                       <Button
-                        onClick={() => startTestSession(ch.name, generateQuestionsForChapter(ch))}
-                        className="w-full rounded-2xl bg-ink text-cream font-bold text-xs hover:bg-ink/90 shadow-sm transition active:scale-95 cursor-pointer"
+                        onClick={() => startTestSession(mock.title, generateQuestionsForMock(mock))}
+                        className="w-full rounded-2xl bg-amber-500 text-white font-bold text-xs hover:bg-amber-600 shadow-sm transition active:scale-95 cursor-pointer"
                       >
-                        <Play className="size-3.5 mr-1" /> Practice Chapter Drill
+                        <Play className="size-3.5 mr-1" /> Launch CBT Mock Test
                       </Button>
                     </div>
                   );
                 })}
               </div>
+            </div>
+          )}
+
+          {/* ================= TAB 4: CHAPTER-WISE PRACTICE (EYE-CATCHING & EXCLUSIVE TO JEE/NEET) ================= */}
+          {subTab === "chapterwise" && (
+            <div className="space-y-5">
+              {!isJeeOrNeet ? (
+                <div className="rounded-3xl bg-card p-10 text-center space-y-4 ring-1 ring-border/60 max-w-lg mx-auto">
+                  <div className="mx-auto size-14 rounded-2xl bg-brand/10 text-brand flex items-center justify-center">
+                    <BookOpen className="size-7" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <h3 className="font-display text-lg font-bold text-foreground">
+                      Chapter-Wise Precision Practice
+                    </h3>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      Chapter-Wise practice is currently exclusively calibrated for JEE Main and NEET UG aspirants. For {activeExamKey.toUpperCase()}, explore all complete official past year papers in the PYQ Papers tab!
+                    </p>
+                  </div>
+                  <Button
+                    onClick={() => setSubTab("papers")}
+                    className="rounded-2xl bg-brand text-white font-bold text-xs px-6 py-2"
+                  >
+                    Explore {activeExamKey.toUpperCase()} PYQ Papers →
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  {/* Eye-Catching Header Banner */}
+                  <div className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#12111c] via-[#1a162b] to-[#0d0c14] p-6 text-white border border-white/10 shadow-lg">
+                    <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-brand/20 blur-2xl" />
+                    <div className="pointer-events-none absolute -bottom-16 -left-16 size-56 rounded-full bg-purple-500/20 blur-2xl" />
+                    
+                    <div className="relative space-y-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-gradient-to-r from-brand to-purple-600 text-white font-black text-[10px] px-3 py-0.5 uppercase tracking-wider shadow-sm">
+                          ⚡ Chapter-Wise PYQ Mastery
+                        </span>
+                        <span className="text-xs text-white/70 font-semibold">
+                          {filteredChapterWise.length} Curated Chapters · 6,000+ Verified Questions
+                        </span>
+                      </div>
+
+                      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+                        <div className="space-y-1">
+                          <h2 className="font-display text-2xl font-black tracking-tight text-white">
+                            Syllabus-Aligned Precision Practice
+                          </h2>
+                          <p className="text-xs text-white/70 max-w-xl">
+                            Filter by subject, select any chapter, inspect high-frequency subtopics, and solve authentic questions in full CBT drill mode.
+                          </p>
+                        </div>
+
+                        {/* Search Input */}
+                        <div className="w-full md:w-72">
+                          <input
+                            type="text"
+                            value={chapterSearchQuery}
+                            onChange={(e) => setChapterSearchQuery(e.target.value)}
+                            placeholder="Search chapters or topics (e.g. Kinematics, Mole)..."
+                            className="w-full rounded-2xl border border-white/20 bg-white/10 backdrop-blur-md px-3.5 py-2 text-xs text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-brand"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Subject Filter Pills */}
+                  <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+                    {chapterSubjects.map((subj) => {
+                      const count = CHAPTER_WISE_CATALOG.filter(ch => {
+                        if (activeExamKey === "jee" && ch.exam !== "jee") return false;
+                        if (activeExamKey === "neet" && ch.exam === "jee" && ch.subject === "Mathematics") return false;
+                        if (subj !== "All" && ch.subject !== subj) return false;
+                        return true;
+                      }).length;
+
+                      const isActive = chapterSubjectFilter === subj;
+                      let badgeColor = "bg-muted text-muted-foreground";
+                      if (subj === "Physics") badgeColor = "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400";
+                      else if (subj === "Chemistry") badgeColor = "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400";
+                      else if (subj === "Mathematics") badgeColor = "bg-purple-500/15 text-purple-600 dark:text-purple-400";
+                      else if (subj === "Botany" || subj === "Zoology") badgeColor = "bg-rose-500/15 text-rose-600 dark:text-rose-400";
+
+                      return (
+                        <button
+                          key={subj}
+                          onClick={() => setChapterSubjectFilter(subj)}
+                          className={`flex items-center gap-1.5 rounded-2xl px-4 py-2 text-xs font-bold transition shrink-0 ${
+                            isActive
+                              ? "bg-brand text-white shadow-md ring-2 ring-brand/30"
+                              : "bg-card text-muted-foreground hover:text-foreground ring-1 ring-border/60"
+                          }`}
+                        >
+                          <span>{subj === "Physics" ? "⚛️ Physics" : subj === "Chemistry" ? "🧪 Chemistry" : subj === "Mathematics" ? "📐 Mathematics" : subj === "Botany" ? "🌿 Botany" : subj === "Zoology" ? "🧬 Zoology" : "All Chapters"}</span>
+                          <span className={`rounded-full px-2 py-0.2 text-[10px] font-mono font-black ${
+                            isActive ? "bg-white/20 text-white" : badgeColor
+                          }`}>
+                            {count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Chapters Bento Grid */}
+                  <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                    {filteredChapterWise.map((ch) => {
+                      let subjPill = "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20";
+                      if (ch.subject === "Chemistry") subjPill = "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20";
+                      else if (ch.subject === "Mathematics") subjPill = "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20";
+                      else if (ch.subject === "Botany" || ch.subject === "Zoology") subjPill = "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20";
+
+                      return (
+                        <div
+                          key={ch.id}
+                          className="group rounded-3xl p-5 transition-all duration-200 flex flex-col justify-between space-y-4 shadow-sm bg-card ring-1 ring-border/70 hover:ring-brand/60 hover:shadow-lg hover:-translate-y-0.5"
+                        >
+                          <div className="space-y-3">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className={`rounded-lg px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider border ${subjPill}`}>
+                                {ch.subject}
+                              </span>
+                              <span className="rounded-full bg-accent/20 px-2.5 py-0.5 text-[10px] font-black text-accent-foreground">
+                                {ch.weightage}
+                              </span>
+                            </div>
+
+                            <div>
+                              <h4 className="font-display text-sm font-bold text-foreground leading-snug group-hover:text-brand transition">
+                                {ch.name}
+                              </h4>
+                            </div>
+
+                            {/* Important Topics Sub-badges */}
+                            {ch.importantTopics && ch.importantTopics.length > 0 && (
+                              <div className="flex flex-wrap gap-1 pt-0.5">
+                                {ch.importantTopics.slice(0, 4).map((top, tIdx) => (
+                                  <span
+                                    key={tIdx}
+                                    className="rounded-md bg-muted/80 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground line-clamp-1 border border-border/40"
+                                  >
+                                    {top}
+                                  </span>
+                                ))}
+                                {ch.totalTopicsCount > 4 && (
+                                  <span className="text-[10px] text-muted-foreground/80 font-bold self-center">
+                                    +{ch.totalTopicsCount - 4} more
+                                  </span>
+                                )}
+                              </div>
+                            )}
+
+                            {/* Question Count Metrics */}
+                            <div className="grid grid-cols-3 gap-1 rounded-2xl bg-muted/50 p-2 text-center text-[10px] font-bold">
+                              <div>
+                                <span className="block text-muted-foreground text-[9px] uppercase">PYQs</span>
+                                <span className="text-brand font-black text-xs">{ch.pyqCount}</span>
+                              </div>
+                              <div className="border-x border-border/60">
+                                <span className="block text-muted-foreground text-[9px] uppercase">Mocks</span>
+                                <span className="text-foreground font-black text-xs">{ch.mockCount}</span>
+                              </div>
+                              <div>
+                                <span className="block text-muted-foreground text-[9px] uppercase">Total</span>
+                                <span className="text-foreground font-black text-xs">{ch.approvedCount}</span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <Button
+                            onClick={() => startTestSession(ch.name, generateQuestionsForChapterWise(ch, 20))}
+                            className="w-full rounded-2xl bg-ink text-cream dark:bg-white dark:text-ink font-bold text-xs hover:bg-brand hover:text-white dark:hover:bg-brand dark:hover:text-white shadow-sm transition active:scale-95 cursor-pointer"
+                          >
+                            <Play className="size-3.5 mr-1" /> Practice Chapter PYQs
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
             </div>
           )}
 
