@@ -195,6 +195,18 @@ export const CHAPTER_PYQS: ChapterPYQItem[] = [
   { id: "clat-logical", name: "Logical Reasoning & Critical Analysis", subject: "Logical Reasoning", exam: "clat", pyqCount: 40, weightage: "20% Weightage", importantTopics: ["Statement-Assumption", "Strengthening/Weakening Arguments", "Inferences"] },
   { id: "clat-gk", name: "Current Affairs & International News", subject: "Current Affairs", exam: "clat", pyqCount: 45, weightage: "25% Weightage", importantTopics: ["Judicial Judgments", "Global Summits", "Government Schemes", "Awards"] },
   { id: "clat-eng", name: "English Language & Contextual Vocabulary", subject: "English", exam: "clat", pyqCount: 40, weightage: "20% Weightage", importantTopics: ["Passage Inferences", "Grammar & Modifiers", "Idiomatic Usage"] },
+
+  // CUET Chapters
+  { id: "cuet-gt-gk", name: "General Knowledge & Current Affairs", subject: "General Test", exam: "cuet", pyqCount: 50, weightage: "25% Weightage", importantTopics: ["Static GK", "Current Events", "National Schemes", "Awards"] },
+  { id: "cuet-gt-reasoning", name: "General Mental & Logical Ability", subject: "General Test", exam: "cuet", pyqCount: 45, weightage: "25% Weightage", importantTopics: ["Coding-Decoding", "Analogy", "Blood Relations", "Syllogisms"] },
+  { id: "cuet-gt-quant", name: "Numerical & Quantitative Ability", subject: "General Test", exam: "cuet", pyqCount: 45, weightage: "25% Weightage", importantTopics: ["Percentages", "Ratios", "Mensuration", "Algebra Basics"] },
+  { id: "cuet-eng", name: "English Language & Verbal Ability", subject: "English", exam: "cuet", pyqCount: 50, weightage: "25% Weightage", importantTopics: ["Reading Comprehension", "Synonyms & Antonyms", "Vocabulary", "Sentence Rearrangement"] },
+
+  // CA Foundation Chapters
+  { id: "ca-accounting", name: "Principles and Practice of Accounting", subject: "Accounting", exam: "ca", pyqCount: 50, weightage: "25% Weightage", importantTopics: ["Bank Reconciliation", "Depreciation", "Partnership Accounts", "Company Accounts"] },
+  { id: "ca-laws", name: "Business Laws & Regulatory Framework", subject: "Business Laws", exam: "ca", pyqCount: 45, weightage: "25% Weightage", importantTopics: ["Indian Contract Act", "Sale of Goods Act", "Partnership Act", "Companies Act"] },
+  { id: "ca-quant", name: "Business Mathematics, LR & Statistics", subject: "Quantitative Aptitude", exam: "ca", pyqCount: 55, weightage: "25% Weightage", importantTopics: ["Time Value of Money", "Permutations & Combinations", "Measures of Dispersion", "Probability"] },
+  { id: "ca-eco", name: "Business Economics & Market Dynamics", subject: "Economics", exam: "ca", pyqCount: 50, weightage: "25% Weightage", importantTopics: ["Law of Demand & Supply", "Production & Costs", "Market Structures", "National Income"] },
 ];
 
 import localBank from "@/lib/skore-questions-bank.json";
@@ -362,6 +374,30 @@ function generateQuestionsForPaper(paper: PastPaperItem): Question[] {
     return questions;
   }
 
+    if (pExam === "cuet") {
+    const cuetBank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "CUET");
+    const fallbackBank = cuetBank.length > 0 ? cuetBank : allItems;
+    const questions: Question[] = [];
+    const count = Math.min(paper.totalQuestions || 25, 25);
+    for (let i = 0; i < count; i++) {
+      const item = fallbackBank[i % fallbackBank.length];
+      if (item) questions.push(parseBankQuestion(item, i % 2 === 0 ? "General Test" : "English", "General Ability & Language", i + 1));
+    }
+    return questions;
+  }
+
+  if (pExam === "ca") {
+    const caBank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "CA");
+    const fallbackBank = caBank.length > 0 ? caBank : allItems;
+    const questions: Question[] = [];
+    const count = Math.min(paper.totalQuestions || 25, 25);
+    for (let i = 0; i < count; i++) {
+      const item = fallbackBank[i % fallbackBank.length];
+      if (item) questions.push(parseBankQuestion(item, "Quantitative Aptitude", "Business Mathematics & Economics", i + 1));
+    }
+    return questions;
+  }
+
   // Default: JEE Main (Physics, Chemistry, Mathematics)
   const bank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "JEE_MAIN");
   const phy = bank.filter((item) => item.question?.subject?.toLowerCase() === "physics");
@@ -415,11 +451,30 @@ function generateQuestionsForChapter(chapter: ChapterPYQItem): Question[] {
   });
 }
 
+export function getExamBadgeLabel(key: string): string {
+  switch (key) {
+    case "jee": return "🎯 JEE Main & Advanced";
+    case "neet": return "🩺 NEET UG & Medical";
+    case "gate": return "⚡ GATE CS, IT & AI";
+    case "bitsat": return "🚀 BITSAT";
+    case "upsc": return "🏛️ UPSC Civil Services Prelims";
+    case "nda": return "🛡️ NDA & NA Defence";
+    case "ssc": return "🏢 SSC CGL & CHSL";
+    case "cat": return "📊 CAT IIM Management";
+    case "clat": return "⚖️ CLAT Law";
+    case "cuet": return "🎓 CUET UG Entrance";
+    case "ca": return "📈 CA Foundation";
+    default: return `${key.toUpperCase()} CBT Mocks`;
+  }
+}
+
 export function SparkPrepEngine({
   exam = "jee",
+  allowExamSwitch = false,
   onSyllabusView,
 }: {
   exam?: string;
+  allowExamSwitch?: boolean;
   onSyllabusView?: () => void;
 }) {
   const resolvedExam = resolveBuiltInExamKey(exam) || exam || "jee";
@@ -1590,46 +1645,70 @@ export function SparkPrepEngine({
       {/* =================================================================== */}
       {!isTestActive && (
         <>
-          {/* Multi-Exam Switcher Pill Bar */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-            {[
-              { id: "jee", label: "🎯 JEE Main & Adv", badge: `${PAST_PAPERS.filter(p => p.exam === 'jee').length} Papers` },
-              { id: "neet", label: "🩺 NEET UG", badge: `${PAST_PAPERS.filter(p => p.exam === 'neet').length} Papers` },
-              { id: "gate", label: "⚡ GATE CSE / ECE", badge: `${PAST_PAPERS.filter(p => p.exam === 'gate').length} Papers` },
-              { id: "bitsat", label: "🚀 BITSAT", badge: `${PAST_PAPERS.filter(p => p.exam === 'bitsat').length} Papers` },
-              { id: "upsc", label: "🏛️ UPSC CSE Prelims", badge: `${PAST_PAPERS.filter(p => p.exam === 'upsc').length} Papers` },
-              { id: "nda", label: "🛡️ NDA & NA", badge: `${PAST_PAPERS.filter(p => p.exam === 'nda').length} Papers` },
-              { id: "ssc", label: "🏢 SSC CGL Tier I", badge: `${PAST_PAPERS.filter(p => p.exam === 'ssc').length} Papers` },
-              { id: "cat", label: "📊 CAT IIM", badge: `${PAST_PAPERS.filter(p => p.exam === 'cat').length} Papers` },
-              { id: "clat", label: "⚖️ CLAT Law", badge: `${PAST_PAPERS.filter(p => p.exam === 'clat').length} Papers` },
-            ].map((ep) => {
-              const isSelected = activeExamKey === ep.id;
-              return (
-                <button
-                  key={ep.id}
-                  onClick={() => {
-                    setActiveExamKey(ep.id);
-                    setSubjectFilter("All");
-                    setYearFilter("all");
-                  }}
-                  className={`flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-black transition-all shrink-0 cursor-pointer ${
-                    isSelected
-                      ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/20 scale-[1.02]"
-                      : "bg-card text-muted-foreground hover:text-foreground border border-border/70 hover:border-brand/40"
-                  }`}
-                >
-                  <span>{ep.label}</span>
-                  <span
-                    className={`text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
-                      isSelected ? "bg-black/20 text-white" : "bg-muted text-muted-foreground"
+          {/* Exam Identity Bar - Isolated strictly to active aspirant's exam */}
+          {allowExamSwitch ? (
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+              {[
+                { id: "jee", label: "🎯 JEE Main & Adv", badge: `${PAST_PAPERS.filter(p => p.exam === 'jee').length} Papers` },
+                { id: "neet", label: "🩺 NEET UG & Medical", badge: `${PAST_PAPERS.filter(p => p.exam === 'neet').length} Papers` },
+                { id: "gate", label: "⚡ GATE CS & AI", badge: `${PAST_PAPERS.filter(p => p.exam === 'gate').length} Papers` },
+                { id: "bitsat", label: "🚀 BITSAT", badge: `${PAST_PAPERS.filter(p => p.exam === 'bitsat').length} Papers` },
+                { id: "upsc", label: "🏛️ UPSC CSE Prelims", badge: `${PAST_PAPERS.filter(p => p.exam === 'upsc').length} Papers` },
+                { id: "nda", label: "🛡️ NDA & NA", badge: `${PAST_PAPERS.filter(p => p.exam === 'nda').length} Papers` },
+                { id: "ssc", label: "🏢 SSC CGL & CHSL", badge: `${PAST_PAPERS.filter(p => p.exam === 'ssc').length} Papers` },
+                { id: "cat", label: "📊 CAT IIM", badge: `${PAST_PAPERS.filter(p => p.exam === 'cat').length} Papers` },
+                { id: "clat", label: "⚖️ CLAT Law", badge: `${PAST_PAPERS.filter(p => p.exam === 'clat').length} Papers` },
+                { id: "cuet", label: "🎓 CUET UG", badge: `${PAST_PAPERS.filter(p => p.exam === 'cuet').length} Papers` },
+                { id: "ca", label: "📈 CA Foundation", badge: `${PAST_PAPERS.filter(p => p.exam === 'ca').length} Papers` },
+              ].map((ep) => {
+                const isSelected = activeExamKey === ep.id;
+                return (
+                  <button
+                    key={ep.id}
+                    onClick={() => {
+                      setActiveExamKey(ep.id);
+                      setSubjectFilter("All");
+                      setYearFilter("all");
+                    }}
+                    className={`flex items-center gap-2 rounded-2xl px-4 py-2 text-xs font-black transition-all shrink-0 cursor-pointer ${
+                      isSelected
+                        ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md shadow-amber-500/20 scale-[1.02]"
+                        : "bg-card text-muted-foreground hover:text-foreground border border-border/70 hover:border-brand/40"
                     }`}
                   >
-                    {ep.badge}
-                  </span>
+                    <span>{ep.label}</span>
+                    <span
+                      className={`text-[9px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
+                        isSelected ? "bg-black/20 text-white" : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {ep.badge}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="flex items-center justify-between pb-1 flex-wrap gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="rounded-xl bg-brand/10 border border-brand/20 px-3 py-1.5 text-xs font-black text-brand uppercase tracking-wider flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-brand animate-pulse" />
+                  <span>{getExamBadgeLabel(activeExamKey)}</span>
+                </span>
+                <span className="text-xs text-muted-foreground font-semibold">
+                  {filteredPapers.length} Official Papers Available
+                </span>
+              </div>
+              {onSyllabusView && (
+                <button
+                  onClick={onSyllabusView}
+                  className="text-xs font-bold text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  <span>← Back to Syllabus</span>
                 </button>
-              );
-            })}
-          </div>
+              )}
+            </div>
+          )}
 
           {/* Sub Navigation Strip - Responsive without horizontal overlap */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-border pb-3 gap-2.5">
