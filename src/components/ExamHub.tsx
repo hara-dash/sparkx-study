@@ -1,10 +1,10 @@
 import { PremiumGate, useIsPremium } from "@/components/PremiumGate";
-import { SparkPrepEngine } from "@/components/SparkPrepEngine";
+import { SparkPrepEngine, PAST_PAPERS } from "@/components/SparkPrepEngine";
 import { SparkSkoreEngine } from "@/components/SparkSkoreEngine";
 import { Block, BlockGroup, T } from "@/lib/studio";
 import { FormulaQuickDrawer } from "@/components/FormulaQuickDrawer";
 import { CustomCards } from "@/components/CustomCards";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff, Plus, Star, Trash2, AlertTriangle } from "lucide-react";
@@ -15,7 +15,7 @@ import { chapterStatus, useChapterStudy, useExamProfile } from "@/lib/exam-data"
 import { RevisionCards } from "@/components/RevisionCards";
 import { useConfirmAction } from "@/lib/confirm-action";
 import { Button } from "@/components/ui/button";
-import { getOfficialExamUrl, pct, type ClassLevel, type Chapter } from "@/lib/syllabus";
+import { getOfficialExamUrl, pct, resolveBuiltInExamKey, type ClassLevel, type Chapter } from "@/lib/syllabus";
 import { activeExamId } from "@/lib/active-exam";
 import { slug, useExamList, useExamSubjects } from "@/lib/exam-catalog";
 import { ExamPicker } from "@/components/ExamPicker";
@@ -52,6 +52,20 @@ export function ExamHub() {
   const qc = useQueryClient();
   const profile = useExamProfile(user?.id);
   const exam = activeExamId(profile.data);
+  const canonicalExam = resolveBuiltInExamKey(exam) || (exam ? slug(exam) : null);
+  const examPapersCount = canonicalExam ? PAST_PAPERS.filter((p) => p.exam === canonicalExam).length : 0;
+  const hasPapers = examPapersCount > 0;
+  const hasSkoreEngine = canonicalExam === "jee" || canonicalExam === "neet";
+
+  // Auto-switch mode if active exam doesn't support current mode
+  useEffect(() => {
+    if (viewMode === "skore" && !hasSkoreEngine) {
+      setViewMode(hasPapers ? "practice" : "syllabus");
+    } else if (viewMode === "practice" && !hasPapers) {
+      setViewMode("syllabus");
+    }
+  }, [canonicalExam, hasSkoreEngine, hasPapers, viewMode]);
+
   const study = useChapterStudy(user?.id, exam);
   const examList = useExamList();
   const { data: subjects = [] } = useExamSubjects(exam, user?.id);
@@ -185,12 +199,12 @@ export function ExamHub() {
         </div>
       </div>
 
-      {/* Only show Mocks & PYQ toggle if user selected JEE or NEET */}
-      {isCompetitive && (
+      {/* Dynamic Tabs: Only show tabs relevant to the chosen exam */}
+      {(hasPapers || hasSkoreEngine) && (
         <div className="flex flex-wrap rounded-2xl bg-card p-1 w-fit shadow-sm border border-border/60 gap-1">
           <button
             onClick={() => setViewMode("syllabus")}
-            className={`rounded-xl px-4 py-2 text-xs font-extrabold transition ${
+            className={`rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer ${
               viewMode === "syllabus"
                 ? "bg-brand text-brand-foreground shadow"
                 : "text-muted-foreground hover:text-foreground"
@@ -198,36 +212,42 @@ export function ExamHub() {
           >
             📖 Syllabus Checklist
           </button>
-          <button
-            onClick={() => setViewMode("practice")}
-            className={`rounded-xl px-4 py-2 text-xs font-extrabold transition flex items-center gap-1.5 ${
-              viewMode === "practice"
-                ? "bg-brand text-brand-foreground shadow"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <span>⚡ SparkPrep CBT Mocks</span>
-            <span className="rounded-full bg-accent px-1.5 py-0.2 text-[9px] font-black text-accent-foreground">
-              PRO
-            </span>
-          </button>
-          <button
-            onClick={() => setViewMode("skore")}
-            className={`rounded-xl px-4 py-2 text-xs font-extrabold transition flex items-center gap-1.5 ${
-              viewMode === "skore"
-                ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <span>⚡ SparkPrep (21.3k PYQs & Precision Engine)</span>
-            <span className="rounded-full bg-amber-400 text-slate-950 px-1.5 py-0.2 text-[9px] font-black">
-              XPRO
-            </span>
-          </button>
+
+          {hasPapers && (
+            <button
+              onClick={() => setViewMode("practice")}
+              className={`rounded-xl px-4 py-2 text-xs font-extrabold transition flex items-center gap-1.5 cursor-pointer ${
+                viewMode === "practice"
+                  ? "bg-brand text-brand-foreground shadow"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span>⚡ SparkPrep CBT Mocks</span>
+              <span className="rounded-full bg-accent px-1.5 py-0.2 text-[9px] font-black text-accent-foreground">
+                {examPapersCount} Papers
+              </span>
+            </button>
+          )}
+
+          {hasSkoreEngine && (
+            <button
+              onClick={() => setViewMode("skore")}
+              className={`rounded-xl px-4 py-2 text-xs font-extrabold transition flex items-center gap-1.5 cursor-pointer ${
+                viewMode === "skore"
+                  ? "bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <span>⚡ Spark Engine (21.3k PYQs)</span>
+              <span className="rounded-full bg-amber-400 text-slate-950 px-1.5 py-0.2 text-[9px] font-black">
+                XPRO
+              </span>
+            </button>
+          )}
         </div>
       )}
 
-      {isCompetitive && viewMode === "skore" ? (
+      {hasSkoreEngine && viewMode === "skore" ? (
         <PremiumGate
           featureName="SparkPrep Precision PYQ Engine (21,300+ PYQs & 160 Topic Clusters)"
           onBack={() => setViewMode("syllabus")}
@@ -235,17 +255,17 @@ export function ExamHub() {
         >
           <SparkSkoreEngine />
         </PremiumGate>
-      ) : isCompetitive && viewMode === "practice" ? (
+      ) : hasPapers && viewMode === "practice" ? (
         <PremiumGate
-          featureName="SparkPrep Mock Tests & PYQ Simulator"
+          featureName={`${examName} Mock Tests & Past Year Papers (${examPapersCount} Papers)`}
           onBack={() => setViewMode("syllabus")}
           backLabel="Back to Syllabus"
         >
-          <SparkPrepEngine exam={exam || "jee"} onSyllabusView={() => setViewMode("syllabus")} />
+          <SparkPrepEngine exam={canonicalExam || "jee"} onSyllabusView={() => setViewMode("syllabus")} />
         </PremiumGate>
       ) : (
         <>
-          {isCompetitive && (
+          {hasSkoreEngine ? (
             <div className="rounded-3xl bg-gradient-to-r from-[#171320] via-[#22182c] to-brand/80 p-5 sm:p-6 text-white flex flex-col md:flex-row md:items-center md:justify-between gap-5 shadow-lg border border-brand/30">
               <div className="space-y-1.5 max-w-xl">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -257,10 +277,10 @@ export function ExamHub() {
                   </span>
                 </div>
                 <h3 className="font-display text-lg sm:text-xl font-bold text-white">
-                  NTA CBT Simulators & 160 Precision Topic Clusters
+                  CBT Simulators & 160 Precision Topic Clusters
                 </h3>
                 <p className="text-xs text-white/80 leading-relaxed">
-                  Real NTA exam hall timer & scoring, 160 FAISS topic clusters, Tier 1/2/3 target marks vectors, and instant step-by-step LaTeX derivations.
+                  Real exam hall timer & scoring, 160 FAISS topic clusters, Tier 1/2/3 target marks vectors, and instant step-by-step LaTeX derivations.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -268,22 +288,22 @@ export function ExamHub() {
                   <>
                     <Button
                       onClick={() => setViewMode("skore")}
-                      className="rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-black text-xs px-4 py-2.5 shadow-md hover:brightness-110 active:scale-95 transition"
+                      className="rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-black text-xs px-4 py-2.5 shadow-md hover:brightness-110 active:scale-95 transition cursor-pointer"
                     >
                       ⚡ Open 21.3k PYQ Engine
                     </Button>
                     <Button
                       onClick={() => setViewMode("practice")}
                       variant="secondary"
-                      className="rounded-2xl bg-white/10 hover:bg-white/20 text-white font-black text-xs px-4 py-2.5 border border-white/20"
+                      className="rounded-2xl bg-white/10 hover:bg-white/20 text-white font-black text-xs px-4 py-2.5 border border-white/20 cursor-pointer"
                     >
-                      CBT Mocks →
+                      CBT Mocks ({examPapersCount}) →
                     </Button>
                   </>
                 ) : (
                   <Button
                     asChild
-                    className="rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-black text-xs px-5 py-3 shadow-lg hover:brightness-110 active:scale-95 transition"
+                    className="rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-black text-xs px-5 py-3 shadow-lg hover:brightness-110 active:scale-95 transition cursor-pointer"
                   >
                     <Link to="/premium">
                       Unlock SparkPrep Suite →
@@ -292,7 +312,45 @@ export function ExamHub() {
                 )}
               </div>
             </div>
-          )}
+          ) : hasPapers ? (
+            <div className="rounded-3xl bg-gradient-to-r from-[#171320] via-[#1a162b] to-[#251b3a] p-5 sm:p-6 text-white flex flex-col md:flex-row md:items-center md:justify-between gap-5 shadow-lg border border-purple-500/30">
+              <div className="space-y-1.5 max-w-xl">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/30 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-purple-300 border border-purple-400/30">
+                    ⚡ SparkPrep CBT Mocks · 🔒 VIP PRO
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-black uppercase text-emerald-400 border border-emerald-500/30">
+                    {examPapersCount} Official {examName} Papers
+                  </span>
+                </div>
+                <h3 className="font-display text-lg sm:text-xl font-bold text-white">
+                  Authentic {examName} CBT Test Simulator
+                </h3>
+                <p className="text-xs text-white/80 leading-relaxed">
+                  Practice complete official question papers from Examside with authentic timer, sectional navigation, question jumping palette, and official marking scheme.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {isPremium ? (
+                  <Button
+                    onClick={() => setViewMode("practice")}
+                    className="rounded-2xl bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-black text-xs px-5 py-3 shadow-md hover:brightness-110 active:scale-95 transition cursor-pointer"
+                  >
+                    ⚡ Launch CBT Mocks ({examPapersCount} Papers) →
+                  </Button>
+                ) : (
+                  <Button
+                    asChild
+                    className="rounded-2xl bg-gradient-to-r from-purple-500 to-indigo-600 text-white font-black text-xs px-5 py-3 shadow-lg hover:brightness-110 active:scale-95 transition cursor-pointer"
+                  >
+                    <Link to="/premium">
+                      Unlock {examName} Mock Tests →
+                    </Link>
+                  </Button>
+                )}
+              </div>
+            </div>
+          ) : null}
           <CustomCards place="hub" />
       <BlockGroup>
       <Block id="hub.summary" page="hub">

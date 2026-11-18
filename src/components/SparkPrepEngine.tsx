@@ -38,6 +38,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
 import { MathView } from "@/components/MathView";
 import { useQueryClient } from "@tanstack/react-query";
+import { resolveBuiltInExamKey } from "@/lib/syllabus";
 import { toast } from "sonner";
 import examsideCatalog from "@/lib/examside-papers.json";
 
@@ -421,10 +422,11 @@ export function SparkPrepEngine({
   exam?: string;
   onSyllabusView?: () => void;
 }) {
-  const [activeExamKey, setActiveExamKey] = useState<string>(() => exam || "jee");
+  const resolvedExam = resolveBuiltInExamKey(exam) || exam || "jee";
+  const [activeExamKey, setActiveExamKey] = useState<string>(() => resolvedExam);
   useEffect(() => {
     if (exam) {
-      setActiveExamKey(exam);
+      setActiveExamKey(resolveBuiltInExamKey(exam) || exam);
     }
   }, [exam]);
 
