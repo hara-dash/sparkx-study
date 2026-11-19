@@ -34,50 +34,12 @@ function readBrokerReply(data: unknown, requestId: string): BrokerReply | null {
   };
 }
 
-const memoryStore = new Map<string, string>();
-
-function createSafeBrowserStorage(): PreviewAuthStorage {
-  return {
-    getItem: (key: string) => {
-      try {
-        const val = window.localStorage.getItem(key);
-        if (val !== null) return val;
-      } catch {}
-      try {
-        const val = window.sessionStorage.getItem(key);
-        if (val !== null) return val;
-      } catch {}
-      return memoryStore.get(key) ?? null;
-    },
-    setItem: (key: string, value: string) => {
-      memoryStore.set(key, value);
-      try {
-        window.localStorage.setItem(key, value);
-        return;
-      } catch {}
-      try {
-        window.sessionStorage.setItem(key, value);
-      } catch {}
-    },
-    removeItem: (key: string) => {
-      memoryStore.delete(key);
-      try {
-        window.localStorage.removeItem(key);
-      } catch {}
-      try {
-        window.sessionStorage.removeItem(key);
-      } catch {}
-    },
-  };
-}
-
 /**
  * On a Lovable preview surface, broker the auth session to the editor over
- * postMessage so the project's preview surfaces share one login; else safe browser storage.
+ * postMessage so the project's preview surfaces share one login; else localStorage.
  */
 export function brokeredPreviewStorage(): PreviewAuthStorage | undefined {
   if (typeof window === 'undefined') return undefined;
-  const safeStorage = createSafeBrowserStorage();
   const host = location.hostname;
   const PREVIEW_ZONES = ['lovableproject.com', 'lovableproject-dev.com', 'lovable.app', 'gpt-eng.com', 'gptengineer.run'];
   const onPreviewZone = PREVIEW_ZONES.some((z) => host === z || host.endsWith('.' + z));
@@ -93,7 +55,7 @@ export function brokeredPreviewStorage(): PreviewAuthStorage | undefined {
   // detached frame has no parent and not every browser implements ancestorOrigins.
   const parentWindow = window.parent as Window | null;
   const framed = parentWindow !== null && parentWindow !== window;
-  if (!projectId || !framed) return safeStorage;
+  if (!projectId || !framed) return localStorage;
 
   // Post only to the real editor ancestor, validated as a Lovable origin, so the
   // session token can never reach an untrusted embedder.
