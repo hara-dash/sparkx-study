@@ -106,14 +106,18 @@ export function ThemeApplier() {
     set('--accent-foreground', b.accent ? readableOn(b.accent) : '');
     set('--radius', b.radius ? `${b.radius}rem` : '');
 
+    const cacheParam = "?v=20261119";
+    const withCache = (url: string) => (url.startsWith('/') && !url.includes('?') ? `${url}${cacheParam}` : url);
+
     const icon = document.querySelector<HTMLLinkElement>("link[rel='icon']");
     const original = icon?.href;
-    const targetIcon = b.inAppLogoMode === "custom" && b.logoUrl ? b.logoUrl : (b.pwaLogo || b.logoUrl || "/app-launcher-icon.png");
+    const rawTarget = b.inAppLogoMode === "custom" && b.logoUrl ? b.logoUrl : (b.pwaLogo || "/brand/study-spark-icon.png");
+    const targetIcon = withCache(rawTarget);
     if (icon && targetIcon) icon.href = targetIcon;
 
     const appleIcon = document.querySelector<HTMLLinkElement>("link[rel='apple-touch-icon']");
     const origApple = appleIcon?.href;
-    if (appleIcon && b.pwaLogo) appleIcon.href = b.pwaLogo;
+    if (appleIcon && b.pwaLogo) appleIcon.href = withCache(b.pwaLogo);
 
     return () => {
       keys.forEach((k, i) => set(k, old[i] ?? ''));

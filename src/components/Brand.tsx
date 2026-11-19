@@ -30,13 +30,13 @@ export function StudySparkIcon({
       className={`relative shrink-0 overflow-hidden ${rounded ? "rounded-[24%]" : ""} shadow-sm group-hover:scale-105 transition-transform ${className}`}
     >
       <img
-        src="/brand/study-spark-icon.png"
+        src="/brand/study-spark-icon.png?v=20261119"
         alt="Study Spark"
         width={typeof size === "number" ? size : 36}
         height={typeof size === "number" ? size : 36}
         className="size-full object-contain pointer-events-none select-none"
         onError={(e) => {
-          (e.currentTarget as HTMLImageElement).src = "/app-launcher-icon.png";
+          (e.currentTarget as HTMLImageElement).src = "/favicon.png";
         }}
       />
     </div>
@@ -62,12 +62,12 @@ export function StudySparkOfficialLogo({
       className={`relative inline-flex items-center shrink-0 group-hover:scale-105 transition-transform ${className}`}
     >
       <img
-        src="/brand/study-spark-logo.png"
+        src="/brand/study-spark-logo.png?v=20261119"
         alt="Study Spark"
         style={{ height: pixelHeight, width: "auto" }}
         className="h-full w-auto object-contain pointer-events-none select-none max-h-full"
         onError={(e) => {
-          (e.currentTarget as HTMLImageElement).src = "/brand/study-spark-icon.png";
+          (e.currentTarget as HTMLImageElement).src = "/brand/study-spark-icon.png?v=20261119";
         }}
       />
     </div>
