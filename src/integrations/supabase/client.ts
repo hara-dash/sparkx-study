@@ -3,39 +3,6 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { brokeredPreviewStorage } from './previewAuthStorage';
 
-const FALLBACK_SUPABASE_URL = 'https://tbqeupaewcbfljivsugq.supabase.co';
-const FALLBACK_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_waC6qsbm_8FKJIKpyKxqxw_aoWMbVtP';
-
-function isPlaceholderValue(value: string | undefined): boolean {
-  if (!value) return true;
-  const v = value.trim();
-  return (
-    !v ||
-    v.includes('your_project') ||
-    v.includes('your_supabase') ||
-    v.includes('placeholder')
-  );
-}
-
-export function resolveSupabaseUrl(): string {
-  const viteUrl = typeof import.meta !== 'undefined' ? import.meta.env?.['VITE_SUPABASE_URL'] : undefined;
-  if (!isPlaceholderValue(viteUrl)) return viteUrl!.trim().replace(/\/+$/, '');
-  const procUrl = typeof process !== 'undefined' ? process.env?.['SUPABASE_URL'] || process.env?.['VITE_SUPABASE_URL'] : undefined;
-  if (!isPlaceholderValue(procUrl)) return procUrl!.trim().replace(/\/+$/, '');
-  return FALLBACK_SUPABASE_URL;
-}
-
-export function resolveSupabasePublishableKey(): string {
-  const viteKey = typeof import.meta !== 'undefined' ? import.meta.env?.['VITE_SUPABASE_PUBLISHABLE_KEY'] : undefined;
-  if (!isPlaceholderValue(viteKey)) return viteKey!.trim();
-  const procKey =
-    typeof process !== 'undefined'
-      ? process.env?.['SUPABASE_PUBLISHABLE_KEY'] || process.env?.['VITE_SUPABASE_PUBLISHABLE_KEY']
-      : undefined;
-  if (!isPlaceholderValue(procKey)) return procKey!.trim();
-  return FALLBACK_SUPABASE_PUBLISHABLE_KEY;
-}
-
 function isNewSupabaseApiKey(value: string): boolean {
   return value.startsWith('sb_publishable_') || value.startsWith('sb_secret_');
 }
@@ -43,12 +10,8 @@ function isNewSupabaseApiKey(value: string): boolean {
 // The public URL can be reachable only from the browser, so server requests go to the runtime URL of the same backend.
 function serverSupabaseUrl(publicUrl: string, supabaseKey: string): string | undefined {
   if (typeof window !== 'undefined' || typeof process === 'undefined') return undefined;
-  const rawServerUrl = process.env['SUPABASE_URL'];
-  if (isPlaceholderValue(rawServerUrl)) return undefined;
-  const serverUrl = rawServerUrl?.replace(/\/+$/, '');
-  const rawServerKey = process.env['SUPABASE_PUBLISHABLE_KEY'];
-  const serverKey = isPlaceholderValue(rawServerKey) ? supabaseKey : rawServerKey;
-  if (!serverUrl || serverUrl === publicUrl || serverKey !== supabaseKey) return undefined;
+  const serverUrl = process.env['SUPABASE_URL']?.replace(/\/+$/, '');
+  if (!serverUrl || serverUrl === publicUrl || process.env['SUPABASE_PUBLISHABLE_KEY'] !== supabaseKey) return undefined;
   return serverUrl;
 }
 
@@ -82,9 +45,18 @@ function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof f
   };
 }
 
+
 function createSupabaseClient() {
-  const SUPABASE_URL = resolveSupabaseUrl();
-  const SUPABASE_PUBLISHABLE_KEY = resolveSupabasePublishableKey();
+  // Use import.meta.env for client-side (Vite build-time replacement)
+  // Fall back to process.env for SSR (server-side rendering)
+  const SUPABASE_URL =
+    import.meta.env['VITE_SUPABASE_URL'] ||
+    process.env['SUPABASE_URL'] ||
+    "https://tbqeupaewcbfljivsugq.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY =
+    import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] ||
+    process.env['SUPABASE_PUBLISHABLE_KEY'] ||
+    "sb_publishable_waC6qsbm_8FKJIKpyKxqxw_aoWMbVtP";
 
   return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     global: {
@@ -94,7 +66,6 @@ function createSupabaseClient() {
       storage: brokeredPreviewStorage(),
       persistSession: true,
       autoRefreshToken: true,
-      detectSessionInUrl: true,
     },
   });
 }
