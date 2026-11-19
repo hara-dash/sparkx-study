@@ -211,15 +211,15 @@ export const Route = createFileRoute("/api/verify-payment")({
             ));
 
           if (isOrbPack) {
-            const ORB_PACK_AMOUNTS: Record<string, number> = {
-              quick_shield_120: 120,
-              scholars_stash_380: 380,
-              rankers_vault_900: 900,
-              master_treasury_2200: 2200,
-              pouch_100: 100,
-              chest_330: 330,
-              vault_750: 750,
-              treasury_1800: 1800,
+                        const ORB_PACK_AMOUNTS: Record<string, number> = {
+              quick_shield_120: 115,      // 100 + 15 bonus
+              scholars_stash_380: 300,    // 250 + 50 bonus
+              rankers_vault_900: 700,     // 550 + 150 bonus
+              master_treasury_2200: 1500, // 1200 + 300 bonus
+              pouch_100: 115,
+              chest_330: 300,
+              vault_750: 700,
+              treasury_1800: 1500,
             };
             let orbsToAdd = ORB_PACK_AMOUNTS[plan_id || ""] || 100;
             try {
@@ -381,6 +381,66 @@ export const Route = createFileRoute("/api/verify-payment")({
                   ? (prof.focus_layout as Record<string, unknown>)
                   : {};
 
+              // 🎁 Read plan bonus gifts from commercial_pricing_config
+              let planGifts: any = null;
+              try {
+                const { data: pricingData } = await supabaseAdmin
+                  .from("app_config")
+                  .select("value")
+                  .eq("key", "commercial_pricing_config")
+                  .maybeSingle();
+
+                const pricingCfg = (pricingData?.value as any) || {};
+                const currentPlan = Array.isArray(pricingCfg.plans)
+                  ? pricingCfg.plans.find((p: any) => p.id === plan_id)
+                  : null;
+
+                if (currentPlan?.bonusGifts?.enabled) {
+                  planGifts = currentPlan.bonusGifts;
+                }
+              } catch (cfgReadErr) {
+                console.warn("[Razorpay] Could not read plan gifts config:", cfgReadErr);
+              }
+
+              // Apply bonus gifts:
+              // 1. Bonus Orbs & Avatar unlocks
+              let updatedOrbsState = currentLayout.spark_orbs as any;
+              const bonusOrbs = Number(planGifts?.orbs) || 0;
+              const bonusAvatarId = planGifts?.avatarId && planGifts.avatarId !== "none" ? String(planGifts.avatarId).trim() : null;
+
+              if (bonusOrbs > 0 || bonusAvatarId) {
+                const curOrbs = (updatedOrbsState && typeof updatedOrbsState === "object")
+                  ? updatedOrbsState
+                  : { balance: 0, lifetime_earned: 0, unlocked_items: [], history: [] };
+
+                const existingUnlocked = Array.isArray(curOrbs.unlocked_items) ? curOrbs.unlocked_items : [];
+                const nextUnlocked = bonusAvatarId
+                  ? [...new Set([...existingUnlocked, bonusAvatarId])]
+                  : existingUnlocked;
+
+                const newTx = bonusOrbs > 0 ? {
+                  id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                  type: "earn",
+                  amount: bonusOrbs,
+                  reason: `🎁 VIP Bonus Gift: ${plan_name || plan_id} Pass`,
+                  timestamp: new Date().toISOString(),
+                } : null;
+
+                updatedOrbsState = {
+                  balance: (curOrbs.balance || 0) + bonusOrbs,
+                  lifetime_earned: (curOrbs.lifetime_earned || 0) + bonusOrbs,
+                  unlocked_items: nextUnlocked,
+                  history: newTx
+                    ? [...(Array.isArray(curOrbs.history) ? curOrbs.history : []).slice(-49), newTx]
+                    : curOrbs.history,
+                };
+              }
+
+              // 2. Bonus Streak Savers
+              const bonusShields = Number(planGifts?.streakSavers) || 0;
+              const curShields = Number(currentLayout.streak_shields) || 0;
+              const nextShields = curShields + bonusShields;
+
               await supabaseAdmin
                 .from("profiles")
                 .update({
@@ -395,6 +455,10 @@ export const Route = createFileRoute("/api/verify-payment")({
                     premium_order_id: razorpay_order_id,
                     premium_plan: plan_id || "early_bird",
                     premium_redeemed_at: new Date().toISOString(),
+                    streak_shields: nextShields,
+                    ...(updatedOrbsState ? { spark_orbs: updatedOrbsState } : {}),
+                    ...(planGifts?.extraFeatures ? { premium_gifted_perks: planGifts.extraFeatures } : {}),
+                    ...(planGifts ? { last_gifted_bundle: planGifts } : {}),
                   },
                 })
                 .eq("id", effectiveUserId);

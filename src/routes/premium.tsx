@@ -10,6 +10,7 @@ import {
   Layers,
   CheckCircle2,
   Crown,
+  Gift,
   ShieldCheck,
   Flame,
   Award,
@@ -735,6 +736,55 @@ function PremiumPage() {
                             </li>
                           ))}
                         </ul>
+
+                        {/* 🎁 Bundled Gift Package */}
+                        {plan.bonusGifts?.enabled && (
+                          <div className="rounded-2xl border border-purple-500/30 bg-purple-500/10 p-3 space-y-2 mt-3">
+                            <div className="flex items-center justify-between gap-1.5">
+                              <div className="flex items-center gap-1.5 text-[11px] font-black text-purple-600 dark:text-purple-400 uppercase tracking-wider">
+                                <Gift className="size-3.5 text-purple-500" />
+                                <span>Included Gift Bundle</span>
+                              </div>
+                              {plan.bonusGifts.isLimitedTime && (
+                                <span className="rounded-full bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 text-[9px] font-black text-amber-600 dark:text-amber-400 animate-pulse">
+                                  {plan.bonusGifts.limitedTimeBadge || "⚡ LIMITED-TIME DROP"}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                              {Number(plan.bonusGifts.orbs) > 0 && (
+                                <span className="inline-flex items-center gap-1 rounded-lg bg-card/90 border border-purple-500/20 px-2 py-0.5 text-foreground shadow-xs">
+                                  <span>🔮</span>
+                                  <span>+{plan.bonusGifts.orbs} Bonus Orbs</span>
+                                </span>
+                              )}
+                              {Number(plan.bonusGifts.streakSavers) > 0 && (
+                                <span className="inline-flex items-center gap-1 rounded-lg bg-card/90 border border-purple-500/20 px-2 py-0.5 text-foreground shadow-xs">
+                                  <span>🛡️</span>
+                                  <span>+{plan.bonusGifts.streakSavers} Streak Savers</span>
+                                </span>
+                              )}
+                              {plan.bonusGifts.avatarId && (
+                                <span className="inline-flex items-center gap-1 rounded-lg bg-card/90 border border-purple-500/20 px-2 py-0.5 text-foreground shadow-xs">
+                                  <span>🎁</span>
+                                  <span>{plan.bonusGifts.avatarName || plan.bonusGifts.avatarId}</span>
+                                </span>
+                              )}
+                            </div>
+
+                            {Array.isArray(plan.bonusGifts.extraFeatures) && plan.bonusGifts.extraFeatures.length > 0 && (
+                              <ul className="space-y-1 pt-1.5 border-t border-purple-500/20 text-[11px] text-foreground/80 font-medium">
+                                {plan.bonusGifts.extraFeatures.map((feat: string, i: number) => (
+                                  <li key={i} className="flex items-center gap-1.5">
+                                    <Sparkles className="size-3 text-purple-500 shrink-0" />
+                                    <span>{feat}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       {/* Razorpay Purchase Button */}

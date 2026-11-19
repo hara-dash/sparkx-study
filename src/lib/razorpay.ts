@@ -2,23 +2,30 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 
+export interface PlanBonusGifts {
+  enabled: boolean;
+  isLimitedTime?: boolean;
+  limitedTimeBadge?: string;
+  orbs?: number;
+  streakSavers?: number;
+  avatarId?: string;
+  avatarName?: string;
+  extraFeatures?: string[];
+  note?: string;
+}
+
 export interface CommercialPlanConfig {
   id: "early_bird" | "annual" | "lifetime";
   name: string;
   tagline: string;
   badge?: string;
-  anchorPrice: number; // Logical high original anchor price, e.g. 999
-  salePrice: number;   // Heavily discounted price, e.g. 49
-  amountPaise: number; // e.g. 4900
+  anchorPrice: number;
+  salePrice: number;
+  amountPaise: number;
   days: number;
   features: string[];
   popular?: boolean;
-  bonusGifts?: {
-    orbs?: number;
-    streakSavers?: number;
-    avatarId?: string;
-    badge?: string;
-  };
+  bonusGifts?: PlanBonusGifts;
 }
 
 export interface CommercialPricingConfig {
@@ -47,6 +54,12 @@ export const DEFAULT_COMMERCIAL_CONFIG: CommercialPricingConfig = {
       salePrice: 49,
       amountPaise: 4900,
       days: 30,
+      bonusGifts: {
+        enabled: true,
+        orbs: 100,
+        streakSavers: 1,
+        extraFeatures: ["100 🔮 Bonus Spark Orbs", "1 🛡️ Streak Saver Shield"],
+      },
       features: [
         "Full NTA CBT Mock Exam Simulator",
         "10-Year Chapterwise PYQs & Verified Solutions",
@@ -66,6 +79,16 @@ export const DEFAULT_COMMERCIAL_CONFIG: CommercialPricingConfig = {
       salePrice: 149,
       amountPaise: 14900,
       days: 365,
+      bonusGifts: {
+        enabled: true,
+        isLimitedTime: true,
+        limitedTimeBadge: "🔥 VIP BONUS BUNDLE",
+        orbs: 300,
+        streakSavers: 2,
+        avatarId: "outfit_pro_golden_robe",
+        avatarName: "Imperial Scholar Robe 👑",
+        extraFeatures: ["Imperial Scholar Robe 👑", "300 🔮 Bonus Orbs Gift"],
+      },
       features: [
         "Everything in Early Bird Pass",
         "Unlimited Mock Tests & Detailed Diagnostic Analytics",
@@ -85,6 +108,16 @@ export const DEFAULT_COMMERCIAL_CONFIG: CommercialPricingConfig = {
       salePrice: 349,
       amountPaise: 34900,
       days: 9999,
+      bonusGifts: {
+        enabled: true,
+        isLimitedTime: true,
+        limitedTimeBadge: "👑 FOUNDER ULTIMATE DROP",
+        orbs: 750,
+        streakSavers: 3,
+        avatarId: "pet_calico_cat",
+        avatarName: "Sleeping Mochi Pet 🐱",
+        extraFeatures: ["Sleeping Mochi Companion 🐱", "750 🔮 Founder Orbs", "Permanent VIP Founder Crest"],
+      },
       features: [
         "Permanent Lifetime VIP Access (No Expiry)",
         "JEE Main + Advanced + NEET + Boards Combined Vaults",
@@ -299,13 +332,10 @@ export async function initiateRazorpayCheckout({
     const orderData = await createRes.json();
     toast.dismiss(toastId);
 
-    const rawViteKey =
-      typeof import.meta !== "undefined" ? import.meta.env?.VITE_RAZORPAY_KEY_ID : undefined;
-    const validViteKey =
-      rawViteKey && !rawViteKey.includes("...") && !rawViteKey.includes("your_")
-        ? rawViteKey
-        : undefined;
-    const keyId = orderData.key_id || validViteKey || "rzp_live_Ty3TxZf4pqnBzP";
+    const keyId =
+      orderData.key_id ||
+      (typeof import.meta !== "undefined" && import.meta.env?.VITE_RAZORPAY_KEY_ID) ||
+      "rzp_live_Ty3TxZf4pqnBzP";
 
     // 2. Open Razorpay Standard Modal
     const options = {
@@ -478,13 +508,10 @@ export async function initiateRazorpayDonation({
     const orderData = await createRes.json();
     toast.dismiss(toastId);
 
-    const rawViteKey =
-      typeof import.meta !== "undefined" ? import.meta.env?.VITE_RAZORPAY_KEY_ID : undefined;
-    const validViteKey =
-      rawViteKey && !rawViteKey.includes("...") && !rawViteKey.includes("your_")
-        ? rawViteKey
-        : undefined;
-    const keyId = orderData.key_id || validViteKey || "rzp_live_Ty3TxZf4pqnBzP";
+    const keyId =
+      orderData.key_id ||
+      (typeof import.meta !== "undefined" && import.meta.env?.VITE_RAZORPAY_KEY_ID) ||
+      "rzp_live_Ty3TxZf4pqnBzP";
 
     const options = {
       key: keyId,
