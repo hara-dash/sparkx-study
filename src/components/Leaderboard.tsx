@@ -88,7 +88,7 @@ export function LeaderList({ rows, meId }: { rows: LeaderRow[]; meId?: string | 
                 {medals[i === 1 ? 0 : i === 0 ? 1 : 2]}
               </span>
               <div className={i === 1 ? "rounded-full ring-4 ring-brand/30" : ""}>
-                <Bubble label={initials(r.name)} color={r.color} src={r.avatar} />
+                <Bubble label={r.name} color={r.color} src={r.avatar} />
               </div>
               <p className="mt-1 w-full truncate text-[12px] font-extrabold">{r.name}</p>
               <p className="text-[11px] font-bold text-brand">✦ {r.sparks}</p>
@@ -115,7 +115,7 @@ export function LeaderList({ rows, meId }: { rows: LeaderRow[]; meId?: string | 
           >
             <span className="w-5 font-display text-[13px] font-bold text-ink/40">{i + 1}</span>
             <Movement current={i + 1} previous={r.previousRank} />
-            <Bubble label={initials(r.name)} color={r.color} size="sm" src={r.avatar} />
+            <Bubble label={r.name} color={r.color} size="sm" src={r.avatar} />
             <span className="min-w-0 flex-1 truncate text-[13px] font-extrabold">
               {r.name}
               {r.userId === meId && <span className="text-ink/40"> (you)</span>}

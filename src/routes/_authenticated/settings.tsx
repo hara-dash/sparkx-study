@@ -234,7 +234,7 @@ export function SettingsPage() {
               <div className="flex items-center gap-4">
                 <div className="relative group">
                   <Bubble
-                    label={initials(displayName)}
+                    label={displayName}
                     color={profile.data?.color ?? "brand"}
                     size="lg"
                     src={profile.data?.avatar_url}
@@ -456,7 +456,7 @@ export function SettingsPage() {
         ───────────────────────────────────────────────────────────── */}
         {tab === "privacy" && (
           <div className="space-y-4">
-            <PrivacySettings />
+            <PrivacySettings userId={user?.id} />
           </div>
         )}
       </div>

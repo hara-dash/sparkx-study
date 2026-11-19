@@ -291,7 +291,7 @@ export function CircleStudyHall({
                       </div>
                     ) : (
                       <Bubble
-                        label={initials(member.display_name)}
+                        label={member.display_name}
                         color={member.color ?? "brand"}
                         src={member.avatar_url}
                         size="sm"

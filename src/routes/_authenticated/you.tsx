@@ -299,7 +299,7 @@ function YouPage() {
                 title="Click to change avatar photo"
               >
                 <Bubble
-                  label={initials(displayName)}
+                  label={displayName}
                   color={profile.data?.color ?? "brand"}
                   size="lg"
                   src={profile.data?.avatar_url || (user?.user_metadata?.["avatar_url"] as string | undefined)}

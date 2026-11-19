@@ -61,7 +61,7 @@ export function MessageMaker() {
           body: text,
           anonymous: anon,
           page: window.location.pathname,
-          ...(user?.id ? { user_id: user.id } : {}),
+          user_id: user?.id,
           status: "new",
         });
         if (insertErr) throw insertErr;
@@ -155,7 +155,7 @@ export function MessageMaker() {
                 {m.kind.replace("_", " ")}
               </span>
               <p className="mt-1 break-words font-semibold text-ink">{m.body}</p>
-              <p className="mt-1 text-[11px] text-muted-foreground">{m.anonymous ? "Anonymous · " : ""}{timeAgo(m.created_at)} ago</p>
+              <p className="mt-1 text-[11px] text-muted-foreground">{m.anonymous ? "Stealth · " : ""}{timeAgo(m.created_at)} ago</p>
               {m.reply && (
                 <div className="mt-2 rounded-xl bg-brand/10 p-2.5 border border-brand/20">
                   <p className="text-[11px] font-extrabold text-brand">Study Spark Team Replied:</p>

@@ -52,7 +52,7 @@ export function CircleDeskCard({ member }: { member: CircleDeskMember }) {
         <div className="flex items-center gap-2 min-w-0">
           <div className="relative shrink-0">
             <Bubble
-              label={initials(member.display_name)}
+              label={member.display_name}
               color={member.color ?? "brand"}
               src={member.avatar_url}
               size="sm"

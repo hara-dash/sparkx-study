@@ -4,6 +4,8 @@ import * as React from "react";
 import * as AvatarPrimitive from "@radix-ui/react-avatar";
 
 import { cn } from "@/lib/utils";
+import { DefaultUserAvatarIcon, IncognitoAvatarIcon } from "@/components/avatar/IncognitoAvatarIcon";
+import { isIncognitoLabel } from "@/lib/privacy-identities";
 
 const Avatar = React.forwardRef<
   React.ElementRef<typeof AvatarPrimitive.Root>,
@@ -32,16 +34,32 @@ AvatarImage.displayName = AvatarPrimitive.Image.displayName;
 const AvatarFallback = React.forwardRef<
   React.ElementRef<typeof AvatarPrimitive.Fallback>,
   React.ComponentPropsWithoutRef<typeof AvatarPrimitive.Fallback>
->(({ className, ...props }, ref) => (
-  <AvatarPrimitive.Fallback
-    ref={ref}
-    className={cn(
-      "flex h-full w-full items-center justify-center rounded-full bg-muted",
-      className,
-    )}
-    {...props}
-  />
-));
+>(({ className, children, ...props }, ref) => {
+  const content = React.useMemo(() => {
+    if (typeof children === "string") {
+      if (isIncognitoLabel(children)) {
+        return <IncognitoAvatarIcon className="size-[58%] text-muted-foreground" />;
+      }
+      if (children.trim().length <= 2) {
+        return <DefaultUserAvatarIcon className="size-[58%] text-muted-foreground" />;
+      }
+    }
+    return children ?? <DefaultUserAvatarIcon className="size-[58%] text-muted-foreground" />;
+  }, [children]);
+
+  return (
+    <AvatarPrimitive.Fallback
+      ref={ref}
+      className={cn(
+        "flex h-full w-full items-center justify-center rounded-full bg-muted",
+        className,
+      )}
+      {...props}
+    >
+      {content}
+    </AvatarPrimitive.Fallback>
+  );
+});
 AvatarFallback.displayName = AvatarPrimitive.Fallback.displayName;
 
 export { Avatar, AvatarImage, AvatarFallback };

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchPublicProfiles } from "@/lib/public-profiles";
+import { resolveDisplayName } from "@/lib/privacy-identities";
 import { streakFromSessions, type StreakStatus } from "@/lib/streak";
 
 export const SUPPORT_EMAIL = "studysparkx@yahoo.com";
@@ -104,7 +105,7 @@ export function useLeaderboard(period: Period, userIds?: string[]) {
           const p = profiles.get(r.user_id);
           return {
             userId: r.user_id,
-            name: p?.display_name ?? "Student",
+            name: resolveDisplayName(p?.display_name, r.user_id),
             color: p?.color ?? "brand",
             avatar: p?.avatar_url ?? null,
             seconds: Number(r.seconds),

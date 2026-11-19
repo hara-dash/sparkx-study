@@ -27,7 +27,6 @@ const TABS = [
 type Tab = (typeof TABS)[number]["id"];
 
 export const Route = createFileRoute("/_authenticated/circles/$circleId")({
-  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>): { tab?: Tab | undefined } => ({ tab: TABS.find((t) => t.id === s["tab"])?.id }),
   head: () => ({
     meta: [
@@ -285,7 +284,7 @@ function ChatTab({ circleId, isMember, userId, circleName }: { circleId: string;
           const mine = m.user_id === userId;
           return (
             <div key={m.id} className={`flex items-end gap-2 ${mine ? "flex-row-reverse" : ""}`}>
-              {!mine && <Bubble label={initials(m.profiles?.display_name)} color={m.profiles?.color ?? "brand"} src={m.profiles?.avatar_url} size="sm" />}
+              {!mine && <Bubble label={m.profiles?.display_name} color={m.profiles?.color ?? "brand"} src={m.profiles?.avatar_url} size="sm" />}
               <div className={`max-w-[82%] rounded-2xl px-4 py-2.5 ${mine ? "bg-ink text-cream" : "social-card"}`}>
                 {!mine && <p className="text-[11px] font-extrabold">{m.profiles?.display_name ?? "Student"}</p>}
                 <p className="break-words text-sm leading-relaxed">{m.body}</p>
@@ -366,7 +365,7 @@ function PeopleTab({ circleId, name, members, ownerId, userId, isMember, canMana
       <ul className={`${card} divide-y divide-border`}>
         {sorted.map((m) => (
           <li key={m.user_id} className="flex items-center gap-3 py-2.5">
-            <Bubble label={initials(m.profiles?.display_name)} color={m.profiles?.color ?? "brand"} src={m.profiles?.avatar_url} size="sm" />
+            <Bubble label={m.profiles?.display_name} color={m.profiles?.color ?? "brand"} src={m.profiles?.avatar_url} size="sm" />
             <p className="min-w-0 flex-1 truncate text-sm font-extrabold">
               {m.profiles?.display_name ?? "Student"}{m.user_id === ownerId ? " 👑" : ""}{m.user_id === userId ? " (you)" : ""}
             </p>

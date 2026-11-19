@@ -7,6 +7,7 @@ import { useExamList } from "@/lib/exam-catalog";
 import { useConfirmAction } from "@/lib/confirm-action";
 import { Button } from "@/components/ui/button";
 import { timeAgo } from "@/lib/auth";
+import { getStealthCodename } from "@/lib/privacy-identities";
 
 const box = "space-y-3 rounded-3xl bg-card p-4 shadow-sm ring-1 ring-border/60";
 const field = "min-w-0 rounded-lg border border-border bg-background p-2 text-sm";
@@ -62,7 +63,7 @@ export function MaterialsAdmin() {
           }
           return data.map((d) => ({
             ...d,
-            sender_name: d.anonymous ? "Anonymous" : profileMap[d.user_id] ?? "Student",
+            sender_name: d.anonymous ? getStealthCodename(d.user_id) : profileMap[d.user_id] ?? "Student",
           }));
         }
       } catch (e) {

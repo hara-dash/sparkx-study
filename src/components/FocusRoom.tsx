@@ -133,7 +133,7 @@ export function FocusRoom() {
               className="flex shrink-0 items-center gap-2 rounded-2xl bg-muted/40 border border-border/60 px-3 py-2 transition hover:bg-muted/70"
             >
               <Bubble
-                label={initials(m.profile?.display_name)}
+                label={m.profile?.display_name}
                 color={m.profile?.color ?? "brand"}
                 src={m.profile?.avatar_url}
                 size="sm"

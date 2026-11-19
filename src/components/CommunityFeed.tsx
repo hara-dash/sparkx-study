@@ -63,7 +63,7 @@ function PostComments({
       void dispatchMentions({
         text: commentBody,
         senderId: user.id,
-        senderName: user.user_metadata?.["display_name"] || "Community Student",
+        senderName: user.user_metadata?.display_name || "Community Student",
         context: "Community Comment",
         url: "/board",
       });
@@ -90,7 +90,7 @@ function PostComments({
         .map((c) => (
           <div key={c.id} className="flex items-start gap-2">
             <Bubble
-              label={initials(c.profiles?.display_name)}
+              label={c.profiles?.display_name}
               color={c.profiles?.color ?? "brand"}
               src={c.profiles?.avatar_url}
             />
@@ -246,7 +246,7 @@ export function CommunityFeed() {
       void dispatchMentions({
         text: postBody,
         senderId: user.id,
-        senderName: user.user_metadata?.["display_name"] || "Community Student",
+        senderName: user.user_metadata?.display_name || "Community Student",
         context: circleId ? "Circle Post" : "Community Post",
         url: circleId ? `/circles/${circleId}` : "/board",
       });
@@ -546,7 +546,7 @@ export function CommunityFeed() {
               <article key={item.id} className="social-card min-w-0 p-5 sm:p-6">
                 <div className="flex items-center gap-2">
                   <Bubble
-                    label={initials(item.profiles?.display_name)}
+                    label={item.profiles?.display_name}
                     color={item.profiles?.color ?? "brand"}
                     src={item.profiles?.avatar_url}
                   />

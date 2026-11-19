@@ -23,6 +23,8 @@ import { useConfig, useNav, useFlag, useDesktopNavMode, useMobileNavMode } from 
 import { useStudio } from "@/lib/studio";
 import { GlobalLiveStudyTracker } from "@/lib/live-study-presence";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { IncognitoAvatarIcon, DefaultUserAvatarIcon } from "@/components/avatar/IncognitoAvatarIcon";
+import { isIncognitoLabel } from "@/lib/privacy-identities";
 function Banner() {
  const {banner}=useConfig(); const [gone,setGone]=useState(true);
  useEffect(()=>{setGone(localStorage.getItem('study-spark-banner')===banner.text);},[banner.text]);
@@ -852,17 +854,20 @@ export function Bubble({
   size = "md",
   src,
   className,
+  isIncognito,
 }: {
-  label: string;
+  label?: string | undefined;
   color?: string | undefined;
   size?: "sm" | "md" | "lg" | undefined;
   src?: string | null | undefined;
   className?: string | undefined;
+  isIncognito?: boolean;
 }) {
   const photo = useMediaUrl(src);
   const [imgFailed, setImgFailed] = useState(false);
   const dims =
     size === "sm" ? "size-7 text-[11px]" : size === "lg" ? "size-20 text-2xl" : "size-9 text-sm";
+  const iconSize = size === "sm" ? "size-3.5" : size === "lg" ? "size-10" : "size-5";
   const resolved = src && /^(https?:|data:)/.test(src) ? src : photo.data;
 
   useEffect(() => {
@@ -873,19 +878,28 @@ export function Bubble({
     return (
       <img
         src={resolved}
-        alt={label}
+        alt={label || "Avatar"}
         onError={() => setImgFailed(true)}
         className={`${dims} shrink-0 rounded-full object-cover ${className ?? ""}`}
       />
     );
   }
+
+  const isAnon = isIncognito ?? isIncognitoLabel(label);
+
   return (
     <div
-      className={`grid shrink-0 place-items-center rounded-full font-display font-bold ${
+      title={label || (isAnon ? "Incognito Learner" : "User")}
+      aria-label={label || (isAnon ? "Incognito Learner" : "User")}
+      className={`grid shrink-0 place-items-center rounded-full font-display font-bold shadow-xs ${
         palette[color] ?? palette["brand"]
       } ${dims} ${className ?? ""}`}
     >
-      {label}
+      {isAnon ? (
+        <IncognitoAvatarIcon className={iconSize} />
+      ) : (
+        <DefaultUserAvatarIcon className={iconSize} />
+      )}
     </div>
   );
 }

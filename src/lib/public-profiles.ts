@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { resolveDisplayName } from "@/lib/privacy-identities";
 
 export type PublicProfile = { display_name: string; color: string; avatar_url: string | null };
 
@@ -18,7 +19,7 @@ export async function fetchPublicProfiles(ids: string[]): Promise<Map<string, Pu
             [
               p.id,
               {
-                display_name: p.display_name ?? "Student",
+                display_name: resolveDisplayName(p.display_name, p.id),
                 color: p.color ?? "brand",
                 avatar_url: p.avatar_url,
               },

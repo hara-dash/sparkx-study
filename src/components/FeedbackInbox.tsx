@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { timeAgo, useIsAdmin } from "@/lib/auth";
 import { useIsStaff } from "@/lib/staff";
 import { Button } from "@/components/ui/button";
+import { getStealthCodename } from "@/lib/privacy-identities";
 
 type FeedbackItem = {
   id: string;
@@ -91,7 +92,7 @@ export function FeedbackInbox() {
             anonymous: !!d.anonymous,
             page: d.page ?? null,
             status: d.status ?? "new",
-            sender_name: d.anonymous ? "Anonymous" : profileMap[d.user_id] ?? "Student",
+            sender_name: d.anonymous ? getStealthCodename(d.user_id) : profileMap[d.user_id] ?? "Student",
           }));
           return items;
         }
@@ -310,7 +311,7 @@ export function FeedbackInbox() {
                       {m.kind.replace("_", " ")}
                     </span>
                     <span className="font-bold text-ink">
-                      {m.anonymous ? "Anonymous Student" : m.sender_name || "Student"}
+                      {m.anonymous ? (m.sender_name || "Stealth Scholar") : m.sender_name || "Student"}
                     </span>
                     {m.page && (
                       <span className="rounded bg-cream px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
