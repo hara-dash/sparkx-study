@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { playMentionChime, type MentionData } from "@/lib/mentions";
 import { useEffect, useState, type ReactNode, type ComponentProps } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { PanelLeftClose, PanelLeftOpen, Pencil, X, Menu } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Pencil, X, Menu, Flame } from "lucide-react";
 import { useTheme } from "@/lib/theme";
 import { Brand, StudySparkIcon, BrandText } from "@/components/Brand";
 import { useBranding } from "@/lib/branding";
@@ -71,7 +71,11 @@ function StreakChip() {
       }`}
     >
       <span>{streak.data ?? 0}</span>
-      <span>{isSavedYesterday ? "🔷" : "🔥"}</span>
+      {isSavedYesterday ? (
+        <Flame className="size-4 sm:size-4.5 text-sky-400 fill-sky-400 dark:text-violet-400 dark:fill-violet-400 drop-shadow-[0_0_8px_rgba(56,189,248,0.7)] animate-pulse inline-block" />
+      ) : (
+        <span>🔥</span>
+      )}
       {saverReady && (
         <span
           title="Streak Shield Active — 1 Missed Day Protected"

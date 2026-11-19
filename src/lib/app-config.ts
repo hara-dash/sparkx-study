@@ -218,7 +218,7 @@ export function useConfig() {
     },
     freemiumEnabled,
     donations,
-    landingVersion: (raw["landing_version"] === "beta" ? "beta" : "classic") as "classic" | "beta",
+    landingVersion: (raw["landing_version"] === "classic" ? "classic" : "beta") as "classic" | "beta",
     streakUiVersion: (raw["streak_ui_version"] === "classic" ? "classic" : "modern") as "modern" | "classic",
   };
 }

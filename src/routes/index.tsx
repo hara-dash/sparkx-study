@@ -43,8 +43,8 @@ function LandingRoot() {
       const local = localStorage.getItem("studyspark_landing_version");
       if (local === "classic" || local === "beta") return local;
     }
-    // Default to Beta Modern Landing as primary
-    return serverVersion || "beta";
+    // Default to Beta Modern Landing directly (prevents flash of classic)
+    return serverVersion === "classic" ? "classic" : "beta";
   });
 
   useEffect(() => {
@@ -60,7 +60,7 @@ function LandingRoot() {
         return;
       }
     }
-    setActiveVersion(serverVersion || "beta");
+    setActiveVersion(serverVersion === "classic" ? "classic" : "beta");
   }, [serverVersion]);
 
   // Auth Redirect: If user is signed in or returning from OAuth with tokens, send directly to /focus!
@@ -91,11 +91,11 @@ function LandingRoot() {
     return () => sub.subscription.unsubscribe();
   }, [navigate]);
 
-  // Beta Modern Landing (Primary Default)
-  if (activeVersion === "beta") {
+  // Beta Modern Landing (Primary Default — no glitch or jump)
+  if (activeVersion !== "classic") {
     return <BetaLanding />;
   }
 
-  // Classic OG Landing
+  // Classic OG Landing (Only rendered when explicitly chosen)
   return <ClassicLanding />;
 }
