@@ -711,7 +711,7 @@ export function CommercialPricingStudio() {
                             const newPlans = [...formConfig.plans];
                             newPlans[idx] = {
                               ...plan,
-                              bonusGifts: { ...plan.bonusGifts, orbs: Number(e.target.value) || 0 },
+                              bonusGifts: { ...plan.bonusGifts, enabled: plan.bonusGifts?.enabled ?? true, orbs: Number(e.target.value) || 0 },
                             };
                             setFormConfig({ ...formConfig, plans: newPlans });
                           }}
@@ -729,7 +729,7 @@ export function CommercialPricingStudio() {
                             const newPlans = [...formConfig.plans];
                             newPlans[idx] = {
                               ...plan,
-                              bonusGifts: { ...plan.bonusGifts, streakSavers: Number(e.target.value) || 0 },
+                              bonusGifts: { ...plan.bonusGifts, enabled: plan.bonusGifts?.enabled ?? true, streakSavers: Number(e.target.value) || 0 },
                             };
                             setFormConfig({ ...formConfig, plans: newPlans });
                           }}

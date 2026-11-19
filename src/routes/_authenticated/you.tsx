@@ -160,10 +160,7 @@ function YouPage() {
         week,
         sessions: data.length,
         streak: streakFromDates(
-          data.map((d) => d.ended_at),
-          Array.isArray((profile.data?.focus_layout as any)?.streak_saved_dates)
-            ? (profile.data?.focus_layout as any).streak_saved_dates
-            : []
+          data.map((d) => d.ended_at)
         ),
       };
     },
