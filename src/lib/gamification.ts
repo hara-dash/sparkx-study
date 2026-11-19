@@ -1,9 +1,8 @@
-// @ts-nocheck -- pending schema/type alignment after external update
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
-import { levels, levelEmoji, streakFromDates } from '@/lib/stats';
+import { levels, levelEmoji } from '@/lib/stats';
 import { creditUserOrbs } from '@/lib/spark-orbs';
 
 /** Same levels as the rest of the app (lifetime sparks). */
@@ -353,9 +352,7 @@ export function useEvaluatedBadges(userId: string | undefined) {
       const sessionSparks = Math.floor(totalSeconds / 360);
       const sparks = Math.max(manualSparks ?? 0, sessionSparks);
 
-      const sessionDates = (sessions || []).map((s) => s.ended_at).filter(Boolean);
-      const calculatedStreak = streakFromDates(sessionDates, Array.isArray(fl.streak_saved_dates) ? fl.streak_saved_dates : []);
-      const streak = Math.max(typeof fl.manual_streak === 'number' ? fl.manual_streak : 0, calculatedStreak);
+      const streak = typeof fl.manual_streak === 'number' ? fl.manual_streak : 1;
       const bestStreak = Math.max(streak, (fl.best_streak as number) || streak);
       const shieldsHeld = typeof fl.streak_shields === 'number' ? fl.streak_shields : 1;
       const totalSessions = sessions?.length || 0;

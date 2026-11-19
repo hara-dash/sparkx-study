@@ -13,10 +13,10 @@ import {
 interface SubjectPickerModalProps {
   subject: string;
   subjects: string[];
-  onPickSubject?: (subject: string) => void;
-  onSaveSubjects?: (subjects: string[]) => void;
-  variant?: "pill" | "badge" | "minimal";
-  triggerClassName?: string;
+  onPickSubject?: ((subject: string) => void) | undefined;
+  onSaveSubjects?: ((subjects: string[]) => void) | undefined;
+  variant?: ("pill" | "badge" | "minimal") | undefined;
+  triggerClassName?: string | undefined;
 }
 
 export function SubjectPickerModal({

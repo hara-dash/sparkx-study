@@ -1,4 +1,3 @@
-// @ts-nocheck -- pending schema/type alignment after external update
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchPublicProfiles } from "@/lib/public-profiles";
@@ -64,12 +63,8 @@ export function levelFor(sparks: number) {
 }
 
 export const streakMilestones = [3, 5, 7, 14, 21, 30, 50, 75, 100, 150, 365];
-
-export function streakFromDates(dates: string[], savedDates: string[] = []) {
-  const days = new Set([
-    ...dates.filter(Boolean).map((d) => new Date(d).toLocaleDateString("en-CA")),
-    ...savedDates.filter(Boolean).map((d) => new Date(d).toLocaleDateString("en-CA")),
-  ]);
+export function streakFromDates(dates: string[]) {
+  const days = new Set(dates.map((d) => new Date(d).toLocaleDateString("en-CA")));
   const cursor = new Date();
   if (!days.has(cursor.toLocaleDateString("en-CA"))) cursor.setDate(cursor.getDate() - 1);
   let streak = 0;
@@ -144,12 +139,12 @@ export type MyStatsResult = {
   status: StreakStatus;
   studiedToday: boolean;
   hasUsedMonthlyFreeze: boolean;
-  autoUsedShield?: boolean;
-  canRecoverWithSaver?: boolean;
-  brokenYesterdayDate?: string;
-  streakBeforeBreak?: number;
-  studyDates?: string[];
-  dailySecondsMap?: Record<string, number>;
+  autoUsedShield?: boolean | undefined;
+  canRecoverWithSaver?: boolean | undefined;
+  brokenYesterdayDate?: string | undefined;
+  streakBeforeBreak?: number | undefined;
+  studyDates?: string[] | undefined;
+  dailySecondsMap?: Record<string, number> | undefined;
 };
 
 /** Server + Client computed peak stats (timezone-aware streak incl. streak saver + freeze days). */
@@ -162,16 +157,10 @@ export function useMyStats(userId: string | undefined) {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata";
 
       // 1. Call server my_stats RPC
-      let r: any = null;
-      try {
-        const { data: rpcData } = await supabase.rpc("my_stats", { _tz: tz });
-        r = rpcData?.[0];
-      } catch (err) {
-        console.warn("my_stats RPC warning:", err);
-      }
+      const { data: rpcData } = await supabase.rpc("my_stats", { _tz: tz });
+      const r = rpcData?.[0];
 
       // 2. Fetch study sessions for accurate shield / streak calculation
-      // Note: Column is seconds (not duration_seconds) in study_sessions table
       const { data: sessions } = await supabase
         .from("study_sessions")
         .select("ended_at, seconds, started_at")
@@ -182,7 +171,7 @@ export function useMyStats(userId: string | undefined) {
 
       const dailySecondsMap: Record<string, number> = {};
       const uniqueStudyDays = new Set<string>();
-      (sessions ?? []).forEach((s: any) => {
+      (sessions ?? []).forEach((s) => {
         if (!s.ended_at) return;
         const dStr = s.ended_at.slice(0, 10);
         uniqueStudyDays.add(dStr);
@@ -198,7 +187,7 @@ export function useMyStats(userId: string | undefined) {
         .eq("user_id", userId!);
 
       const frozenDays = (freezes ?? [])
-        .map((f: any) => f.covers_date || f.used_at?.slice(0, 10))
+        .map((f) => f.covers_date || f.used_at?.slice(0, 10))
         .filter(Boolean) as string[];
 
       let localClaimed = false;
@@ -235,9 +224,8 @@ export function useMyStats(userId: string | undefined) {
         }
       } catch {}
 
-      const savedBestStreak = typeof focusLayoutObj?.best_streak === "number" ? focusLayoutObj.best_streak : 0;
       const allSavedDays = Array.from(new Set([...frozenDays, ...persistedSavedDates]));
-      const sessionDates = (sessions ?? []).map((s: any) => s.ended_at).filter(Boolean);
+      const sessionDates = (sessions ?? []).map((s) => s.ended_at);
       const peak = streakFromSessions(sessionDates, tz, new Date(), allSavedDays, inventoryShields);
 
       // If an available shield was auto-used to bridge yesterday's gap, persist it immediately
@@ -257,18 +245,7 @@ export function useMyStats(userId: string | undefined) {
 
       const computedStreak = Math.max(r?.current_streak ?? 0, peak.current);
       const currentStreak = manualStreak !== null ? Math.max(manualStreak, computedStreak) : computedStreak;
-      const bestStreak = Math.max(r?.best_streak ?? 0, peak.best, currentStreak, savedBestStreak);
-
-      // Persist historical best streak to focus_layout so all-time peaks are never lost
-      if (bestStreak > savedBestStreak) {
-        try {
-          const updatedFL = {
-            ...focusLayoutObj,
-            best_streak: bestStreak,
-          };
-          await supabase.from("profiles").update({ focus_layout: updatedFL }).eq("id", userId!);
-        } catch {}
-      }
+      const bestStreak = Math.max(r?.best_streak ?? 0, peak.best, currentStreak);
 
       return {
         current: currentStreak,

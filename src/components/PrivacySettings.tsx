@@ -23,7 +23,7 @@ import {
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog";
 
-export function PrivacySettings({ userId }: { userId?: string }) {
+export function PrivacySettings({ userId }: { userId?: string | undefined }) {
   const { lang, setLang, t } = useLang();
   const qc = useQueryClient();
   const navigate = useNavigate();

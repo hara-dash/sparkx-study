@@ -1,4 +1,3 @@
-// @ts-nocheck -- pending schema/type alignment after external update
 /**
  * Ghost Study Rival – Pro feature.
  * Shows a "ghost desk" replaying yesterday's study pattern alongside the student.
@@ -44,17 +43,17 @@ export function GhostStudyRival({ className }: GhostRivalProps) {
       dayEnd.setHours(23, 59, 59, 999);
 
       const { data } = await supabase
-        .from("focus_sessions")
-        .select("duration, subject")
+        .from("study_sessions")
+        .select("seconds, subject")
         .eq("user_id", user.id)
-        .gte("created_at", dayStart.toISOString())
-        .lte("created_at", dayEnd.toISOString())
-        .order("created_at", { ascending: true });
+        .gte("started_at", dayStart.toISOString())
+        .lte("started_at", dayEnd.toISOString())
+        .order("started_at", { ascending: true });
 
       const rows = data ?? [];
-      const totalMinutes = rows.reduce((sum, r) => sum + Math.floor((r.duration ?? 0) / 60), 0);
+      const totalMinutes = rows.reduce((sum, r) => sum + Math.floor((r.seconds ?? 0) / 60), 0);
       const topSubject = rows.length > 0
-        ? rows.sort((a, b) => (b.duration ?? 0) - (a.duration ?? 0))[0]?.subject ?? "Study"
+        ? rows.sort((a, b) => (b.seconds ?? 0) - (a.seconds ?? 0))[0]?.subject ?? "Study"
         : "Study";
 
       return { totalMinutes, subject: topSubject };

@@ -1,4 +1,3 @@
-// @ts-nocheck -- pending schema/type alignment after external update
 import { useState, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -108,7 +107,7 @@ export function FreemiumAdmin() {
   const freemiumOn =
     freemiumRaw === true ||
     freemiumRaw === "true" ||
-    (typeof freemiumRaw === "object" && freemiumRaw !== null && (freemiumRaw as Record<string, unknown>).enabled === true);
+    (typeof freemiumRaw === "object" && freemiumRaw !== null && (freemiumRaw as Record<string, unknown>)["enabled"] === true);
 
   const toggle = useMutation({
     mutationFn: async (newVal: boolean) => {
@@ -485,7 +484,7 @@ export function KeysAdmin() {
         .in("key", ["system_activation_keys", "keys_global_paused"]);
       if (error) throw error;
       const map = Object.fromEntries(data.map((r) => [r.key, r.value]));
-      const list = (Array.isArray(map["system_activation_keys"]) ? map["system_activation_keys"] : []) as StoredActivationKey[];
+      const list = (Array.isArray(map["system_activation_keys"]) ? map["system_activation_keys"] : []) as unknown as StoredActivationKey[];
       const globalPaused = map["keys_global_paused"] === true;
       return { list, globalPaused };
     },
@@ -522,10 +521,10 @@ export function KeysAdmin() {
 
     for (const p of allProfiles) {
       const fl = (p.focus_layout && typeof p.focus_layout === "object" ? p.focus_layout : {}) as Record<string, unknown>;
-      const kId = (fl.premium_key_id as string) || null;
-      const kHash = (fl.premium_key_hash as string) || null;
-      const tier = (fl.premium_tier as string) || null;
-      const redeemedAt = (fl.premium_redeemed_at as string) || (fl.premium_activated_at as string) || p.created_at;
+      const kId = (fl["premium_key_id"] as string) || null;
+      const kHash = (fl["premium_key_hash"] as string) || null;
+      const tier = (fl["premium_tier"] as string) || null;
+      const redeemedAt = (fl["premium_redeemed_at"] as string) || (fl["premium_activated_at"] as string) || p.created_at;
 
       if (tier === "premium" && (kId || kHash)) {
         uniqueIds.add(p.id);
@@ -563,7 +562,7 @@ export function KeysAdmin() {
             id: uid,
             display_name: prof?.display_name || "Student (" + uid.slice(0, 6) + ")",
             avatar_url: prof?.avatar_url || null,
-            redeemed_at: k.used_at || undefined,
+            ...(k.used_at ? { redeemed_at: k.used_at } : {}),
           });
         }
       });
@@ -602,7 +601,7 @@ export function KeysAdmin() {
 
       await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updatedKeys,
+        value: updatedKeys as unknown as import("@/integrations/supabase/types").Json,
         updated_at: new Date().toISOString(),
       });
     },
@@ -642,7 +641,7 @@ export function KeysAdmin() {
       if (changed) {
         await supabase.from("app_config").upsert({
           key: "system_activation_keys",
-          value: updatedKeys,
+          value: updatedKeys as unknown as import("@/integrations/supabase/types").Json,
           updated_at: new Date().toISOString(),
         });
       }
@@ -727,22 +726,12 @@ export function KeysAdmin() {
       // Save to app_config
       const { error: appConfigErr } = await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updated,
+        value: updated as unknown as import("@/integrations/supabase/types").Json,
         updated_at: new Date().toISOString(),
       });
       if (appConfigErr) throw appConfigErr;
 
-      // Also attempt writing to activation_keys table if it exists (dual write)
-      try {
-        await supabase.from("activation_keys").insert({
-          key_hash: hashHex,
-          display_prefix: key.slice(0, 9) + "…",
-          note: note.trim() || null,
-          expires_days: days,
-        });
-      } catch {
-        // Table might not exist yet; safe to ignore
-      }
+
 
       return key;
     },
@@ -762,7 +751,7 @@ export function KeysAdmin() {
       const updated = keysList.map((k) => (k.id === id ? { ...k, is_paused: paused } : k));
       const { error } = await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updated,
+        value: updated as unknown as import("@/integrations/supabase/types").Json,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;
@@ -780,7 +769,7 @@ export function KeysAdmin() {
       const updated = keysList.filter((k) => k.id !== id);
       const { error } = await supabase.from("app_config").upsert({
         key: "system_activation_keys",
-        value: updated,
+        value: updated as unknown as import("@/integrations/supabase/types").Json,
         updated_at: new Date().toISOString(),
       });
       if (error) throw error;
@@ -1314,19 +1303,24 @@ export function ModerationAdmin() {
   const qc = useQueryClient();
 
   const reports = useQuery({
-    queryKey: ["chat-reports"],
+    queryKey: ["content-reports"],
     queryFn: async () => {
       try {
         const { data, error } = await supabase
-          .from("chat_reports")
-          .select("id, message_content, violation_type, severity, reviewed, created_at, user_id")
+          .from("content_reports")
+          .select("id, reason, status, created_at, reporter_id")
           .order("created_at", { ascending: false })
           .limit(30);
-        if (error) {
-          // Fallback if table doesn't exist yet
-          return [];
-        }
-        return data || [];
+        if (error) return [];
+        return (data || []).map((r) => ({
+          id: r.id,
+          message_content: r.reason,
+          violation_type: r.status,
+          severity: "normal",
+          reviewed: r.status === "resolved",
+          created_at: r.created_at,
+          user_id: r.reporter_id,
+        }));
       } catch {
         return [];
       }
@@ -1334,19 +1328,25 @@ export function ModerationAdmin() {
   });
 
   const bans = useQuery({
-    queryKey: ["chat-bans"],
+    queryKey: ["user-blocks"],
     queryFn: async () => {
       try {
         const { data, error } = await supabase
-          .from("chat_bans")
-          .select("id, user_id, banned_until, is_permanent, reason, created_at")
+          .from("user_blocks")
+          .select("blocker_id, blocked_id, created_at")
           .order("created_at", { ascending: false })
           .limit(20);
-        if (error) {
-          // Fallback if table doesn't exist yet
-          return [];
-        }
-        return data || [];
+        if (error) return [];
+        return (data || []).map((b) => ({
+          id: `${b.blocker_id}-${b.blocked_id}`,
+          blocker_id: b.blocker_id,
+          blocked_id: b.blocked_id,
+          user_id: b.blocked_id,
+          banned_until: null,
+          is_permanent: true,
+          reason: "Blocked by user " + b.blocker_id.slice(0, 6),
+          created_at: b.created_at,
+        }));
       } catch {
         return [];
       }
@@ -1355,36 +1355,37 @@ export function ModerationAdmin() {
 
   const markReviewed = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("chat_reports").update({ reviewed: true }).eq("id", id);
+      const { error } = await supabase.from("content_reports").update({ status: "resolved" }).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
       toast.success("Marked as reviewed");
-      void qc.invalidateQueries({ queryKey: ["chat-reports"] });
+      void qc.invalidateQueries({ queryKey: ["content-reports"] });
     },
   });
 
   const liftBan = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("chat_bans").delete().eq("id", id);
+    mutationFn: async ({ blocker_id, blocked_id }: { blocker_id: string; blocked_id: string }) => {
+      const { error } = await supabase
+        .from("user_blocks")
+        .delete()
+        .match({ blocker_id, blocked_id });
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Ban lifted");
-      void qc.invalidateQueries({ queryKey: ["chat-bans"] });
+      toast.success("Restriction removed");
+      void qc.invalidateQueries({ queryKey: ["user-blocks"] });
     },
   });
 
   const unreviewed = (reports.data ?? []).filter((r) => !r.reviewed);
-  const activeBans = (bans.data ?? []).filter(
-    (b) => b.is_permanent || (b.banned_until && new Date(b.banned_until) > new Date()),
-  );
+  const activeBans = bans.data ?? [];
 
   return (
     <div className="space-y-4">
       <div className={card}>
         <div className="flex items-center justify-between">
-          <p className="font-display font-black text-ink">⚠️ Flagged Messages</p>
+          <p className="font-display font-black text-ink">⚠️ Flagged Content Reports</p>
           {unreviewed.length > 0 && (
             <span className="rounded-full bg-brand px-2.5 py-0.5 text-xs font-bold text-white">
               {unreviewed.length} new
@@ -1400,7 +1401,7 @@ export function ModerationAdmin() {
               <div className="flex items-start justify-between gap-2">
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-bold text-brand uppercase tracking-wide">
-                    {r.violation_type} · severity {r.severity}
+                    {r.violation_type} · ID {r.user_id.slice(0, 6)}
                   </p>
                   <p className="mt-1 text-sm text-ink line-clamp-2 break-words">
                     "{r.message_content}"
@@ -1424,7 +1425,7 @@ export function ModerationAdmin() {
       <div className={card}>
         <p className="font-display font-black text-ink">🚫 Active Restrictions</p>
         {activeBans.length === 0 && (
-          <p className="mt-3 text-sm text-ink/40">No active bans or restrictions.</p>
+          <p className="mt-3 text-sm text-ink/40">No active blocks or restrictions.</p>
         )}
         <div className="mt-3 space-y-2">
           {activeBans.map((b) => (
@@ -1435,14 +1436,14 @@ export function ModerationAdmin() {
               <div>
                 <p className="text-sm font-bold text-ink font-mono">{b.user_id.slice(0, 8)}…</p>
                 <p className="text-xs text-ink/50">
-                  {b.is_permanent ? "🔴 Permanent ban" : `Until ${new Date(b.banned_until!).toLocaleString()}`}
+                  {b.is_permanent ? "🔴 Active block" : "Temporary restriction"}
                 </p>
                 {b.reason && <p className="text-xs text-ink/40">Reason: {b.reason}</p>}
               </div>
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => liftBan.mutate(b.id)}
+                onClick={() => liftBan.mutate({ blocker_id: b.blocker_id, blocked_id: b.blocked_id })}
                 className="rounded-xl text-xs"
               >
                 Lift
@@ -1466,18 +1467,23 @@ export function AnnouncementsAdmin() {
   const [targetExam, setTargetExam] = useState("all");
 
   const announcements = useQuery({
-    queryKey: ["announcements"],
+    queryKey: ["notifications", "broadcast"],
     queryFn: async () => {
       try {
         const { data, error } = await supabase
-          .from("announcements")
-          .select("id, title, message, target_exam, is_active, created_at")
+          .from("notifications")
+          .select("id, title, body, created_at, kind, link_url")
           .order("created_at", { ascending: false })
           .limit(10);
-        if (error) {
-          return [];
-        }
-        return data || [];
+        if (error) return [];
+        return (data || []).map((d) => ({
+          id: d.id,
+          title: d.title,
+          message: d.body,
+          target_exam: "all",
+          is_active: true,
+          created_at: d.created_at,
+        }));
       } catch {
         return [];
       }
@@ -1487,11 +1493,10 @@ export function AnnouncementsAdmin() {
   const create = useMutation({
     mutationFn: async () => {
       if (!title.trim() || !message.trim()) throw new Error("Title and message required");
-      const { error } = await supabase.from("announcements").insert({
+      const { error } = await supabase.from("notifications").insert({
         title: title.trim(),
-        message: message.trim(),
-        target_exam: targetExam,
-        is_active: true,
+        body: message.trim(),
+        kind: "broadcast",
       });
       if (error) throw error;
     },
@@ -1499,17 +1504,20 @@ export function AnnouncementsAdmin() {
       toast.success("Announcement pushed!");
       setTitle("");
       setMessage("");
-      void qc.invalidateQueries({ queryKey: ["announcements"] });
+      void qc.invalidateQueries({ queryKey: ["notifications", "broadcast"] });
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Failed"),
   });
 
-  const toggleActive = useMutation({
-    mutationFn: async ({ id, val }: { id: string; val: boolean }) => {
-      const { error } = await supabase.from("announcements").update({ is_active: val }).eq("id", id);
+  const deleteAnnouncement = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("notifications").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["announcements"] }),
+    onSuccess: () => {
+      toast.success("Announcement removed");
+      void qc.invalidateQueries({ queryKey: ["notifications", "broadcast"] });
+    },
   });
 
   return (
@@ -1573,10 +1581,14 @@ export function AnnouncementsAdmin() {
                   {new Date(a.created_at).toLocaleDateString()}
                 </p>
               </div>
-              <Switch
-                checked={!!a.is_active}
-                onCheckedChange={(v) => toggleActive.mutate({ id: a.id, val: v })}
-              />
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => deleteAnnouncement.mutate(a.id)}
+                className="text-xs text-rose-500 hover:text-rose-600 hover:bg-rose-500/10"
+              >
+                Delete
+              </Button>
             </div>
           ))}
         </div>

@@ -1,4 +1,3 @@
-// @ts-nocheck -- pending schema/type alignment after external update
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,22 +33,6 @@ import { RazorpayCheckoutButton } from "@/components/RazorpayCheckoutButton";
 
 const card = "rounded-3xl bg-card p-5 sm:p-6 shadow-sm ring-1 ring-border/60";
 
-const AVATAR_SELECT_OPTIONS = [
-  { id: "none", name: "None" },
-  { id: "pet_calico_cat", name: "Sleeping Mochi Pet 🐱" },
-  { id: "pet_shiba_dog", name: "Loyal Hachi Pet 🐕" },
-  { id: "pet_baby_owl", name: "Wisdom Owl Pet 🦉" },
-  { id: "desk_neon_cyber", name: "Cyberpunk Neon Desk 💜" },
-  { id: "desk_pro_marble", name: "Carrara Marble Desk 🏛️" },
-  { id: "outfit_pro_golden_robe", name: "Imperial Scholar Robe 👑" },
-  { id: "outfit_school_blazer", name: "Elite Academy Blazer 🎒" },
-  { id: "outfit_lab_coat", name: "Scientist Lab Coat 🥼" },
-  { id: "title_consistency_king", name: "Consistency King Title 👑" },
-  { id: "title_focus_beast", name: "Focus Beast Title 🦁" },
-  { id: "title_rank1_manifested", name: "Rank 1 Manifested Title 🎯" },
-];
-
-
 const PLAN_PRESETS: Record<string, number[]> = {
   early_bird: [29, 49, 79, 99],
   annual: [99, 149, 199, 249, 299],
@@ -72,7 +55,7 @@ export function CommercialPricingStudio() {
 
       if (error) throw error;
       if (data?.value && typeof data.value === "object") {
-        return data.value as CommercialPricingConfig;
+        return data.value as unknown as CommercialPricingConfig;
       }
       return DEFAULT_COMMERCIAL_CONFIG;
     },
@@ -156,7 +139,7 @@ export function CommercialPricingStudio() {
 
       const { error } = await supabase.from("app_config").upsert({
         key: "commercial_pricing_config",
-        value: payload,
+        value: payload as unknown as import("@/integrations/supabase/types").Json,
         updated_at: new Date().toISOString(),
       });
 
@@ -712,307 +695,49 @@ export function CommercialPricingStudio() {
                     </div>
                   </div>
 
-                  {/* ── 🎁 BONUS GIFTS & PRO BUNDLE BUILDER ── */}
-                  <div className="space-y-3.5 pt-3 border-t-2 border-purple-500/25 bg-purple-500/5 -mx-4 -mb-4 p-4 rounded-b-2xl">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <div className="size-7 rounded-lg bg-purple-500/20 text-purple-600 dark:text-purple-400 grid place-items-center">
-                          <Gift className="size-4" />
-                        </div>
-                        <div>
-                          <label className="text-xs font-black text-foreground uppercase tracking-wider block">
-                            Bonus Gifting &amp; Bundle Pack
-                          </label>
-                          <span className="text-[10px] text-muted-foreground">
-                            Automatically granted to students upon purchasing this pass
-                          </span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold text-muted-foreground">
-                          {plan.bonusGifts?.enabled ? "Gifting Active" : "Disabled"}
-                        </span>
-                        <Switch
-                          checked={plan.bonusGifts?.enabled ?? false}
-                          onCheckedChange={(checked) => {
+                  {/* Bonus Gifting Items Editor */}
+                  <div className="space-y-2 pt-2 border-t border-border/60">
+                    <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                      <Gift className="size-3.5 text-purple-500" /> Bonus Pass Gifts (Upon Purchase)
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <span className="text-[10px] text-muted-foreground font-semibold">Bonus Orbs</span>
+                        <input
+                          type="number"
+                          value={plan.bonusGifts?.orbs ?? 100}
+                          onChange={(e) => {
                             setIsDirty(true);
                             const newPlans = [...formConfig.plans];
-                            const cur = plan.bonusGifts || { enabled: false, orbs: 100, streakSavers: 1, extraFeatures: [] };
                             newPlans[idx] = {
                               ...plan,
-                              bonusGifts: { ...cur, enabled: checked },
+                              bonusGifts: { ...plan.bonusGifts, orbs: Number(e.target.value) || 0 },
                             };
                             setFormConfig({ ...formConfig, plans: newPlans });
                           }}
+                          className="w-full text-xs font-bold rounded-lg border border-border bg-background px-2.5 py-1.5 outline-none focus:border-brand text-foreground"
+                          placeholder="e.g. 100"
+                        />
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-muted-foreground font-semibold">Bonus Streak Savers</span>
+                        <input
+                          type="number"
+                          value={plan.bonusGifts?.streakSavers ?? 2}
+                          onChange={(e) => {
+                            setIsDirty(true);
+                            const newPlans = [...formConfig.plans];
+                            newPlans[idx] = {
+                              ...plan,
+                              bonusGifts: { ...plan.bonusGifts, streakSavers: Number(e.target.value) || 0 },
+                            };
+                            setFormConfig({ ...formConfig, plans: newPlans });
+                          }}
+                          className="w-full text-xs font-bold rounded-lg border border-border bg-background px-2.5 py-1.5 outline-none focus:border-brand text-foreground"
+                          placeholder="e.g. 2"
                         />
                       </div>
                     </div>
-
-                    {plan.bonusGifts?.enabled && (
-                      <div className="space-y-3 pt-1 animate-in fade-in duration-200">
-                        {/* Limited Time Promotion Toggle & Badge */}
-                        <div className="rounded-xl bg-card border border-border p-3 space-y-2">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                              <Sparkles className="size-3.5 text-amber-500" /> Limited-Time Event Offer?
-                            </span>
-                            <Switch
-                              checked={plan.bonusGifts?.isLimitedTime ?? false}
-                              onCheckedChange={(checked) => {
-                                setIsDirty(true);
-                                const newPlans = [...formConfig.plans];
-                                newPlans[idx] = {
-                                  ...plan,
-                                  bonusGifts: {
-                                    ...plan.bonusGifts,
-                                    enabled: true,
-                                    isLimitedTime: checked,
-                                    limitedTimeBadge: plan.bonusGifts?.limitedTimeBadge || "⚡ 48H SPECIAL DROP",
-                                  },
-                                };
-                                setFormConfig({ ...formConfig, plans: newPlans });
-                              }}
-                            />
-                          </div>
-
-                          {plan.bonusGifts?.isLimitedTime && (
-                            <div className="pt-1">
-                              <label className="text-[10px] font-bold text-muted-foreground uppercase block mb-1">
-                                Event Promo Badge / Urgency Tag
-                              </label>
-                              <input
-                                type="text"
-                                value={plan.bonusGifts?.limitedTimeBadge || ""}
-                                onChange={(e) => {
-                                  setIsDirty(true);
-                                  const newPlans = [...formConfig.plans];
-                                  newPlans[idx] = {
-                                    ...plan,
-                                    bonusGifts: {
-                                      ...plan.bonusGifts,
-                                      enabled: true,
-                                      limitedTimeBadge: e.target.value,
-                                    },
-                                  };
-                                  setFormConfig({ ...formConfig, plans: newPlans });
-                                }}
-                                placeholder="e.g. ⚡ 48H SPECIAL DROP or 🎉 EXAM SPRINT BONUS"
-                                className="w-full text-xs font-bold rounded-lg border border-amber-500/40 bg-background px-2.5 py-1.5 text-foreground outline-none focus:border-amber-500"
-                              />
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Gifted Currency & Shields */}
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="rounded-xl bg-card border border-border p-2.5 space-y-1">
-                            <label className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
-                              <span>🔮</span> Gifted Orbs
-                            </label>
-                            <input
-                              type="number"
-                              min={0}
-                              value={plan.bonusGifts?.orbs ?? 0}
-                              onChange={(e) => {
-                                setIsDirty(true);
-                                const newPlans = [...formConfig.plans];
-                                newPlans[idx] = {
-                                  ...plan,
-                                  bonusGifts: {
-                                    ...plan.bonusGifts,
-                                    enabled: true,
-                                    orbs: Math.max(0, Number(e.target.value) || 0),
-                                  },
-                                };
-                                setFormConfig({ ...formConfig, plans: newPlans });
-                              }}
-                              className="w-full text-xs font-mono font-black rounded-lg border border-border bg-background px-2.5 py-1.5 text-foreground outline-none focus:border-purple-500"
-                              placeholder="e.g. 150"
-                            />
-                          </div>
-
-                          <div className="rounded-xl bg-card border border-border p-2.5 space-y-1">
-                            <label className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
-                              <span>🛡️</span> Gifted Streak Shields
-                            </label>
-                            <input
-                              type="number"
-                              min={0}
-                              value={plan.bonusGifts?.streakSavers ?? 0}
-                              onChange={(e) => {
-                                setIsDirty(true);
-                                const newPlans = [...formConfig.plans];
-                                newPlans[idx] = {
-                                  ...plan,
-                                  bonusGifts: {
-                                    ...plan.bonusGifts,
-                                    enabled: true,
-                                    streakSavers: Math.max(0, Number(e.target.value) || 0),
-                                  },
-                                };
-                                setFormConfig({ ...formConfig, plans: newPlans });
-                              }}
-                              className="w-full text-xs font-mono font-black rounded-lg border border-border bg-background px-2.5 py-1.5 text-foreground outline-none focus:border-purple-500"
-                              placeholder="e.g. 2"
-                            />
-                          </div>
-                        </div>
-
-                        {/* Bundled Avatar / Companion Selector */}
-                        <div className="rounded-xl bg-card border border-border p-2.5 space-y-1.5">
-                          <label className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
-                            <span>🐾</span> Bundle Free Avatar, Companion, or Desk Item
-                          </label>
-                          <select
-                            value={plan.bonusGifts?.avatarId || "none"}
-                            onChange={(e) => {
-                              setIsDirty(true);
-                              const selectedVal = e.target.value;
-                              const selectedName = AVATAR_SELECT_OPTIONS.find((opt) => opt.id === selectedVal)?.name || "";
-                              const newPlans = [...formConfig.plans];
-                              newPlans[idx] = {
-                                ...plan,
-                                bonusGifts: {
-                                  ...plan.bonusGifts,
-                                  enabled: true,
-                                  avatarId: selectedVal === "none" ? undefined : selectedVal,
-                                  avatarName: selectedVal === "none" ? undefined : selectedName,
-                                },
-                              };
-                              setFormConfig({ ...formConfig, plans: newPlans });
-                            }}
-                            className="w-full text-xs font-bold rounded-lg border border-border bg-background px-2.5 py-2 text-foreground outline-none focus:border-purple-500"
-                          >
-                            <option value="none">-- No Avatar Item Bundled --</option>
-                            <optgroup label="Study Companions & Pets">
-                              <option value="pet_calico_cat">Sleeping Mochi Pet 🐱 (Calico Cat)</option>
-                              <option value="pet_shiba_dog">Loyal Hachi Pet 🐕 (Shiba Inu)</option>
-                              <option value="pet_baby_owl">Wisdom Owl Pet 🦉 (Baby Owl)</option>
-                            </optgroup>
-                            <optgroup label="Exclusive Desks">
-                              <option value="desk_neon_cyber">Cyberpunk Neon Desk 💜</option>
-                              <option value="desk_pro_marble">Carrara Marble Desk 🏛️</option>
-                            </optgroup>
-                            <optgroup label="Exclusive Outfits">
-                              <option value="outfit_pro_golden_robe">Imperial Scholar Robe 👑</option>
-                              <option value="outfit_school_blazer">Elite Academy Blazer 🎒</option>
-                              <option value="outfit_lab_coat">Scientist Lab Coat 🥼</option>
-                            </optgroup>
-                            <optgroup label="Exclusive Titles">
-                              <option value="title_consistency_king">Consistency King Title 👑</option>
-                              <option value="title_focus_beast">Focus Beast Title 🦁</option>
-                              <option value="title_rank1_manifested">Rank 1 Manifested Title 🎯</option>
-                            </optgroup>
-                          </select>
-                        </div>
-
-                        {/* Extra Bundled Features & Perks */}
-                        <div className="rounded-xl bg-card border border-border p-2.5 space-y-2">
-                          <div className="flex items-center justify-between">
-                            <label className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
-                              <Sparkles className="size-3 text-purple-500" /> Extra Gifted Features &amp; Perks
-                            </label>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setIsDirty(true);
-                                const newPlans = [...formConfig.plans];
-                                const curGifts = plan.bonusGifts || { enabled: true };
-                                const curExtra = curGifts.extraFeatures || [];
-                                newPlans[idx] = {
-                                  ...plan,
-                                  bonusGifts: {
-                                    ...curGifts,
-                                    enabled: true,
-                                    extraFeatures: [...curExtra, "Exclusive VIP Perk"],
-                                  },
-                                };
-                                setFormConfig({ ...formConfig, plans: newPlans });
-                              }}
-                              className="text-[10px] font-bold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-0.5 cursor-pointer"
-                            >
-                              <Plus className="size-3" /> Add Perk
-                            </button>
-                          </div>
-
-                          <div className="space-y-1.5">
-                            {(plan.bonusGifts?.extraFeatures || []).map((feat, fIdx) => (
-                              <div key={fIdx} className="flex items-center gap-1.5">
-                                <input
-                                  type="text"
-                                  value={feat}
-                                  onChange={(e) => {
-                                    setIsDirty(true);
-                                    const newPlans = [...formConfig.plans];
-                                    const nextFeats = [...(plan.bonusGifts?.extraFeatures || [])];
-                                    nextFeats[fIdx] = e.target.value;
-                                    newPlans[idx] = {
-                                      ...plan,
-                                      bonusGifts: {
-                                        ...plan.bonusGifts!,
-                                        extraFeatures: nextFeats,
-                                      },
-                                    };
-                                    setFormConfig({ ...formConfig, plans: newPlans });
-                                  }}
-                                  className="flex-1 text-xs rounded-lg border border-border bg-background px-2 py-1 outline-none focus:border-purple-500 text-foreground"
-                                  placeholder="e.g. Free 24/7 AI Doubt Solver"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setIsDirty(true);
-                                    const newPlans = [...formConfig.plans];
-                                    const nextFeats = (plan.bonusGifts?.extraFeatures || []).filter((_, i) => i !== fIdx);
-                                    newPlans[idx] = {
-                                      ...plan,
-                                      bonusGifts: {
-                                        ...plan.bonusGifts!,
-                                        extraFeatures: nextFeats,
-                                      },
-                                    };
-                                    setFormConfig({ ...formConfig, plans: newPlans });
-                                  }}
-                                  className="p-1 text-muted-foreground hover:text-rose-500 rounded hover:bg-rose-500/10 transition cursor-pointer"
-                                  title="Remove Perk"
-                                >
-                                  <Trash2 className="size-3" />
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* Live Student Bundle Preview Box */}
-                        <div className="rounded-xl border border-purple-500/30 bg-purple-500/10 p-2.5 space-y-1.5 text-xs">
-                          <div className="flex items-center justify-between text-[11px] font-black text-purple-600 dark:text-purple-400">
-                            <span>🎁 Student Preview on /premium:</span>
-                            {plan.bonusGifts?.isLimitedTime && (
-                              <span className="text-[9px] uppercase tracking-wider bg-amber-500/20 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 rounded font-black">
-                                {plan.bonusGifts?.limitedTimeBadge || "⚡ LIMITED-TIME DROP"}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex flex-wrap gap-1 font-bold text-[10px]">
-                            {Number(plan.bonusGifts?.orbs) > 0 && (
-                              <span className="bg-card px-2 py-0.5 rounded border border-purple-500/20 text-foreground">
-                                +{plan.bonusGifts?.orbs} 🔮 Orbs
-                              </span>
-                            )}
-                            {Number(plan.bonusGifts?.streakSavers) > 0 && (
-                              <span className="bg-card px-2 py-0.5 rounded border border-purple-500/20 text-foreground">
-                                +{plan.bonusGifts?.streakSavers} 🛡️ Shields
-                              </span>
-                            )}
-                            {plan.bonusGifts?.avatarId && (
-                              <span className="bg-card px-2 py-0.5 rounded border border-purple-500/20 text-foreground">
-                                🐾 {plan.bonusGifts?.avatarName || plan.bonusGifts?.avatarId}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    )}
                   </div>
                 </div>
 

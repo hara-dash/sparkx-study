@@ -1,4 +1,3 @@
-// @ts-nocheck -- pending schema/type alignment after external update
 import { useEffect, useState, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Radio, Flame, Sparkles } from "lucide-react";
@@ -134,9 +133,9 @@ export function FocusRoom() {
               className="flex shrink-0 items-center gap-2 rounded-2xl bg-muted/40 border border-border/60 px-3 py-2 transition hover:bg-muted/70"
             >
               <Bubble
-                label={m.profile?.display_name}
+                label={m.profile?.display_name ?? undefined}
                 color={m.profile?.color ?? "brand"}
-                src={m.profile?.avatar_url}
+                src={m.profile?.avatar_url ?? undefined}
                 size="sm"
               />
               <div className="min-w-0">

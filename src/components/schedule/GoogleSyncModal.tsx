@@ -1,4 +1,3 @@
-// @ts-nocheck -- pending schema/type alignment after external update
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -154,22 +153,22 @@ export function GoogleSyncModal({
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-foreground">Google Calendar Events</span>
                   <Switch
-                    checked={settings.syncGoogleCalendar}
-                    onCheckedChange={(c) => updateSettings({ syncGoogleCalendar: c })}
+                    checked={settings.googleSyncEnabled}
+                    onCheckedChange={(c) => updateSettings({ googleSyncEnabled: c })}
                   />
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-foreground">Google Tasks Import</span>
                   <Switch
-                    checked={settings.syncGoogleTasks}
-                    onCheckedChange={(c) => updateSettings({ syncGoogleTasks: c })}
+                    checked={settings.googleSyncEnabled}
+                    onCheckedChange={(c) => updateSettings({ googleSyncEnabled: c })}
                   />
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-foreground">15m Pre-Session Alerts</span>
                   <Switch
-                    checked={settings.remindBeforeMinutes > 0}
-                    onCheckedChange={(c) => updateSettings({ remindBeforeMinutes: c ? 15 : 0 })}
+                    checked={settings.preSessionReminderMinutes > 0}
+                    onCheckedChange={(c) => updateSettings({ preSessionReminderMinutes: c ? 15 : 0, remindersEnabled: c })}
                   />
                 </div>
               </div>

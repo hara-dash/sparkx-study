@@ -1,4 +1,3 @@
-// @ts-nocheck -- pending schema/type alignment after external update
 /**
  * AI Smart Debrief – Pro feature.
  * Analyses today's study distribution and warns about subject imbalance / burnout.
@@ -45,11 +44,11 @@ export function AISmartDebrief({ className }: AISmartDebriefProps) {
       dayStart.setHours(0, 0, 0, 0);
 
       const { data } = await supabase
-        .from("focus_sessions")
-        .select("duration, subject")
+        .from("study_sessions")
+        .select("seconds, subject")
         .eq("user_id", user.id)
-        .gte("created_at", dayStart.toISOString())
-        .order("created_at", { ascending: true });
+        .gte("started_at", dayStart.toISOString())
+        .order("started_at", { ascending: true });
 
       return data ?? [];
     },
@@ -81,7 +80,7 @@ export function AISmartDebrief({ className }: AISmartDebriefProps) {
     const subjectMap = new Map<string, number>();
     let total = 0;
     for (const s of sessions) {
-      const mins = Math.floor((s.duration ?? 0) / 60);
+      const mins = Math.floor((s.seconds ?? 0) / 60);
       const subj = s.subject || "General";
       subjectMap.set(subj, (subjectMap.get(subj) ?? 0) + mins);
       total += mins;

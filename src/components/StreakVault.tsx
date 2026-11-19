@@ -1,4 +1,3 @@
-// @ts-nocheck -- pending schema/type alignment after external update
 import { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -28,7 +27,8 @@ interface StreakVaultProps {
 export function StreakVault({ displayName, onOpenBazaar }: StreakVaultProps) {
   const { user } = useUser();
   const qc = useQueryClient();
-  const { isPremium } = useIsPremium();
+  const isPremiumQuery = useIsPremium();
+  const isPremium = Boolean(isPremiumQuery.data);
   const myStats = useMyStats(user?.id);
   const [showInfo, setShowInfo] = useState(false);
   const [showCalendar, setShowCalendar] = useState(false);
@@ -97,10 +97,17 @@ export function StreakVault({ displayName, onOpenBazaar }: StreakVaultProps) {
       // Add avatar reward if unlocked
       if (m.avatarRewardId) {
         try {
-          await supabase.from("user_items").insert({
-            user_id: user.id,
-            item_id: `studyicon_${m.avatarRewardId}`,
-          });
+          const { data: prof } = await supabase.from("profiles").select("focus_layout").eq("id", user.id).maybeSingle();
+          const fl = (prof?.focus_layout as any) || {};
+          const unlocked = Array.isArray(fl.unlocked_avatars) ? fl.unlocked_avatars : [];
+          if (!unlocked.includes(`studyicon_${m.avatarRewardId}`)) {
+            await supabase.from("profiles").update({
+              focus_layout: {
+                ...fl,
+                unlocked_avatars: [...unlocked, `studyicon_${m.avatarRewardId}`],
+              },
+            }).eq("id", user.id);
+          }
         } catch {}
       }
 

@@ -1,4 +1,3 @@
-// @ts-nocheck -- pending schema/type alignment after external update
 /**
  * Study Spark Anti-Tamper & Anti-Inspection Engine
  *
@@ -54,13 +53,12 @@ export function isOwnerDebugBypass(): boolean {
 
     if (isLocal) return true;
 
-    // Lovable or AI Studio editor canvas preview iframe
+    // Lovable editor canvas preview iframe
     if (
-      host.includes("run.app") ||
-      ((host.includes("lovableproject.com") ||
+      (host.includes("lovableproject.com") ||
         host.includes("lovable.app") ||
         host.includes("lovable.dev")) &&
-        window.self !== window.top)
+      window.self !== window.top
     ) {
       return true;
     }
@@ -127,7 +125,6 @@ export async function initAntiTamperProtection() {
       if (isOwnerDebugBypass()) return;
       e.preventDefault();
       e.stopPropagation();
-      return false;
     },
     { capture: true }
   );
@@ -147,7 +144,7 @@ export async function initAntiTamperProtection() {
         e.preventDefault();
         e.stopPropagation();
         triggerShield();
-        return false;
+        return;
       }
 
       // Ctrl+Shift+I / Cmd+Option+I (Inspect)
@@ -159,7 +156,7 @@ export async function initAntiTamperProtection() {
         e.preventDefault();
         e.stopPropagation();
         triggerShield();
-        return false;
+        return;
       }
 
       // Ctrl+Shift+J / Cmd+Option+J (Console)
@@ -171,7 +168,7 @@ export async function initAntiTamperProtection() {
         e.preventDefault();
         e.stopPropagation();
         triggerShield();
-        return false;
+        return;
       }
 
       // Ctrl+Shift+C / Cmd+Option+C (Element Inspector)
@@ -183,7 +180,7 @@ export async function initAntiTamperProtection() {
         e.preventDefault();
         e.stopPropagation();
         triggerShield();
-        return false;
+        return;
       }
 
       // Ctrl+U / Cmd+U (View Source)
@@ -191,14 +188,14 @@ export async function initAntiTamperProtection() {
         e.preventDefault();
         e.stopPropagation();
         triggerShield();
-        return false;
+        return;
       }
 
       // Ctrl+S / Cmd+S (Save Page)
       if (cmdOrCtrl && (e.key === "S" || e.key === "s" || e.keyCode === 83)) {
         e.preventDefault();
         e.stopPropagation();
-        return false;
+        return;
       }
     },
     { capture: true }
@@ -206,7 +203,8 @@ export async function initAntiTamperProtection() {
 
   // 3. Battle-tested disable-devtool detectors
   try {
-    const { default: disableDevtool } = await import("./vendor-disable-devtool.js");
+    const devtoolModule: any = await import("./vendor-disable-devtool.js" as any);
+    const disableDevtool = devtoolModule.default;
     disableDevtoolInstance = disableDevtool;
 
     if (disableDevtool) {

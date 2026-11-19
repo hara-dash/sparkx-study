@@ -1,4 +1,3 @@
-// @ts-nocheck -- pending schema/type alignment after external update
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Brand } from "@/components/Brand";
@@ -27,7 +26,6 @@ import { useConfig } from "@/lib/app-config";
 import { initiateRazorpayDonation } from "@/lib/razorpay";
 
 export const Route = createFileRoute("/support")({
-  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Support & Donate — Study Spark" },
@@ -75,13 +73,17 @@ export function SupportPage() {
     }
 
     setDonating(true);
+    const userPayload: { id?: string; email?: string; name?: string } = {};
+    if (user?.id) userPayload.id = user.id;
+    if (user?.email) userPayload.email = user.email;
+    const metaName = (user?.user_metadata && typeof user.user_metadata === "object" && "name" in user.user_metadata)
+      ? String(user.user_metadata["name"])
+      : undefined;
+    userPayload.name = metaName || user?.email?.split("@")[0] || "Supporter";
+
     await initiateRazorpayDonation({
       amountRupees: currentAmount,
-      user: {
-        id: user?.id,
-        email: user?.email ?? undefined,
-        name: user?.user_metadata?.name || user?.email?.split("@")[0] || "Supporter",
-      },
+      user: userPayload,
       onSuccess: (data) => {
         setDonating(false);
         setDonationSuccess({
@@ -109,10 +111,14 @@ export function SupportPage() {
     setSending(true);
 
     try {
-      await supabase.from("feedback_inbox").insert({
-        user_id: user?.id ?? null,
-        message: `[SUPPORT: ${subject}] Contact: ${email}\n\n${message}`,
-      });
+      if (user?.id) {
+        await supabase.from("feedback").insert({
+          user_id: user.id,
+          body: `[SUPPORT: ${subject}] Contact: ${email}\n\n${message}`,
+          kind: "support",
+          page: "/support",
+        });
+      }
     } catch {
       // safe fallback
     }

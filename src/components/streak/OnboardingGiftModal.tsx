@@ -1,4 +1,3 @@
-// @ts-nocheck -- pending schema/type alignment after external update
 import React, { useState, useEffect } from "react";
 import { Sparkles, Gift, ArrowRight, X, Shield, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,7 +33,7 @@ export const OnboardingGiftModal: React.FC<OnboardingGiftModalProps> = ({
 
   useEffect(() => {
     // Only auto-open if explicitly requested by autoOpen prop (defaults to false)
-    if (!autoOpen || !userId) return;
+    if (!autoOpen || !userId) return undefined;
     try {
       const claimedKey = `spark_welcome_gift_claimed_${userId}`;
       const isClaimed = localStorage.getItem(claimedKey);
@@ -43,6 +42,7 @@ export const OnboardingGiftModal: React.FC<OnboardingGiftModalProps> = ({
         return () => clearTimeout(timer);
       }
     } catch {}
+    return undefined;
   }, [userId, autoOpen]);
 
   const handleDismiss = () => {
