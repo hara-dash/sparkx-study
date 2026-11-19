@@ -29,8 +29,6 @@ export function GamificationPanel({
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "unlocked" | "locked">("all");
 
-  if (!user) return null;
-
   const currentSparks = Math.max(levelQuery.data?.sparks || 0, sparks);
   const levelInfo = getLevelInfo(currentSparks);
   const badges = badgesQuery.data?.all || [];
@@ -58,6 +56,8 @@ export function GamificationPanel({
       return true;
     });
   }, [badges, categoryFilter, statusFilter]);
+
+  if (!user) return null;
 
   const activeInspectBadge = selectedBadge || (unlockedBadges[0] || badges[0]);
 
