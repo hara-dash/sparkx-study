@@ -17,6 +17,7 @@ function isRefusedContext(): boolean {
     /(^|\.)id-preview--/i,
     /\.(lovableproject|lovableproject-dev)\.com$/i,
     /\.beta\.lovable\.dev$/i,
+    /^ais-(dev|pre)-.*\.run\.app$/i,
   ];
 
   if (previewHostPatterns.some((pattern) => pattern.test(h))) return true;

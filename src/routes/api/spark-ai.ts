@@ -1,13 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { resolveSupabasePublishableKey, resolveSupabaseUrl } from "@/integrations/supabase/client";
 import { buildSparkInstructions, sparkQuestionLimit, sparkRequestSchema } from "@/lib/spark-ai.functions";
 
 const json = (status: number, error: string) =>
   new Response(JSON.stringify({ error }), { status, headers: { "Content-Type": "application/json" } });
-
-const DEFAULT_SUPABASE_URL = "https://tbqeupaewcbfljivsugq.supabase.co";
-const DEFAULT_SUPABASE_KEY = "sb_publishable_waC6qsbm_8FKJIKpyKxqxw_aoWMbVtP";
 
 /**
  * Autonomous Spark AI Engine
@@ -231,8 +229,8 @@ export const Route = createFileRoute("/api/spark-ai")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const url = process.env["SUPABASE_URL"] || DEFAULT_SUPABASE_URL;
-        const anon = process.env["SUPABASE_PUBLISHABLE_KEY"] || DEFAULT_SUPABASE_KEY;
+        const url = resolveSupabaseUrl();
+        const anon = resolveSupabasePublishableKey();
 
         const token = request.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
         if (!token || token.split(".").length !== 3) {

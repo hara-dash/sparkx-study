@@ -299,10 +299,13 @@ export async function initiateRazorpayCheckout({
     const orderData = await createRes.json();
     toast.dismiss(toastId);
 
-    const keyId =
-      orderData.key_id ||
-      (typeof import.meta !== "undefined" && import.meta.env?.VITE_RAZORPAY_KEY_ID) ||
-      "rzp_live_Ty3TxZf4pqnBzP";
+    const rawViteKey =
+      typeof import.meta !== "undefined" ? import.meta.env?.VITE_RAZORPAY_KEY_ID : undefined;
+    const validViteKey =
+      rawViteKey && !rawViteKey.includes("...") && !rawViteKey.includes("your_")
+        ? rawViteKey
+        : undefined;
+    const keyId = orderData.key_id || validViteKey || "rzp_live_Ty3TxZf4pqnBzP";
 
     // 2. Open Razorpay Standard Modal
     const options = {
@@ -475,10 +478,13 @@ export async function initiateRazorpayDonation({
     const orderData = await createRes.json();
     toast.dismiss(toastId);
 
-    const keyId =
-      orderData.key_id ||
-      (typeof import.meta !== "undefined" && import.meta.env?.VITE_RAZORPAY_KEY_ID) ||
-      "rzp_live_Ty3TxZf4pqnBzP";
+    const rawViteKey =
+      typeof import.meta !== "undefined" ? import.meta.env?.VITE_RAZORPAY_KEY_ID : undefined;
+    const validViteKey =
+      rawViteKey && !rawViteKey.includes("...") && !rawViteKey.includes("your_")
+        ? rawViteKey
+        : undefined;
+    const keyId = orderData.key_id || validViteKey || "rzp_live_Ty3TxZf4pqnBzP";
 
     const options = {
       key: keyId,

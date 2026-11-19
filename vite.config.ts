@@ -6,11 +6,47 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
 
+const FALLBACK_SUPABASE_URL = "https://tbqeupaewcbfljivsugq.supabase.co";
+const FALLBACK_SUPABASE_KEY = "sb_publishable_waC6qsbm_8FKJIKpyKxqxw_aoWMbVtP";
+const FALLBACK_SUPABASE_PROJECT_ID = "tbqeupaewcbfljivsugq";
+
+function cleanEnv(val: string | undefined, fallback: string): string {
+  if (!val) return fallback;
+  const trimmed = val.trim();
+  if (
+    !trimmed ||
+    trimmed.includes("your_project") ||
+    trimmed.includes("your_supabase") ||
+    trimmed.includes("placeholder")
+  ) {
+    return fallback;
+  }
+  return trimmed;
+}
+
+const resolvedSupabaseUrl = cleanEnv(
+  process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL,
+  FALLBACK_SUPABASE_URL,
+);
+const resolvedSupabaseKey = cleanEnv(
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY,
+  FALLBACK_SUPABASE_KEY,
+);
+const resolvedSupabaseProjectId = cleanEnv(
+  process.env.VITE_SUPABASE_PROJECT_ID || process.env.SUPABASE_PROJECT_ID,
+  FALLBACK_SUPABASE_PROJECT_ID,
+);
+
 export default defineConfig({
   tanstackStart: {
     server: { entry: "server" },
   },
   vite: {
+    define: {
+      "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(resolvedSupabaseUrl),
+      "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(resolvedSupabaseKey),
+      "import.meta.env.VITE_SUPABASE_PROJECT_ID": JSON.stringify(resolvedSupabaseProjectId),
+    },
     build: {
       sourcemap: false,
     },

@@ -53,12 +53,13 @@ export function isOwnerDebugBypass(): boolean {
 
     if (isLocal) return true;
 
-    // Lovable editor canvas preview iframe
+    // Lovable or AI Studio editor canvas preview iframe
     if (
-      (host.includes("lovableproject.com") ||
+      host.includes("run.app") ||
+      ((host.includes("lovableproject.com") ||
         host.includes("lovable.app") ||
         host.includes("lovable.dev")) &&
-      window.self !== window.top
+        window.self !== window.top)
     ) {
       return true;
     }
