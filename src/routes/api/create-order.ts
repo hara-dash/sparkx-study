@@ -13,6 +13,33 @@ const jsonResponse = (status: number, data: unknown) =>
   });
 
 /**
+ * Robust helper to read environment variables across Cloudflare Pages Workers,
+ * Nitro/Vinxi runtime (__env__), and standard Node process.env.
+ */
+function getRazorpayKeys() {
+  const cfEnv = (globalThis as any).__env__ || {};
+  const gEnv = (globalThis as any).env || {};
+  const procEnv = (typeof process !== "undefined" ? process.env : null) || {};
+
+  const keyId =
+    cfEnv.RAZORPAY_KEY_ID ||
+    cfEnv.VITE_RAZORPAY_KEY_ID ||
+    gEnv.RAZORPAY_KEY_ID ||
+    gEnv.VITE_RAZORPAY_KEY_ID ||
+    procEnv.RAZORPAY_KEY_ID ||
+    procEnv.VITE_RAZORPAY_KEY_ID ||
+    "rzp_live_Ty3TxZf4pqnBzP";
+
+  const keySecret =
+    cfEnv.RAZORPAY_KEY_SECRET ||
+    gEnv.RAZORPAY_KEY_SECRET ||
+    procEnv.RAZORPAY_KEY_SECRET ||
+    "E7g9R9FkGBfzVuPvrct3Q1Kf";
+
+  return { keyId, keySecret };
+}
+
+/**
  * Immutable server-side price catalog map (amounts in paise).
  * Discards any client-sent `amount` to eliminate price manipulation vulnerabilities.
  */
@@ -29,7 +56,6 @@ const PLAN_PRICES_PAISE: Record<string, number> = {
 };
 
 export const Route = createFileRoute("/api/create-order")({
-  staticData: { sitemap: false },
   server: {
     handlers: {
       OPTIONS: async () => {
@@ -44,8 +70,7 @@ export const Route = createFileRoute("/api/create-order")({
       },
       POST: async ({ request }) => {
         try {
-          const keyId = process.env.RAZORPAY_KEY_ID || process.env.VITE_RAZORPAY_KEY_ID;
-          const keySecret = process.env.RAZORPAY_KEY_SECRET;
+          const { keyId, keySecret } = getRazorpayKeys();
 
           if (!keyId || !keySecret) {
             console.error("[Razorpay] Missing RAZORPAY_KEY_ID or RAZORPAY_KEY_SECRET");

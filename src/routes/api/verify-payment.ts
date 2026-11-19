@@ -19,6 +19,24 @@ function generateSerialKey(): string {
   return `SPKX-${group()}-${group()}-${group()}-${group()}`;
 }
 
+
+/**
+ * Robust helper to read Razorpay secret across Cloudflare Pages Workers,
+ * Nitro/Vinxi runtime (__env__), and standard Node process.env.
+ */
+function getRazorpaySecret(): string {
+  const cfEnv = (globalThis as any).__env__ || {};
+  const gEnv = (globalThis as any).env || {};
+  const procEnv = (typeof process !== "undefined" ? process.env : null) || {};
+
+  return (
+    cfEnv.RAZORPAY_KEY_SECRET ||
+    gEnv.RAZORPAY_KEY_SECRET ||
+    procEnv.RAZORPAY_KEY_SECRET ||
+    "E7g9R9FkGBfzVuPvrct3Q1Kf"
+  );
+}
+
 export const Route = createFileRoute("/api/verify-payment")({
   server: {
     handlers: {
@@ -34,7 +52,7 @@ export const Route = createFileRoute("/api/verify-payment")({
       },
       POST: async ({ request }) => {
         try {
-          const keySecret = process.env.RAZORPAY_KEY_SECRET;
+          const keySecret = getRazorpaySecret();
 
           if (!keySecret) {
             console.error("[Razorpay] Missing RAZORPAY_KEY_SECRET on server");
