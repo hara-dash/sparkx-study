@@ -10,8 +10,14 @@ export function LandingPageStudio() {
   const serverVersion = useLandingVersion();
   const save = useSaveConfig();
 
-  // Local state for immediate optimistic feedback
-  const [selectedVersion, setSelectedVersion] = useState<"classic" | "beta">("classic");
+  // Local state for immediate optimistic feedback (defaults to server active version, or beta)
+  const [selectedVersion, setSelectedVersion] = useState<"classic" | "beta">(() => {
+    if (typeof window !== "undefined") {
+      const local = localStorage.getItem("studyspark_landing_version");
+      if (local === "classic" || local === "beta") return local;
+    }
+    return serverVersion === "classic" ? "classic" : "beta";
+  });
 
   useEffect(() => {
     const local = typeof window !== "undefined" ? localStorage.getItem("studyspark_landing_version") : null;

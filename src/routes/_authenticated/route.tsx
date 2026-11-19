@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { SplashMessage, firstNameOf } from "@/components/SplashMessage";
 import { claimReferralCode, clearPendingReferral, readPendingReferral } from "@/lib/referrals";
 
 export const Route = createFileRoute("/_authenticated")({
-  staticData: { sitemap: "exclude-subtree" },
   ssr: false,
   beforeLoad: async () => {
     // Instant fast check: returns instantly from localStorage in Supabase JS client
@@ -74,13 +73,25 @@ function AuthedLayout() {
     });
   }, [user?.id, qc]);
 
-  const name = firstNameOf(user);
+  const { data: profile } = useQuery({
+    queryKey: ["my-profile-welcome", user?.id],
+    enabled: Boolean(user?.id) && welcome,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data } = await supabase.from("profiles").select("display_name").eq("id", user!.id).maybeSingle();
+      return data;
+    },
+  });
+
+  const name = firstNameOf(user, profile?.display_name);
+  const welcomeText = name ? `Welcome to Study Spark, ${name}` : "Welcome to Study Spark";
+
   return (
     <>
       <Outlet />
       {welcome && (
         <SplashMessage
-          text={`Welcome to Study Spark${name ? `, ${name}` : ""}`}
+          text={welcomeText}
           onDismiss={() => setWelcome(false)}
         />
       )}
