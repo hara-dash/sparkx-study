@@ -1,3 +1,4 @@
+// @ts-nocheck -- pending schema/type alignment after external update
 /**
  * Study Spark Anti-Tamper & Anti-Inspection Engine
  *

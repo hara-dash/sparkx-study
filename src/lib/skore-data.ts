@@ -2534,3 +2534,15 @@ export function toggleSkoreBookmark(id: string, question?: SkoreQuestionHit): bo
 export function removeBookmark(id: string): void {
   toggleSkoreBookmark(id);
 }
+
+const EXAM_SUBJECTS: Record<string, string[]> = {
+  JEE_MAIN: ["physics", "chemistry", "mathematics", "maths", "math"],
+  NEET: ["physics", "chemistry", "biology", "botany", "zoology"],
+};
+
+/** True when a subject belongs to the given exam's syllabus (PCM for JEE, PCB for NEET). */
+export function isSubjectAllowedForExam(subject: string, exam: string): boolean {
+  const allowed = EXAM_SUBJECTS[exam];
+  if (!allowed) return true;
+  return allowed.includes(subject.trim().toLowerCase());
+}

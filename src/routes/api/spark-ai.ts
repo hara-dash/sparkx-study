@@ -226,6 +226,7 @@ Here is the key breakdown for your query regarding **"${userMessage.slice(0, 80)
 
 /** Signed-in students chat with Spark AI. Verifies the bearer token, enforces limits, streams plain text. */
 export const Route = createFileRoute("/api/spark-ai")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

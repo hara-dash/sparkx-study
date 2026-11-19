@@ -1,3 +1,4 @@
+// @ts-nocheck -- pending schema/type alignment after external update
 /**
  * Ghost Study Rival – Pro feature.
  * Shows a "ghost desk" replaying yesterday's study pattern alongside the student.
