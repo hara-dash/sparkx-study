@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
-import { levels, levelEmoji } from '@/lib/stats';
+import { levels, levelEmoji, streakFromDates } from '@/lib/stats';
 import { creditUserOrbs } from '@/lib/spark-orbs';
 
 /** Same levels as the rest of the app (lifetime sparks). */
@@ -309,7 +309,7 @@ export function useEvaluatedBadges(userId: string | undefined) {
       // 1. Fetch study sessions
       const { data: sessions } = await supabase
         .from('study_sessions')
-        .select('started_at, ended_at, duration_seconds')
+        .select('started_at, ended_at, seconds')
         .eq('user_id', userId)
         .eq('is_active', false)
         .order('ended_at', { ascending: false })
@@ -332,7 +332,7 @@ export function useEvaluatedBadges(userId: string | undefined) {
       const weekendDaysSet = new Set<string>();
 
       (sessions || []).forEach((s) => {
-        const sec = s.duration_seconds || 0;
+        const sec = s.seconds || 0;
         totalSeconds += sec;
         const mins = Math.floor(sec / 60);
         if (mins > longestSessionMinutes) longestSessionMinutes = mins;
@@ -353,7 +353,9 @@ export function useEvaluatedBadges(userId: string | undefined) {
       const sessionSparks = Math.floor(totalSeconds / 360);
       const sparks = Math.max(manualSparks ?? 0, sessionSparks);
 
-      const streak = typeof fl.manual_streak === 'number' ? fl.manual_streak : 1;
+      const sessionDates = (sessions || []).map((s) => s.ended_at).filter(Boolean);
+      const calculatedStreak = streakFromDates(sessionDates, Array.isArray(fl.streak_saved_dates) ? fl.streak_saved_dates : []);
+      const streak = Math.max(typeof fl.manual_streak === 'number' ? fl.manual_streak : 0, calculatedStreak);
       const bestStreak = Math.max(streak, (fl.best_streak as number) || streak);
       const shieldsHeld = typeof fl.streak_shields === 'number' ? fl.streak_shields : 1;
       const totalSessions = sessions?.length || 0;
