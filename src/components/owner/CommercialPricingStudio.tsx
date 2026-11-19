@@ -306,14 +306,14 @@ export function CommercialPricingStudio() {
               <Gift className="size-3.5" /> Pro Pass Control Center
             </span>
             <span className="text-xs font-bold text-muted-foreground">
-              Commercial Perks & Bonus Gifting
+              Commercial Pricing & Plan Management
             </span>
           </div>
           <h3 className="font-display text-lg font-black text-foreground">
-            Edit Pro Pass Features & Bundled Gifts
+            Edit Pro Pass Features & Live Pricing
           </h3>
           <p className="text-xs text-muted-foreground max-w-2xl">
-            Add or remove student features, edit plan names, configure bonus Orbs, and set Streak Savers given upon Pro Pass activation.
+            Add or remove student features, edit plan names, customize pricing, and manage Pro Pass benefits.
           </p>
         </div>
 
@@ -326,7 +326,7 @@ export function CommercialPricingStudio() {
             }}
             className="rounded-2xl bg-brand text-white font-extrabold text-xs px-4 py-2.5 shadow-sm hover:bg-brand/90 flex items-center gap-1.5 cursor-pointer transition active:scale-95"
           >
-            <Gift className="size-3.5" /> Edit Pro Pass Features & Gifts ↓
+            <Gift className="size-3.5" /> Edit Pro Pass Features & Pricing ↓
           </button>
         </div>
       </div>
@@ -420,10 +420,10 @@ export function CommercialPricingStudio() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="font-display text-xl font-black text-ink flex items-center gap-2">
-              <Gift className="size-5 text-brand" /> Edit Pro Pass Tiers, Features & Bonus Gifts
+              <Gift className="size-5 text-brand" /> Edit Pro Pass Tiers & Live Features
             </h3>
             <p className="text-xs text-muted-foreground">
-              Directly customize sale prices, add/remove student features, and set bundled bonus gifts (Orbs, Streak Savers) for each pass.
+              Directly customize sale prices, add or remove student features, and set durations for each pass.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -695,50 +695,7 @@ export function CommercialPricingStudio() {
                     </div>
                   </div>
 
-                  {/* Bonus Gifting Items Editor */}
-                  <div className="space-y-2 pt-2 border-t border-border/60">
-                    <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                      <Gift className="size-3.5 text-purple-500" /> Bonus Pass Gifts (Upon Purchase)
-                    </label>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <span className="text-[10px] text-muted-foreground font-semibold">Bonus Orbs</span>
-                        <input
-                          type="number"
-                          value={plan.bonusGifts?.orbs ?? 100}
-                          onChange={(e) => {
-                            setIsDirty(true);
-                            const newPlans = [...formConfig.plans];
-                            newPlans[idx] = {
-                              ...plan,
-                              bonusGifts: { ...plan.bonusGifts, enabled: plan.bonusGifts?.enabled ?? true, orbs: Number(e.target.value) || 0 },
-                            };
-                            setFormConfig({ ...formConfig, plans: newPlans });
-                          }}
-                          className="w-full text-xs font-bold rounded-lg border border-border bg-background px-2.5 py-1.5 outline-none focus:border-brand text-foreground"
-                          placeholder="e.g. 100"
-                        />
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-muted-foreground font-semibold">Bonus Streak Savers</span>
-                        <input
-                          type="number"
-                          value={plan.bonusGifts?.streakSavers ?? 2}
-                          onChange={(e) => {
-                            setIsDirty(true);
-                            const newPlans = [...formConfig.plans];
-                            newPlans[idx] = {
-                              ...plan,
-                              bonusGifts: { ...plan.bonusGifts, enabled: plan.bonusGifts?.enabled ?? true, streakSavers: Number(e.target.value) || 0 },
-                            };
-                            setFormConfig({ ...formConfig, plans: newPlans });
-                          }}
-                          className="w-full text-xs font-bold rounded-lg border border-border bg-background px-2.5 py-1.5 outline-none focus:border-brand text-foreground"
-                          placeholder="e.g. 2"
-                        />
-                      </div>
-                    </div>
-                  </div>
+
                 </div>
 
                 {/* Save This Plan Directly */}

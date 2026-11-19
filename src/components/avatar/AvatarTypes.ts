@@ -71,15 +71,15 @@ export function decodeAvatar(code: string | undefined): AvatarConfig {
   if (!code || typeof code !== "string") return { ...DEFAULT_AVATAR };
   const parts = code.split("-").map(Number);
   return {
-    face: FACE_OPTIONS[parts[0]] ?? "classic",
-    hair: HAIR_OPTIONS[parts[1]] ?? "messy_short",
-    hairColor: HAIR_COLOR_OPTIONS[parts[2]] ?? "natural_dark",
-    outfit: OUTFIT_OPTIONS[parts[3]] ?? "cozy_hoodie",
-    desk: DESK_OPTIONS[parts[4]] ?? "natural_oak",
-    lamp: LAMP_OPTIONS[parts[5]] ?? "classic_pixar",
-    accessory: ACCESSORY_OPTIONS[parts[6]] ?? "none",
-    prop: PROP_OPTIONS[parts[7]] ?? "notebook_pen",
-    pet: PET_OPTIONS[parts[8]] ?? "none",
+    face: FACE_OPTIONS[parts[0] ?? 0] ?? "classic",
+    hair: HAIR_OPTIONS[parts[1] ?? 0] ?? "messy_short",
+    hairColor: HAIR_COLOR_OPTIONS[parts[2] ?? 0] ?? "natural_dark",
+    outfit: OUTFIT_OPTIONS[parts[3] ?? 0] ?? "cozy_hoodie",
+    desk: DESK_OPTIONS[parts[4] ?? 0] ?? "natural_oak",
+    lamp: LAMP_OPTIONS[parts[5] ?? 0] ?? "classic_pixar",
+    accessory: ACCESSORY_OPTIONS[parts[6] ?? 0] ?? "none",
+    prop: PROP_OPTIONS[parts[7] ?? 0] ?? "notebook_pen",
+    pet: PET_OPTIONS[parts[8] ?? 0] ?? "none",
   };
 }
 

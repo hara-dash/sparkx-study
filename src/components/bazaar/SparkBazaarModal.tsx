@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { Crown, Shield, Sparkles, Lock, Zap, CheckCircle2, ShoppingCart, RefreshCw, Check, ArrowRight } from "lucide-react";
 import {
@@ -42,8 +42,7 @@ interface BazaarTab {
 const TABS: BazaarTab[] = [
   { key: "buy", label: "Orb Packs", emoji: "🔮" },
   { key: "models", label: "Spark Avatars & Desks", emoji: "🎨" },
-  { key: "survival", label: "Streak Shields & Rescue", emoji: "🛡️" },
-  { key: "titles", label: "Aura Titles & Badges", emoji: "🏷️" },
+  { key: "survival", label: "Streak Shields & Vault", emoji: "🛡️" },
 ];
 
 // ─── Component ──────────────────────────────────────────────────────
@@ -477,7 +476,7 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro, initialTab
                     (model.proOnly && isPro) ||
                     isOwner;
                   const isEquipped = equippedModelId === model.id;
-                  const isSelected = activePreviewModel.id === model.id;
+                  const isSelected = activePreviewModel?.id === model.id;
                   const proLocked = model.proOnly && !isPro && !isOwner;
                   const canAfford = balance >= effectiveCost;
 
@@ -580,9 +579,9 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro, initialTab
               </div>
             </div>
           ) : (
-            /* TAB 3 & 4: SURVIVAL & TITLES */
+            /* TAB 3: STREAK SHIELDS */
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 py-1">
-              {(resolvedTab === "survival" ? SURVIVAL_ITEMS : TITLE_ITEMS).map((item) => {
+              {SURVIVAL_ITEMS.map((item) => {
                 const effectiveCost = getEffectiveBazaarPrice(item.id, item.orbCost, economyConfig);
                 const owned = hasItem(item.id);
                 const isFree = effectiveCost === 0;

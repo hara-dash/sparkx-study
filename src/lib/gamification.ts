@@ -3,7 +3,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 import { levels, levelEmoji } from '@/lib/stats';
-import { creditUserOrbs } from '@/lib/spark-orbs';
 
 /** Same levels as the rest of the app (lifetime sparks). */
 export const LEVEL_PROGRESSION = levels.map((l) => ({ ...l, icon: levelEmoji[l.name] ?? '🌰' }));
@@ -44,7 +43,7 @@ export const BADGES: BadgeDefinition[] = [
     description: 'Complete your very first focused study session',
     icon: '🌱',
     category: 'milestone',
-    orbReward: 25,
+    orbReward: 0,
     target: 1,
     unit: 'session',
     evaluate: ({ totalSessions }) => {
@@ -58,7 +57,7 @@ export const BADGES: BadgeDefinition[] = [
     description: 'Complete your first full hour (60 mins) of total study',
     icon: '⏱️',
     category: 'milestone',
-    orbReward: 30,
+    orbReward: 0,
     target: 1,
     unit: 'hr',
     evaluate: ({ totalSeconds }) => {
@@ -72,7 +71,7 @@ export const BADGES: BadgeDefinition[] = [
     description: 'Maintain an unbroken 7-day study streak',
     icon: '🔥',
     category: 'streak',
-    orbReward: 60,
+    orbReward: 0,
     target: 7,
     unit: 'days',
     evaluate: ({ streak, bestStreak }) => {
@@ -86,7 +85,7 @@ export const BADGES: BadgeDefinition[] = [
     description: 'Conquer a 14-day streak of relentless consistency',
     icon: '⚔️',
     category: 'streak',
-    orbReward: 100,
+    orbReward: 0,
     target: 14,
     unit: 'days',
     evaluate: ({ streak, bestStreak }) => {
@@ -100,7 +99,7 @@ export const BADGES: BadgeDefinition[] = [
     description: 'Conquer an epic 30-day streak of mastery',
     icon: '👑',
     category: 'streak',
-    orbReward: 200,
+    orbReward: 0,
     target: 30,
     unit: 'days',
     evaluate: ({ streak, bestStreak }) => {
@@ -114,7 +113,7 @@ export const BADGES: BadgeDefinition[] = [
     description: 'Complete 3 study sessions between midnight and 5:00 AM',
     icon: '🌙',
     category: 'habit',
-    orbReward: 50,
+    orbReward: 0,
     target: 3,
     unit: 'sessions',
     evaluate: ({ nightSessions }) => {
@@ -127,7 +126,7 @@ export const BADGES: BadgeDefinition[] = [
     description: 'Complete 3 study sessions between 4:00 AM and 7:00 AM',
     icon: '🌅',
     category: 'habit',
-    orbReward: 50,
+    orbReward: 0,
     target: 3,
     unit: 'sessions',
     evaluate: ({ earlySessions }) => {
@@ -140,7 +139,7 @@ export const BADGES: BadgeDefinition[] = [
     description: 'Complete a single continuous session of 90+ minutes',
     icon: '🧠',
     category: 'focus',
-    orbReward: 45,
+    orbReward: 0,
     target: 90,
     unit: 'min',
     evaluate: ({ longestSessionMinutes }) => {
@@ -157,7 +156,7 @@ export const BADGES: BadgeDefinition[] = [
     description: 'Accumulate 10 total hours of focused learning',
     icon: '⚡',
     category: 'focus',
-    orbReward: 60,
+    orbReward: 0,
     target: 10,
     unit: 'hrs',
     evaluate: ({ totalSeconds }) => {
@@ -171,7 +170,7 @@ export const BADGES: BadgeDefinition[] = [
     description: 'Conquer 100 total hours of deep study',
     icon: '💯',
     category: 'focus',
-    orbReward: 250,
+    orbReward: 0,
     target: 100,
     unit: 'hrs',
     evaluate: ({ totalSeconds }) => {
@@ -185,7 +184,7 @@ export const BADGES: BadgeDefinition[] = [
     description: 'Equip and hold 2 or more Streak Savers in your vault',
     icon: '🛡️',
     category: 'milestone',
-    orbReward: 40,
+    orbReward: 0,
     target: 2,
     unit: 'shields',
     evaluate: ({ shieldsHeld }) => {
@@ -198,7 +197,7 @@ export const BADGES: BadgeDefinition[] = [
     description: 'Study on both Saturday and Sunday',
     icon: '🎯',
     category: 'habit',
-    orbReward: 40,
+    orbReward: 0,
     target: 2,
     unit: 'days',
     evaluate: ({ weekendDays }) => {
@@ -211,7 +210,7 @@ export const BADGES: BadgeDefinition[] = [
     description: 'Reach Celestial Rank (Level 7) in Study Spark',
     icon: '🌌',
     category: 'milestone',
-    orbReward: 300,
+    orbReward: 0,
     target: 1000,
     unit: 'sparks',
     evaluate: ({ sparks }) => {
@@ -424,13 +423,8 @@ export function useEvaluatedBadges(userId: string | undefined) {
         } catch {}
 
         for (const b of newlyUnlocked) {
-          try {
-            await creditUserOrbs(userId, b.orbReward, `Badge Unlocked: ${b.name}`);
-          } catch {}
-          toast.success(`🏆 Badge Unlocked: ${b.name} (${b.icon})! +${b.orbReward} Orbs`);
+          toast.success(`🏆 Badge Unlocked: ${b.name} (${b.icon})!`);
         }
-        void qc.invalidateQueries({ queryKey: ['spark-orbs', userId] });
-        void qc.invalidateQueries({ queryKey: ['spark_orbs', userId] });
       }
 
       const unlockedList = evaluated.filter((b) => b.unlocked);
