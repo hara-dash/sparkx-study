@@ -42,6 +42,16 @@ function saveDismissedId(id: string) {
 function useNotifications(userId: string | undefined) {
   const qc = useQueryClient();
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
+  const LOCAL_SEEN_KEY = userId ? `study_spark_notif_seen_${userId}` : "study_spark_notif_seen";
+
+  const [localSeenAt, setLocalSeenAt] = useState<number>(() => {
+    try {
+      const val = localStorage.getItem(LOCAL_SEEN_KEY);
+      return val ? parseInt(val, 10) : 0;
+    } catch {
+      return 0;
+    }
+  });
 
   useEffect(() => {
     setDismissedIds(getDismissedIds());
@@ -75,7 +85,10 @@ function useNotifications(userId: string | undefined) {
     },
   });
 
-  const seenAt = profileQuery.data?.notifications_seen_at ? Date.parse(profileQuery.data.notifications_seen_at) : 0;
+  const serverSeenAt = profileQuery.data?.notifications_seen_at
+    ? Date.parse(profileQuery.data.notifications_seen_at)
+    : 0;
+  const effectiveSeenAt = Math.max(serverSeenAt, localSeenAt);
 
   useEffect(() => {
     if (!userId) return;
@@ -114,10 +127,55 @@ function useNotifications(userId: string | undefined) {
     });
   }, [profileQuery.data, list.data, dismissedIds]);
 
-  const unreadMentions = (mentions.data ?? []).filter((m) => !m.read_at).length;
-  const unreadSystem = (list.data ?? []).filter((n) => Date.parse(n.created_at) > seenAt).length;
-  const unreadSmart = smartFeed.filter((s) => s.priority === "urgent" || Date.parse(s.createdAt) > seenAt).length;
+  const unreadMentions = (mentions.data ?? []).filter((m) => {
+    if (m.read_at) return false;
+    const time = Date.parse(m.created_at) || 0;
+    return time > effectiveSeenAt;
+  }).length;
+
+  const unreadSystem = (list.data ?? []).filter((n) => {
+    const time = Date.parse(n.created_at) || 0;
+    return time > effectiveSeenAt;
+  }).length;
+
+  const unreadSmart = smartFeed.filter((s) => {
+    const time = Date.parse(s.createdAt) || 0;
+    return time > effectiveSeenAt;
+  }).length;
+
   const unread = unreadMentions + Math.max(unreadSystem, unreadSmart);
+
+  const markAllRead = async () => {
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+
+    setLocalSeenAt(nowMs);
+    try {
+      localStorage.setItem(LOCAL_SEEN_KEY, String(nowMs));
+    } catch {}
+
+    if (userId) {
+      qc.setQueryData(["notifications-user-profile", userId], (prev: any) => ({
+        ...(prev ?? {}),
+        notifications_seen_at: nowIso,
+      }));
+      qc.setQueryData(["inbox-mentions", userId], (prev: any[]) =>
+        (prev ?? []).map((m) => ({ ...m, read_at: m.read_at || nowIso }))
+      );
+
+      try {
+        await Promise.all([
+          supabase.from("profiles").update({ notifications_seen_at: nowIso }).eq("id", userId),
+          supabase.from("inbox_messages").update({ read_at: nowIso }).eq("user_id", userId).is("read_at", null),
+        ]);
+      } catch (e) {
+        console.warn("Mark all read sync error:", e);
+      }
+
+      void qc.invalidateQueries({ queryKey: ["notifications-user-profile", userId] });
+      void qc.invalidateQueries({ queryKey: ["inbox-mentions", userId] });
+    }
+  };
 
   const dismiss = (id: string) => {
     saveDismissedId(id);
@@ -131,9 +189,10 @@ function useNotifications(userId: string | undefined) {
     unread, 
     unreadMentions, 
     unreadSystem, 
-    seenAt, 
+    seenAt: effectiveSeenAt, 
     userProfile: profileQuery.data,
-    dismiss 
+    dismiss,
+    markAllRead
   };
 }
 
@@ -141,7 +200,7 @@ export function NotificationBell() {
   const { user } = useUser();
   const qc = useQueryClient();
   const isAdmin = useIsAdmin();
-  const { list, mentions, smartFeed, unread, unreadMentions, unreadSystem, seenAt, dismiss } = useNotifications(user?.id);
+  const { list, mentions, smartFeed, unread, unreadMentions, unreadSystem, seenAt, dismiss, markAllRead } = useNotifications(user?.id);
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"smart" | "mentions" | "broadcasts">("smart");
   const ref = useRef<HTMLDivElement>(null);
@@ -165,10 +224,8 @@ export function NotificationBell() {
   async function toggle() {
     const next = !open;
     setOpen(next);
-    if (next && unread > 0 && user) {
-      const now = new Date().toISOString();
-      qc.setQueryData(["notifications-seen", user.id], now);
-      await supabase.from("profiles").update({ notifications_seen_at: now }).eq("id", user.id);
+    if (next && user) {
+      await markAllRead();
     }
   }
 
@@ -249,19 +306,17 @@ export function NotificationBell() {
               </button>
             </div>
 
-            {activeTab === "mentions" && unreadMentions > 0 && (
-              <button
-                type="button"
-                title="Mark all as read"
-                onClick={async () => {
-                  await supabase.from("inbox_messages").update({ read_at: new Date().toISOString() }).eq("user_id", user.id).is("read_at", null);
-                  qc.invalidateQueries({ queryKey: ["inbox-mentions", user.id] });
-                }}
-                className="text-[10px] font-bold text-brand hover:underline flex items-center gap-0.5"
-              >
-                <CheckCheck className="size-3" /> Mark read
-              </button>
-            )}
+            <button
+              type="button"
+              title="Mark all as read"
+              onClick={async () => {
+                await markAllRead();
+                toast.success("All notifications marked as read");
+              }}
+              className="text-[10px] font-black text-brand hover:underline flex items-center gap-1 shrink-0 px-2 py-1 rounded-lg hover:bg-brand/10 transition"
+            >
+              <CheckCheck className="size-3.5" /> Mark all read
+            </button>
           </div>
 
           {/* Tab 1: Smart Feed (Personalized, Exam-Aware, Onboarding & Crux) */}

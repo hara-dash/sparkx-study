@@ -426,9 +426,14 @@ export function CommunityFeed() {
         className="social-composer p-5 sm:p-6"
       >
         <div className="flex items-center justify-between gap-2">
-          <label htmlFor="community-post" className="font-display text-xl font-extrabold sm:text-2xl">
-            Share your thoughts 💭
-          </label>
+          <div className="flex items-center gap-2">
+            <label htmlFor="community-post" className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-foreground">
+              Share your thoughts 💭
+            </label>
+            <span className="hidden sm:inline text-xs font-semibold text-muted-foreground/75">
+              • wins, questions & ideas
+            </span>
+          </div>
           <ChatRulesBadge />
         </div>
         <textarea
@@ -445,8 +450,8 @@ export function CommunityFeed() {
           }}
           maxLength={2000}
           rows={3}
-          placeholder="What moved forward today?"
-          className="mt-4 w-full resize-none rounded-2xl border-2 border-cream/15 bg-card p-4 text-sm text-ink outline-none placeholder:text-muted-foreground focus:border-primary"
+          placeholder="What moved forward today? Share a study win, doubt, or progress..."
+          className="mt-3.5 w-full resize-none rounded-2xl border border-border/75 bg-muted/25 p-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:bg-background focus:border-brand/60 focus:ring-4 focus:ring-brand/10"
         />
         <MentionSuggestions text={body} onPick={(m, next) => { setMention(m); setBody(next); }} />
         {preview && (
@@ -465,8 +470,8 @@ export function CommunityFeed() {
           </div>
         )}
         <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-          <label className="flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-cream/20 bg-cream/10 px-3 py-2 text-xs font-extrabold">
-            <ImagePlus className="size-4" /> Picture
+          <label className="flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border/75 bg-card hover:bg-muted/50 px-3 py-2 text-xs font-bold text-foreground transition shadow-2xs">
+            <ImagePlus className="size-4 text-brand" /> Picture
             <input
               type="file"
               accept={IMAGE_ACCEPT}
@@ -485,7 +490,7 @@ export function CommunityFeed() {
             aria-label="Post to circle"
             value={circleId}
             onChange={(e) => setCircleId(e.target.value)}
-            className="min-h-10 min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-2 text-xs font-bold text-ink"
+            className="min-h-10 min-w-0 flex-1 rounded-xl border border-border/75 bg-card px-3 py-2 text-xs font-bold text-foreground transition shadow-2xs focus:border-brand/60 focus:ring-2 focus:ring-brand/10"
           >
             <option value="">Everyone</option>
             {circles.data?.map((c) => (
@@ -498,7 +503,7 @@ export function CommunityFeed() {
             aria-label="Post flair"
             value={flair}
             onChange={(event) => setFlair(event.target.value as Flair)}
-            className="min-h-10 min-w-0 flex-1 rounded-xl border border-border bg-card px-3 py-2 text-xs font-bold text-ink"
+            className="min-h-10 min-w-0 flex-1 rounded-xl border border-border/75 bg-card px-3 py-2 text-xs font-bold text-foreground transition shadow-2xs focus:border-brand/60 focus:ring-2 focus:ring-brand/10"
           >
             {flairs.map((item) => (
               <option key={item} value={item}>
@@ -507,13 +512,13 @@ export function CommunityFeed() {
             ))}
           </select>
           {mention && (
-            <div className="col-span-2 grid grid-cols-2 gap-1 rounded-xl bg-cream/10 p-1 text-xs font-extrabold">
+            <div className="col-span-2 grid grid-cols-2 gap-1 rounded-xl bg-muted/40 border border-border/60 p-1 text-xs font-extrabold">
               <button type="button" onClick={() => setPrivateMsg(false)} className={`min-h-9 rounded-lg ${!privateMsg ? "bg-card text-ink" : ""}`}>Public post</button>
               <button type="button" onClick={() => setPrivateMsg(true)} className={`min-h-9 rounded-lg ${privateMsg ? "bg-card text-ink" : ""}`}>🔒 Private to {mention.name}</button>
             </div>
           )}
-          <Button type="submit" className="h-10 rounded-xl px-5 font-extrabold" disabled={(!body.trim() && !image) || post.isPending}>
-            <Send /> {privateMsg && mention ? "Send" : "Post"}
+          <Button type="submit" className="h-10 rounded-xl px-5 font-extrabold shadow-sm gap-1.5" disabled={(!body.trim() && !image) || post.isPending}>
+            <Send className="size-3.5" /> {privateMsg && mention ? "Send" : "Post"}
           </Button>
         </div>
       </form>
