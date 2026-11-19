@@ -40,6 +40,7 @@ export function GamificationPanel({
     : badges.filter((b) => b.category === categoryFilter);
 
   const activeInspectBadge = selectedBadge || (badges.find((b) => b.unlocked) || badges[0]);
+  const streakMilestoneBadges = badges.filter((b) => b.category === "streak");
 
   return (
     <div className="space-y-6">
@@ -124,6 +125,90 @@ export function GamificationPanel({
               );
             })}
           </div>
+        </div>
+      </div>
+
+      {/* ─── Streak Milestone Style Badges Showcase ─── */}
+      <div className="rounded-3xl bg-card border border-border/80 p-5 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+          <div>
+            <h4 className="font-display text-base sm:text-lg font-black text-foreground flex items-center gap-2">
+              <Flame className="size-4 text-orange-500" />
+              <span>Streak Milestone Badges</span>
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-400 border border-orange-500/30">
+                {streakMilestoneBadges.filter((b) => b.unlocked).length} / {streakMilestoneBadges.length} Unlocked
+              </span>
+            </h4>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Habit milestones earned by maintaining your daily study streak.
+            </p>
+          </div>
+        </div>
+
+        {/* 8 Milestone Badges Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          {streakMilestoneBadges.map((b) => {
+            const isSelected = activeInspectBadge?.id === b.id;
+            return (
+              <button
+                key={b.id}
+                type="button"
+                onClick={() => setSelectedBadge(b)}
+                className={`relative rounded-2xl border p-3 text-left transition flex flex-col justify-between space-y-2 cursor-pointer active:scale-95 ${
+                  b.unlocked
+                    ? isSelected
+                      ? "bg-orange-500/15 border-orange-500 ring-2 ring-orange-500/40 shadow-sm"
+                      : "bg-card border-orange-500/30 hover:border-orange-500/60 shadow-xs"
+                    : isSelected
+                    ? "bg-muted/40 border-border ring-2 ring-border/80 opacity-80"
+                    : "bg-muted/20 border-border/60 opacity-65 hover:opacity-85"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-1 w-full">
+                  <span className="text-2xl select-none">{b.icon}</span>
+                  {b.unlocked ? (
+                    <span className="grid size-5 place-items-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                      <CheckCircle2 className="size-3.5 stroke-[2.5]" />
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-bold text-muted-foreground">
+                      {b.target}d
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-0.5 w-full">
+                  <h5 className="font-display text-xs font-bold text-foreground leading-tight truncate">
+                    {b.name}
+                  </h5>
+                  <p className="text-[10px] text-muted-foreground line-clamp-1">
+                    {b.description}
+                  </p>
+                </div>
+
+                <div className="w-full pt-1 border-t border-border/40">
+                  {b.unlocked ? (
+                    <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400">
+                      Unlocked ✓
+                    </span>
+                  ) : (
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[9px] font-bold text-muted-foreground">
+                        <span>{b.progress}/{b.max}d</span>
+                        <span>{b.progressPercent}%</span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                        <div
+                          className="h-full bg-orange-500 rounded-full transition-all duration-300"
+                          style={{ width: `${b.progressPercent}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
 

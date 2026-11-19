@@ -194,6 +194,9 @@ export function StreakVault({ displayName, onOpenBazaar }: StreakVaultProps) {
             onOpenBazaar={handleOpenBazaar}
             isGiftClaimed={isGiftClaimed}
             displayName={displayName}
+            onClaimMilestone={handleClaimMilestone}
+            isMilestoneClaimed={isMilestoneClaimed}
+            claiming={claiming}
           />
         )
       ) : (

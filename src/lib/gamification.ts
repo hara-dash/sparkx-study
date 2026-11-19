@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
-import { levels, levelEmoji } from '@/lib/stats';
+import { levels, levelEmoji, streakFromDates } from '@/lib/stats';
 
 /** Same levels as the rest of the app (lifetime sparks). */
 export const LEVEL_PROGRESSION = levels.map((l) => ({ ...l, icon: levelEmoji[l.name] ?? '🌰' }));
@@ -66,10 +66,38 @@ export const BADGES: BadgeDefinition[] = [
     },
   },
   {
-    id: '7-day-streak',
-    name: 'Weekly Titan',
-    description: 'Maintain an unbroken 7-day study streak',
+    id: '3-day-streak',
+    name: 'Flame Starter',
+    description: 'Ignite your study habit with a 3-day continuous streak',
     icon: '🔥',
+    category: 'streak',
+    orbReward: 0,
+    target: 3,
+    unit: 'days',
+    evaluate: ({ streak, bestStreak }) => {
+      const s = Math.max(streak, bestStreak);
+      return { progress: Math.min(3, s), max: 3, unlocked: s >= 3 };
+    },
+  },
+  {
+    id: '5-day-streak',
+    name: 'Iron Focus',
+    description: 'Forge unbreakable resolve with a 5-day continuous streak',
+    icon: '⚡',
+    category: 'streak',
+    orbReward: 0,
+    target: 5,
+    unit: 'days',
+    evaluate: ({ streak, bestStreak }) => {
+      const s = Math.max(streak, bestStreak);
+      return { progress: Math.min(5, s), max: 5, unlocked: s >= 5 };
+    },
+  },
+  {
+    id: '7-day-streak',
+    name: 'Weekly Shield Titan',
+    description: 'Maintain an unbroken 7-day streak & bank your 1st Streak Saver',
+    icon: '🛡️',
     category: 'streak',
     orbReward: 0,
     target: 7,
@@ -81,8 +109,8 @@ export const BADGES: BadgeDefinition[] = [
   },
   {
     id: '14-day-streak',
-    name: 'Fortnight Champion',
-    description: 'Conquer a 14-day streak of relentless consistency',
+    name: 'Fortnight Master',
+    description: 'Conquer a 14-day streak of relentless consistency & unlock Cyber Bot',
     icon: '⚔️',
     category: 'streak',
     orbReward: 0,
@@ -94,9 +122,23 @@ export const BADGES: BadgeDefinition[] = [
     },
   },
   {
+    id: '21-day-streak',
+    name: 'Deep Work Habit',
+    description: '21 days locked in — your study routine is now second nature',
+    icon: '🧠',
+    category: 'streak',
+    orbReward: 0,
+    target: 21,
+    unit: 'days',
+    evaluate: ({ streak, bestStreak }) => {
+      const s = Math.max(streak, bestStreak);
+      return { progress: Math.min(21, s), max: 21, unlocked: s >= 21 };
+    },
+  },
+  {
     id: '30-day-streak',
-    name: 'Monthly Legend',
-    description: 'Conquer an epic 30-day streak of mastery',
+    name: '30-Day Legend',
+    description: 'A full month of non-stop focus! Flame Phoenix unlocked',
     icon: '👑',
     category: 'streak',
     orbReward: 0,
@@ -105,6 +147,34 @@ export const BADGES: BadgeDefinition[] = [
     evaluate: ({ streak, bestStreak }) => {
       const s = Math.max(streak, bestStreak);
       return { progress: Math.min(30, s), max: 30, unlocked: s >= 30 };
+    },
+  },
+  {
+    id: '50-day-streak',
+    name: '50-Day Titan',
+    description: 'Unstoppable 50-day streak milestone of pure discipline',
+    icon: '🌟',
+    category: 'streak',
+    orbReward: 0,
+    target: 50,
+    unit: 'days',
+    evaluate: ({ streak, bestStreak }) => {
+      const s = Math.max(streak, bestStreak);
+      return { progress: Math.min(50, s), max: 50, unlocked: s >= 50 };
+    },
+  },
+  {
+    id: '100-day-streak',
+    name: '100-Day Centurion',
+    description: 'Legendary 100-day study streak — Master of Consistency',
+    icon: '🏆',
+    category: 'streak',
+    orbReward: 0,
+    target: 100,
+    unit: 'days',
+    evaluate: ({ streak, bestStreak }) => {
+      const s = Math.max(streak, bestStreak);
+      return { progress: Math.min(100, s), max: 100, unlocked: s >= 100 };
     },
   },
   {
@@ -351,7 +421,10 @@ export function useEvaluatedBadges(userId: string | undefined) {
       const sessionSparks = Math.floor(totalSeconds / 360);
       const sparks = Math.max(manualSparks ?? 0, sessionSparks);
 
-      const streak = typeof fl.manual_streak === 'number' ? fl.manual_streak : 1;
+      const sessionDates = (sessions || []).map((s) => s.ended_at).filter(Boolean);
+      const computedStreak = streakFromDates(sessionDates);
+      const manualStreak = typeof fl.manual_streak === 'number' ? fl.manual_streak : null;
+      const streak = manualStreak !== null ? Math.max(manualStreak, computedStreak) : Math.max(computedStreak, (sessions?.length || 0) > 0 ? 1 : 0);
       const bestStreak = Math.max(streak, (fl.best_streak as number) || streak);
       const shieldsHeld = typeof fl.streak_shields === 'number' ? fl.streak_shields : 1;
       const totalSessions = sessions?.length || 0;
