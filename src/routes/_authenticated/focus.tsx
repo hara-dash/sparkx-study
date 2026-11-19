@@ -37,9 +37,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { TimerDispatcher } from "@/components/timer-themes/TimerDispatcher";
-import { FormulaQuickDrawer } from "@/components/FormulaQuickDrawer";
-import { FocusSoundscapeDrawer } from "@/components/focus/FocusSoundscapeDrawer";
-import { Headphones } from "lucide-react";
+
 import { clock, formatDuration, useUser } from "@/lib/auth";
 
 const DEFAULT_SUBJECTS = ["Physics", "Chemistry", "Maths"];
@@ -595,7 +593,6 @@ function FocusPage() {
   }, [showFocus, exitFocus]);
 
   // ---------- Data ----------
-  const [soundDrawerOpen, setSoundDrawerOpen] = useState(false);
 
   // Global Focus keyboard shortcuts
   useEffect(() => {
@@ -604,9 +601,6 @@ function FocusPage() {
       if (e.code === "Space") {
         e.preventDefault();
         toggleRun();
-      } else if (e.key === "b" || e.key === "B") {
-        e.preventDefault();
-        setSoundDrawerOpen((prev) => !prev);
       } else if (e.key === "f" || e.key === "F") {
         if (!e.metaKey && !e.ctrlKey) {
           e.preventDefault();
@@ -884,28 +878,13 @@ function FocusPage() {
                 {modeLabel}
                 {isPomo ? ` · Round ${round} of ${settings.rounds}` : ""}
               </span>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setSoundDrawerOpen(true)}
-                  aria-label="40Hz Binaural Synth"
-                  className="rounded-full bg-cream/10 px-3 py-2 text-xs font-black text-cream hover:bg-cream/20 transition flex items-center gap-1.5"
-                  title="40Hz Gamma / 10Hz Alpha Soundscapes"
-                >
-                  <Headphones className="size-3.5 text-accent" />
-                  <span className="hidden sm:inline">40Hz Sound</span>
-                </button>
-                <FormulaQuickDrawer
-                  triggerClassName="bg-cream/10 text-cream hover:bg-cream/20 border-0"
-                  triggerVariant="ghost"
-                />
-                <button
-                  onClick={exitFocus}
-                  aria-label="Exit focus mode"
-                  className="rounded-full bg-cream/10 px-4 py-2 text-sm font-extrabold transition active:scale-95"
-                >
-                  ✕ Exit <span className="hidden sm:inline">(Esc)</span>
-                </button>
-              </div>
+              <button
+                onClick={exitFocus}
+                aria-label="Exit focus mode"
+                className="rounded-full bg-cream/10 px-4 py-2 text-sm font-extrabold transition active:scale-95"
+              >
+                ✕ Exit <span className="hidden sm:inline">(Esc)</span>
+              </button>
             </div>
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
               <p
@@ -951,22 +930,8 @@ function FocusPage() {
 
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display text-2xl"><T k="focus.title">Time to focus.</T></h1>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setSoundDrawerOpen(true)}
-            className="gap-1.5 rounded-2xl border-border/80 bg-card/80 text-xs font-black shadow-xs hover:bg-card"
-            title="40Hz Gamma / 10Hz Alpha Soundscapes"
-          >
-            <Headphones className="size-3.5 text-brand" />
-            <span className="hidden sm:inline">40Hz Audio</span>
-          </Button>
-          <FormulaQuickDrawer />
-          <Button asChild variant="ghost" size="sm"><Link to="/settings"><Settings2 /> <T k="focus.customize">Customize</T></Link></Button>
-        </div>
+        <Button asChild variant="ghost" size="sm"><Link to="/settings"><Settings2 /> <T k="focus.customize">Customize</T></Link></Button>
       </div>
-      <FocusSoundscapeDrawer open={soundDrawerOpen} onClose={() => setSoundDrawerOpen(false)} />
       <CustomCards place="focus" />
       <div className={`grid items-start gap-4 ${sideSections.length ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "lg:grid-cols-1"}`}>
         <div className="min-w-0 space-y-2">
