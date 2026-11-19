@@ -46,17 +46,25 @@ function createSupabaseFetch(supabaseUrl: string, supabaseKey: string): typeof f
 }
 
 
-function createSupabaseClient() {
-  // Use import.meta.env for client-side (Vite build-time replacement)
-  // Fall back to process.env for SSR (server-side rendering)
-  const SUPABASE_URL =
+export function resolveSupabaseUrl(): string {
+  return (
     import.meta.env['VITE_SUPABASE_URL'] ||
     process.env['SUPABASE_URL'] ||
-    "https://tbqeupaewcbfljivsugq.supabase.co";
-  const SUPABASE_PUBLISHABLE_KEY =
+    "https://tbqeupaewcbfljivsugq.supabase.co"
+  );
+}
+
+export function resolveSupabasePublishableKey(): string {
+  return (
     import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] ||
     process.env['SUPABASE_PUBLISHABLE_KEY'] ||
-    "sb_publishable_waC6qsbm_8FKJIKpyKxqxw_aoWMbVtP";
+    "sb_publishable_waC6qsbm_8FKJIKpyKxqxw_aoWMbVtP"
+  );
+}
+
+function createSupabaseClient() {
+  const SUPABASE_URL = resolveSupabaseUrl();
+  const SUPABASE_PUBLISHABLE_KEY = resolveSupabasePublishableKey();
 
   return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     global: {
