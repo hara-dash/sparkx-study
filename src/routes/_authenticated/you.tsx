@@ -482,8 +482,8 @@ function YouPage() {
         />
         <ProfileAction
           icon={<Award className="size-5" />}
-          label="Badges"
-          value={`Level ${lvl.index + 1}`}
+          label="Level & Badges"
+          value={`Rank ${lvl.index + 1} · ${lvl.current.name}`}
           active={panel === "badges"}
           onClick={() => setPanel(panel === "badges" ? null : "badges")}
         />
@@ -516,17 +516,19 @@ function YouPage() {
           </div>
 
           <div className="relative mt-5 flex flex-col items-center gap-5 sm:flex-row">
-            <SparkRing value={periodSparks} target={target} emoji={levelEmoji[lvl.current.name] ?? "🌰"} />
+            <SparkRing value={periodSparks} target={target} emoji="✦" />
             <div className="flex-1 text-center sm:text-left">
               <p className="text-xs font-bold uppercase tracking-widest text-cream/50">
-                Rank {lvl.index + 1} of {levels.length}
+                Study Target
               </p>
-              <p className="font-display text-2xl font-bold text-white mt-0.5">{lvl.current.name}</p>
+              <p className="font-display text-2xl font-bold text-white mt-0.5">
+                {period === "daily" ? "Today's Target" : "Weekly Target"}
+              </p>
               <p className="mt-1 text-sm text-cream/70">
-                {lvl.next ? `${lvl.next.min - sparks} sparks to ${lvl.next.name}` : "Celestial reached 🌌"}
+                {formatDuration(periodSeconds)} studied · {Math.max(0, target - periodSparks)} sparks to goal ({targetHours}h)
               </p>
               <p className="mt-2 text-xs text-cream/60">
-                {formatDuration(periodSeconds)} studied · {Math.max(0, target - periodSparks)} to target ({targetHours}h){" "}
+                Target: {targetHours}h ({target} sparks){" "}
                 <button
                   className="font-bold text-brand underline underline-offset-2 ml-1"
                   onClick={() => setTool(tool === "goal" ? null : "goal")}
@@ -547,34 +549,6 @@ function YouPage() {
                     saveProfile.mutate({ daily_target_hours: d, weekly_target_hours: w });
                   }
                 }}
-              />
-            </div>
-          )}
-
-          <div className="relative mt-5 flex sm:grid sm:grid-cols-7 gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-            {levels.map((l) => (
-              <div
-                key={l.name}
-                title={`${l.name} · ${l.min} sparks`}
-                className={`min-w-[64px] sm:min-w-0 flex-1 shrink-0 rounded-xl p-1.5 text-center transition ${
-                  periodSparks >= l.min ? "bg-brand/25 ring-1 ring-brand text-white" : "opacity-35"
-                }`}
-              >
-                <p className="text-lg leading-none">{levelEmoji[l.name]}</p>
-                <p className="mt-1 text-[9px] font-bold leading-tight truncate">{l.name}</p>
-                <p className="text-[8px] font-semibold text-cream/60 tabular-nums">{l.min}✨</p>
-              </div>
-            ))}
-          </div>
-
-          {periodSparks >= 100 && (
-            <div className="mt-4">
-              <Achievement
-                achievementKey={`level:${lvl.current.name}`}
-                kind="level"
-                value={Math.min(6, Math.floor(periodSparks / 100))}
-                label={`${lvl.current.name} · ${sparks} sparks`}
-                name={displayName}
               />
             </div>
           )}
@@ -614,14 +588,14 @@ function YouPage() {
       {/* Panel 2: Streak Vault */}
       {panel === "streak" && (
         <div className="animate-in fade-in duration-200">
-          <StreakVault displayName={displayName} />
+          <StreakVault displayName={displayName} onOpenBazaar={() => setBazaarModalOpen(true)} />
         </div>
       )}
 
-      {/* Panel 3: Badges */}
+      {/* Panel 3: Level & Badges */}
       {panel === "badges" && (
-        <section className="rounded-3xl bg-card p-4 shadow-sm ring-1 ring-border/60 animate-in fade-in duration-200">
-          <GamificationPanel name={displayName} />
+        <section className="rounded-3xl bg-card p-4 sm:p-5 shadow-sm ring-1 ring-border/60 animate-in fade-in duration-200">
+          <GamificationPanel name={displayName} periodSparks={periodSparks} />
         </section>
       )}
 

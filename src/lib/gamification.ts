@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 import { levels, levelEmoji } from '@/lib/stats';
+import { creditUserOrbs } from '@/lib/spark-orbs';
 
 /** Same levels as the rest of the app (lifetime sparks). */
 export const LEVEL_PROGRESSION = levels.map((l) => ({ ...l, icon: levelEmoji[l.name] ?? '🌰' }));
@@ -13,55 +14,209 @@ export const PRESTIGE_THRESHOLDS = {
   tier3: 5000,
 };
 
-export const BADGES = [
+export interface BadgeDefinition {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  category: "streak" | "focus" | "habit" | "milestone";
+  orbReward: number;
+  target: number;
+  unit: string;
+  evaluate: (ctx: {
+    sparks: number;
+    totalSeconds: number;
+    streak: number;
+    bestStreak: number;
+    shieldsHeld: number;
+    nightSessions: number;
+    earlySessions: number;
+    longestSessionMinutes: number;
+    weekendDays: number;
+    totalSessions: number;
+  }) => { progress: number; max: number; unlocked: boolean };
+}
+
+export const BADGES: BadgeDefinition[] = [
+  {
+    id: 'first-session',
+    name: 'Spark Ignition',
+    description: 'Complete your very first focused study session',
+    icon: '🌱',
+    category: 'milestone',
+    orbReward: 25,
+    target: 1,
+    unit: 'session',
+    evaluate: ({ totalSessions }) => {
+      const p = Math.min(1, totalSessions);
+      return { progress: p, max: 1, unlocked: p >= 1 };
+    },
+  },
   {
     id: 'first-hour',
-    name: 'First Hour',
-    description: 'Complete your first hour of study',
+    name: 'Hour Master',
+    description: 'Complete your first full hour (60 mins) of total study',
     icon: '⏱️',
-    condition: (sparks: number) => sparks >= 10,
+    category: 'milestone',
+    orbReward: 30,
+    target: 1,
+    unit: 'hr',
+    evaluate: ({ totalSeconds }) => {
+      const hrs = Math.floor(totalSeconds / 3600);
+      return { progress: Math.min(1, hrs), max: 1, unlocked: hrs >= 1 };
+    },
   },
   {
     id: '7-day-streak',
-    name: '7-Day Streak',
-    description: 'Maintain a 7-day study streak',
+    name: 'Weekly Titan',
+    description: 'Maintain an unbroken 7-day study streak',
     icon: '🔥',
-    condition: (sparks: number, streak: number) => streak >= 7,
+    category: 'streak',
+    orbReward: 60,
+    target: 7,
+    unit: 'days',
+    evaluate: ({ streak, bestStreak }) => {
+      const s = Math.max(streak, bestStreak);
+      return { progress: Math.min(7, s), max: 7, unlocked: s >= 7 };
+    },
+  },
+  {
+    id: '14-day-streak',
+    name: 'Fortnight Champion',
+    description: 'Conquer a 14-day streak of relentless consistency',
+    icon: '⚔️',
+    category: 'streak',
+    orbReward: 100,
+    target: 14,
+    unit: 'days',
+    evaluate: ({ streak, bestStreak }) => {
+      const s = Math.max(streak, bestStreak);
+      return { progress: Math.min(14, s), max: 14, unlocked: s >= 14 };
+    },
   },
   {
     id: '30-day-streak',
-    name: '30-Day Streak',
-    description: 'Maintain a 30-day study streak',
-    icon: '🔥🔥',
-    condition: (sparks: number, streak: number) => streak >= 30,
+    name: 'Monthly Legend',
+    description: 'Conquer an epic 30-day streak of mastery',
+    icon: '👑',
+    category: 'streak',
+    orbReward: 200,
+    target: 30,
+    unit: 'days',
+    evaluate: ({ streak, bestStreak }) => {
+      const s = Math.max(streak, bestStreak);
+      return { progress: Math.min(30, s), max: 30, unlocked: s >= 30 };
+    },
   },
   {
     id: 'night-owl',
-    name: 'Night Owl',
-    description: 'Study after midnight 5 times',
+    name: 'Midnight Scholar',
+    description: 'Complete 3 study sessions between midnight and 5:00 AM',
     icon: '🌙',
-    condition: () => false,
+    category: 'habit',
+    orbReward: 50,
+    target: 3,
+    unit: 'sessions',
+    evaluate: ({ nightSessions }) => {
+      return { progress: Math.min(3, nightSessions), max: 3, unlocked: nightSessions >= 3 };
+    },
   },
   {
     id: 'early-bird',
-    name: 'Early Bird',
-    description: 'Study before 6 AM 5 times',
+    name: 'Dawn Conqueror',
+    description: 'Complete 3 study sessions between 4:00 AM and 7:00 AM',
     icon: '🌅',
-    condition: () => false,
+    category: 'habit',
+    orbReward: 50,
+    target: 3,
+    unit: 'sessions',
+    evaluate: ({ earlySessions }) => {
+      return { progress: Math.min(3, earlySessions), max: 3, unlocked: earlySessions >= 3 };
+    },
+  },
+  {
+    id: 'deep-work',
+    name: 'Focus Marathoner',
+    description: 'Complete a single continuous session of 90+ minutes',
+    icon: '🧠',
+    category: 'focus',
+    orbReward: 45,
+    target: 90,
+    unit: 'min',
+    evaluate: ({ longestSessionMinutes }) => {
+      return {
+        progress: Math.min(90, longestSessionMinutes),
+        max: 90,
+        unlocked: longestSessionMinutes >= 90,
+      };
+    },
+  },
+  {
+    id: '10-hours',
+    name: 'Focus Apprentice',
+    description: 'Accumulate 10 total hours of focused learning',
+    icon: '⚡',
+    category: 'focus',
+    orbReward: 60,
+    target: 10,
+    unit: 'hrs',
+    evaluate: ({ totalSeconds }) => {
+      const hrs = Math.floor(totalSeconds / 3600);
+      return { progress: Math.min(10, hrs), max: 10, unlocked: hrs >= 10 };
+    },
   },
   {
     id: '100-hours',
-    name: '100 Hours',
-    description: 'Complete 100 hours of study',
+    name: 'Centurion Scholar',
+    description: 'Conquer 100 total hours of deep study',
     icon: '💯',
-    condition: (sparks: number) => sparks >= 1000,
+    category: 'focus',
+    orbReward: 250,
+    target: 100,
+    unit: 'hrs',
+    evaluate: ({ totalSeconds }) => {
+      const hrs = Math.floor(totalSeconds / 3600);
+      return { progress: Math.min(100, hrs), max: 100, unlocked: hrs >= 100 };
+    },
   },
   {
-    id: 'perfect-week',
-    name: 'Perfect Week',
-    description: 'Study every day for a week',
-    icon: '📅',
-    condition: () => false,
+    id: 'shield-master',
+    name: 'Aegis Defender',
+    description: 'Equip and hold 2 or more Streak Savers in your vault',
+    icon: '🛡️',
+    category: 'milestone',
+    orbReward: 40,
+    target: 2,
+    unit: 'shields',
+    evaluate: ({ shieldsHeld }) => {
+      return { progress: Math.min(2, shieldsHeld), max: 2, unlocked: shieldsHeld >= 2 };
+    },
+  },
+  {
+    id: 'weekend-warrior',
+    name: 'Weekend Warrior',
+    description: 'Study on both Saturday and Sunday',
+    icon: '🎯',
+    category: 'habit',
+    orbReward: 40,
+    target: 2,
+    unit: 'days',
+    evaluate: ({ weekendDays }) => {
+      return { progress: Math.min(2, weekendDays), max: 2, unlocked: weekendDays >= 2 };
+    },
+  },
+  {
+    id: 'celestial-tier',
+    name: 'Celestial Ascendant',
+    description: 'Reach Celestial Rank (Level 7) in Study Spark',
+    icon: '🌌',
+    category: 'milestone',
+    orbReward: 300,
+    target: 1000,
+    unit: 'sparks',
+    evaluate: ({ sparks }) => {
+      return { progress: Math.min(1000, sparks), max: 1000, unlocked: sparks >= 1000 };
+    },
   },
 ];
 
@@ -121,6 +276,175 @@ export function useUserBadges(userId: string | undefined) {
   });
 }
 
+export interface EvaluatedBadgeItem extends BadgeDefinition {
+  progress: number;
+  max: number;
+  unlocked: boolean;
+  progressPercent: number;
+}
+
+/**
+ * Universal Reactive Badges Hook:
+ * Evaluates live user sessions, stats, and milestones against all badge conditions.
+ * Automatically persists newly unlocked badges and awards bonus Orbs!
+ */
+export function useEvaluatedBadges(userId: string | undefined) {
+  const qc = useQueryClient();
+
+  return useQuery({
+    queryKey: ['user-evaluated-badges', userId],
+    enabled: !!userId,
+    staleTime: 15_000,
+    queryFn: async () => {
+      if (!userId) {
+        return {
+          all: BADGES.map((b) => ({ ...b, progress: 0, max: b.target, unlocked: false, progressPercent: 0 })),
+          unlocked: [],
+          unlockedCount: 0,
+          totalCount: BADGES.length,
+        };
+      }
+
+      // 1. Fetch study sessions
+      const { data: sessions } = await supabase
+        .from('study_sessions')
+        .select('started_at, ended_at, duration_seconds')
+        .eq('user_id', userId)
+        .eq('is_active', false)
+        .order('ended_at', { ascending: false })
+        .limit(300);
+
+      // 2. Fetch profile layout for sparks, streak, shields
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('focus_layout')
+        .eq('id', userId)
+        .maybeSingle();
+
+      const fl = (profile?.focus_layout as any) || {};
+
+      // 3. Compute stats metrics
+      let totalSeconds = 0;
+      let nightSessions = 0;
+      let earlySessions = 0;
+      let longestSessionMinutes = 0;
+      const weekendDaysSet = new Set<string>();
+
+      (sessions || []).forEach((s) => {
+        const sec = s.duration_seconds || 0;
+        totalSeconds += sec;
+        const mins = Math.floor(sec / 60);
+        if (mins > longestSessionMinutes) longestSessionMinutes = mins;
+
+        if (s.started_at) {
+          const dt = new Date(s.started_at);
+          const hr = dt.getHours();
+          const day = dt.getDay(); // 0 = Sun, 6 = Sat
+          if (hr >= 0 && hr < 5) nightSessions++;
+          if (hr >= 4 && hr < 7) earlySessions++;
+          if (day === 0 || day === 6) {
+            weekendDaysSet.add(s.started_at.slice(0, 10));
+          }
+        }
+      });
+
+      const manualSparks = typeof fl.manual_sparks === 'number' ? fl.manual_sparks : null;
+      const sessionSparks = Math.floor(totalSeconds / 360);
+      const sparks = Math.max(manualSparks ?? 0, sessionSparks);
+
+      const streak = typeof fl.manual_streak === 'number' ? fl.manual_streak : 1;
+      const bestStreak = Math.max(streak, (fl.best_streak as number) || streak);
+      const shieldsHeld = typeof fl.streak_shields === 'number' ? fl.streak_shields : 1;
+      const totalSessions = sessions?.length || 0;
+
+      const evalContext = {
+        sparks,
+        totalSeconds,
+        streak,
+        bestStreak,
+        shieldsHeld,
+        nightSessions,
+        earlySessions,
+        longestSessionMinutes,
+        weekendDays: weekendDaysSet.size,
+        totalSessions,
+      };
+
+      // 4. Fetch stored unlocked badges from user_badges and focus_layout
+      const { data: dbBadges } = await supabase
+        .from('user_badges')
+        .select('badge_id')
+        .eq('user_id', userId);
+
+      const dbBadgeIds = new Set((dbBadges || []).map((b) => b.badge_id));
+      const flBadges = Array.isArray(fl.unlocked_badges) ? fl.unlocked_badges : [];
+      const locallyClaimedBadges = new Set<string>(flBadges);
+
+      try {
+        const rawLocal = localStorage.getItem(`study_spark_badges_${userId}`);
+        if (rawLocal) {
+          JSON.parse(rawLocal).forEach((id: string) => locallyClaimedBadges.add(id));
+        }
+      } catch {}
+
+      const evaluated: EvaluatedBadgeItem[] = [];
+      const newlyUnlocked: BadgeDefinition[] = [];
+
+      for (const b of BADGES) {
+        const res = b.evaluate(evalContext);
+        const isAlreadyClaimed = dbBadgeIds.has(b.id) || locallyClaimedBadges.has(b.id);
+        const isUnlocked = res.unlocked || isAlreadyClaimed;
+        const progress = isUnlocked ? res.max : res.progress;
+        const progressPercent = Math.min(100, Math.round((progress / res.max) * 100));
+
+        evaluated.push({
+          ...b,
+          progress,
+          max: res.max,
+          unlocked: isUnlocked,
+          progressPercent,
+        });
+
+        if (res.unlocked && !isAlreadyClaimed) {
+          newlyUnlocked.push(b);
+        }
+      }
+
+      // Auto-award newly qualified badges
+      if (newlyUnlocked.length > 0) {
+        const updatedClaimed = Array.from(new Set([...locallyClaimedBadges, ...newlyUnlocked.map((b) => b.id)]));
+        try {
+          localStorage.setItem(`study_spark_badges_${userId}`, JSON.stringify(updatedClaimed));
+          await supabase.from('profiles').update({
+            focus_layout: {
+              ...fl,
+              unlocked_badges: updatedClaimed,
+            },
+          }).eq('id', userId);
+        } catch {}
+
+        for (const b of newlyUnlocked) {
+          try {
+            await creditUserOrbs(userId, b.orbReward, `Badge Unlocked: ${b.name}`);
+          } catch {}
+          toast.success(`🏆 Badge Unlocked: ${b.name} (${b.icon})! +${b.orbReward} Orbs`);
+        }
+        void qc.invalidateQueries({ queryKey: ['spark-orbs', userId] });
+        void qc.invalidateQueries({ queryKey: ['spark_orbs', userId] });
+      }
+
+      const unlockedList = evaluated.filter((b) => b.unlocked);
+
+      return {
+        all: evaluated,
+        unlocked: unlockedList,
+        unlockedCount: unlockedList.length,
+        totalCount: evaluated.length,
+      };
+    },
+  });
+}
+
 const todayKey = () => new Date().toLocaleDateString('en-CA');
 
 export function useDailyQuests(userId: string | undefined) {
@@ -128,7 +452,6 @@ export function useDailyQuests(userId: string | undefined) {
     queryKey: ['daily-quests', userId, todayKey()],
     enabled: !!userId,
     queryFn: async () => {
-      // Copy any owner-created quests into today's list (done safely on the server).
       await supabase.rpc('sync_daily_quests');
       const { data, error } = await supabase
         .from('daily_quests')

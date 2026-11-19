@@ -52,11 +52,18 @@ interface SparkBazaarModalProps {
   onOpenChange: (open: boolean) => void;
   userId: string | undefined;
   isPro: boolean;
+  initialTab?: string;
 }
 
-export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBazaarModalProps) {
+export function SparkBazaarModal({ open, onOpenChange, userId, isPro, initialTab = "buy" }: SparkBazaarModalProps) {
   const qc = useQueryClient();
-  const [activeTab, setActiveTab] = useState("buy");
+  const [activeTab, setActiveTab] = useState(initialTab);
+
+  useEffect(() => {
+    if (open && initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [open, initialTab]);
   const [modelCategory, setModelCategory] = useState<"All" | StudyiconCategory>("All");
   const { balance, spendOrbs, hasItem, isOwner, setUnlimitedOwnerOrbs } = useSparkOrbs(userId);
   const { config: economyConfig } = useSparkEconomyConfig();
@@ -97,7 +104,31 @@ export function SparkBazaarModal({ open, onOpenChange, userId, isPro }: SparkBaz
 
   const handleUnlockItem = async (item: BazaarItem) => {
     const cost = getEffectiveBazaarPrice(item.id, item.orbCost, economyConfig);
-    await spendOrbs(cost, item.label, item.id);
+    const success = await spendOrbs(cost, item.label, item.id);
+    if (success && item.id === "streak_saver_shield" && userId) {
+      try {
+        const { data: pData } = await supabase
+          .from("profiles")
+          .select("focus_layout")
+          .eq("id", userId)
+          .maybeSingle();
+        const fl = (pData?.focus_layout as any) || {};
+        const curShields = typeof fl.streak_shields === "number" ? fl.streak_shields : 1;
+        const newShields = Math.min(3, curShields + 1);
+        await supabase
+          .from("profiles")
+          .update({ focus_layout: { ...fl, streak_shields: newShields } })
+          .eq("id", userId);
+        try {
+          localStorage.setItem(`spark_shields_${userId}`, String(newShields));
+        } catch {}
+        void qc.invalidateQueries({ queryKey: ["my-server-stats", userId] });
+        void qc.invalidateQueries({ queryKey: ["stats", userId] });
+        toast.success(`🛡️ Streak Saver Shield deposited in your vault! (${newShields}/3)`);
+      } catch (e) {
+        console.error("Could not increment streak shield:", e);
+      }
+    }
   };
 
   const handleUnlockModel = async (model: StudyiconModel) => {

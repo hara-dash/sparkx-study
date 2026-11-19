@@ -1,33 +1,41 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
 import { useMyStats } from "@/lib/stats";
 import { Button } from "@/components/ui/button";
-import { Shield, Sparkles, Flame, Check, Info, AlertTriangle, Calendar, Gift, Award, X } from "lucide-react";
+import { Shield, Sparkles, Flame, Check, Info, AlertTriangle, Calendar, Gift, Award, X, Plus } from "lucide-react";
 import { shareCard } from "@/lib/share-card";
 import { useStreakMilestones, StreakMilestoneReward } from "@/lib/streak-milestones";
 import { useStreakUiVersion } from "@/lib/app-config";
 import { StreakCalendarModal } from "@/components/streak/StreakCalendarModal";
 import { StreakRecoveryModal } from "@/components/streak/StreakRecoveryModal";
 import { OnboardingGiftModal } from "@/components/streak/OnboardingGiftModal";
+import { StreakSavedNotificationModal } from "@/components/streak/StreakSavedNotificationModal";
 import { MatiksStreakSection } from "@/components/streak/MatiksStreakSection";
 import { StreakAchievementsView } from "@/components/streak/StreakAchievementsView";
+import { SparkBazaarModal } from "@/components/bazaar/SparkBazaarModal";
+import { useIsPremium } from "@/components/PremiumGate";
 import { creditUserOrbs } from "@/lib/spark-orbs";
 
 interface StreakVaultProps {
   displayName: string;
+  onOpenBazaar?: (tab?: string) => void;
 }
 
-export function StreakVault({ displayName }: StreakVaultProps) {
+export function StreakVault({ displayName, onOpenBazaar }: StreakVaultProps) {
   const { user } = useUser();
   const qc = useQueryClient();
+  const { isPremium } = useIsPremium();
   const myStats = useMyStats(user?.id);
   const [showInfo, setShowInfo] = useState(false);
   const [showCalendar, setShowCalendar] = useState(false);
   const [showRecovery, setShowRecovery] = useState(true);
   const [giftModalOpen, setGiftModalOpen] = useState(false);
+  const [internalBazaarOpen, setInternalBazaarOpen] = useState(false);
+  const [bazaarInitialTab, setBazaarInitialTab] = useState("buy");
+  const [savedModalOpen, setSavedModalOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"overview" | "achievements">("overview");
   const streakMilestones = useStreakMilestones();
   const uiVersion = useStreakUiVersion();
@@ -123,6 +131,33 @@ export function StreakVault({ displayName }: StreakVaultProps) {
     ? localStorage.getItem(`spark_welcome_gift_claimed_${user.id}`) === "true"
     : false;
 
+  const handleOpenBazaar = (tab = "survival") => {
+    if (onOpenBazaar) {
+      onOpenBazaar(tab);
+    } else {
+      setBazaarInitialTab(tab);
+      setInternalBazaarOpen(true);
+    }
+  };
+
+  useEffect(() => {
+    if (user?.id && status === "saved_yesterday") {
+      const dateKey = brokenYesterdayDate || new Date().toISOString().slice(0, 10);
+      const seen = localStorage.getItem(`streak_saved_notified_${user.id}_${dateKey}`);
+      if (!seen) {
+        setSavedModalOpen(true);
+      }
+    }
+  }, [user?.id, status, brokenYesterdayDate]);
+
+  const handleDismissSavedModal = () => {
+    if (user?.id) {
+      const dateKey = brokenYesterdayDate || new Date().toISOString().slice(0, 10);
+      localStorage.setItem(`streak_saved_notified_${user.id}_${dateKey}`, "true");
+    }
+    setSavedModalOpen(false);
+  };
+
   return (
     <>
       {/* ─── Modern Dynamic Matiks View ───────────────────────────────── */}
@@ -148,6 +183,7 @@ export function StreakVault({ displayName }: StreakVaultProps) {
             onOpenInfo={() => setShowInfo(true)}
             onOpenRoadmap={() => setViewMode("achievements")}
             onOpenGift={() => setGiftModalOpen(true)}
+            onOpenBazaar={handleOpenBazaar}
             isGiftClaimed={isGiftClaimed}
             displayName={displayName}
           />
@@ -253,9 +289,18 @@ export function StreakVault({ displayName }: StreakVaultProps) {
           <div className="p-6 sm:p-7 space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="rounded-2xl border border-border/80 bg-muted/20 p-4 space-y-1">
-                <div className="flex items-center gap-2 text-xs font-bold text-ink/60">
-                  <Shield className="size-4 text-brand" />
-                  <span>Streak Savers Held</span>
+                <div className="flex items-center justify-between text-xs font-bold text-ink/60">
+                  <div className="flex items-center gap-2">
+                    <Shield className="size-4 text-blue-500" />
+                    <span>Streak Savers Held</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenBazaar("survival")}
+                    className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 hover:bg-blue-500/25 text-blue-500 dark:text-blue-400 px-2 py-0.5 text-[10px] font-black transition cursor-pointer active:scale-95"
+                  >
+                    <Plus className="size-3" /> Buy More
+                  </button>
                 </div>
                 <div className="flex items-baseline justify-between pt-1">
                   <span className="font-display text-2xl font-black text-ink">
@@ -429,10 +474,36 @@ export function StreakVault({ displayName }: StreakVaultProps) {
         <StreakCalendarModal
           isOpen={showCalendar}
           onClose={() => setShowCalendar(false)}
+          studyDays={myStats.data?.studyDates ?? []}
+          dailySecondsMap={myStats.data?.dailySecondsMap ?? {}}
           savedDates={savedDates}
           currentStreak={streak}
           bestStreak={bestStreak}
           shieldsHeld={shieldsHeld}
+        />
+      )}
+
+      {/* Streak Saved Alert Modal (Automatic saver deployed alert) */}
+      <StreakSavedNotificationModal
+        isOpen={savedModalOpen}
+        onClose={handleDismissSavedModal}
+        onStudyNow={() => {
+          handleDismissSavedModal();
+          if (typeof window !== "undefined") {
+            window.location.href = "/focus";
+          }
+        }}
+        streak={streak}
+        shieldsRemaining={shieldsHeld}
+      />
+
+      {internalBazaarOpen && user && (
+        <SparkBazaarModal
+          open={internalBazaarOpen}
+          onOpenChange={setInternalBazaarOpen}
+          userId={user.id}
+          isPro={isPremium}
+          initialTab={bazaarInitialTab}
         />
       )}
 

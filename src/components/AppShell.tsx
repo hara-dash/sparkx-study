@@ -51,23 +51,31 @@ function StreakChip() {
   const myStats = useMyStats(user?.id);
   const saverReady = myStats.data?.saverReady;
   const isAtRisk = myStats.data?.status === "at_risk";
+  const isSavedYesterday = myStats.data?.status === "saved_yesterday";
 
   return (
     <Link
       to="/you"
       aria-label={`${streak.data ?? 0} day streak`}
+      title={
+        isSavedYesterday
+          ? "Frost Shield Active: Streak saved yesterday! Study today to rekindle Red Flame 🔥"
+          : `${streak.data ?? 0} day streak`
+      }
       className={`flex items-center gap-1 sm:gap-1.5 rounded-full px-2 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-extrabold tabular-nums transition active:scale-95 shrink-0 ${
-        isAtRisk
+        isSavedYesterday
+          ? "bg-sky-500/15 text-sky-400 border border-sky-400/40 shadow-xs"
+          : isAtRisk
           ? "bg-accent/40 text-ink ring-1 ring-accent"
           : "bg-card text-ink"
       }`}
     >
       <span>{streak.data ?? 0}</span>
-      <span>🔥</span>
+      <span>{isSavedYesterday ? "🔷" : "🔥"}</span>
       {saverReady && (
         <span
           title="Streak Shield Active — 1 Missed Day Protected"
-          className="text-xs text-brand"
+          className={isSavedYesterday ? "text-xs text-sky-400" : "text-xs text-brand"}
         >
           🛡️
         </span>

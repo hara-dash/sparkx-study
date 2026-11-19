@@ -102,11 +102,17 @@ export function MilestoneEmblemArtwork({
   );
 }
 
-export function BigHeroFlame({ streak }: { streak: number }) {
+export function BigHeroFlame({ streak, isFrost = false }: { streak: number; isFrost?: boolean }) {
   return (
     <div className="relative flex flex-col items-center justify-center py-2 select-none">
       {/* Glowing background halo */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 bg-gradient-to-tr from-amber-500/25 via-orange-500/35 to-rose-500/20 rounded-full blur-3xl pointer-events-none" />
+      <div
+        className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 rounded-full blur-3xl pointer-events-none transition-colors duration-500 ${
+          isFrost
+            ? "bg-gradient-to-tr from-sky-500/30 via-blue-500/40 to-indigo-600/30"
+            : "bg-gradient-to-tr from-amber-500/25 via-orange-500/35 to-rose-500/20"
+        }`}
+      />
 
       {/* Layered Animated Flame SVG */}
       <div className="relative w-40 h-44 sm:w-44 sm:h-48 flex items-center justify-center">
@@ -117,35 +123,56 @@ export function BigHeroFlame({ streak }: { streak: number }) {
           className="w-full h-full transform transition-transform duration-700 hover:scale-105"
         >
           {/* Subtle floating spark embers */}
-          <circle cx="48" cy="46" r="2.5" fill="#F59E0B" className="animate-pulse" />
-          <circle cx="112" cy="52" r="3" fill="#FB923C" className="animate-pulse" style={{ animationDelay: "300ms" }} />
-          <circle cx="80" cy="18" r="2" fill="#FEF08A" className="animate-ping" style={{ animationDuration: "3s" }} />
+          <circle
+            cx="48"
+            cy="46"
+            r="2.5"
+            fill={isFrost ? "#38BDF8" : "#F59E0B"}
+            className="animate-pulse"
+          />
+          <circle
+            cx="112"
+            cy="52"
+            r="3"
+            fill={isFrost ? "#67E8F9" : "#FB923C"}
+            className="animate-pulse"
+            style={{ animationDelay: "300ms" }}
+          />
+          <circle
+            cx="80"
+            cy="18"
+            r="2"
+            fill={isFrost ? "#E0F2FE" : "#FEF08A"}
+            className="animate-ping"
+            style={{ animationDuration: "3s" }}
+          />
 
-          {/* Outer Layer: Deep Crimson/Red Fire */}
+          {/* Outer Layer: Deep Crimson or Royal Blue */}
           <path
             d="M80 14 C105 48 142 80 142 120 C142 152 114 172 80 172 C46 172 18 152 18 120 C18 80 55 48 80 14 Z"
-            fill="url(#fireOuterGrad)"
+            fill={isFrost ? "url(#frostOuterGrad)" : "url(#fireOuterGrad)"}
           />
 
-          {/* Mid Layer: Bright Orange Flame with Twin Horns */}
+          {/* Mid Layer: Bright Orange Flame or Cyan Ice */}
           <path
             d="M80 34 C98 62 130 92 130 126 C130 152 108 168 80 168 C52 168 30 152 30 126 C30 92 62 62 80 34 Z"
-            fill="url(#fireMidGrad)"
+            fill={isFrost ? "url(#frostMidGrad)" : "url(#fireMidGrad)"}
           />
 
-          {/* Inner Layer: Golden Sun Core */}
+          {/* Inner Layer: Golden Sun Core or Diamond Ice Core */}
           <path
             d="M80 72 C94 92 116 112 116 136 C116 156 100 166 80 166 C60 166 44 156 44 136 C44 112 66 92 80 72 Z"
-            fill="url(#fireCoreGrad)"
+            fill={isFrost ? "url(#frostCoreGrad)" : "url(#fireCoreGrad)"}
           />
 
-          {/* Heart of Fire: Pure Bright White-Yellow */}
+          {/* Heart of Fire: Pure Bright White-Yellow or Crystalline White */}
           <path
             d="M80 102 C88 116 100 128 100 142 C100 156 91 162 80 162 C69 162 60 156 60 142 C60 128 72 116 80 102 Z"
-            fill="#FEF9C3"
+            fill={isFrost ? "#F0F9FF" : "#FEF9C3"}
           />
 
           <defs>
+            {/* Red / Orange Fire Gradients */}
             <linearGradient id="fireOuterGrad" x1="80" y1="14" x2="80" y2="172" gradientUnits="userSpaceOnUse">
               <stop stopColor="#F97316" />
               <stop offset="0.5" stopColor="#EA580C" />
@@ -161,6 +188,23 @@ export function BigHeroFlame({ streak }: { streak: number }) {
               <stop offset="0.6" stopColor="#FDE047" />
               <stop offset="1" stopColor="#F59E0B" />
             </linearGradient>
+
+            {/* Frost Blue Shield Gradients */}
+            <linearGradient id="frostOuterGrad" x1="80" y1="14" x2="80" y2="172" gradientUnits="userSpaceOnUse">
+              <stop stopColor="#0284C7" />
+              <stop offset="0.5" stopColor="#0369A1" />
+              <stop offset="1" stopColor="#1E3A8A" />
+            </linearGradient>
+            <linearGradient id="frostMidGrad" x1="80" y1="34" x2="80" y2="168" gradientUnits="userSpaceOnUse">
+              <stop stopColor="#38BDF8" />
+              <stop offset="0.6" stopColor="#0284C7" />
+              <stop offset="1" stopColor="#0369A1" />
+            </linearGradient>
+            <linearGradient id="frostCoreGrad" x1="80" y1="72" x2="80" y2="166" gradientUnits="userSpaceOnUse">
+              <stop stopColor="#E0F2FE" />
+              <stop offset="0.6" stopColor="#BAE6FD" />
+              <stop offset="1" stopColor="#38BDF8" />
+            </linearGradient>
           </defs>
         </svg>
 
@@ -173,10 +217,19 @@ export function BigHeroFlame({ streak }: { streak: number }) {
       </div>
 
       {/* Subtitle Underneath */}
-      <div className="mt-2 text-center">
-        <p className="text-xs sm:text-sm font-black uppercase tracking-[0.2em] text-zinc-400">
-          DAYS CONSISTENT
+      <div className="mt-2 text-center space-y-0.5">
+        <p
+          className={`text-xs sm:text-sm font-black uppercase tracking-[0.2em] transition-colors ${
+            isFrost ? "text-sky-400" : "text-zinc-400"
+          }`}
+        >
+          {isFrost ? "FROST SHIELD PROTECTED ❄️" : "DAYS CONSISTENT 🔥"}
         </p>
+        {isFrost && (
+          <p className="text-[11px] font-bold text-sky-200/80 animate-pulse">
+            Study today to reignite your Red Flame 🔥
+          </p>
+        )}
       </div>
     </div>
   );

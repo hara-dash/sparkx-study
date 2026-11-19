@@ -17,6 +17,7 @@ interface MatiksStreakSectionProps {
   onOpenInfo: () => void;
   onOpenRoadmap: () => void;
   onOpenGift: () => void;
+  onOpenBazaar?: (tab?: string) => void;
   isGiftClaimed: boolean;
   displayName?: string;
 }
@@ -32,6 +33,7 @@ export function MatiksStreakSection({
   onOpenInfo,
   onOpenRoadmap,
   onOpenGift,
+  onOpenBazaar,
   isGiftClaimed,
   displayName,
 }: MatiksStreakSectionProps) {
@@ -87,11 +89,27 @@ export function MatiksStreakSection({
           <h2 className="font-display text-xl sm:text-2xl font-black text-white tracking-tight">
             Streaks
           </h2>
-          {shieldsHeld > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 border border-blue-500/30 px-2.5 py-0.5 text-[11px] font-bold text-blue-400">
-              <Shield className="size-3" /> {shieldsHeld}/{maxShields} Shields
+          <div className="flex items-center gap-1.5">
+            <span
+              title={`${shieldsHeld} Streak Saver${shieldsHeld === 1 ? "" : "s"} armed in vault`}
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-black ${
+                shieldsHeld > 0
+                  ? "bg-blue-500/15 border border-blue-500/35 text-blue-400"
+                  : "bg-zinc-800 border border-zinc-700 text-zinc-400"
+              }`}
+            >
+              <Shield className="size-3 text-blue-400" />
+              <span>{shieldsHeld}/{maxShields} Savers</span>
             </span>
-          )}
+            <button
+              type="button"
+              onClick={() => onOpenBazaar?.("survival")}
+              title="Get more Streak Savers in Bazaar"
+              className="grid size-6 place-items-center rounded-full bg-blue-500 hover:bg-blue-600 text-white font-black text-xs shadow-sm shadow-blue-500/30 transition cursor-pointer active:scale-95"
+            >
+              +
+            </button>
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
@@ -154,13 +172,13 @@ export function MatiksStreakSection({
 
       {/* ─── Center Hero (Big Flame + Huge Streak Number) ────────────── */}
       <div className="py-2">
-        <BigHeroFlame streak={streak} />
+        <BigHeroFlame streak={streak} isFrost={status === "saved_yesterday"} />
 
         {/* Status Pill */}
         <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
           {status === "active_today" && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-black text-emerald-400">
-              <Check className="size-3.5" /> Logged Today
+              <Check className="size-3.5" /> Logged Today • Red Flame Lit 🔥
             </span>
           )}
           {status === "at_risk" && (
@@ -169,11 +187,23 @@ export function MatiksStreakSection({
             </span>
           )}
           {status === "saved_yesterday" && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/20 border border-blue-500/40 px-3 py-1 text-xs font-black text-blue-400">
-              <Shield className="size-3.5" /> Shield Protected Yesterday!
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/20 border border-sky-500/40 px-3 py-1 text-xs font-black text-sky-400">
+              <Shield className="size-3.5" /> Shield Protected Yesterday • Frost Flame ❄️
             </span>
           )}
         </div>
+
+        {/* Frost Saver Notice Banner */}
+        {status === "saved_yesterday" && (
+          <div className="mx-auto mt-3 max-w-md rounded-2xl border border-sky-500/40 bg-sky-950/40 p-3.5 text-center space-y-1">
+            <p className="font-display text-xs font-black text-sky-200 uppercase tracking-wider flex items-center justify-center gap-1.5">
+              <span>❄️</span> Frost Shield Active — Streak Saved Yesterday!
+            </p>
+            <p className="text-[11px] text-sky-300/80 font-medium">
+              Your flame is burning blue. Study today to complete your streak check-in and reignite the blazing Red Flame 🔥!
+            </p>
+          </div>
+        )}
 
         {/* Action Buttons: Share & Calendar */}
         <div className="flex items-center justify-center gap-3 pt-5">

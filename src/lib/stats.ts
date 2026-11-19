@@ -139,6 +139,12 @@ export type MyStatsResult = {
   status: StreakStatus;
   studiedToday: boolean;
   hasUsedMonthlyFreeze: boolean;
+  autoUsedShield?: boolean;
+  canRecoverWithSaver?: boolean;
+  brokenYesterdayDate?: string;
+  streakBeforeBreak?: number;
+  studyDates?: string[];
+  dailySecondsMap?: Record<string, number>;
 };
 
 /** Server + Client computed peak stats (timezone-aware streak incl. streak saver + freeze days). */
@@ -157,11 +163,21 @@ export function useMyStats(userId: string | undefined) {
       // 2. Fetch study sessions for accurate shield / streak calculation
       const { data: sessions } = await supabase
         .from("study_sessions")
-        .select("ended_at")
+        .select("ended_at, duration_seconds, started_at")
         .eq("user_id", userId!)
         .eq("is_active", false)
         .order("ended_at", { ascending: false })
         .limit(300);
+
+      const dailySecondsMap: Record<string, number> = {};
+      const uniqueStudyDays = new Set<string>();
+      (sessions ?? []).forEach((s) => {
+        if (!s.ended_at) return;
+        const dStr = s.ended_at.slice(0, 10);
+        uniqueStudyDays.add(dStr);
+        dailySecondsMap[dStr] = (dailySecondsMap[dStr] || 0) + (s.duration_seconds || 0);
+      });
+      const studyDates = Array.from(uniqueStudyDays);
 
       // 3. Fetch user's streak freezes (monthly grace freeze)
       const currentMonth = new Date().toISOString().slice(0, 7);
@@ -248,6 +264,8 @@ export function useMyStats(userId: string | undefined) {
         canRecoverWithSaver: peak.canRecoverWithSaver,
         brokenYesterdayDate: peak.brokenYesterdayDate,
         streakBeforeBreak: peak.streakBeforeBreak,
+        studyDates,
+        dailySecondsMap,
       };
     },
   });
