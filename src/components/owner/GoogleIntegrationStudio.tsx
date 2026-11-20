@@ -1,36 +1,41 @@
 import React, { useState, useEffect } from "react";
-import { Link2, Save, Key, Sparkles, CheckCircle2, AlertCircle, ExternalLink, ShieldCheck } from "lucide-react";
+import { Link2, Save, Key, Sparkles, CheckCircle2, AlertCircle, ExternalLink, ShieldCheck, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useConfigKey } from "@/lib/app-config";
 import { useSaveConfig } from "@/lib/save-config";
 
 export function GoogleIntegrationStudio() {
-  const savedClientId = useConfigKey<string>("google_client_id", "");
+  const savedClientId = useConfigKey<string>("google_client_id", "23262588702-7lh3n9bh2k6oiam316uf24m7beujd6uo.apps.googleusercontent.com");
   const savedEnabled = useConfigKey<boolean>("google_sync_enabled", true);
+  const savedAuthMode = useConfigKey<string>("google_auth_mode", "onetap");
   const save = useSaveConfig();
 
   const [clientId, setClientId] = useState(savedClientId);
   const [enabled, setEnabled] = useState(savedEnabled);
+  const [authMode, setAuthMode] = useState<"onetap" | "classic">(savedAuthMode === "classic" ? "classic" : "onetap");
   const [isDirty, setIsDirty] = useState(false);
 
   useEffect(() => {
-    setClientId(savedClientId);
+    setClientId(savedClientId || "23262588702-7lh3n9bh2k6oiam316uf24m7beujd6uo.apps.googleusercontent.com");
     setEnabled(savedEnabled);
+    setAuthMode(savedAuthMode === "classic" ? "classic" : "onetap");
     setIsDirty(false);
-  }, [savedClientId, savedEnabled]);
+  }, [savedClientId, savedEnabled, savedAuthMode]);
 
   const handleSave = async () => {
     try {
       await Promise.all([
         save.mutateAsync({ key: "google_client_id", value: clientId.trim() }),
         save.mutateAsync({ key: "google_sync_enabled", value: enabled }),
+        save.mutateAsync({ key: "google_auth_mode", value: authMode }),
       ]);
       if (typeof window !== "undefined") {
         localStorage.setItem("spark_google_client_id", clientId.trim());
+        localStorage.setItem("spark_google_auth_mode", authMode);
       }
       setIsDirty(false);
-      toast.success("Google Calendar & Tasks configuration saved successfully!");
+      toast.success("Google integration & sign-in mode saved successfully!");
     } catch {
       toast.error("Failed to save Google integration settings.");
     }
@@ -71,6 +76,100 @@ export function GoogleIntegrationStudio() {
 
       {/* Configuration Card */}
       <div className="rounded-3xl border border-border/80 bg-card p-6 shadow-sm space-y-6">
+        {/* Google Authentication Mode Switcher */}
+        <div className="space-y-3 p-5 rounded-2xl bg-muted/20 border border-border/60">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2">
+                <Zap className="size-4 text-brand" />
+                <h4 className="font-display font-black text-sm text-foreground">
+                  Google Sign-In Flow for Students
+                </h4>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Choose how students authenticate with Google on the sign-in / signup page.
+              </p>
+            </div>
+            <span className={`text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full border self-start sm:self-auto ${
+              authMode === "onetap"
+                ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+                : "bg-blue-500/10 text-blue-500 border-blue-500/20"
+            }`}>
+              Active: {authMode === "onetap" ? "Native One-Tap" : "Classic OAuth"}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+            {/* Mode 1: One-Tap GIS */}
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode("onetap");
+                setIsDirty(true);
+              }}
+              className={`text-left p-4 rounded-2xl border-2 transition-all cursor-pointer relative ${
+                authMode === "onetap"
+                  ? "border-brand bg-brand/5 shadow-sm ring-1 ring-brand/30"
+                  : "border-border/60 bg-card hover:border-border"
+              }`}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-black uppercase tracking-wider text-brand flex items-center gap-1.5">
+                  <Sparkles className="size-3.5" /> Google One-Tap & GIS
+                </span>
+                {authMode === "onetap" && (
+                  <CheckCircle2 className="size-4 text-brand shrink-0" />
+                )}
+              </div>
+              <p className="text-xs font-bold text-foreground mb-1">
+                Direct In-Page Token Sign-In
+              </p>
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                Renders Google's native floating prompt directly on sparkx-study.pages.dev. Users sign in with 1 click without ever leaving the page or seeing the raw Supabase URL on consent screens.
+              </p>
+              <div className="mt-2.5">
+                <span className="inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                  ⭐ Recommended (No URL redirect)
+                </span>
+              </div>
+            </button>
+
+            {/* Mode 2: Classic OAuth */}
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode("classic");
+                setIsDirty(true);
+              }}
+              className={`text-left p-4 rounded-2xl border-2 transition-all cursor-pointer relative ${
+                authMode === "classic"
+                  ? "border-brand bg-brand/5 shadow-sm ring-1 ring-brand/30"
+                  : "border-border/60 bg-card hover:border-border"
+              }`}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-black uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                  <Link2 className="size-3.5" /> Classic Supabase OAuth
+                </span>
+                {authMode === "classic" && (
+                  <CheckCircle2 className="size-4 text-brand shrink-0" />
+                )}
+              </div>
+              <p className="text-xs font-bold text-foreground mb-1">
+                Full Browser Redirect Flow
+              </p>
+              <p className="text-[11px] text-muted-foreground leading-relaxed">
+                What we had originally: redirects students through Supabase Auth (supabase.auth.signInWithOAuth) to the standard Google accounts approval screen and returns with a session redirect.
+              </p>
+              <div className="mt-2.5">
+                <span className="inline-block text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-muted text-muted-foreground">
+                  Original Flow
+                </span>
+              </div>
+            </button>
+          </div>
+        </div>
+
         {/* Enable / Disable Toggle */}
         <div className="flex items-center justify-between p-4 rounded-2xl bg-muted/20 border border-border/60">
           <div className="space-y-0.5">
