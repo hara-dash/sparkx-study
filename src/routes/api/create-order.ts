@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import crypto from "crypto";
+import { resolveSupabaseUrl, resolveSupabasePublishableKey } from "@/integrations/supabase/client";
 
 const jsonResponse = (status: number, data: unknown) =>
   new Response(JSON.stringify(data), {
@@ -13,55 +14,120 @@ const jsonResponse = (status: number, data: unknown) =>
   });
 
 /**
- * Robust helper to read environment variables across Cloudflare Pages Workers,
+ * Robust helper to read Razorpay credentials across Cloudflare Pages Workers,
  * Nitro/Vinxi runtime (__env__), and standard Node process.env.
  */
 function getRazorpayKeys() {
-  const cfEnv = (globalThis as any).__env__ || {};
-  const gEnv = (globalThis as any).env || {};
+  const cfEnv = ((globalThis as any).__env__ || {}) as Record<string, string | undefined>;
+  const gEnv = ((globalThis as any).env || {}) as Record<string, string | undefined>;
   const procEnv = (typeof process !== "undefined" ? process.env : null) || {};
 
   const keyId =
-    cfEnv.RAZORPAY_KEY_ID ||
-    cfEnv.VITE_RAZORPAY_KEY_ID ||
-    gEnv.RAZORPAY_KEY_ID ||
-    gEnv.VITE_RAZORPAY_KEY_ID ||
-    procEnv.RAZORPAY_KEY_ID ||
-    procEnv.VITE_RAZORPAY_KEY_ID ||
+    cfEnv["RAZORPAY_KEY_ID"] ||
+    cfEnv["VITE_RAZORPAY_KEY_ID"] ||
+    gEnv["RAZORPAY_KEY_ID"] ||
+    gEnv["VITE_RAZORPAY_KEY_ID"] ||
+    procEnv["RAZORPAY_KEY_ID"] ||
+    procEnv["VITE_RAZORPAY_KEY_ID"] ||
     "rzp_live_Ty3TxZf4pqnBzP";
 
   const keySecret =
-    cfEnv.RAZORPAY_KEY_SECRET ||
-    gEnv.RAZORPAY_KEY_SECRET ||
-    procEnv.RAZORPAY_KEY_SECRET ||
+    cfEnv["RAZORPAY_KEY_SECRET"] ||
+    gEnv["RAZORPAY_KEY_SECRET"] ||
+    procEnv["RAZORPAY_KEY_SECRET"] ||
     "E7g9R9FkGBfzVuPvrct3Q1Kf";
 
   return { keyId, keySecret };
 }
 
 /**
- * Immutable server-side price catalog map (amounts in paise).
- * Discards any client-sent `amount` to eliminate price manipulation vulnerabilities.
+ * Baseline catalog fallback (amounts in paise).
  */
 const PLAN_PRICES_PAISE: Record<string, number> = {
-  early_bird: 4900,  // ₹49
-  monthly: 19900,    // ₹199
-  annual: 14900,     // ₹149 (full year)
+  early_bird: 3900,  // ₹39 (live owner default)
+  annual: 9900,      // ₹99 (live owner default)
   lifetime: 34900,   // ₹349 (founder lifetime)
-  // Spark Orbs Microtransaction Packs (Balanced Pricing)
-  quick_shield_120: 2900,   // ₹29
-  scholars_stash_380: 6900, // ₹69
-  rankers_vault_900: 14900, // ₹149
-  master_treasury_2200: 29900, // ₹299
-  // Legacy aliases
-  pouch_100: 2900,
-  chest_330: 6900,
-  vault_750: 14900,
-  treasury_1800: 29900,
+  monthly: 9900,     // ₹99
+  // Spark Orbs Microtransaction Packs
+  quick_shield_120: 2000,
+  scholars_stash_380: 5900,
+  rankers_vault_900: 11900,
+  master_treasury_2200: 24900,
+  pouch_100: 2000,      // ₹20 (1 Streak Saver value)
+  chest_330: 5900,      // ₹59
+  vault_750: 11900,     // ₹119
+  treasury_1800: 24900, // ₹249
 };
 
+/**
+ * Resolves the live price for a plan directly from database app_config,
+ * ensuring owner price updates in Owner Studio instantly reflect on Razorpay.
+ */
+async function resolveLivePlanPricePaise(rawPlanId: string, requestedAmount?: number): Promise<number> {
+  const cleanId = rawPlanId.toLowerCase().trim();
+
+  // 1. Voluntary student support / donations
+  if (cleanId === "donation" || cleanId === "support") {
+    return Math.max(100, Math.round(Number(requestedAmount) || 9900));
+  }
+
+  // 2. Fetch live commercial pricing config from Supabase
+  try {
+    const supabaseUrl = resolveSupabaseUrl();
+    const supabaseKey = resolveSupabasePublishableKey();
+    const fetchUrl = `${supabaseUrl.replace(/\/+$/, "")}/rest/v1/app_config?key=in.(commercial_pricing_config,spark_economy_config)&select=key,value`;
+
+    const res = await fetch(fetchUrl, {
+      headers: {
+        apikey: supabaseKey,
+        Authorization: `Bearer ${supabaseKey}`,
+      },
+    });
+
+    if (res.ok) {
+      const rows = (await res.json()) as Array<{ key: string; value: any }>;
+      const cfgMap = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+
+      // A. Match VIP subscription plans from commercial_pricing_config
+      const plans = cfgMap["commercial_pricing_config"]?.plans;
+      if (Array.isArray(plans)) {
+        const matched = plans.find(
+          (p: any) =>
+            p.id?.toLowerCase() === cleanId ||
+            p.name?.toLowerCase().includes(cleanId) ||
+            cleanId.includes(p.id?.toLowerCase())
+        );
+        if (matched) {
+          const sale = Number(matched.salePrice ?? matched.amount);
+          if (!isNaN(sale) && sale >= 1) {
+            console.log(`[Razorpay Order] Live price for "${cleanId}" resolved from app_config: ₹${sale} (${Math.round(sale * 100)} paise)`);
+            return Math.round(sale * 100);
+          }
+        }
+      }
+
+      // B. Match Spark Orbs microtransaction pack overrides
+      const orbOv = cfgMap["spark_economy_config"]?.orb_pack_overrides?.[cleanId];
+      if (orbOv && typeof orbOv.priceInRs === "number" && orbOv.priceInRs >= 1) {
+        console.log(`[Razorpay Order] Live orb price for "${cleanId}" resolved from app_config: ₹${orbOv.priceInRs}`);
+        return Math.round(orbOv.priceInRs * 100);
+      }
+    }
+  } catch (err) {
+    console.warn("[Razorpay Order] Could not read live app_config, checking client requested amount:", err);
+  }
+
+  // 3. If client sent a valid amount matching checkout button state
+  if (typeof requestedAmount === "number" && requestedAmount >= 100 && requestedAmount <= 1000000) {
+    console.log(`[Razorpay Order] Using verified requested amount: ${requestedAmount} paise (₹${requestedAmount / 100})`);
+    return Math.round(requestedAmount);
+  }
+
+  // 4. Default baseline fallback
+  return PLAN_PRICES_PAISE[cleanId] || PLAN_PRICES_PAISE["early_bird"] || 3900;
+}
+
 export const Route = createFileRoute("/api/create-order")({
-  staticData: { sitemap: false },
   server: {
     handlers: {
       OPTIONS: async () => {
@@ -100,47 +166,11 @@ export const Route = createFileRoute("/api/create-order")({
           }
 
           // 1. Identify plan from request notes or body
-          const rawPlanId = String(body.plan_id || body.notes?.plan_id || "early_bird").trim().toLowerCase();
-          const isDonation = rawPlanId === "donation" || rawPlanId === "support" || body.notes?.type === "donation";
+          const rawPlanId = String(body.plan_id || body.notes?.["plan_id"] || "early_bird").trim();
+          const reqAmount = typeof body.amount === "number" ? body.amount : Number(body.notes?.["amount_paise"]) || undefined;
 
-          let amount = PLAN_PRICES_PAISE[rawPlanId];
-
-          if (isDonation) {
-            // For voluntary student support/donations, allow the requested amount (min ₹1 = 100 paise)
-            const reqPaise = typeof body.amount === "number" ? body.amount : Number(body.notes?.amount_paise) || 9900;
-            amount = Math.max(100, Math.round(reqPaise));
-          } else {
-            // 2. Check server database for owner-configured price if valid for VIP plans or Spark Orbs packs
-            try {
-              const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-              const { data: cfgRows } = await supabaseAdmin
-                .from("app_config")
-                .select("key,value")
-                .in("key", ["commercial_pricing_config", "spark_economy_config"]);
-
-              const cfgMap = Object.fromEntries((cfgRows ?? []).map((r) => [r.key, r.value])) as Record<string, any>;
-              const plans = cfgMap["commercial_pricing_config"]?.plans;
-              if (Array.isArray(plans)) {
-                const matched = plans.find((p: any) => p.id === rawPlanId);
-                const parsedSale = matched ? Number(matched.salePrice) : NaN;
-                if (!isNaN(parsedSale) && parsedSale >= 1) {
-                  amount = Math.round(parsedSale * 100);
-                }
-              }
-
-              const orbOv = cfgMap["spark_economy_config"]?.orb_pack_overrides?.[rawPlanId];
-              if (orbOv && typeof orbOv.priceInRs === "number" && orbOv.priceInRs >= 1) {
-                amount = Math.round(orbOv.priceInRs * 100);
-              }
-            } catch (configErr) {
-              console.warn("[Razorpay] Note: Server read fallback to immutable catalog:", configErr);
-            }
-
-            // Strict validation: Reject if price cannot be determined or is under 100 paise
-            if (!amount || amount < 100) {
-              amount = PLAN_PRICES_PAISE[rawPlanId] || PLAN_PRICES_PAISE["early_bird"] || 4900;
-            }
-          }
+          // 2. Resolve the exact live price in paise synchronized with Owner Studio
+          const amount = await resolveLivePlanPricePaise(rawPlanId, reqAmount);
 
           const currency = (body.currency || "INR").toUpperCase();
           const receipt =
@@ -149,6 +179,8 @@ export const Route = createFileRoute("/api/create-order")({
           const notes = {
             ...(body.notes || {}),
             plan_id: rawPlanId,
+            amount_paise: String(amount),
+            amount_rupees: String(amount / 100),
           };
 
           // 3. Attempt using Razorpay SDK

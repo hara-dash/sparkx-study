@@ -21,6 +21,7 @@ import {
   type SkoreQuestionHit,
 } from "@/lib/skore-data";
 import { MathView } from "@/components/MathView";
+import { useCommercialPricing, getEarlyBirdPrice } from "@/lib/razorpay";
 
 // ─── LATEX RENDERER ───────────────────────────────────────────────────────────
 function MathText({ text, className = "", isOption = false }: { text: string; className?: string; isOption?: boolean }) {
@@ -53,6 +54,8 @@ function ConfettiPop() {
 // ─── MAIN COMPONENT ───────────────────────────────────────────────────────────
 export function SparkSkoreEngine() {
   const isPremium = useIsPremium();
+  const { data: pricingConfig } = useCommercialPricing();
+  const earlyBirdPrice = getEarlyBirdPrice(pricingConfig);
   const [activeTab, setActiveTab] = useState<"tiers" | "practice" | "saved" | "advisory">("tiers");
 
   // ── Tier state ──
@@ -396,7 +399,7 @@ export function SparkSkoreEngine() {
               </span>
             ) : (
               <Button asChild size="sm" className="bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold shadow-md">
-                <Link to="/premium"><Crown className="size-3.5 mr-1.5" /> Unlock Xpro ₹49</Link>
+                <Link to="/premium"><Crown className="size-3.5 mr-1.5" /> Unlock Xpro ₹{earlyBirdPrice}</Link>
               </Button>
             )}
             <div className="text-right text-xs hidden lg:block">

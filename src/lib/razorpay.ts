@@ -2,30 +2,23 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 
-export interface PlanBonusGifts {
-  enabled: boolean;
-  isLimitedTime?: boolean;
-  limitedTimeBadge?: string;
-  orbs?: number;
-  streakSavers?: number;
-  avatarId?: string;
-  avatarName?: string;
-  extraFeatures?: string[];
-  note?: string;
-}
-
 export interface CommercialPlanConfig {
   id: "early_bird" | "annual" | "lifetime";
   name: string;
   tagline: string;
   badge?: string;
-  anchorPrice: number;
-  salePrice: number;
-  amountPaise: number;
+  anchorPrice: number; // Logical high original anchor price, e.g. 999
+  salePrice: number;   // Heavily discounted price, e.g. 49
+  amountPaise: number; // e.g. 4900
   days: number;
   features: string[];
   popular?: boolean;
-  bonusGifts?: PlanBonusGifts;
+  bonusGifts?: {
+    orbs?: number;
+    streakSavers?: number;
+    avatarId?: string;
+    badge?: string;
+  };
 }
 
 export interface CommercialPricingConfig {
@@ -40,7 +33,7 @@ export interface CommercialPricingConfig {
 
 export const DEFAULT_COMMERCIAL_CONFIG: CommercialPricingConfig = {
   enabled: true,
-  earlyBirdPromoBanner: "🔥 EARLY BIRD LAUNCH: ₹49 Special Offer Valid for First 49 Students Only!",
+  earlyBirdPromoBanner: "🔥 EARLY BIRD LAUNCH: ₹39 Special Offer Valid for First 49 Students Only!",
   earlyBirdSpotsTotal: 49,
   earlyBirdSpotsClaimed: 42,
   earlyAccessPromise: "⚡ SparkX PRO Exclusive: Early access to ALL upcoming advanced AI tools, mock exam engines, and smart study features completely FREE forever.",
@@ -51,15 +44,9 @@ export const DEFAULT_COMMERCIAL_CONFIG: CommercialPricingConfig = {
       tagline: "Unbeatable launch price for focused exam preparation",
       badge: "⚡ 95% OFF • FIRST 49 ONLY",
       anchorPrice: 999,
-      salePrice: 49,
-      amountPaise: 4900,
+      salePrice: 39,
+      amountPaise: 3900,
       days: 30,
-      bonusGifts: {
-        enabled: true,
-        orbs: 100,
-        streakSavers: 1,
-        extraFeatures: ["100 🔮 Bonus Spark Orbs", "1 🛡️ Streak Saver Shield"],
-      },
       features: [
         "Full NTA CBT Mock Exam Simulator",
         "10-Year Chapterwise PYQs & Verified Solutions",
@@ -76,19 +63,9 @@ export const DEFAULT_COMMERCIAL_CONFIG: CommercialPricingConfig = {
       badge: "👑 MOST POPULAR • VIP CHOICE",
       popular: true,
       anchorPrice: 2499,
-      salePrice: 149,
-      amountPaise: 14900,
+      salePrice: 99,
+      amountPaise: 9900,
       days: 365,
-      bonusGifts: {
-        enabled: true,
-        isLimitedTime: true,
-        limitedTimeBadge: "🔥 VIP BONUS BUNDLE",
-        orbs: 300,
-        streakSavers: 2,
-        avatarId: "outfit_pro_golden_robe",
-        avatarName: "Imperial Scholar Robe 👑",
-        extraFeatures: ["Imperial Scholar Robe 👑", "300 🔮 Bonus Orbs Gift"],
-      },
       features: [
         "Everything in Early Bird Pass",
         "Unlimited Mock Tests & Detailed Diagnostic Analytics",
@@ -108,16 +85,6 @@ export const DEFAULT_COMMERCIAL_CONFIG: CommercialPricingConfig = {
       salePrice: 349,
       amountPaise: 34900,
       days: 9999,
-      bonusGifts: {
-        enabled: true,
-        isLimitedTime: true,
-        limitedTimeBadge: "👑 FOUNDER ULTIMATE DROP",
-        orbs: 750,
-        streakSavers: 3,
-        avatarId: "pet_calico_cat",
-        avatarName: "Sleeping Mochi Pet 🐱",
-        extraFeatures: ["Sleeping Mochi Companion 🐱", "750 🔮 Founder Orbs", "Permanent VIP Founder Crest"],
-      },
       features: [
         "Permanent Lifetime VIP Access (No Expiry)",
         "JEE Main + Advanced + NEET + Boards Combined Vaults",
@@ -213,7 +180,7 @@ export function useCommercialPricing() {
  */
 export function getEarlyBirdPrice(config?: CommercialPricingConfig | null): number {
   const plan = config?.plans?.find((p) => p.id === "early_bird");
-  return plan?.salePrice ?? DEFAULT_COMMERCIAL_CONFIG.plans[0]?.salePrice ?? 49;
+  return plan?.salePrice ?? DEFAULT_COMMERCIAL_CONFIG.plans[0]?.salePrice ?? 39;
 }
 
 /**
@@ -223,7 +190,7 @@ export function getPlanPrice(config: CommercialPricingConfig | null | undefined,
   const plan = config?.plans?.find((p) => p.id === planId);
   if (plan) return plan.salePrice;
   const def = DEFAULT_COMMERCIAL_CONFIG.plans.find((p) => p.id === planId);
-  return def?.salePrice ?? 49;
+  return def?.salePrice ?? 39;
 }
 
 /**
@@ -310,6 +277,7 @@ export async function initiateRazorpayCheckout({
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
+        plan_id: plan.id,
         amount: amountPaise,
         currency: "INR",
         receipt: `spkx_${Date.now().toString(36)}`,
