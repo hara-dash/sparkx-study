@@ -275,7 +275,7 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
   });
 
   const fl = (profileQuery.data?.focus_layout as Record<string, any>) || {};
-  const currentTier = (fl["premium_tier"] as string) || "free";
+  const currentTier = (fl.premium_tier as string) || "free";
   const isVip = currentTier === "premium" || currentTier === "lifetime";
   const isBanned = detailQuery.data?.banned ?? false;
 
@@ -478,9 +478,11 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
   const sendNoticeMutation = useMutation({
     mutationFn: async (text: string) => {
       if (!text.trim()) throw new Error("Message cannot be empty");
-      const { error } = await supabase.rpc("admin_send_message", {
-        _user: row.user_id,
-        _text: text.trim(),
+      const { error } = await supabase.from("notifications").insert({
+        title: "⚡ Message from Study Spark Owner",
+        body: text.trim(),
+        kind: "owner",
+        link_url: "/you",
       });
       if (error) throw error;
     },
@@ -511,7 +513,7 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
     mutationFn: async (role: "moderator" | "user") => {
       const { error } = await supabase.rpc("admin_set_role", {
         _user: row.user_id,
-        _role: "moderator",
+        _role: role,
         _on: role === "moderator",
       });
       if (error) throw error;
@@ -589,9 +591,9 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
             variant={isBanned ? "secondary" : "destructive"}
             className="h-7 text-xs"
             disabled={banMutation.isPending}
-            onClick={async () => {
+            onClick={() => {
               if (isBanned) banMutation.mutate("clear");
-              else if (await confirm(`Are you sure you want to ban ${row.display_name}?`)) banMutation.mutate("ban");
+              else if (typeof window !== "undefined" && window.confirm(`Are you sure you want to ban ${row.display_name}?`)) banMutation.mutate("ban");
             }}
           >
             <ShieldAlert className="size-3 mr-1" />
