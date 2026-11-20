@@ -8,18 +8,18 @@ import { useSaveConfig } from "@/lib/save-config";
 export function GoogleIntegrationStudio() {
   const savedClientId = useConfigKey<string>("google_client_id", "23262588702-7lh3n9bh2k6oiam316uf24m7beujd6uo.apps.googleusercontent.com");
   const savedEnabled = useConfigKey<boolean>("google_sync_enabled", true);
-  const savedAuthMode = useConfigKey<string>("google_auth_mode", "classic");
+  const savedAuthMode = useConfigKey<string>("google_auth_mode", "onetap");
   const save = useSaveConfig();
 
   const [clientId, setClientId] = useState(savedClientId);
   const [enabled, setEnabled] = useState(savedEnabled);
-  const [authMode, setAuthMode] = useState<"onetap" | "classic">(savedAuthMode === "onetap" ? "onetap" : "classic");
+  const [authMode, setAuthMode] = useState<"onetap" | "classic">(savedAuthMode === "classic" ? "classic" : "onetap");
   const [isDirty, setIsDirty] = useState(false);
 
   useEffect(() => {
     setClientId(savedClientId || "23262588702-7lh3n9bh2k6oiam316uf24m7beujd6uo.apps.googleusercontent.com");
     setEnabled(savedEnabled);
-    setAuthMode(savedAuthMode === "onetap" ? "onetap" : "classic");
+    setAuthMode(savedAuthMode === "classic" ? "classic" : "onetap");
     setIsDirty(false);
   }, [savedClientId, savedEnabled, savedAuthMode]);
 
