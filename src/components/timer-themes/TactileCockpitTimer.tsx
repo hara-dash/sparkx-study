@@ -169,7 +169,13 @@ export function TactileCockpitTimer(props: TimerThemeProps) {
               <span className="text-[10px] font-black uppercase tracking-wider text-accent">
                 {mode === "focus" ? "FOCUS" : "BREAK"}
               </span>
-              <p className="font-display text-4xl sm:text-5xl font-black tabular-nums tracking-tight text-cream my-0.5">
+              <p
+                className={`font-display font-black tabular-nums text-cream my-0.5 transition-all ${
+                  clockText.length > 5
+                    ? "text-2xl sm:text-3xl tracking-tighter"
+                    : "text-4xl sm:text-5xl tracking-tight"
+                }`}
+              >
                 {clockText}
               </p>
               {isPomo && (

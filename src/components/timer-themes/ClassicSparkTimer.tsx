@@ -117,14 +117,18 @@ export function ClassicSparkTimer(props: TimerThemeProps) {
           />
         )}
         <div
-          className={`pointer-events-none grid size-48 place-items-center rounded-full bg-brand/20 md:size-60 ${
+          className={`pointer-events-none grid size-52 place-items-center rounded-full bg-brand/20 md:size-64 ${
             running ? "pulse-ring" : ""
           }`}
         />
-        <div className="absolute grid size-40 place-items-center rounded-full bg-brand text-center md:size-52 shadow-lg">
+        <div className="absolute grid size-44 place-items-center rounded-full bg-brand text-center md:size-56 shadow-lg">
           <div>
             <p
-              className="font-display text-5xl font-bold leading-none tabular-nums md:text-6xl text-cream"
+              className={`font-display font-bold leading-none tabular-nums text-cream transition-all ${
+                clockText.length > 5
+                  ? "text-3xl tracking-tighter md:text-4xl"
+                  : "text-5xl md:text-6xl"
+              }`}
               aria-label={`${modeLabel} timer ${clockText}`}
             >
               {clockText}

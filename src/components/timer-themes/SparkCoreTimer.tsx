@@ -1,4 +1,3 @@
-// @ts-nocheck -- pending schema/type alignment after external update
 import React, { useMemo } from "react";
 import { TimerThemeProps } from "./types";
 import { Button } from "@/components/ui/button";
@@ -173,7 +172,7 @@ export function SparkCoreTimer(props: TimerThemeProps) {
       <div className="relative my-4 flex flex-col items-center justify-center">
         {/* Reactor Outer Glow Ring */}
         <div
-          className={`relative flex size-[240px] sm:size-[250px] items-center justify-center rounded-full border-2 transition-all duration-700 ${stageConfig.ringBorder}`}
+          className={`relative flex size-[260px] sm:size-[275px] items-center justify-center rounded-full border-2 transition-all duration-700 ${stageConfig.ringBorder}`}
         >
           {/* Inner Pulsing Plasma Core */}
           <div
@@ -196,7 +195,11 @@ export function SparkCoreTimer(props: TimerThemeProps) {
 
             {/* Big Digits */}
             <p
-              className="font-display text-5xl sm:text-6xl font-black leading-none tabular-nums tracking-tight text-cream drop-shadow-[0_0_20px_rgba(245,158,11,0.3)]"
+              className={`font-display font-black leading-none tabular-nums text-cream drop-shadow-[0_0_20px_rgba(245,158,11,0.3)] transition-all ${
+                clockText.length > 5
+                  ? "text-3xl sm:text-4xl tracking-tighter"
+                  : "text-5xl sm:text-6xl tracking-tight"
+              }`}
             >
               {clockText}
             </p>

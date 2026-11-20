@@ -125,7 +125,7 @@ export function NeonEclipseTimer(props: TimerThemeProps) {
 
         {/* Outer Thin Luminous Halo Ring */}
         <div
-          className={`pointer-events-none size-44 rounded-full md:size-56 transition-all duration-500 border-[2.5px] ${
+          className={`pointer-events-none size-48 rounded-full md:size-60 transition-all duration-500 border-[2.5px] ${
             mode === "focus"
               ? "border-brand shadow-[0_0_24px_rgba(232,90,60,0.45)]"
               : "border-mint shadow-[0_0_24px_rgba(16,185,129,0.45)]"
@@ -133,10 +133,14 @@ export function NeonEclipseTimer(props: TimerThemeProps) {
         />
 
         {/* Inner Deep Charcoal Disc */}
-        <div className="absolute grid size-40 place-items-center rounded-full bg-[#16151E] text-center md:size-52 border border-white/10 shadow-inner">
+        <div className="absolute grid size-44 place-items-center rounded-full bg-[#16151E] text-center md:size-56 border border-white/10 shadow-inner">
           <div className="px-2">
             <p
-              className="font-display text-5xl font-bold leading-none tabular-nums md:text-6xl text-cream drop-shadow-[0_0_16px_rgba(250,245,239,0.15)]"
+              className={`font-display font-bold leading-none tabular-nums text-cream drop-shadow-[0_0_16px_rgba(250,245,239,0.15)] transition-all ${
+                clockText.length > 5
+                  ? "text-3xl tracking-tighter md:text-4xl"
+                  : "text-5xl md:text-6xl"
+              }`}
               aria-label={`${modeLabel} timer ${clockText}`}
             >
               {clockText}

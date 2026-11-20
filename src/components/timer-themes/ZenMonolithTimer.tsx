@@ -1,4 +1,3 @@
-// @ts-nocheck -- pending schema/type alignment after external update
 import React from "react";
 import { TimerThemeProps } from "./types";
 import { Button } from "@/components/ui/button";
@@ -98,7 +97,11 @@ export function ZenMonolithTimer(props: TimerThemeProps) {
       <div className="my-6 flex flex-col items-center justify-center text-center">
         {/* Massive Space Grotesk Tabular Digits */}
         <p
-          className="font-display text-6xl sm:text-7xl md:text-8xl font-black leading-none tabular-nums tracking-tighter text-cream drop-shadow-[0_0_28px_rgba(232,90,60,0.25)] select-none"
+          className={`font-display font-black leading-none tabular-nums tracking-tighter text-cream drop-shadow-[0_0_28px_rgba(232,90,60,0.25)] select-none transition-all ${
+            clockText.length > 5
+              ? "text-4xl sm:text-5xl md:text-6xl"
+              : "text-6xl sm:text-7xl md:text-8xl"
+          }`}
           aria-label={`${modeLabel} timer ${clockText}`}
         >
           {clockText}

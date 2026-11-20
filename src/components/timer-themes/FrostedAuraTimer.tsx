@@ -113,7 +113,7 @@ export function FrostedAuraTimer(props: TimerThemeProps) {
       <div className="relative my-3 grid place-items-center md:my-4">
         {/* Breathing Warm Coral/Mint Glow */}
         <div
-          className={`pointer-events-none absolute size-44 rounded-full md:size-56 transition-all duration-1000 ${
+          className={`pointer-events-none absolute size-48 rounded-full md:size-60 transition-all duration-1000 ${
             running
               ? mode === "focus"
                 ? "bg-brand/35 blur-2xl animate-pulse"
@@ -124,10 +124,14 @@ export function FrostedAuraTimer(props: TimerThemeProps) {
         />
 
         {/* Translucent Frosted Glass Lens */}
-        <div className="relative grid size-40 place-items-center rounded-full bg-white/[0.05] backdrop-blur-md text-center md:size-52 border border-white/15 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)]">
+        <div className="relative grid size-44 place-items-center rounded-full bg-white/[0.05] backdrop-blur-md text-center md:size-56 border border-white/15 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)]">
           <div className="px-2">
             <p
-              className="font-display text-5xl font-bold leading-none tabular-nums md:text-6xl text-cream drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]"
+              className={`font-display font-bold leading-none tabular-nums text-cream drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)] transition-all ${
+                clockText.length > 5
+                  ? "text-3xl tracking-tighter md:text-4xl"
+                  : "text-5xl md:text-6xl"
+              }`}
               aria-label={`${modeLabel} timer ${clockText}`}
             >
               {clockText}

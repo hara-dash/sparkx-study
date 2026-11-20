@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { requestNotificationPermission, sendStudyNotification } from "@/lib/browser-notifications";
 
 const KEY = "studyspark-alerts";
 
@@ -28,13 +29,13 @@ export function usePhaseAlerts(active: boolean) {
     const next = !enabled;
     setEnabled(next);
     localStorage.setItem(KEY, next ? "on" : "off");
-    if (next && "Notification" in window && Notification.permission === "default") void Notification.requestPermission();
+    if (next) void requestNotificationPermission();
   }, [enabled]);
 
   const ask = useCallback(() => {
     if (!enabled) return;
     try { const c = (ac.current ??= new AudioContext()); void c.resume().catch(() => {}); } catch { /* no audio */ }
-    if ("Notification" in window && Notification.permission === "default") void Notification.requestPermission().catch(() => {});
+    void requestNotificationPermission();
   }, [enabled]);
 
   useEffect(() => () => { void ac.current?.close().catch(() => {}); ac.current = null; }, []);
@@ -51,7 +52,12 @@ export function usePhaseAlerts(active: boolean) {
       o.onended = () => { o.disconnect(); g.disconnect(); };
     } catch { /* no audio */ }
     try { navigator.vibrate?.([200, 100, 200]); } catch { /* unavailable */ }
-    try { if ("Notification" in window && Notification.permission === "granted") new Notification(title); } catch { /* mobile may require push */ }
+    void sendStudyNotification({
+      title: "Study Spark Timer Alert",
+      body: title,
+      tag: "spark-phase-chime",
+      url: "/focus",
+    });
   }, [enabled]);
 
   return { chime, enabled, toggle, ask };

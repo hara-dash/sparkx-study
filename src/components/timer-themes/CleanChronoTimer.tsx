@@ -113,7 +113,7 @@ export function CleanChronoTimer(props: TimerThemeProps) {
 
       {/* Center Dial: The Clean Chrono SVG Gauge */}
       <div className="relative my-3 grid place-items-center md:my-4">
-        <div className="relative flex size-48 items-center justify-center md:size-60">
+        <div className="relative flex size-52 items-center justify-center md:size-64">
           <svg className="size-full -rotate-90 transform" viewBox="0 0 200 200">
             <defs>
               <linearGradient id="chronoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -156,7 +156,11 @@ export function CleanChronoTimer(props: TimerThemeProps) {
           {/* Center Digital Content */}
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
             <p
-              className="font-display text-5xl font-bold leading-none tabular-nums md:text-6xl text-cream"
+              className={`font-display font-bold leading-none tabular-nums text-cream transition-all ${
+                clockText.length > 5
+                  ? "text-3xl tracking-tighter md:text-4xl"
+                  : "text-5xl md:text-6xl"
+              }`}
               aria-label={`${modeLabel} timer ${clockText}`}
             >
               {clockText}

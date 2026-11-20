@@ -1,4 +1,3 @@
-// @ts-nocheck -- pending schema/type alignment after external update
 import React, { useMemo } from "react";
 import { TimerThemeProps } from "./types";
 import { Button } from "@/components/ui/button";
@@ -253,7 +252,11 @@ export function CosmicHaloTimer(props: TimerThemeProps) {
           {/* Center Digital HUD */}
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
             <p
-              className="font-display text-5xl sm:text-6xl font-bold leading-none tabular-nums tracking-tight text-cream drop-shadow-[0_0_24px_rgba(232,90,60,0.35)]"
+              className={`font-display font-bold leading-none tabular-nums text-cream drop-shadow-[0_0_24px_rgba(232,90,60,0.35)] transition-all ${
+                clockText.length > 5
+                  ? "text-3xl sm:text-4xl tracking-tighter"
+                  : "text-5xl sm:text-6xl tracking-tight"
+              }`}
               aria-label={`${modeLabel} timer ${clockText}`}
             >
               {clockText}

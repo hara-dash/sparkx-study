@@ -39,6 +39,11 @@ import {
 import { TimerDispatcher } from "@/components/timer-themes/TimerDispatcher";
 
 import { clock, formatDuration, useUser } from "@/lib/auth";
+import {
+  checkAndNotifyTimerInterval,
+  resetTimerIntervalNotifications,
+  maybeTriggerRareFeatureNotification,
+} from "@/lib/browser-notifications";
 
 const DEFAULT_SUBJECTS = ["Physics", "Chemistry", "Maths"];
 type Settings = { focus: number; brk: number; rounds: number };
@@ -69,7 +74,6 @@ const IDLE: TimerState = {
 };
 
 export const Route = createFileRoute("/_authenticated/focus")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Focus timer — Study Spark" },
@@ -254,10 +258,15 @@ function FocusPage() {
     }
   }, [timer, hydrated]);
 
-  // Wall-clock ticker: re-derive on every tick and whenever the tab becomes visible again.
+  // Wall-clock ticker: re-derive on every tick, trigger background interval alerts, and refresh on tab visibility
   useEffect(() => {
     if (!running) return;
-    const id = setInterval(() => setNow(Date.now()), 500);
+    const id = setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      const curElapsed = phaseSeconds(timer, t);
+      checkAndNotifyTimerInterval(curElapsed, isPomo, subject);
+    }, 1000);
     const onVis = () => setNow(Date.now());
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("focus", onVis);
@@ -266,7 +275,7 @@ function FocusPage() {
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("focus", onVis);
     };
-  }, [running]);
+  }, [running, isPomo, subject, timer]);
 
   // Heartbeat + keepalive activity so passive reading/lectures stay live in circles & focus room
   useEffect(() => {
@@ -362,17 +371,61 @@ function FocusPage() {
       if (taskId) {
         await supabase.rpc("link_session_task", { _timer_id: id, _task_id: taskId });
       }
+      let loggedSecs = 0;
       const { data, error } = await supabase.rpc("log_study_session", {
         _timer_id: id,
         _subject: v.subject.trim() || "Study",
         _mode: v.mode,
         _seconds: v.seconds,
       });
-      if (error) {
-        // Session vanished server-side (e.g. replaced on another device): still save the time.
-        throw error;
+
+      if (!error && typeof data === "number" && data > 0) {
+        loggedSecs = data;
+      } else {
+        // Resilient fallback for long multi-hour sessions or backgrounded timeouts
+        console.warn("[Focus] log_study_session RPC returned error or 0, falling back to direct save:", error);
+        if (user?.id) {
+          try {
+            const nowIso = new Date().toISOString();
+            const startedIso = new Date(Date.now() - v.seconds * 1000).toISOString();
+            const { error: directError } = await supabase
+              .from("study_sessions")
+              .insert({
+                user_id: user.id,
+                subject: v.subject.trim() || "Study",
+                seconds: v.seconds,
+                mode: v.mode,
+                started_at: startedIso,
+                ended_at: nowIso,
+                is_active: false,
+              });
+
+            if (!directError) {
+              loggedSecs = v.seconds;
+              try {
+                await supabase.rpc("award_study_rewards", {
+                  _user: user.id,
+                  _seconds: v.seconds,
+                });
+              } catch (rErr) {
+                console.warn("[Focus] award_study_rewards fallback ignored:", rErr);
+              }
+            } else {
+              console.error("[Focus] Direct study_sessions fallback failed:", directError);
+              queueOfflineSession(v.subject, v.seconds);
+              loggedSecs = v.seconds;
+            }
+          } catch (fbErr) {
+            console.error("[Focus] Fallback insert exception:", fbErr);
+            queueOfflineSession(v.subject, v.seconds);
+            loggedSecs = v.seconds;
+          }
+        } else {
+          queueOfflineSession(v.subject, v.seconds);
+          loggedSecs = v.seconds;
+        }
       }
-      return data ?? 0;
+      return loggedSecs;
     },
     onSuccess: (secs, v) => {
       if (!secs) { distractRef.current = 0; return; }
@@ -380,6 +433,12 @@ function FocusPage() {
       if (summaryEnabled && id && shouldShowSummary(id, secs, autoStart, v.mode)) setSummary({ id, seconds: secs, subject: v.subject, distractions: distractRef.current });
       distractRef.current = 0;
       toast.success(`Logged ${formatDuration(secs)} of ${v.subject || "study"}.`);
+
+      if (secs >= 3600) {
+        const count = parseInt(localStorage.getItem("spark_completed_sessions_count") || "0", 10);
+        localStorage.setItem("spark_completed_sessions_count", String(count + 1));
+        maybeTriggerRareFeatureNotification(user?.user_metadata?.first_name || user?.user_metadata?.name);
+      }
 
       for (const key of ["today", "week", "my-stats", "leaderboard", "streak-badge", "my-streak", "my-server-stats"]) {
         queryClient.invalidateQueries({ queryKey: [key] });
@@ -465,12 +524,14 @@ function FocusPage() {
   }, [secondsLeft, running, isPomo]);
 
   function clearTimer(type: TimerState["timerType"] = timerType) {
+    resetTimerIntervalNotifications();
     setTimer({ ...IDLE, timerType: type });
   }
 
   const done = !isPomo ? elapsed : mode === "focus" ? Math.min(phase, focusLen) : 0;
 
   function endAndSave(override?: number) {
+    resetTimerIntervalNotifications();
     const id = timer.sessionId;
     const secs = override ?? done;
     if (id || pendingSession.current) {
@@ -714,7 +775,7 @@ function FocusPage() {
 
     // Big Tabular Timer Clock
     ctx.fillStyle = "#FAF5EF";
-    ctx.font = "bold 78px 'Space Grotesk', -apple-system, monospace";
+    ctx.font = clockText.length > 5 ? "bold 58px 'Space Grotesk', -apple-system, monospace" : "bold 78px 'Space Grotesk', -apple-system, monospace";
     ctx.textAlign = "center";
     ctx.fillText(clockText, w / 2, 178);
 
@@ -890,7 +951,7 @@ function FocusPage() {
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
               <p
                 className="font-display font-bold leading-none tabular-nums"
-                style={{ fontSize: "min(22vw, 36dvh)" }}
+                style={{ fontSize: clockText.length > 5 ? "min(16vw, 26dvh)" : "min(22vw, 36dvh)" }}
               >
                 {clockText}
               </p>
