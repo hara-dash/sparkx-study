@@ -32,7 +32,6 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/_authenticated/owner")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Owner dashboard — Study Spark" },
@@ -92,7 +91,7 @@ const TAB_LABELS: Record<TabKey, string> = {
   fields: "Fields",
   pricing: "Pro Pass, Gifts & Pricing 💳🎁",
   streaks: "Streak Prizes & Savers 🛡️",
-  google: "Google & AI Scheduler 📅✨",
+  google: "Google & One-Tap Auth 📅⚡",
   avatars: "Avatars & Economy 🔮",
   freemium: "Freemium",
   keys: "Keys",
@@ -105,7 +104,7 @@ const GROUPS: { key: GroupKey; label: string; tabs: [TabKey, ...TabKey[]] }[] = 
   { key: "creative", label: "Creative Mode ⚡", tabs: ["creative", "timer"] },
   { key: "students", label: "Students", tabs: ["users", "circles", "feedback", "moderation"] },
   { key: "content", label: "Content", tabs: ["materials", "exams", "ai"] },
-  { key: "studio", label: "Studio", tabs: ["landing", "layout", "announcements", "control", "branding", "pages", "fields"] },
+  { key: "studio", label: "Studio", tabs: ["landing", "google", "layout", "announcements", "control", "branding", "pages", "fields"] },
   { key: "monetise", label: "Monetise & Perks", tabs: ["pricing", "streaks", "avatars", "keys", "freemium", "donations", "rewards"] },
   { key: "system", label: "System", tabs: ["stats"] },
 ];
