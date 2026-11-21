@@ -523,48 +523,8 @@ function AuthPage() {
                 {mode === "signin" ? "Your streak is waiting." : "Track hours, join circles, share wins."}
               </p>
 
-              {/* Input Form */}
-              <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
-                {mode === "signup" && (
-                  <input
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Your name"
-                    className="w-full rounded-2xl bg-[#1A1C24] px-4 py-3.5 text-sm font-medium text-white placeholder:text-neutral-500 border border-white/[0.08] outline-none transition-all focus:border-[#FF5A36]/70 focus:ring-2 focus:ring-[#FF5A36]/25"
-                  />
-                )}
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Email"
-                  className="w-full rounded-2xl bg-[#1A1C24] px-4 py-3.5 text-sm font-medium text-white placeholder:text-neutral-500 border border-white/[0.08] outline-none transition-all focus:border-[#FF5A36]/70 focus:ring-2 focus:ring-[#FF5A36]/25"
-                />
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Password (min 6 characters)"
-                  className="w-full rounded-2xl bg-[#1A1C24] px-4 py-3.5 text-sm font-medium text-white placeholder:text-neutral-500 border border-white/[0.08] outline-none transition-all focus:border-[#FF5A36]/70 focus:ring-2 focus:ring-[#FF5A36]/25"
-                />
-
-                {/* Primary Action Button with gentle magnetic physics */}
-                <MagneticButton strength={0.18} maxDistance={16}>
-                  <Button
-                    type="submit"
-                    disabled={busy}
-                    className="mt-2 w-full rounded-2xl bg-gradient-to-r from-[#FF5A36] to-[#FF451A] hover:from-[#FF6B4A] hover:to-[#FF5A36] text-white py-3.5 font-display font-extrabold text-base shadow-lg shadow-[#FF5A36]/25 transition active:scale-[0.98] disabled:opacity-60 cursor-pointer"
-                  >
-                    {busy ? "One sec…" : mode === "signup" ? "Create account" : "Sign in"}
-                  </Button>
-                </MagneticButton>
-              </form>
-
-              {/* Google Sign In Area: One-Tap GIS or Classic OAuth */}
-              <div className="mt-4 flex flex-col items-center justify-center w-full">
+              {/* Primary: Google One-Tap / OAuth Sign In */}
+              <div className="mt-6 flex flex-col items-center justify-center w-full">
                 {isOneTap ? (
                   <div className="w-full flex flex-col items-center justify-center">
                     <div
@@ -600,11 +560,6 @@ function AuthPage() {
                         className="absolute inset-0 w-full h-full opacity-[0.0001] z-10 cursor-pointer flex items-center justify-center overflow-hidden"
                       />
                     </div>
-
-                    <p className="mt-2.5 text-[11px] font-medium text-neutral-400 text-center flex items-center justify-center gap-1.5">
-                      <span className="text-emerald-500">●</span>
-                      <span>One-Tap Direct Sign In (sparkx-study.pages.dev)</span>
-                    </p>
                   </div>
                 ) : (
                   <div className="w-full flex flex-col items-center justify-center">
@@ -622,12 +577,55 @@ function AuthPage() {
                       </svg>
                       <span>{googleBusy ? "Opening Google…" : "Continue with Google"}</span>
                     </button>
-                    <p className="mt-2.5 text-[11px] font-medium text-neutral-400 text-center">
-                      Standard Google OAuth sign-in
-                    </p>
                   </div>
                 )}
               </div>
+
+              {/* Clean Divider */}
+              <div className="relative my-5 flex items-center justify-center">
+                <div className="w-full border-t border-white/10" />
+                <span className="absolute bg-[#12141C] px-3 text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+                  or with email
+                </span>
+              </div>
+
+              {/* Input Form */}
+              <form onSubmit={handleSubmit} className="space-y-3.5">
+                {mode === "signup" && (
+                  <input
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Your name"
+                    className="w-full rounded-2xl bg-[#1A1C24] px-4 py-3.5 text-sm font-medium text-white placeholder:text-neutral-500 border border-white/[0.08] outline-none transition-all focus:border-[#FF5A36]/70 focus:ring-2 focus:ring-[#FF5A36]/25"
+                  />
+                )}
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Email"
+                  className="w-full rounded-2xl bg-[#1A1C24] px-4 py-3.5 text-sm font-medium text-white placeholder:text-neutral-500 border border-white/[0.08] outline-none transition-all focus:border-[#FF5A36]/70 focus:ring-2 focus:ring-[#FF5A36]/25"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Password (min 6 characters)"
+                  className="w-full rounded-2xl bg-[#1A1C24] px-4 py-3.5 text-sm font-medium text-white placeholder:text-neutral-500 border border-white/[0.08] outline-none transition-all focus:border-[#FF5A36]/70 focus:ring-2 focus:ring-[#FF5A36]/25"
+                />
+
+                {/* Submit Action Button */}
+                <Button
+                  type="submit"
+                  disabled={busy}
+                  className="mt-2 w-full rounded-2xl bg-gradient-to-r from-[#FF5A36] to-[#FF451A] hover:from-[#FF6B4A] hover:to-[#FF5A36] text-white py-3.5 font-display font-extrabold text-base shadow-lg shadow-[#FF5A36]/25 transition active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+                >
+                  {busy ? "One sec…" : mode === "signup" ? "Create account" : "Sign in with email"}
+                </Button>
+              </form>
 
               {/* Bottom Split Links */}
               <div className="mt-5 flex items-center justify-between text-xs font-bold text-neutral-400">

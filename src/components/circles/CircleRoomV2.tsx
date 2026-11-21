@@ -165,14 +165,13 @@ export function CircleRoomV2({ circleId }: { circleId: string }) {
           </Button>
 
           <div className="flex items-center gap-2">
-            <CircleInvite circleId={circleId} />
-
             {canManage && (
               <Button
                 asChild
                 variant="ghost"
                 size="sm"
                 className="rounded-2xl text-muted-foreground hover:text-foreground size-9 p-0"
+                title="Circle Settings"
               >
                 <Link to="/circle-settings/$circleId" params={{ circleId }}>
                   <Settings className="size-4" />
@@ -707,6 +706,12 @@ function CircleMembersSection({
           );
         })}
       </div>
+
+      {canManage && (
+        <div className="rounded-3xl border border-border/80 bg-card p-6 shadow-sm">
+          <CircleInvite circleId={circleId} />
+        </div>
+      )}
     </div>
   );
 }
