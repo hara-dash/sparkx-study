@@ -16,6 +16,7 @@ import { CircleStudyHall } from "@/components/studyicon/CircleStudyHall";
 import { useSparkEconomyConfig } from "@/lib/spark-orbs";
 import { useChatRulesAccepted, ChatRulesModal, useChatModeration } from "@/components/CommunityModeration";
 import { useLiveStudyPeers, readLocalRunningStudy } from "@/lib/live-study-presence";
+import { resolveCircleVisual } from "./CirclesLobbyV2";
 import { Button } from "@/components/ui/button";
 import {
   Flame,
@@ -56,13 +57,6 @@ interface Member {
   } | null;
 }
 
-interface FloatingHighFive {
-  id: string;
-  x: number;
-  y: number;
-  emoji: string;
-}
-
 export function CircleRoomV2({ circleId }: { circleId: string }) {
   const { user } = useUser();
   const isAdmin = useIsAdmin();
@@ -71,7 +65,6 @@ export function CircleRoomV2({ circleId }: { circleId: string }) {
 
   const [tab, setTab] = useState<Tab>("desks");
   const [showInviteModal, setShowInviteModal] = useState(false);
-  const [floatingParticles, setFloatingParticles] = useState<FloatingHighFive[]>([]);
 
   // Fetch Circle Metadata
   const circle = useQuery({
@@ -152,48 +145,11 @@ export function CircleRoomV2({ circleId }: { circleId: string }) {
     return (weekLeaderboard.data ?? []).reduce((n, r) => n + r.seconds, 0);
   }, [weekLeaderboard.data]);
 
-  const goalHours = circle.data?.weekly_goal_hours || 25;
-  const goalProgressPct = Math.min(100, Math.round((weekTotalSeconds / (goalHours * 3600)) * 100));
-
-  // Trigger floating high-five particle
-  const triggerHighFive = (e: React.MouseEvent, targetName: string) => {
-    const rect = (e.target as HTMLElement).getBoundingClientRect();
-    const emojis = ["✋", "🔥", "⚡", "👏", "🚀", "💪"];
-    const id = `${Date.now()}-${Math.random()}`;
-    const newParticle: FloatingHighFive = {
-      id,
-      x: rect.left + rect.width / 2,
-      y: rect.top,
-      emoji: emojis[Math.floor(Math.random() * emojis.length)],
-    };
-    setFloatingParticles((prev) => [...prev, newParticle]);
-    setTimeout(() => {
-      setFloatingParticles((prev) => prev.filter((p) => p.id !== id));
-    }, 1500);
-    toast.success(`High-five sent to ${targetName}! Keep up the momentum! 🔥`);
-  };
+  const theme = resolveCircleVisual(circle.data?.emoji);
 
   return (
     <AppShell>
       <div className="space-y-6 pb-12 max-w-5xl mx-auto">
-        {/* Floating Celebration Particles */}
-        <div className="fixed inset-0 pointer-events-none z-50">
-          <AnimatePresence>
-            {floatingParticles.map((particle) => (
-              <motion.div
-                key={particle.id}
-                initial={{ opacity: 1, scale: 0.8, x: particle.x - 16, y: particle.y }}
-                animate={{ opacity: 0, scale: 1.8, y: particle.y - 120, x: particle.x - 16 + (Math.random() * 60 - 30) }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 1.2, ease: "easeOut" }}
-                className="absolute text-3xl drop-shadow-md select-none"
-              >
-                {particle.emoji}
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </div>
-
         {/* Back and Navigation Bar */}
         <div className="flex items-center justify-between gap-3 text-xs">
           <Button
@@ -232,8 +188,8 @@ export function CircleRoomV2({ circleId }: { circleId: string }) {
 
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="flex items-start gap-4">
-              <div className="size-16 sm:size-20 rounded-3xl bg-gradient-to-br from-brand/20 to-amber-500/10 border-2 border-brand/30 flex items-center justify-center text-3xl sm:text-4xl shadow-xl shrink-0">
-                {circle.data?.emoji || "⚡"}
+              <div className={`size-16 sm:size-20 rounded-3xl bg-gradient-to-br ${theme.glowClass} border-2 flex items-center justify-center text-3xl sm:text-4xl shadow-xl shrink-0`}>
+                {theme.icon}
               </div>
 
               <div className="space-y-1.5">
@@ -265,13 +221,22 @@ export function CircleRoomV2({ circleId }: { circleId: string }) {
                   <span>•</span>
                   <span className="flex items-center gap-1 text-emerald-400 font-bold">
                     <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>{activeMemberIds.size} studying right now</span>
+                    <span>{activeMemberIds.size} studying now</span>
                   </span>
                   <span>•</span>
                   <span className="flex items-center gap-1 text-amber-400 font-semibold">
                     <Clock className="size-3.5" />
                     <span>{formatDuration(todayTotalSeconds)} today</span>
                   </span>
+                  {weekTotalSeconds > 0 && (
+                    <>
+                      <span>•</span>
+                      <span className="flex items-center gap-1 text-sky-400 font-semibold">
+                        <Target className="size-3.5" />
+                        <span>{formatDuration(weekTotalSeconds)} this week</span>
+                      </span>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -281,10 +246,10 @@ export function CircleRoomV2({ circleId }: { circleId: string }) {
               {isMember ? (
                 <Button
                   asChild
-                  className="rounded-2xl h-12 px-6 font-display font-extrabold text-sm uppercase tracking-wider bg-gradient-to-r from-[#FF5A36] to-[#FF451A] hover:from-[#FF6B4A] hover:to-[#FF5A36] text-white shadow-lg shadow-[#FF5A36]/30 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2"
+                  className="rounded-2xl h-11 px-6 font-display font-extrabold text-xs uppercase tracking-wider bg-gradient-to-r from-[#FF5A36] to-[#FF451A] hover:from-[#FF6B4A] hover:to-[#FF5A36] text-white shadow-lg shadow-[#FF5A36]/30 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2"
                 >
                   <Link to="/focus" search={{ circleId }}>
-                    <Play className="size-4 fill-white" />
+                    <Play className="size-3.5 fill-white" />
                     <span>Take a Desk & Study</span>
                   </Link>
                 </Button>
@@ -296,27 +261,6 @@ export function CircleRoomV2({ circleId }: { circleId: string }) {
                   userId={user?.id || ""}
                 />
               )}
-            </div>
-          </div>
-
-          {/* Weekly Goal Progress Bar */}
-          <div className="mt-6 pt-5 border-t border-white/10 space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-white/70 flex items-center gap-1.5">
-                <Target className="size-3.5 text-brand" />
-                <span>Circle Weekly Study Target</span>
-              </span>
-              <span className="font-mono text-white/90 font-bold">
-                {formatDuration(weekTotalSeconds)} / {goalHours}h ({goalProgressPct}%)
-              </span>
-            </div>
-            <div className="h-2.5 w-full bg-white/10 rounded-full overflow-hidden p-0.5">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${goalProgressPct}%` }}
-                transition={{ duration: 0.8, ease: "easeOut" }}
-                className="h-full bg-gradient-to-r from-[#FF5A36] via-amber-400 to-emerald-400 rounded-full"
-              />
             </div>
           </div>
         </div>

@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from "motion/react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/AppShell";
-import { CircleAvatar } from "@/components/CircleAvatar";
 import { useIsAdmin, useUser } from "@/lib/auth";
 import { CircleMembership } from "@/components/CircleMembership";
 import { useLiveStudyPeers, readLocalRunningStudy } from "@/lib/live-study-presence";
@@ -17,36 +16,93 @@ import {
   Search,
   Plus,
   X,
-  Clock,
   ArrowRight,
   ShieldCheck,
-  Target,
-  BookOpen,
-  Code2,
-  Moon,
   Compass,
   MessageCircle,
-  Radio,
   Play,
-  Trophy,
-  Coffee,
   CheckCircle2,
-  SlidersHorizontal,
 } from "lucide-react";
 
-export type FilterTab = "all" | "joined" | "official" | "live" | "custom";
-export type VibeTag = "all" | "exam" | "code" | "pomodoro" | "night" | "general";
+export type FilterTab = "all" | "live" | "joined" | "official";
 
-const COLOR_PRESETS = [
-  { id: "brand", label: "Ember Flame", gradient: "from-[#FF5A36] to-[#FF8A00]", border: "border-[#FF5A36]/40", glow: "rgba(255,90,54,0.15)", text: "text-[#FF5A36]", bg: "bg-[#FF5A36]/15" },
-  { id: "accent", label: "Solar Gold", gradient: "from-[#F59E0B] to-[#FBBF24]", border: "border-amber-500/40", glow: "rgba(245,158,11,0.15)", text: "text-amber-500", bg: "bg-amber-500/15" },
-  { id: "mint", label: "Cyber Emerald", gradient: "from-[#10B981] to-[#34D399]", border: "border-emerald-500/40", glow: "rgba(16,185,129,0.15)", text: "text-emerald-500", bg: "bg-emerald-500/15" },
-  { id: "cyan", label: "Celestial Cyan", gradient: "from-[#0EA5E9] to-[#38BDF8]", border: "border-sky-500/40", glow: "rgba(14,165,233,0.15)", text: "text-sky-500", bg: "bg-sky-500/15" },
-  { id: "violet", label: "Arcane Purple", gradient: "from-[#8B5CF6] to-[#A855F7]", border: "border-purple-500/40", glow: "rgba(139,92,246,0.15)", text: "text-purple-500", bg: "bg-purple-500/15" },
-  { id: "ink", label: "Deep Obsidian", gradient: "from-[#334155] to-[#475569]", border: "border-slate-500/40", glow: "rgba(71,85,105,0.15)", text: "text-slate-400", bg: "bg-slate-500/15" },
+export interface CircleThemeConfig {
+  id: string;
+  label: string;
+  icon: string;
+  dotClass: string;
+  glowClass: string;
+  badgeClass: string;
+}
+
+export const CIRCLE_THEMES: CircleThemeConfig[] = [
+  {
+    id: "brand",
+    label: "Flame Orange",
+    icon: "🔥",
+    dotClass: "bg-brand",
+    glowClass: "from-[#FF5A36]/25 to-[#FF8A00]/10 border-[#FF5A36]/40 text-[#FF5A36]",
+    badgeClass: "bg-brand/15 text-brand border-brand/30",
+  },
+  {
+    id: "accent",
+    label: "Amber Gold",
+    icon: "🌟",
+    dotClass: "bg-accent",
+    glowClass: "from-amber-500/25 to-yellow-500/10 border-amber-500/40 text-amber-400",
+    badgeClass: "bg-amber-500/15 text-amber-400 border-amber-500/30",
+  },
+  {
+    id: "mint",
+    label: "Emerald Mint",
+    icon: "🌿",
+    dotClass: "bg-mint",
+    glowClass: "from-emerald-500/25 to-teal-500/10 border-emerald-500/40 text-emerald-400",
+    badgeClass: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
+  },
+  {
+    id: "cyan",
+    label: "Celestial Cyan",
+    icon: "⚡",
+    dotClass: "bg-sky-500",
+    glowClass: "from-sky-500/25 to-cyan-500/10 border-sky-500/40 text-sky-400",
+    badgeClass: "bg-sky-500/15 text-sky-400 border-sky-500/30",
+  },
+  {
+    id: "purple",
+    label: "Arcane Purple",
+    icon: "🔮",
+    dotClass: "bg-purple-500",
+    glowClass: "from-purple-500/25 to-indigo-500/10 border-purple-500/40 text-purple-400",
+    badgeClass: "bg-purple-500/15 text-purple-400 border-purple-500/30",
+  },
+  {
+    id: "ink",
+    label: "Midnight Obsidian",
+    icon: "🌑",
+    dotClass: "bg-slate-500",
+    glowClass: "from-slate-600/30 to-slate-800/20 border-slate-500/40 text-slate-300",
+    badgeClass: "bg-slate-500/15 text-slate-300 border-slate-500/30",
+  },
 ];
 
-const EMOJI_PRESETS = ["⚡", "🔥", "🎯", "📚", "🚀", "💻", "🧠", "🌙", "☕", "🛡️", "🌟", "🏆"];
+export function resolveCircleVisual(rawEmoji?: string | null): CircleThemeConfig {
+  const str = (rawEmoji || "").trim();
+  const matched = CIRCLE_THEMES.find((t) => t.id === str);
+  if (matched) return matched;
+  // If it's an explicit emoji character (e.g. 🎯, 📚, 💻)
+  if (str && str.length <= 4) {
+    return {
+      id: "custom",
+      label: "Custom",
+      icon: str,
+      dotClass: "bg-brand",
+      glowClass: "from-brand/25 to-amber-500/10 border-brand/40 text-brand",
+      badgeClass: "bg-brand/15 text-brand border-brand/30",
+    };
+  }
+  return CIRCLE_THEMES[0];
+}
 
 export function CirclesLobbyV2() {
   const { user } = useUser();
@@ -57,14 +113,11 @@ export function CirclesLobbyV2() {
   const [openCreate, setOpenCreate] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [selectedEmoji, setSelectedEmoji] = useState("⚡");
-  const [selectedColor, setSelectedColor] = useState("brand");
-  const [weeklyGoal, setWeeklyGoal] = useState<number>(25);
+  const [selectedThemeId, setSelectedThemeId] = useState("brand");
   const [isOfficialChoice, setIsOfficialChoice] = useState(false);
 
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<FilterTab>("all");
-  const [vibe, setVibe] = useState<VibeTag>("all");
 
   const livePeers = useLiveStudyPeers();
   const localStudy = readLocalRunningStudy();
@@ -131,74 +184,49 @@ export function CirclesLobbyV2() {
         .insert({
           name: name.trim(),
           description: description.trim(),
-          emoji: selectedEmoji,
+          emoji: selectedThemeId,
           owner_id: user.id,
           is_official: isAdmin && isOfficialChoice,
           is_listed: true,
-          weekly_goal_hours: weeklyGoal,
         })
         .select("id")
         .single();
       if (error) throw error;
-      return data;
+
+      // Automatically join newly created circle
+      await supabase.from("group_members").insert({
+        group_id: data.id,
+        user_id: user.id,
+      });
+
+      return data.id;
     },
-    onSuccess: (data) => {
+    onSuccess: (newCircleId) => {
+      toast.success("Circle created successfully! Entering study hall...");
+      void queryClient.invalidateQueries({ queryKey: ["circles"] });
+      void queryClient.invalidateQueries({ queryKey: ["my-circles"] });
+      setOpenCreate(false);
       setName("");
       setDescription("");
-      setOpenCreate(false);
-      toast.success("Study circle created! Welcome to your new study home.");
-      queryClient.invalidateQueries({ queryKey: ["circles"] });
-      if (data?.id) {
-        void navigate({ to: "/circles/$circleId", params: { circleId: data.id } });
+      if (newCircleId) {
+        void navigate({ to: "/circles/$circleId", params: { circleId: newCircleId } });
       }
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not create circle"),
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Failed to create circle"),
   });
 
-  // Filter circles
+  // Filtered Circles List
   const filteredCircles = useMemo(() => {
     let list = circles.data ?? [];
 
-    // Tab filter
     if (tab === "joined" && user) {
-      list = list.filter((c) => c.group_members?.some((m) => m.user_id === user.id));
+      list = list.filter((c) => c.group_members?.some((m) => m.user_id === user.id) || c.owner_id === user.id);
     } else if (tab === "official") {
       list = list.filter((c) => c.is_official);
     } else if (tab === "live") {
       list = list.filter((c) => (circleLiveCounts.get(c.id) ?? 0) > 0);
-    } else if (tab === "custom") {
-      list = list.filter(
-        (c) =>
-          !c.is_official &&
-          (c.is_listed ||
-            c.owner_id === user?.id ||
-            isAdmin ||
-            c.group_members?.some((m) => m.user_id === user?.id))
-      );
-    } else {
-      list = list.filter(
-        (c) =>
-          c.is_official ||
-          c.is_listed ||
-          c.owner_id === user?.id ||
-          isAdmin ||
-          c.group_members?.some((m) => m.user_id === user?.id)
-      );
     }
 
-    // Vibe filter
-    if (vibe !== "all") {
-      list = list.filter((c) => {
-        const text = `${c.name} ${c.description || ""}`.toLowerCase();
-        if (vibe === "exam") return /jee|neet|upsc|sat|gate|board|exam|physics|math|chem/i.test(text);
-        if (vibe === "code") return /code|coding|dev|python|react|tech|algo|dsa|web/i.test(text);
-        if (vibe === "pomodoro") return /pomodoro|deep|focus|timer|streak/i.test(text);
-        if (vibe === "night") return /night|owl|late|midnight|quiet/i.test(text);
-        return true;
-      });
-    }
-
-    // Search query
     if (search.trim()) {
       const q = search.toLowerCase().trim();
       list = list.filter(
@@ -208,19 +236,19 @@ export function CirclesLobbyV2() {
       );
     }
 
-    // Sort: circles with live peers first, then by member count
+    // Sort: Live studying circles first, then official, then alphabetical
     return [...list].sort((a, b) => {
       const liveA = circleLiveCounts.get(a.id) ?? 0;
       const liveB = circleLiveCounts.get(b.id) ?? 0;
       if (liveB !== liveA) return liveB - liveA;
-      return (b.group_members?.length ?? 0) - (a.group_members?.length ?? 0);
+      if (a.is_official !== b.is_official) return a.is_official ? -1 : 1;
+      return a.name.localeCompare(b.name);
     });
-  }, [circles.data, tab, vibe, search, user, isAdmin, circleLiveCounts]);
+  }, [circles.data, tab, search, user, circleLiveCounts]);
 
-  // Find most active circle for quick jump
   const mostActiveCircle = useMemo(() => {
-    let topCircle = null;
     let maxLive = 0;
+    let topCircle: (typeof circles.data)[0] | null = null;
     (circles.data ?? []).forEach((c) => {
       const live = circleLiveCounts.get(c.id) ?? 0;
       if (live > maxLive) {
@@ -228,22 +256,24 @@ export function CirclesLobbyV2() {
         topCircle = c;
       }
     });
-    return topCircle || circles.data?.[0] || null;
+    return topCircle;
   }, [circles.data, circleLiveCounts]);
 
-  const activeColor = COLOR_PRESETS.find((p) => p.id === selectedColor) || COLOR_PRESETS[0];
+  const totalMembersCount = useMemo(() => {
+    return (circles.data ?? []).reduce((acc, c) => acc + (c.group_members?.length || 0), 0);
+  }, [circles.data]);
 
   return (
     <AppShell>
       <div className="space-y-6 pb-12 max-w-6xl mx-auto">
-        {/* Top Community Navigation Breadcrumb */}
+        {/* Navigation Bar */}
         <div className="flex items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2 text-muted-foreground font-semibold">
-            <span className="flex items-center gap-1 text-brand">
-              <Compass className="size-3.5" /> Study Spark Social
+            <span className="flex items-center gap-1.5 text-brand font-bold">
+              <Compass className="size-3.5" /> Study Spark
             </span>
             <span>/</span>
-            <span className="text-foreground font-bold">Circles Hub</span>
+            <span className="text-foreground font-extrabold">Study Circles</span>
           </div>
           <Button asChild variant="ghost" size="sm" className="rounded-2xl font-bold text-muted-foreground hover:text-foreground">
             <Link to="/feed">
@@ -252,54 +282,62 @@ export function CirclesLobbyV2() {
           </Button>
         </div>
 
-        {/* Hero Banner with Ambient Glow & Live Radar */}
-        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#12141F] via-[#0E1018] to-[#0A0C13] p-6 sm:p-8 text-white shadow-2xl">
+        {/* Hero Card: Aesthetic, High-End Obsidian Glass */}
+        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#131625] via-[#0E101A] to-[#0A0C14] p-6 sm:p-8 text-white shadow-2xl">
           <div className="absolute -top-24 -right-24 size-80 rounded-full bg-brand/15 blur-3xl pointer-events-none" />
           <div className="absolute -bottom-24 -left-24 size-80 rounded-full bg-cyan-500/10 blur-3xl pointer-events-none" />
 
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-3 max-w-2xl">
+            <div className="space-y-2.5 max-w-2xl">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/15 border border-brand/30 px-3 py-1 text-xs font-black uppercase tracking-wider text-brand">
                   <Sparkles className="size-3.5" /> Virtual Study Library
                 </span>
 
                 {totalGlobalActive > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-black text-emerald-400">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-bold text-emerald-400">
                     <span className="relative flex size-2">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                       <span className="relative inline-flex rounded-full size-2 bg-emerald-500" />
                     </span>
-                    <span>{totalGlobalActive} studying now across circles</span>
+                    <span>{totalGlobalActive} studying now</span>
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-white/5 border border-white/10 px-3 py-1 text-xs font-semibold text-white/60">
-                    <Radio className="size-3.5 text-white/40" /> Live Synchronous Desks
+                    <span>Synchronous Desks Ready</span>
                   </span>
                 )}
               </div>
 
-              <h1 className="font-display text-3xl sm:text-5xl font-black tracking-tight leading-tight">
-                Study Circles.
-                <br />
-                <span className="bg-gradient-to-r from-white via-white/90 to-white/60 bg-clip-text text-transparent">
-                  Study together. Stay accountable.
-                </span>
+              <h1 className="font-display text-3xl sm:text-4xl font-black tracking-tight text-white">
+                Study Circles
               </h1>
 
-              <p className="text-xs sm:text-sm text-white/70 leading-relaxed">
-                Join private or open virtual study halls. Claim a desk with your 3D avatar, run synchronized pomodoros, send high-fives, and climb the circle leaderboard together.
+              <p className="text-xs sm:text-sm text-white/70 leading-relaxed max-w-xl">
+                Take a desk, focus with 3D avatars, run synchronized timers, and keep your daily streak alive with your peers.
               </p>
+
+              <div className="flex items-center gap-4 pt-1 text-xs font-bold text-white/60 flex-wrap">
+                <span className="flex items-center gap-1.5">
+                  <Users className="size-3.5 text-brand" />
+                  <span>{totalMembersCount} students joined</span>
+                </span>
+                <span>•</span>
+                <span className="flex items-center gap-1.5">
+                  <span className="text-amber-400">🏛️</span>
+                  <span>{circles.data?.length ?? 0} active circles</span>
+                </span>
+              </div>
             </div>
 
-            {/* Quick Actions Card */}
-            <div className="flex flex-col sm:flex-row md:flex-col gap-3 shrink-0">
+            {/* Quick Actions */}
+            <div className="flex flex-col sm:flex-row md:flex-col gap-2.5 shrink-0">
               <Button
                 onClick={() => setOpenCreate(true)}
-                className="rounded-2xl h-12 px-6 font-display font-extrabold text-sm uppercase tracking-wider bg-gradient-to-r from-[#FF5A36] to-[#FF451A] hover:from-[#FF6B4A] hover:to-[#FF5A36] text-white shadow-lg shadow-[#FF5A36]/30 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2"
+                className="rounded-2xl h-11 px-6 font-display font-extrabold text-xs uppercase tracking-wider bg-gradient-to-r from-[#FF5A36] to-[#FF451A] hover:from-[#FF6B4A] hover:to-[#FF5A36] text-white shadow-lg shadow-[#FF5A36]/30 active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-2"
               >
                 <Plus className="size-4" />
-                <span>Create New Circle</span>
+                <span>Create Circle</span>
               </Button>
 
               {mostActiveCircle && (
@@ -316,116 +354,59 @@ export function CirclesLobbyV2() {
               )}
             </div>
           </div>
-
-          {/* Quick Metrics Ribbon */}
-          <div className="mt-8 pt-6 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="rounded-2xl bg-white/[0.03] border border-white/5 p-3.5">
-              <span className="text-[11px] font-bold text-white/50 uppercase tracking-wider block">Total Circles</span>
-              <span className="font-display text-2xl font-black text-white mt-0.5 block">{circles.data?.length ?? 0}</span>
-            </div>
-            <div className="rounded-2xl bg-white/[0.03] border border-white/5 p-3.5">
-              <span className="text-[11px] font-bold text-white/50 uppercase tracking-wider block">Live Study Desks</span>
-              <span className="font-display text-2xl font-black text-emerald-400 mt-0.5 flex items-center gap-1.5">
-                <Flame className="size-5 fill-emerald-400" /> {totalGlobalActive}
-              </span>
-            </div>
-            <div className="rounded-2xl bg-white/[0.03] border border-white/5 p-3.5">
-              <span className="text-[11px] font-bold text-white/50 uppercase tracking-wider block">Registered Peers</span>
-              <span className="font-display text-2xl font-black text-amber-400 mt-0.5 block">
-                {(circles.data ?? []).reduce((acc, c) => acc + (c.group_members?.length || 0), 0)}
-              </span>
-            </div>
-            <div className="rounded-2xl bg-white/[0.03] border border-white/5 p-3.5">
-              <span className="text-[11px] font-bold text-white/50 uppercase tracking-wider block">Weekly Target</span>
-              <span className="font-display text-2xl font-black text-sky-400 mt-0.5 flex items-center gap-1">
-                <Target className="size-5" /> 25h/avg
-              </span>
-            </div>
-          </div>
         </div>
 
-        {/* Filter & Search Bar */}
-        <div className="space-y-3">
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-            {/* Primary Filter Tabs */}
-            <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none" role="tablist">
-              {[
-                { id: "all", label: "All Circles", icon: Compass },
-                { id: "live", label: "Live Desks 🔥", icon: Flame, badge: totalGlobalActive > 0 ? String(totalGlobalActive) : null },
-                { id: "joined", label: "My Circles", icon: Users },
-                { id: "official", label: "Official Sparks ⭐", icon: ShieldCheck },
-                { id: "custom", label: "Student Created", icon: BookOpen },
-              ].map((t) => {
-                const Icon = t.icon;
-                const active = tab === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    onClick={() => setTab(t.id as FilterTab)}
-                    className={`shrink-0 px-4 py-2 rounded-2xl font-display font-extrabold text-xs transition-all flex items-center gap-1.5 cursor-pointer border ${
-                      active
-                        ? "bg-foreground text-background border-foreground shadow-sm"
-                        : "bg-card text-muted-foreground border-border/80 hover:text-foreground hover:border-border"
-                    }`}
-                  >
-                    <Icon className="size-3.5" />
-                    <span>{t.label}</span>
-                    {t.badge && (
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${active ? "bg-background text-foreground" : "bg-emerald-500/20 text-emerald-500"}`}>
-                        {t.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Search Input */}
-            <div className="relative min-w-[240px]">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search circles by name or topic…"
-                className="w-full pl-9 pr-8 py-2 rounded-2xl bg-card border border-border/80 text-xs font-semibold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand"
-              />
-              {search && (
+        {/* Clean Filter & Search Controls */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          {/* Segmented Filter Tabs */}
+          <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none" role="tablist">
+            {[
+              { id: "all", label: "All Circles" },
+              { id: "live", label: "Live Desks 🔥", badge: totalGlobalActive > 0 ? String(totalGlobalActive) : null },
+              { id: "joined", label: "My Circles" },
+              { id: "official", label: "Official ⭐" },
+            ].map((t) => {
+              const active = tab === t.id;
+              return (
                 <button
-                  type="button"
-                  onClick={() => setSearch("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                  key={t.id}
+                  onClick={() => setTab(t.id as FilterTab)}
+                  className={`shrink-0 px-4 py-2 rounded-2xl font-display font-extrabold text-xs transition-all flex items-center gap-1.5 cursor-pointer border ${
+                    active
+                      ? "bg-foreground text-background border-foreground shadow-sm"
+                      : "bg-card text-muted-foreground border-border/80 hover:text-foreground hover:border-border"
+                  }`}
                 >
-                  <X className="size-3.5" />
+                  <span>{t.label}</span>
+                  {t.badge && (
+                    <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${active ? "bg-background text-foreground" : "bg-emerald-500/20 text-emerald-500"}`}>
+                      {t.badge}
+                    </span>
+                  )}
                 </button>
-              )}
-            </div>
+              );
+            })}
           </div>
 
-          {/* Vibe / Topic Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-[11px]">
-            <span className="text-muted-foreground font-bold shrink-0 flex items-center gap-1 px-1">
-              <SlidersHorizontal className="size-3" /> Focus Vibe:
-            </span>
-            {[
-              { id: "all", label: "All Topics" },
-              { id: "exam", label: "🎯 Exam Prep (JEE/NEET/Boards)" },
-              { id: "code", label: "💻 Coding & Tech" },
-              { id: "pomodoro", label: "⏱️ Deep Pomodoro" },
-              { id: "night", label: "🌙 Night Owls" },
-            ].map((v) => (
+          {/* Search Box */}
+          <div className="relative min-w-[240px]">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search circles by name or topic…"
+              className="w-full pl-9 pr-8 py-2 rounded-2xl bg-card border border-border/80 text-xs font-semibold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand"
+            />
+            {search && (
               <button
-                key={v.id}
-                onClick={() => setVibe(v.id as VibeTag)}
-                className={`shrink-0 px-3 py-1 rounded-xl font-bold transition-all cursor-pointer ${
-                  vibe === v.id
-                    ? "bg-brand/15 text-brand border border-brand/30"
-                    : "bg-muted/30 text-muted-foreground hover:text-foreground border border-transparent"
-                }`}
+                type="button"
+                onClick={() => setSearch("")}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
               >
-                {v.label}
+                <X className="size-3.5" />
               </button>
-            ))}
+            )}
           </div>
         </div>
 
@@ -438,9 +419,9 @@ export function CirclesLobbyV2() {
             <div className="space-y-1 max-w-md mx-auto">
               <h3 className="font-display font-black text-lg text-foreground">No Study Circles Found</h3>
               <p className="text-xs text-muted-foreground">
-                {search || tab !== "all" || vibe !== "all"
-                  ? "Try clearing your search or filter tags to discover more study halls."
-                  : "Be the pioneer! Create the very first study circle and invite your classmates to study with you."}
+                {search || tab !== "all"
+                  ? "Try clearing your search or switching filter tabs to discover more rooms."
+                  : "Be the pioneer! Create a study circle and invite classmates to study together."}
               </p>
             </div>
             <Button
@@ -454,22 +435,24 @@ export function CirclesLobbyV2() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredCircles.map((circle) => {
               const liveCount = circleLiveCounts.get(circle.id) ?? 0;
-              const isMember = circle.group_members?.some((m) => m.user_id === user?.id);
+              const isMember = circle.group_members?.some((m) => m.user_id === user?.id) || circle.owner_id === user?.id;
               const isOwner = circle.owner_id === user?.id;
               const memberCount = circle.group_members?.length ?? 0;
+              const theme = resolveCircleVisual(circle.emoji);
 
               return (
                 <motion.div
                   key={circle.id}
                   whileHover={{ y: -3 }}
-                  transition={{ duration: 0.18 }}
+                  transition={{ duration: 0.16 }}
                   className="group relative rounded-3xl border border-border/80 bg-card/90 hover:border-brand/40 hover:shadow-xl hover:shadow-brand/5 p-5 flex flex-col justify-between gap-4 transition-all overflow-hidden"
                 >
-                  {/* Ambient Card Header Accent */}
+                  {/* Card Header */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="size-12 rounded-2xl bg-gradient-to-br from-brand/20 to-amber-500/10 border border-brand/20 flex items-center justify-center text-2xl shrink-0 group-hover:scale-105 transition-transform shadow-sm">
-                        {circle.emoji || "⚡"}
+                      {/* Theme Avatar with Glowing Gradient Border */}
+                      <div className={`size-12 rounded-2xl bg-gradient-to-br ${theme.glowClass} border flex items-center justify-center text-2xl shrink-0 group-hover:scale-105 transition-transform shadow-sm`}>
+                        {theme.icon}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
@@ -502,7 +485,7 @@ export function CirclesLobbyV2() {
                       </span>
                     ) : (
                       <span className="text-[10px] font-bold text-muted-foreground bg-muted/40 px-2 py-0.5 rounded-full">
-                        {circle.weekly_goal_hours ? `${circle.weekly_goal_hours}h goal` : "Library"}
+                        {theme.label.split(" ")[0]}
                       </span>
                     )}
                   </div>
@@ -512,23 +495,12 @@ export function CirclesLobbyV2() {
                     {circle.description || "A dedicated study room for students to focus, track milestones, and keep streaks alive."}
                   </p>
 
-                  {/* Card Bottom: Member Stack & Action CTA */}
+                  {/* Card Bottom: Action CTA */}
                   <div className="pt-3 border-t border-border/60 flex items-center justify-between gap-3">
-                    <div className="flex items-center -space-x-2 overflow-hidden py-1">
-                      {(circle.group_members ?? []).slice(0, 4).map((m, idx) => (
-                        <div
-                          key={m.user_id || idx}
-                          className="size-7 rounded-full bg-muted border-2 border-card flex items-center justify-center text-[10px] font-black text-muted-foreground uppercase"
-                        >
-                          ●
-                        </div>
-                      ))}
-                      {memberCount > 4 && (
-                        <div className="size-7 rounded-full bg-muted/80 border-2 border-card flex items-center justify-center text-[10px] font-bold text-muted-foreground">
-                          +{memberCount - 4}
-                        </div>
-                      )}
-                    </div>
+                    <span className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1">
+                      <span className={`size-2 rounded-full ${theme.dotClass}`} />
+                      <span>{theme.label}</span>
+                    </span>
 
                     <div className="flex items-center gap-1.5">
                       {isMember ? (
@@ -558,7 +530,7 @@ export function CirclesLobbyV2() {
           </div>
         )}
 
-        {/* Modal: Create Circle with Live Interactive Preview */}
+        {/* Modal: Create Circle */}
         <AnimatePresence>
           {openCreate && (
             <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
@@ -566,7 +538,7 @@ export function CirclesLobbyV2() {
                 initial={{ opacity: 0, scale: 0.95, y: 10 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                className="relative w-full max-w-xl rounded-3xl border border-white/10 bg-[#12141C] text-white shadow-2xl p-6 sm:p-7 space-y-5 overflow-hidden"
+                className="relative w-full max-w-lg rounded-3xl border border-white/10 bg-[#12141C] text-white shadow-2xl p-6 sm:p-7 space-y-5 overflow-hidden"
               >
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
@@ -575,7 +547,7 @@ export function CirclesLobbyV2() {
                       <span>Create a Study Circle</span>
                     </h3>
                     <p className="text-xs text-white/60">
-                      Design your virtual library room and invite study partners.
+                      Create your virtual library room and invite study partners.
                     </p>
                   </div>
                   <button
@@ -603,8 +575,9 @@ export function CirclesLobbyV2() {
                       type="text"
                       required
                       value={name}
+                      maxLength={40}
                       onChange={(e) => setName(e.target.value)}
-                      placeholder="e.g. JEE 2027 Conquerors, Late Night Code, Daily 5-Hour Club"
+                      placeholder="e.g. JEE 2026 Advanced Sprint, Late Night Code"
                       className="w-full rounded-2xl bg-white/[0.04] border border-white/10 px-4 py-3 text-sm font-medium text-white placeholder:text-white/30 focus:outline-none focus:border-brand"
                     />
                   </div>
@@ -612,55 +585,45 @@ export function CirclesLobbyV2() {
                   {/* Description Input */}
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold uppercase tracking-wider text-white/70">
-                      Description & Goals
+                      Goal or Rules
                     </label>
                     <textarea
                       rows={2}
+                      maxLength={160}
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
-                      placeholder="What is this circle about? Which exam, syllabus or schedule are you targeting?"
+                      placeholder="e.g. Daily 4-hour pomodoro sprints & doubt clearing."
                       className="w-full rounded-2xl bg-white/[0.04] border border-white/10 px-4 py-3 text-xs font-medium text-white placeholder:text-white/30 focus:outline-none focus:border-brand resize-none"
                     />
                   </div>
 
-                  {/* Emoji & Icon Selection */}
+                  {/* Theme Selection */}
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold uppercase tracking-wider text-white/70">
-                      Circle Icon Emoji
+                      Circle Theme Accent
                     </label>
-                    <div className="flex flex-wrap gap-2">
-                      {EMOJI_PRESETS.map((emoji) => (
-                        <button
-                          key={emoji}
-                          type="button"
-                          onClick={() => setSelectedEmoji(emoji)}
-                          className={`size-10 rounded-xl text-lg flex items-center justify-center transition-all cursor-pointer border ${
-                            selectedEmoji === emoji
-                              ? "bg-brand/20 border-brand scale-110 shadow-sm"
-                              : "bg-white/[0.04] border-white/10 hover:border-white/20"
-                          }`}
-                        >
-                          {emoji}
-                        </button>
-                      ))}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {CIRCLE_THEMES.map((theme) => {
+                        const active = selectedThemeId === theme.id;
+                        return (
+                          <button
+                            key={theme.id}
+                            type="button"
+                            onClick={() => setSelectedThemeId(theme.id)}
+                            className={`flex items-center gap-2 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                              active
+                                ? "bg-white/10 border-brand ring-2 ring-brand/30 shadow-sm"
+                                : "bg-white/[0.03] border-white/10 hover:border-white/20"
+                            }`}
+                          >
+                            <span className="text-lg">{theme.icon}</span>
+                            <div className="min-w-0">
+                              <span className="text-xs font-bold text-white block truncate">{theme.label}</span>
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
-                  </div>
-
-                  {/* Weekly Goal Hours Slider */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold uppercase tracking-wider text-white/70">Weekly Study Target</span>
-                      <span className="font-extrabold text-brand font-mono">{weeklyGoal} Hours / week</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={10}
-                      max={70}
-                      step={5}
-                      value={weeklyGoal}
-                      onChange={(e) => setWeeklyGoal(Number(e.target.value))}
-                      className="w-full accent-[#FF5A36] cursor-pointer"
-                    />
                   </div>
 
                   {/* Admin: Official Circle Toggle */}
