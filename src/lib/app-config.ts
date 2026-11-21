@@ -302,6 +302,19 @@ export function useLandingVersion(): "classic" | "beta" {
   return useConfig().landingVersion ?? "beta";
 }
 
+export type CirclesUiVersion = "v2" | "classic";
+
+export function useCirclesUiVersion(): CirclesUiVersion {
+  const raw = useConfigRaw();
+  if (typeof window !== "undefined") {
+    try {
+      const local = window.localStorage.getItem("sparkx_circles_ui_version");
+      if (local === "classic" || local === "v2") return local;
+    } catch {}
+  }
+  return raw["circles_ui_version"] === "classic" ? "classic" : "v2";
+}
+
 export function useNav() {
   const { nav, flags } = useConfig();
   const pages = useQuery({

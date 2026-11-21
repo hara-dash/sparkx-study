@@ -17,6 +17,8 @@ import { CircleStudyHall } from "@/components/studyicon/CircleStudyHall";
 import { useSparkEconomyConfig } from "@/lib/spark-orbs";
 import { useChatRulesAccepted, ChatRulesModal, useChatModeration, WarningOverlay } from "@/components/CommunityModeration";
 import { Button } from "@/components/ui/button";
+import { useCirclesUiVersion } from "@/lib/app-config";
+import { CircleRoomV2 } from "@/components/circles/CircleRoomV2";
 
 const TABS = [
   { id: "home", label: "Home", Icon: Home },
@@ -62,6 +64,16 @@ function useCircleLive(memberIds: string[]) {
 
 function CircleDetail() {
   const { circleId } = Route.useParams();
+  const circlesUiVersion = useCirclesUiVersion();
+
+  if (circlesUiVersion === "v2") {
+    return <CircleRoomV2 circleId={circleId} />;
+  }
+
+  return <ClassicCircleDetail circleId={circleId} />;
+}
+
+function ClassicCircleDetail({ circleId }: { circleId: string }) {
   const { tab = "home" } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const { user } = useUser();

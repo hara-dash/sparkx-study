@@ -7,6 +7,8 @@ import { AppShell } from "@/components/AppShell";
 import { CircleAvatar } from "@/components/CircleAvatar";
 import { useIsAdmin, useUser } from "@/lib/auth";
 import { CircleMembership } from "@/components/CircleMembership";
+import { useCirclesUiVersion } from "@/lib/app-config";
+import { CirclesLobbyV2 } from "@/components/circles/CirclesLobbyV2";
 import {
   ArrowUpRight,
   MessageCircle,
@@ -22,7 +24,6 @@ import {
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/circles/")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Study circles — Study Spark" },
@@ -44,6 +45,16 @@ const colors = ["brand", "accent", "mint", "ink"];
 type FilterTab = "all" | "joined" | "official" | "custom";
 
 function CirclesPage() {
+  const circlesUiVersion = useCirclesUiVersion();
+
+  if (circlesUiVersion === "v2") {
+    return <CirclesLobbyV2 />;
+  }
+
+  return <ClassicCirclesLobby />;
+}
+
+function ClassicCirclesLobby() {
   const { user } = useUser();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);

@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Zap } from "lucide-react";
+import { Zap, Sparkles } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/lib/auth";
+import { useSaveConfig } from "@/lib/save-config";
+import { useCirclesUiVersion } from "@/lib/app-config";
 
 // Owner Components
 import { CreativeModeStudio } from "@/components/owner/CreativeModeStudio";
@@ -253,6 +255,22 @@ function OwnerDashboard() {
 
 function Circles() {
   const qc = useQueryClient();
+  const currentVersion = useCirclesUiVersion();
+  const save = useSaveConfig();
+
+  const handleSelectVersion = async (version: "v2" | "classic") => {
+    try {
+      if (typeof window !== "undefined") {
+        localStorage.setItem("sparkx_circles_ui_version", version);
+      }
+      await save.mutateAsync({ key: "circles_ui_version", value: version });
+      toast.success(version === "v2" ? "Switched to V2 Modern Circles Experience!" : "Rolled back to V1 Classic Circles Experience.");
+      void qc.invalidateQueries({ queryKey: ["app-config"] });
+    } catch {
+      toast.error("Failed to update circles version.");
+    }
+  };
+
   const q = useQuery({
     queryKey: ["owner-circles"],
     queryFn: async () => {
@@ -286,8 +304,71 @@ function Circles() {
   }
 
   return (
-    <section className={`${card} space-y-2`}>
-      <h3 className="font-display text-base font-bold text-foreground">Study Circles</h3>
+    <section className={`${card} space-y-4`}>
+      {/* Circles UI Version Control Card */}
+      <div className="rounded-2xl border border-border/80 bg-card p-4 space-y-3 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h4 className="font-display font-bold text-sm text-foreground flex items-center gap-1.5">
+              <Sparkles className="size-4 text-brand" />
+              <span>Circles Experience Version</span>
+            </h4>
+            <p className="text-xs text-muted-foreground">
+              Upgrade students to the modern interactive Study Hall or rollback to the classic view anytime.
+            </p>
+          </div>
+          <span className={`text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border self-start sm:self-auto ${
+            currentVersion === "v2"
+              ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
+              : "bg-muted text-muted-foreground border-border"
+          }`}>
+            {currentVersion === "v2" ? "V2 Modern Studio" : "V1 Classic"}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button
+            type="button"
+            onClick={() => void handleSelectVersion("v2")}
+            className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+              currentVersion === "v2"
+                ? "border-brand bg-brand/10 shadow-sm"
+                : "border-border hover:border-border/80 bg-background/50"
+            }`}
+          >
+            <div className="flex items-center justify-between mb-1">
+              <span className="font-bold text-sm text-foreground">V2 Modern Studio ⚡</span>
+              <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-brand/20 text-brand">Recommended</span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Interactive 2D Study Hall with live student desks, animated avatars, study timer pulse, rich leaderboard podium, high-five kudos, and modern glassmorphic cards.
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleSelectVersion("classic")}
+            className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+              currentVersion === "classic"
+                ? "border-brand bg-brand/10 shadow-sm"
+                : "border-border hover:border-border/80 bg-background/50"
+            }`}
+          >
+            <div className="flex items-center justify-between mb-1">
+              <span className="font-bold text-sm text-foreground">V1 Classic</span>
+              <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Legacy Rollback</span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              The original straightforward circle list and tabs. Select this to rollback at any time.
+            </p>
+          </button>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between">
+        <h3 className="font-display text-base font-bold text-foreground">Registered Study Circles</h3>
+        <span className="text-xs text-muted-foreground">{q.data?.length ?? 0} total</span>
+      </div>
       {q.data?.length === 0 && <p className="text-sm text-muted-foreground">No circles yet.</p>}
       {q.data?.map((g) => (
         <div key={g.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-cream/70 dark:bg-muted/40 p-3 border border-border/70">
