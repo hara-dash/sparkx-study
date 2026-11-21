@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { Zap } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -162,7 +163,19 @@ function OwnerDashboard() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex items-center gap-2 text-xs flex-wrap">
+            <Button
+              size="sm"
+              variant={tab === "google" ? "default" : "outline"}
+              onClick={() => {
+                setGroup("studio");
+                setTab("google");
+              }}
+              className="rounded-2xl border-brand/40 text-xs font-bold gap-1.5 shrink-0 bg-brand/10 hover:bg-brand/20 text-brand"
+            >
+              <Zap className="size-3.5" />
+              <span>Google & One-Tap Auth ⚡</span>
+            </Button>
             <div className="rounded-2xl bg-card border border-border px-3 py-1.5 shadow-sm">
               <span className="text-muted-foreground font-medium">Students: </span>
               <span className="font-bold text-foreground tabular-nums">{s?.users_total ?? "—"}</span>
