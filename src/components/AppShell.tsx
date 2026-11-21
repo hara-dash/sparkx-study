@@ -586,7 +586,10 @@ function FloatingMiniTimer() {
         return;
       }
       try {
-        const raw = localStorage.getItem("sprout-timer");
+        const raw =
+          localStorage.getItem("spark-timer-state") ||
+          localStorage.getItem("sprout-timer") ||
+          localStorage.getItem("sprout-timer-v1");
         if (!raw) {
           setRunningTimer(null);
           return;

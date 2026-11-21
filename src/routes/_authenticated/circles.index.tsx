@@ -40,7 +40,13 @@ export const Route = createFileRoute("/_authenticated/circles/")({
   component: CirclesPage,
 });
 
-const colors = ["brand", "accent", "mint", "ink"];
+const COLOR_THEMES = [
+  { id: "brand", label: "Flame Orange", emoji: "🔥", dotClass: "bg-brand" },
+  { id: "accent", label: "Amber Gold", emoji: "🌟", dotClass: "bg-accent" },
+  { id: "mint", label: "Emerald Mint", emoji: "🌿", dotClass: "bg-mint" },
+  { id: "ink", label: "Midnight Obsidian", emoji: "🌑", dotClass: "bg-ink" },
+];
+const colors = COLOR_THEMES.map((t) => t.id);
 
 type FilterTab = "all" | "joined" | "official" | "custom";
 
@@ -233,18 +239,28 @@ function ClassicCirclesLobby() {
                 className="w-full rounded-2xl border border-ink/10 bg-card px-4 py-3 text-sm font-semibold outline-none focus:border-brand resize-none"
               />
 
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-ink/60">Color Accent:</span>
-                {colors.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setSelectedColor(c)}
-                    className={`size-6 rounded-full transition-transform ${
-                      c === "brand" ? "bg-brand" : c === "accent" ? "bg-accent" : c === "mint" ? "bg-mint" : "bg-ink"
-                    } ${selectedColor === c ? "scale-125 ring-2 ring-offset-2 ring-brand" : "opacity-75"}`}
-                  />
-                ))}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-ink/70">Circle Theme Color</label>
+                <div className="flex flex-wrap items-center gap-2">
+                  {COLOR_THEMES.map((theme) => {
+                    const active = selectedColor === theme.id;
+                    return (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        onClick={() => setSelectedColor(theme.id)}
+                        className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold transition-all border ${
+                          active
+                            ? "border-brand bg-brand/10 text-foreground ring-2 ring-brand/30 shadow-xs"
+                            : "border-ink/10 bg-card text-ink/65 hover:bg-muted/50"
+                        }`}
+                      >
+                        <span className={`size-3 rounded-full ${theme.dotClass} shrink-0`} />
+                        <span>{theme.emoji} {theme.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {isAdmin && (
@@ -338,11 +354,21 @@ function ClassicCirclesLobby() {
                 >
                   <span className="inline-flex items-center gap-1.5">
                     <Users className="size-3.5" />
-                    {circle.is_official
-                      ? "Official Circle"
-                      : circle.is_listed
-                      ? "Public Community"
-                      : "Private Circle"}
+                    <span>
+                      {circle.emoji === "mint"
+                        ? "🌿 Mint"
+                        : circle.emoji === "accent"
+                        ? "🌟 Amber"
+                        : circle.emoji === "ink"
+                        ? "🌑 Obsidian"
+                        : "🔥 Flame"}{" "}
+                      ·{" "}
+                      {circle.is_official
+                        ? "Official Circle"
+                        : circle.is_listed
+                        ? "Public Community"
+                        : "Private Circle"}
+                    </span>
                   </span>
                   <span>{joined ? "Joined ✓" : "Open"}</span>
                 </div>

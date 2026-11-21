@@ -254,6 +254,10 @@ function FocusPage() {
   useEffect(() => {
     if (hydrated) {
       localStorage.setItem(TIMER_KEY, JSON.stringify(timer));
+      try {
+        localStorage.setItem("sprout-timer", JSON.stringify(timer));
+        localStorage.setItem("sprout-timer-v1", JSON.stringify(timer));
+      } catch {}
       notifyStudyStateChanged();
     }
   }, [timer, hydrated]);
@@ -282,8 +286,14 @@ function FocusPage() {
     if (!timer.sessionId) return;
     const id = timer.sessionId;
     const beat = () => {
-      void supabase.rpc("heartbeat_study_session", { _timer_id: id });
-      void supabase.rpc("record_study_activity", { _timer_id: id });
+      void supabase.rpc("heartbeat_study_session", { _timer_id: id }).catch(() => {});
+      void supabase.rpc("record_study_activity", { _timer_id: id }).catch(() => {});
+      try {
+        void supabase
+          .from("study_sessions")
+          .update({ updated_at: new Date().toISOString() } as any)
+          .eq("id", id);
+      } catch {}
     };
     beat();
     const h = setInterval(beat, 25_000);

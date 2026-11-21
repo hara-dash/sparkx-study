@@ -4,8 +4,12 @@ import { Radio, Flame, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Bubble } from "@/components/AppShell";
 import { fetchPublicProfiles } from "@/lib/public-profiles";
-import { initials } from "@/lib/auth";
-import { useLiveStudyPeers } from "@/lib/live-study-presence";
+import { initials, useUser } from "@/lib/auth";
+import {
+  useLiveStudyPeers,
+  readLocalRunningStudy,
+  onStudyStateChanged,
+} from "@/lib/live-study-presence";
 
 function liveClock(startedAt: string | number, now: number) {
   const startMs = typeof startedAt === "number" ? startedAt : Date.parse(startedAt);
@@ -28,16 +32,28 @@ type LiveMember = {
 };
 
 export function FocusRoom() {
+  const { user } = useUser();
   const [now, setNow] = useState(() => Date.now());
+  const [localStudy, setLocalStudy] = useState(() => readLocalRunningStudy());
   const livePeers = useLiveStudyPeers();
 
-  // 1. Ticker for live minutes
+  // 1. Ticker for live minutes + reactive updates when local timer changes
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
-    return () => window.clearInterval(timer);
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+      setLocalStudy(readLocalRunningStudy());
+    }, 5_000);
+    const unsub = onStudyStateChanged(() => {
+      setNow(Date.now());
+      setLocalStudy(readLocalRunningStudy());
+    });
+    return () => {
+      window.clearInterval(timer);
+      unsub();
+    };
   }, []);
 
-  // 2. Server RPC Query with persistent merge
+  // 2. Server RPC Query with persistent merge & graceful fallback
   const cachedMembers = useRef<LiveMember[]>([]);
 
   const live = useQuery({
@@ -45,29 +61,33 @@ export function FocusRoom() {
     refetchInterval: 12_000,
     staleTime: 6_000,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("live_focus_sessions");
-      if (error) {
+      try {
+        const { data, error } = await supabase.rpc("live_focus_sessions");
+        if (error || !Array.isArray(data)) {
+          return cachedMembers.current;
+        }
+        const raw = data as { user_id: string; subject: string; started_at: string }[];
+        if (!raw.length) {
+          return cachedMembers.current;
+        }
+
+        const ids = raw.map((r) => r.user_id);
+        const profiles = await fetchPublicProfiles(ids);
+        const merged = raw.map((r) => {
+          const p = profiles.get(r.user_id);
+          return {
+            ...r,
+            profile: p
+              ? { display_name: p.display_name, color: p.color, avatar_url: p.avatar_url }
+              : undefined,
+          };
+        });
+
+        cachedMembers.current = merged;
+        return merged;
+      } catch {
         return cachedMembers.current;
       }
-      const raw = (data ?? []) as { user_id: string; subject: string; started_at: string }[];
-      if (!raw.length) {
-        return [];
-      }
-
-      const ids = raw.map((r) => r.user_id);
-      const profiles = await fetchPublicProfiles(ids);
-      const merged = raw.map((r) => {
-        const p = profiles.get(r.user_id);
-        return {
-          ...r,
-          profile: p
-            ? { display_name: p.display_name, color: p.color, avatar_url: p.avatar_url }
-            : undefined,
-        };
-      });
-
-      cachedMembers.current = merged;
-      return merged;
     },
   });
 
@@ -93,7 +113,29 @@ export function FocusRoom() {
     }
   }
 
-  const list = Array.from(combinedMap.values());
+  // 3. ROCK-SOLID LOCAL USER INCLUSION:
+  // If the user's timer is running locally, they must NEVER disappear from the Live Study Room!
+  if (user?.id && localStudy?.running) {
+    const meta = (user.user_metadata ?? {}) as Record<string, any>;
+    const prev = combinedMap.get(user.id);
+    combinedMap.set(user.id, {
+      user_id: user.id,
+      subject: localStudy.subject || prev?.subject || "Study",
+      started_at: prev?.started_at ?? localStudy.started_at,
+      profile: {
+        display_name: (meta["display_name"] as string | undefined) || user.email?.split("@")[0] || "You",
+        avatar_url: meta["avatar_url"] ?? prev?.profile?.avatar_url ?? null,
+        color: "brand",
+      },
+    });
+  }
+
+  // Sort so current user is shown prominently first
+  const list = Array.from(combinedMap.values()).sort((a, b) => {
+    if (user?.id && a.user_id === user.id) return -1;
+    if (user?.id && b.user_id === user.id) return 1;
+    return 0;
+  });
   const activeCount = list.length;
 
   return (

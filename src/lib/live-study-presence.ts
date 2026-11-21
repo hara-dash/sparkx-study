@@ -57,7 +57,10 @@ export function onStudyStateChanged(cb: () => void): () => void {
 export function readLocalRunningStudy(): LocalRunningStudy | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = localStorage.getItem("sprout-timer");
+    const raw =
+      localStorage.getItem("spark-timer-state") ||
+      localStorage.getItem("sprout-timer") ||
+      localStorage.getItem("sprout-timer-v1");
     if (!raw) return null;
     const parsed = JSON.parse(raw) as {
       running?: boolean;
@@ -87,15 +90,18 @@ export function readLocalRunningStudy(): LocalRunningStudy | null {
 
 function patchLocalSessionId(newSessionId: string): void {
   if (typeof window === "undefined") return;
-  try {
-    const raw = localStorage.getItem("sprout-timer");
-    if (!raw) return;
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    if (!parsed["running"]) return;
-    parsed["sessionId"] = newSessionId;
-    localStorage.setItem("sprout-timer", JSON.stringify(parsed));
-    notifyStudyStateChanged();
-  } catch {}
+  const keys = ["spark-timer-state", "sprout-timer", "sprout-timer-v1"];
+  for (const k of keys) {
+    try {
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      if (!parsed["running"]) continue;
+      parsed["sessionId"] = newSessionId;
+      localStorage.setItem(k, JSON.stringify(parsed));
+    } catch {}
+  }
+  notifyStudyStateChanged();
 }
 
 /** Shared module store for live studying peers received via Supabase Realtime Presence */
@@ -248,11 +254,15 @@ export function GlobalLiveStudyTracker() {
 
       if (localStudy.sessionId) {
         try {
-          const [{ error: hbErr }] = await Promise.all([
+          await Promise.allSettled([
             supabase.rpc("heartbeat_study_session", { _timer_id: localStudy.sessionId }),
             supabase.rpc("record_study_activity", { _timer_id: localStudy.sessionId }),
+            supabase
+              .from("study_sessions")
+              .update({ updated_at: new Date().toISOString() } as any)
+              .eq("id", localStudy.sessionId),
           ]);
-          if (!hbErr) return;
+          return;
         } catch {
           return;
         }
@@ -262,31 +272,51 @@ export function GlobalLiveStudyTracker() {
       if (healingSessionRef.current || (typeof navigator !== "undefined" && !navigator.onLine)) return;
       healingSessionRef.current = true;
       try {
-        const { data: activeRows } = await supabase.rpc("active_study_session");
-        const existingId = activeRows?.[0]?.id;
+        let existingId: string | null = null;
+        try {
+          const { data: activeRows } = await supabase.rpc("active_study_session");
+          existingId = activeRows?.[0]?.id ?? null;
+        } catch {}
+
         if (existingId) {
           patchLocalSessionId(existingId);
-          await Promise.all([
+          await Promise.allSettled([
             supabase.rpc("heartbeat_study_session", { _timer_id: existingId }),
             supabase.rpc("record_study_activity", { _timer_id: existingId }),
+            supabase
+              .from("study_sessions")
+              .update({ updated_at: new Date().toISOString() } as any)
+              .eq("id", existingId),
           ]);
         } else {
-          const { data: newId } = await supabase.rpc("start_study_timer");
-          if (newId) {
-            patchLocalSessionId(newId);
-            await supabase.rpc("record_study_activity", { _timer_id: newId });
-          }
+          try {
+            const { data: newId } = await supabase.rpc("start_study_timer");
+            if (newId) {
+              patchLocalSessionId(newId);
+              await Promise.allSettled([
+                supabase.rpc("record_study_activity", { _timer_id: newId }),
+                supabase
+                  .from("study_sessions")
+                  .update({ updated_at: new Date().toISOString() } as any)
+                  .eq("id", newId),
+              ]);
+            }
+          } catch {}
         }
       } catch {} finally {
         healingSessionRef.current = false;
       }
     };
 
+    // Resilient peer cache with 90s grace window so momentary Realtime reconnects never empty the room
+    const peerLastSeen = new Map<string, number>();
+
     channel
       .on("presence", { event: "sync" }, () => {
         if (!active) return;
+        const now = Date.now();
         const state = channel.presenceState();
-        const next: Record<string, LiveStudyPeer> = {};
+        const incoming: Record<string, LiveStudyPeer> = {};
         for (const key of Object.keys(state)) {
           const entries = state[key];
           const first = Array.isArray(entries) ? (entries[0] as Record<string, unknown> | undefined) : undefined;
@@ -295,7 +325,8 @@ export function GlobalLiveStudyTracker() {
           const rawStart = first["started_at"];
           const startedAt = typeof rawStart === "number" ? rawStart : Date.parse(String(rawStart));
           if (Number.isNaN(startedAt)) continue;
-          next[uid] = {
+          peerLastSeen.set(uid, now);
+          incoming[uid] = {
             user_id: uid,
             display_name: typeof first["display_name"] === "string" ? first["display_name"] : undefined,
             avatar_url: typeof first["avatar_url"] === "string" ? first["avatar_url"] : null,
@@ -304,6 +335,32 @@ export function GlobalLiveStudyTracker() {
             started_at: startedAt,
           };
         }
+
+        // Merge with previously seen peers (90-second grace period) to prevent dropouts on websocket reconnect
+        const next: Record<string, LiveStudyPeer> = { ...incoming };
+        for (const [prevUid, prevPeer] of Object.entries(livePeersState)) {
+          if (!next[prevUid]) {
+            const lastSeen = peerLastSeen.get(prevUid) ?? 0;
+            if (now - lastSeen < 90_000) {
+              next[prevUid] = prevPeer;
+            }
+          }
+        }
+
+        // Always ensure local running user is present in live peers
+        const currentLocal = readLocalRunningStudy();
+        if (user?.id && currentLocal?.running) {
+          const prof = profileRef.current;
+          next[user.id] = {
+            user_id: user.id,
+            display_name: prof?.display_name || user.user_metadata?.["display_name"] || "You",
+            avatar_url: prof?.avatar_url ?? user.user_metadata?.["avatar_url"] ?? null,
+            studyicon_model: readCachedStudyiconModel(user.id) || "mochi_cat",
+            subject: currentLocal.subject,
+            started_at: currentLocal.started_at,
+          };
+        }
+
         setLivePeers(next);
       })
       .subscribe((status) => {

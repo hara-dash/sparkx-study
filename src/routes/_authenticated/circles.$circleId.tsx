@@ -53,11 +53,15 @@ function useCircleLive(memberIds: string[]) {
     enabled: memberIds.length > 0,
     refetchInterval: 20_000,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("live_focus_sessions");
-      if (error) throw error;
-      const rows = (data ?? []).filter((r) => memberIds.includes(r.user_id));
-      const p = await fetchPublicProfiles(rows.map((r) => r.user_id));
-      return rows.map((r) => ({ ...r, name: p.get(r.user_id)?.display_name ?? "Student" }));
+      try {
+        const { data, error } = await supabase.rpc("live_focus_sessions");
+        if (error || !Array.isArray(data)) return [];
+        const rows = data.filter((r) => memberIds.includes(r.user_id));
+        const p = await fetchPublicProfiles(rows.map((r) => r.user_id));
+        return rows.map((r) => ({ ...r, name: p.get(r.user_id)?.display_name ?? "Student" }));
+      } catch {
+        return [];
+      }
     },
   });
 }
