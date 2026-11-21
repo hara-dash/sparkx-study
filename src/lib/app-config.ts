@@ -306,13 +306,11 @@ export type CirclesUiVersion = "v2" | "classic";
 
 export function useCirclesUiVersion(): CirclesUiVersion {
   const raw = useConfigRaw();
-  if (typeof window !== "undefined") {
-    try {
-      const local = window.localStorage.getItem("sparkx_circles_ui_version");
-      if (local === "classic" || local === "v2") return local;
-    } catch {}
+  // Default to classic as requested. Only activate v2 if explicitly set in remote app_config
+  if (raw["circles_ui_version"] === "v2") {
+    return "v2";
   }
-  return raw["circles_ui_version"] === "classic" ? "classic" : "v2";
+  return "classic";
 }
 
 export function useNav() {
