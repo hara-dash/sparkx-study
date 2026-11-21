@@ -23,6 +23,23 @@ export function GoogleIntegrationStudio() {
     setIsDirty(false);
   }, [savedClientId, savedEnabled, savedAuthMode]);
 
+  const handleModeSwitch = async (newMode: "onetap" | "classic") => {
+    setAuthMode(newMode);
+    try {
+      if (typeof window !== "undefined") {
+        localStorage.setItem("spark_google_auth_mode", newMode);
+      }
+      await save.mutateAsync({ key: "google_auth_mode", value: newMode });
+      toast.success(
+        newMode === "onetap"
+          ? "Switched to Direct One-Tap (No Supabase URL on consent)!"
+          : "Switched to Classic Supabase OAuth Flow."
+      );
+    } catch {
+      toast.error("Failed to update Google auth mode.");
+    }
+  };
+
   const handleSave = async () => {
     try {
       await Promise.all([
@@ -103,10 +120,7 @@ export function GoogleIntegrationStudio() {
             {/* Mode 1: One-Tap GIS */}
             <button
               type="button"
-              onClick={() => {
-                setAuthMode("onetap");
-                setIsDirty(true);
-              }}
+              onClick={() => void handleModeSwitch("onetap")}
               className={`text-left p-4 rounded-2xl border-2 transition-all cursor-pointer relative ${
                 authMode === "onetap"
                   ? "border-brand bg-brand/5 shadow-sm ring-1 ring-brand/30"
@@ -137,10 +151,7 @@ export function GoogleIntegrationStudio() {
             {/* Mode 2: Classic OAuth */}
             <button
               type="button"
-              onClick={() => {
-                setAuthMode("classic");
-                setIsDirty(true);
-              }}
+              onClick={() => void handleModeSwitch("classic")}
               className={`text-left p-4 rounded-2xl border-2 transition-all cursor-pointer relative ${
                 authMode === "classic"
                   ? "border-brand bg-brand/5 shadow-sm ring-1 ring-brand/30"
