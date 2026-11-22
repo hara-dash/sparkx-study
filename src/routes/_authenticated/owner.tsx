@@ -37,7 +37,7 @@ import { useQueryClient } from "@tanstack/react-query";
 export const Route = createFileRoute("/_authenticated/owner")({
   head: () => ({
     meta: [
-      { title: "Owner dashboard — Study Spark" },
+      { title: "Owner dashboard — Study SparkX" },
       { name: "description", content: "Manage circles, Spark AI knowledge, student stats and rewards." },
     ],
   }),

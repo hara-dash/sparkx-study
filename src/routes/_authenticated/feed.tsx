@@ -9,10 +9,9 @@ import { BookOpen, MessageSquare, Sparkles, Download, Search, Send, ArrowRight }
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/feed")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
-      { title: "Feed & Study Materials — Study Spark" },
+      { title: "Feed & Study Materials — Study SparkX" },
       { name: "description", content: "Community updates, study feeds, and preparation materials." },
     ],
   }),

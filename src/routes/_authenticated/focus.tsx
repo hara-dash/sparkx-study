@@ -76,12 +76,12 @@ const IDLE: TimerState = {
 export const Route = createFileRoute("/_authenticated/focus")({
   head: () => ({
     meta: [
-      { title: "Focus timer — Study Spark" },
+      { title: "Focus timer — Study SparkX" },
       {
         name: "description",
         content: "Run a pomodoro or normal study timer and log your study hours.",
       },
-      { property: "og:title", content: "Focus timer — Study Spark" },
+      { property: "og:title", content: "Focus timer — Study SparkX" },
       {
         property: "og:description",
         content: "Run a pomodoro or normal study timer and log your study hours.",
@@ -831,12 +831,12 @@ function FocusPage() {
   // Sync browser document title for background tabs
   useEffect(() => {
     if (running) {
-      document.title = `(${clockText}) ⏱️ ${modeLabel} • Study Spark`;
+      document.title = `(${clockText}) ⏱️ ${modeLabel} • Study SparkX`;
     } else {
-      document.title = "Time to Focus • Study Spark";
+      document.title = "Time to Focus • Study SparkX";
     }
     return () => {
-      document.title = "Study Spark";
+      document.title = "Study SparkX";
     };
   }, [running, clockText, modeLabel]);
 

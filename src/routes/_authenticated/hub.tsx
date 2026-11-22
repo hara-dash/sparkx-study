@@ -3,12 +3,11 @@ import { AppShell } from "@/components/AppShell";
 import { ExamHub } from "@/components/ExamHub";
 
 export const Route = createFileRoute("/_authenticated/hub")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
-      { title: "Exam Hub & Progress — Study Spark" },
+      { title: "Exam Hub & Progress — Study SparkX" },
       { name: "description", content: "Rate exam chapters, find weak spots, and shape your syllabus." },
-      { property: "og:title", content: "Exam Hub & Progress — Study Spark" },
+      { property: "og:title", content: "Exam Hub & Progress — Study SparkX" },
       { property: "og:description", content: "A flexible syllabus tracker for chapters and weak topics." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

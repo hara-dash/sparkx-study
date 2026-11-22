@@ -33,10 +33,9 @@ import {
 } from "@/lib/referrals";
 
 export const Route = createFileRoute("/_authenticated/referrals")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
-      { title: "Refer & Earn — Study Spark" },
+      { title: "Refer & Earn — Study SparkX" },
       { name: "description", content: "Track referred friends, view milestones, and claim referral rewards." },
     ],
   }),

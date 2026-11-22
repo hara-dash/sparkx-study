@@ -4,10 +4,9 @@ import { ArrowLeft, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/dmca")({
-  staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: "DMCA & Copyright Notice — Study Spark" },
+      { title: "DMCA & Copyright Notice — Study SparkX" },
       { name: "description", content: "Copyright information and DMCA takedown procedures for Study Spark." },
     ],
   }),

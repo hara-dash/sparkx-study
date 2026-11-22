@@ -32,9 +32,9 @@ export const Route = createFileRoute("/_authenticated/circles/$circleId")({
   validateSearch: (s: Record<string, unknown>): { tab?: Tab | undefined } => ({ tab: TABS.find((t) => t.id === s["tab"])?.id }),
   head: () => ({
     meta: [
-      { title: "Circle — Study Spark" },
+      { title: "Circle — Study SparkX" },
       { name: "description", content: "Chat, rankings and live study time for your study circle." },
-      { property: "og:title", content: "Circle — Study Spark" },
+      { property: "og:title", content: "Circle — Study SparkX" },
       { property: "og:description", content: "Chat, rankings and live study time for your study circle." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

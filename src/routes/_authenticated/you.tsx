@@ -48,12 +48,11 @@ import { useSparkOrbs, useSparkEconomyConfig } from "@/lib/spark-orbs";
 import { ReferAndEarnCard } from "@/components/ReferAndEarnCard";
 
 export const Route = createFileRoute("/_authenticated/you")({
-  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>): { settings?: boolean } =>
     search["settings"] === true || search["settings"] === "true" ? { settings: true } : {},
   head: () => ({
     meta: [
-      { title: "Your profile, sparks & streak — Study Spark" },
+      { title: "Your profile, sparks & streak — Study SparkX" },
       {
         name: "description",
         content: "Your sparks, study streak, level, study targets and profile.",
@@ -159,9 +158,7 @@ function YouPage() {
         today,
         week,
         sessions: data.length,
-        streak: streakFromDates(
-          data.map((d) => d.ended_at)
-        ),
+        streak: streakFromDates(data.map((d) => d.ended_at)),
       };
     },
   });
@@ -177,7 +174,8 @@ function YouPage() {
   const sparks = Math.max(manualSparks ?? 0, dbSparks ?? 0, sessionSparks);
 
   const periodSeconds = period === "daily" ? (stats.data?.today ?? 0) : (stats.data?.week ?? 0);
-  const periodSparks = sparksFromSeconds(periodSeconds);
+  const calculatedPeriodSparks = sparksFromSeconds(periodSeconds);
+  const periodSparks = calculatedPeriodSparks > 0 ? calculatedPeriodSparks : sparks;
   const dailyHours = Number(profile.data?.daily_target_hours ?? 10);
   const weeklyHours = Number(profile.data?.weekly_target_hours ?? 60);
   const targetHours = period === "daily" ? dailyHours : weeklyHours;
@@ -185,7 +183,7 @@ function YouPage() {
   const lvl = levelFor(sparks);
   const myStats = useMyStats(user?.id);
   const manualStreak = typeof fl.manual_streak === "number" && fl.manual_streak > 0 ? fl.manual_streak : null;
-  const computedStreak = Math.max(myStats.data?.current ?? 0, stats.data?.streak ?? 0);
+  const computedStreak = myStats.data?.current ?? stats.data?.streak ?? 0;
   const streak = manualStreak !== null ? Math.max(manualStreak, computedStreak) : computedStreak;
 
   const sparkMilestone = [100, 250, 500, 1000, 2500, 5000, 10000].filter((m) => sparks >= m).at(-1);
@@ -597,7 +595,7 @@ function YouPage() {
       {/* Panel 3: Level & Badges */}
       {panel === "badges" && (
         <section className="rounded-3xl bg-card p-4 sm:p-5 shadow-sm ring-1 ring-border/60 animate-in fade-in duration-200">
-          <GamificationPanel name={displayName} sparks={sparks} />
+          <GamificationPanel name={displayName} periodSparks={periodSparks} />
         </section>
       )}
 

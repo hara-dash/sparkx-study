@@ -22,57 +22,67 @@ export function CoolX({
   size?: "xs" | "sm" | "md" | "lg" | "xl";
   className?: string;
 }) {
-  const dim =
+  const width =
     size === "xs"
-      ? 13
+      ? 10
       : size === "sm"
-      ? 16
+      ? 13
       : size === "lg"
-      ? 26
+      ? 20
       : size === "xl"
-      ? 34
-      : 20;
+      ? 26
+      : 16;
+  const height =
+    size === "xs"
+      ? 12
+      : size === "sm"
+      ? 15
+      : size === "lg"
+      ? 23
+      : size === "xl"
+      ? 30
+      : 18;
 
   return (
-    <span className={`inline-flex items-center shrink-0 select-none align-middle -mt-0.5 ml-[1px] ${className}`}>
+    <span className={`inline-flex items-center shrink-0 select-none align-middle -mt-0.5 -ml-[1px] ${className}`}>
       <svg
-        viewBox="0 0 32 32"
-        width={dim}
-        height={dim}
+        viewBox="4.5 3 23 26"
+        width={width}
+        height={height}
         className="overflow-visible"
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id={`coolXRef1-${dim}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={`coolXRef1-${width}`} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#FF3815" />
             <stop offset="50%" stopColor="#FF7247" />
             <stop offset="100%" stopColor="#FFBA08" />
           </linearGradient>
-          <linearGradient id={`coolXRef2-${dim}`} x1="0%" y1="100%" x2="100%" y2="0%">
+          <linearGradient id={`coolXRef2-${width}`} x1="0%" y1="100%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#FF5520" />
             <stop offset="100%" stopColor="#FFAE00" />
           </linearGradient>
-          <filter id={`coolXGlow-${dim}`} x="-20%" y="-20%" width="140%" height="140%">
+          <filter id={`coolXGlow-${width}`} x="-20%" y="-20%" width="140%" height="140%">
             <feDropShadow dx="0" dy="1" stdDeviation="1.5" floodColor="#FF5A36" floodOpacity="0.4" />
           </filter>
         </defs>
         {/* Right continuous chevron (<) */}
         <polygon
           points="21.5,3 27.5,3 16.5,16 27.5,29 21.5,29 10.5,16"
-          fill={`url(#coolXRef1-${dim})`}
-          filter={`url(#coolXGlow-${dim})`}
+          fill={`url(#coolXRef1-${width})`}
+          filter={`url(#coolXGlow-${width})`}
         />
         {/* Top-Left Wing */}
         <polygon
           points="4.5,7.5 10.5,7.5 13.2,10.69 10.2,14.23"
-          fill={`url(#coolXRef2-${dim})`}
-          filter={`url(#coolXGlow-${dim})`}
+          fill={`url(#coolXRef2-${width})`}
+          filter={`url(#coolXGlow-${width})`}
         />
         {/* Bottom-Left Wing */}
         <polygon
           points="4.5,24.5 10.5,24.5 13.2,21.31 10.2,17.77"
-          fill={`url(#coolXRef2-${dim})`}
-          filter={`url(#coolXGlow-${dim})`}
+          fill={`url(#coolXRef2-${width})`}
+          filter={`url(#coolXGlow-${width})`}
         />
       </svg>
     </span>
