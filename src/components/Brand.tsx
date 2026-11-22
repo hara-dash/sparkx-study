@@ -10,9 +10,10 @@ export interface BrandProps {
 }
 
 /**
- * Futuristic Stylized "X" for Study SparkX
- * Features dual aerodynamic cyber-angled blades in electric flame gradient,
- * layered 3D depth, and a radiant 4-point starburst diamond spark at its core.
+ * Stylized Creative "X" for Study SparkX
+ * Matching the exact geometric vector reference:
+ * A bold, aerodynamic right chevron (<) nested with dual sharp cyber-wings on the left,
+ * in Study Spark's signature electric flame gradient (#FF3815 -> #FF7247 -> #FFBA08).
  */
 export function CoolX({
   size = "md",
@@ -25,15 +26,15 @@ export function CoolX({
     size === "xs"
       ? 13
       : size === "sm"
-      ? 17
+      ? 16
       : size === "lg"
-      ? 27
+      ? 26
       : size === "xl"
-      ? 35
-      : 21;
+      ? 34
+      : 20;
 
   return (
-    <span className={`inline-flex items-center shrink-0 select-none align-middle -mt-0.5 ml-0.5 ${className}`}>
+    <span className={`inline-flex items-center shrink-0 select-none align-middle -mt-0.5 ml-[1px] ${className}`}>
       <svg
         viewBox="0 0 32 32"
         width={dim}
@@ -42,29 +43,37 @@ export function CoolX({
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id={`coolXGrad1-${dim}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <linearGradient id={`coolXRef1-${dim}`} x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#FF3815" />
-            <stop offset="50%" stopColor="#FF7A00" />
+            <stop offset="50%" stopColor="#FF7247" />
             <stop offset="100%" stopColor="#FFBA08" />
           </linearGradient>
-          <linearGradient id={`coolXGrad2-${dim}`} x1="100%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#FFAE00" />
-            <stop offset="50%" stopColor="#FF5520" />
-            <stop offset="100%" stopColor="#E02400" />
+          <linearGradient id={`coolXRef2-${dim}`} x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#FF5520" />
+            <stop offset="100%" stopColor="#FFAE00" />
           </linearGradient>
-          <filter id={`coolXGlow-${dim}`} x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="1.5" stdDeviation="2.5" floodColor="#FF5A36" floodOpacity="0.55" />
+          <filter id={`coolXGlow-${dim}`} x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="1" stdDeviation="1.5" floodColor="#FF5A36" floodOpacity="0.4" />
           </filter>
         </defs>
-        {/* Main Blade 1 (\) with futuristic tapered edge */}
-        <polygon points="6,5 13,5 26,27 19,27" fill={`url(#coolXGrad1-${dim})`} filter={`url(#coolXGlow-${dim})`} />
-        {/* Top Right Arm of Blade 2 */}
-        <polygon points="26,5 19,5 17.5,12 21.8,12" fill={`url(#coolXGrad2-${dim})`} filter={`url(#coolXGlow-${dim})`} />
-        {/* Bottom Left Arm of Blade 2 */}
-        <polygon points="10.2,20 14.5,20 13,27 6,27" fill={`url(#coolXGrad2-${dim})`} filter={`url(#coolXGlow-${dim})`} />
-        {/* Radiant Star Spark Center */}
-        <path d="M 16,9.5 Q 16,16 9.5,16 Q 16,16 16,22.5 Q 16,16 22.5,16 Q 16,16 16,9.5 Z" fill="#FFFFFF" />
-        <circle cx="16" cy="16" r="2" fill="#FFE680" />
+        {/* Right continuous chevron (<) */}
+        <polygon
+          points="21.5,3 27.5,3 16.5,16 27.5,29 21.5,29 10.5,16"
+          fill={`url(#coolXRef1-${dim})`}
+          filter={`url(#coolXGlow-${dim})`}
+        />
+        {/* Top-Left Wing */}
+        <polygon
+          points="4.5,7.5 10.5,7.5 13.2,10.69 10.2,14.23"
+          fill={`url(#coolXRef2-${dim})`}
+          filter={`url(#coolXGlow-${dim})`}
+        />
+        {/* Bottom-Left Wing */}
+        <polygon
+          points="4.5,24.5 10.5,24.5 13.2,21.31 10.2,17.77"
+          fill={`url(#coolXRef2-${dim})`}
+          filter={`url(#coolXGlow-${dim})`}
+        />
       </svg>
     </span>
   );
@@ -173,8 +182,9 @@ export function BrandText({
     return (
       <span className={`font-display font-black tracking-tight leading-none select-none inline-flex items-center ${textSize} ${className}`}>
         <span className="text-[#0B1E46] dark:text-white transition-colors">Study</span>
-        <span className="text-[#E5613A] dark:text-[#FF7247] ml-1.5 transition-colors">Spark</span>
-        <CoolX size={size} />
+        <span className="text-[#E5613A] dark:text-[#FF7247] ml-1.5 transition-colors inline-flex items-center">
+          Spark<CoolX size={size} />
+        </span>
       </span>
     );
   }
@@ -187,15 +197,17 @@ export function BrandText({
       return (
         <span className={`font-display font-black tracking-tight leading-none select-none inline-flex items-center ${textSize} ${className}`}>
           <span className="text-[#0B1E46] dark:text-white transition-colors">{parts[0]}</span>
-          <span className="text-[#E5613A] dark:text-[#FF7247] ml-1.5 transition-colors">{parts.slice(1).join(" ")}</span>
-          <CoolX size={size} />
+          <span className="text-[#E5613A] dark:text-[#FF7247] ml-1.5 transition-colors inline-flex items-center">
+            {parts.slice(1).join(" ")}<CoolX size={size} />
+          </span>
         </span>
       );
     }
     return (
       <span className={`font-display font-black tracking-tight leading-none select-none inline-flex items-center ${textSize} ${className}`}>
-        <span className="text-[#E5613A] dark:text-[#FF7247] transition-colors">{base}</span>
-        <CoolX size={size} />
+        <span className="text-[#E5613A] dark:text-[#FF7247] transition-colors inline-flex items-center">
+          {base}<CoolX size={size} />
+        </span>
       </span>
     );
   }
