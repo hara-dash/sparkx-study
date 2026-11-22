@@ -85,13 +85,13 @@ export function SplashMessage({
       <div className="flex flex-col items-center gap-6">
         <div className="relative flex items-center justify-center">
           <div className="absolute -inset-3 rounded-[32px] bg-gradient-to-tr from-brand/30 via-accent/20 to-brand/10 blur-xl animate-pulse" />
-          <div className="relative size-20 sm:size-24 rounded-[26%] overflow-hidden shadow-2xl ring-2 ring-brand/30 bg-card p-1">
+          <div className="relative size-20 sm:size-24 rounded-[24%] overflow-hidden shadow-2xl bg-transparent">
             <img
-              src="/brand/study-spark-icon.png?v=20261119"
-              alt="Study Spark"
+              src="/brand/study-spark-icon.png?v=20261122b"
+              alt="Study SparkX"
               className="size-full object-contain pointer-events-none select-none animate-in zoom-in-75 duration-300"
               onError={(e) => {
-                (e.currentTarget as HTMLImageElement).src = "/favicon.png?v=20261119";
+                (e.currentTarget as HTMLImageElement).src = "/favicon.png?v=20261122b";
               }}
             />
           </div>

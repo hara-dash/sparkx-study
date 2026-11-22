@@ -111,7 +111,7 @@ export function StudySparkIcon({
       className={`relative shrink-0 overflow-hidden ${rounded ? "rounded-[24%]" : ""} group-hover:scale-105 transition-transform bg-transparent flex items-center justify-center ${className}`}
     >
       <img
-        src="/brand/study-spark-icon.png?v=20261119"
+        src="/brand/study-spark-icon.png?v=20261122b"
         alt="Study SparkX"
         width={typeof size === "number" ? size : 36}
         height={typeof size === "number" ? size : 36}
