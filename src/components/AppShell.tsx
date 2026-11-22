@@ -178,15 +178,15 @@ export function InAppBrandLogo({
           <StudySparkIcon size={numSize} />
         ) : mode === "custom" && logoSrc ? (
           <div
-            className="flex items-center justify-center rounded-2xl border border-border/60 bg-card p-0.5 shadow-sm transition group-hover:scale-105 shrink-0 overflow-hidden"
+            className="flex items-center justify-center rounded-[24%] bg-transparent transition group-hover:scale-105 shrink-0 overflow-hidden"
             style={{ width: numSize, height: numSize }}
           >
             <img
               src={logoSrc}
               alt={b.name}
-              className="size-full rounded-xl object-contain"
+              className="size-full rounded-[24%] object-contain"
               onError={(e) => {
-                (e.currentTarget as HTMLImageElement).src = "/brand/study-spark-icon.png";
+                (e.currentTarget as HTMLImageElement).src = "/brand/study-spark-icon.png?v=20261119";
               }}
             />
           </div>

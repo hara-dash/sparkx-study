@@ -71,8 +71,9 @@ export function CoolX({
 }
 
 /**
- * Official Study SparkX Squircle Icon
- * Warm coral-to-crimson gradient with glowing cyber-spark X badge
+ * Official Study Spark Squircle Icon
+ * Restores the user's original crafted app icon with clean edge-cut squircle corners
+ * and transparent background (no white edges/background peeking through).
  */
 export function StudySparkIcon({
   size = 36,
@@ -84,35 +85,22 @@ export function StudySparkIcon({
   rounded?: boolean;
 }) {
   const pixelSize = typeof size === "number" ? `${size}px` : size;
-  const numSize = typeof size === "number" ? size : 36;
-  const innerIconSize = Math.max(16, Math.round(numSize * 0.65));
 
   return (
     <div
       style={{ width: pixelSize, height: pixelSize }}
-      className={`relative shrink-0 overflow-hidden ${rounded ? "rounded-[24%]" : ""} shadow-md group-hover:scale-105 transition-all bg-gradient-to-br from-[#FF5520] via-[#FF2600] to-[#7A0C00] flex items-center justify-center border border-white/25 shadow-[#FF5A36]/30 ${className}`}
+      className={`relative shrink-0 overflow-hidden ${rounded ? "rounded-[24%]" : ""} group-hover:scale-105 transition-transform bg-transparent flex items-center justify-center ${className}`}
     >
-      <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-white/20 pointer-events-none" />
-      <svg viewBox="0 0 32 32" width={innerIconSize} height={innerIconSize} className="relative z-10">
-        <defs>
-          <linearGradient id={`icW1-${numSize}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#FFFFFF" />
-            <stop offset="100%" stopColor="#FFD4C2" />
-          </linearGradient>
-          <linearGradient id={`icW2-${numSize}`} x1="100%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#FFF5EE" />
-            <stop offset="100%" stopColor="#FFBCA0" />
-          </linearGradient>
-          <filter id={`icGlow-${numSize}`} x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" floodColor="#000000" floodOpacity="0.35" />
-          </filter>
-        </defs>
-        <polygon points="6,5 13,5 26,27 19,27" fill={`url(#icW1-${numSize})`} filter={`url(#icGlow-${numSize})`} />
-        <polygon points="26,5 19,5 17.5,12 21.8,12" fill={`url(#icW2-${numSize})`} filter={`url(#icGlow-${numSize})`} />
-        <polygon points="10.2,20 14.5,20 13,27 6,27" fill={`url(#icW2-${numSize})`} filter={`url(#icGlow-${numSize})`} />
-        <path d="M 16,9.5 Q 16,16 9.5,16 Q 16,16 16,22.5 Q 16,16 22.5,16 Q 16,16 16,9.5 Z" fill="#FFE066" />
-        <circle cx="16" cy="16" r="2.2" fill="#FFFFFF" />
-      </svg>
+      <img
+        src="/brand/study-spark-icon.png?v=20261119"
+        alt="Study SparkX"
+        width={typeof size === "number" ? size : 36}
+        height={typeof size === "number" ? size : 36}
+        className={`size-full object-contain pointer-events-none select-none ${rounded ? "rounded-[24%]" : ""}`}
+        onError={(e) => {
+          (e.currentTarget as HTMLImageElement).src = "/favicon.png";
+        }}
+      />
     </div>
   );
 }
@@ -266,15 +254,15 @@ export function Brand({
       {mode === "official" ? (
         <StudySparkIcon size={numSize} />
       ) : mode === "custom" && logoSrc ? (
-        <div className={`flex ${iconDims} items-center justify-center rounded-2xl border border-border/60 bg-card p-0.5 shadow-sm shrink-0 overflow-hidden group-hover:scale-105 transition-transform`}>
+        <div className={`flex ${iconDims} items-center justify-center rounded-[24%] bg-transparent shrink-0 overflow-hidden group-hover:scale-105 transition-transform`}>
           <img
             src={logoSrc}
             alt={b.name}
             width={numSize}
             height={numSize}
-            className="brand-mark size-full rounded-xl object-contain shrink-0"
+            className="brand-mark size-full rounded-[24%] object-contain shrink-0"
             onError={(e) => {
-              (e.currentTarget as HTMLImageElement).src = "/brand/study-spark-icon.png";
+              (e.currentTarget as HTMLImageElement).src = "/brand/study-spark-icon.png?v=20261119";
             }}
           />
         </div>
