@@ -1,7 +1,7 @@
 {
-  "name": "Study Spark",
-  "short_name": "Study Spark",
-  "description": "Pomodoro study timer with study circles, group chat and a community feed.",
+  "name": "Study SparkX",
+  "short_name": "SparkX",
+  "description": "Smart pomodoro study timer with study circles, group chat and exam preparation.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

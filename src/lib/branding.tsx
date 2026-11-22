@@ -25,8 +25,8 @@ export type BrandCfg = {
 };
 
 export const BRAND_DEFAULTS: BrandCfg = {
-  name: 'Study Spark',
-  shortName: 'Study Spark',
+  name: 'Study SparkX',
+  shortName: 'SparkX',
   tagline: 'Make every hour count.',
   logo: null,
   pwaLogo: '/brand/study-spark-icon.png',

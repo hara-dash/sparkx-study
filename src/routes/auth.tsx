@@ -34,16 +34,16 @@ const GOOGLE_CLIENT_ID = "23262588702-7lh3n9bh2k6oiam316uf24m7beujd6uo.apps.goog
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — Study Spark study timer" },
+      { title: "Sign in — Study SparkX Study Timer" },
       {
         name: "description",
         content:
-          "Sign in to Study Spark to track pomodoro study sessions, join study circles and post to the community.",
+          "Sign in to Study SparkX to track pomodoro study sessions, join study circles and post to the community.",
       },
-      { property: "og:title", content: "Sign in — Study Spark study timer" },
+      { property: "og:title", content: "Sign in — Study SparkX Study Timer" },
       {
         property: "og:description",
-        content: "Track your study hours, join circles and share progress with friends.",
+        content: "Track your study hours, join circles and share progress with friends on Study SparkX.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -124,7 +124,7 @@ function AuthPage() {
         if (error) throw error;
         if (data.session) {
           sessionStorage.setItem("spark-welcome", "1");
-          toast.success("Welcome to Study Spark!");
+          toast.success("Welcome to Study SparkX!");
           enterApp();
         }
       } catch (err: any) {

@@ -10,8 +10,69 @@ export interface BrandProps {
 }
 
 /**
- * Official Study Spark Squircle Icon
- * Warm coral gradient with orbital circle, satellite node, and radiant 4-point diamond star
+ * Futuristic Stylized "X" for Study SparkX
+ * Features dual aerodynamic cyber-angled blades in electric flame gradient,
+ * layered 3D depth, and a radiant 4-point starburst diamond spark at its core.
+ */
+export function CoolX({
+  size = "md",
+  className = "",
+}: {
+  size?: "xs" | "sm" | "md" | "lg" | "xl";
+  className?: string;
+}) {
+  const dim =
+    size === "xs"
+      ? 13
+      : size === "sm"
+      ? 17
+      : size === "lg"
+      ? 27
+      : size === "xl"
+      ? 35
+      : 21;
+
+  return (
+    <span className={`inline-flex items-center shrink-0 select-none align-middle -mt-0.5 ml-0.5 ${className}`}>
+      <svg
+        viewBox="0 0 32 32"
+        width={dim}
+        height={dim}
+        className="overflow-visible"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id={`coolXGrad1-${dim}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FF3815" />
+            <stop offset="50%" stopColor="#FF7A00" />
+            <stop offset="100%" stopColor="#FFBA08" />
+          </linearGradient>
+          <linearGradient id={`coolXGrad2-${dim}`} x1="100%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#FFAE00" />
+            <stop offset="50%" stopColor="#FF5520" />
+            <stop offset="100%" stopColor="#E02400" />
+          </linearGradient>
+          <filter id={`coolXGlow-${dim}`} x="-30%" y="-30%" width="160%" height="160%">
+            <feDropShadow dx="0" dy="1.5" stdDeviation="2.5" floodColor="#FF5A36" floodOpacity="0.55" />
+          </filter>
+        </defs>
+        {/* Main Blade 1 (\) with futuristic tapered edge */}
+        <polygon points="6,5 13,5 26,27 19,27" fill={`url(#coolXGrad1-${dim})`} filter={`url(#coolXGlow-${dim})`} />
+        {/* Top Right Arm of Blade 2 */}
+        <polygon points="26,5 19,5 17.5,12 21.8,12" fill={`url(#coolXGrad2-${dim})`} filter={`url(#coolXGlow-${dim})`} />
+        {/* Bottom Left Arm of Blade 2 */}
+        <polygon points="10.2,20 14.5,20 13,27 6,27" fill={`url(#coolXGrad2-${dim})`} filter={`url(#coolXGlow-${dim})`} />
+        {/* Radiant Star Spark Center */}
+        <path d="M 16,9.5 Q 16,16 9.5,16 Q 16,16 16,22.5 Q 16,16 22.5,16 Q 16,16 16,9.5 Z" fill="#FFFFFF" />
+        <circle cx="16" cy="16" r="2" fill="#FFE680" />
+      </svg>
+    </span>
+  );
+}
+
+/**
+ * Official Study SparkX Squircle Icon
+ * Warm coral-to-crimson gradient with glowing cyber-spark X badge
  */
 export function StudySparkIcon({
   size = 36,
@@ -23,22 +84,35 @@ export function StudySparkIcon({
   rounded?: boolean;
 }) {
   const pixelSize = typeof size === "number" ? `${size}px` : size;
+  const numSize = typeof size === "number" ? size : 36;
+  const innerIconSize = Math.max(16, Math.round(numSize * 0.65));
 
   return (
     <div
       style={{ width: pixelSize, height: pixelSize }}
-      className={`relative shrink-0 overflow-hidden ${rounded ? "rounded-[24%]" : ""} shadow-sm group-hover:scale-105 transition-transform ${className}`}
+      className={`relative shrink-0 overflow-hidden ${rounded ? "rounded-[24%]" : ""} shadow-md group-hover:scale-105 transition-all bg-gradient-to-br from-[#FF5520] via-[#FF2600] to-[#7A0C00] flex items-center justify-center border border-white/25 shadow-[#FF5A36]/30 ${className}`}
     >
-      <img
-        src="/brand/study-spark-icon.png?v=20261119"
-        alt="Study Spark"
-        width={typeof size === "number" ? size : 36}
-        height={typeof size === "number" ? size : 36}
-        className="size-full object-contain pointer-events-none select-none"
-        onError={(e) => {
-          (e.currentTarget as HTMLImageElement).src = "/favicon.png";
-        }}
-      />
+      <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-white/20 pointer-events-none" />
+      <svg viewBox="0 0 32 32" width={innerIconSize} height={innerIconSize} className="relative z-10">
+        <defs>
+          <linearGradient id={`icW1-${numSize}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="100%" stopColor="#FFD4C2" />
+          </linearGradient>
+          <linearGradient id={`icW2-${numSize}`} x1="100%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#FFF5EE" />
+            <stop offset="100%" stopColor="#FFBCA0" />
+          </linearGradient>
+          <filter id={`icGlow-${numSize}`} x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" floodColor="#000000" floodOpacity="0.35" />
+          </filter>
+        </defs>
+        <polygon points="6,5 13,5 26,27 19,27" fill={`url(#icW1-${numSize})`} filter={`url(#icGlow-${numSize})`} />
+        <polygon points="26,5 19,5 17.5,12 21.8,12" fill={`url(#icW2-${numSize})`} filter={`url(#icGlow-${numSize})`} />
+        <polygon points="10.2,20 14.5,20 13,27 6,27" fill={`url(#icW2-${numSize})`} filter={`url(#icGlow-${numSize})`} />
+        <path d="M 16,9.5 Q 16,16 9.5,16 Q 16,16 16,22.5 Q 16,16 22.5,16 Q 16,16 16,9.5 Z" fill="#FFE066" />
+        <circle cx="16" cy="16" r="2.2" fill="#FFFFFF" />
+      </svg>
     </div>
   );
 }
@@ -80,7 +154,7 @@ export function StudySparkOfficialLogo({
  * "Spark" in warm bold coral-orange (#E5613A)
  */
 export function BrandText({
-  name = "Study Spark",
+  name = "Study SparkX",
   size = "md",
   className = "",
 }: {
@@ -103,13 +177,37 @@ export function BrandText({
     !name ||
     name.trim().toLowerCase() === "study spark" ||
     name.trim().toLowerCase() === "studyspark" ||
+    name.trim().toLowerCase() === "study sparkx" ||
+    name.trim().toLowerCase() === "studysparkx" ||
     name.trim().toLowerCase() === "sparkx";
 
   if (isDefaultBrand) {
     return (
-      <span className={`font-display font-black tracking-tight leading-none select-none inline-flex items-baseline ${textSize} ${className}`}>
+      <span className={`font-display font-black tracking-tight leading-none select-none inline-flex items-center ${textSize} ${className}`}>
         <span className="text-[#0B1E46] dark:text-white transition-colors">Study</span>
         <span className="text-[#E5613A] dark:text-[#FF7247] ml-1.5 transition-colors">Spark</span>
+        <CoolX size={size} />
+      </span>
+    );
+  }
+
+  // If a custom brand name ends with "X", render the stylized CoolX
+  if (/x$/i.test(name.trim())) {
+    const base = name.trim().slice(0, -1);
+    const parts = base.trim().split(/\s+/);
+    if (parts.length >= 2) {
+      return (
+        <span className={`font-display font-black tracking-tight leading-none select-none inline-flex items-center ${textSize} ${className}`}>
+          <span className="text-[#0B1E46] dark:text-white transition-colors">{parts[0]}</span>
+          <span className="text-[#E5613A] dark:text-[#FF7247] ml-1.5 transition-colors">{parts.slice(1).join(" ")}</span>
+          <CoolX size={size} />
+        </span>
+      );
+    }
+    return (
+      <span className={`font-display font-black tracking-tight leading-none select-none inline-flex items-center ${textSize} ${className}`}>
+        <span className="text-[#E5613A] dark:text-[#FF7247] transition-colors">{base}</span>
+        <CoolX size={size} />
       </span>
     );
   }
