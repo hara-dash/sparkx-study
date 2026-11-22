@@ -285,11 +285,15 @@ function FocusPage() {
   useEffect(() => {
     if (!timer.sessionId) return;
     const id = timer.sessionId;
-    const beat = () => {
-      void supabase.rpc("heartbeat_study_session", { _timer_id: id }).catch(() => {});
-      void supabase.rpc("record_study_activity", { _timer_id: id }).catch(() => {});
+    const beat = async () => {
       try {
-        void supabase
+        await supabase.rpc("heartbeat_study_session", { _timer_id: id });
+      } catch {}
+      try {
+        await supabase.rpc("record_study_activity", { _timer_id: id });
+      } catch {}
+      try {
+        await supabase
           .from("study_sessions")
           .update({ updated_at: new Date().toISOString() } as any)
           .eq("id", id);
