@@ -81,24 +81,62 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   );
 }
 
+const jsonLdData = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "Study Spark",
+  alternateName: ["SparkX Study", "StudySpark", "Study Spark App"],
+  url: "https://sparkx-study.pages.dev/",
+  description:
+    "Study Spark is an immersive pomodoro study timer and productivity community featuring virtual study halls, 48+ avatars, ghost study peers, and exam preparation.",
+  applicationCategory: "EducationalApplication",
+  operatingSystem: "Web, Windows, iOS, Android (PWA)",
+  offers: {
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "USD",
+  },
+  author: {
+    "@type": "Organization",
+    name: "Study Spark",
+    url: "https://sparkx-study.pages.dev/",
+  },
+});
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "Study Spark — study timer, circles and community" },
+      { title: "Study Spark — Study Timer, Study Circles & Exam Prep" },
       {
         name: "description",
         content:
-          "Study Spark is a pomodoro study timer with study circles, group chat and a community community.",
+          "Study Spark is an immersive pomodoro study timer and productivity community with virtual study halls, live study circles, 48+ avatars, and exam preparation.",
       },
-      { property: "og:title", content: "Study Spark — study timer, circles and community" },
+      {
+        name: "keywords",
+        content:
+          "study spark, study spark timer, studyspark, sparkx study, pomodoro timer, study circles, focus timer, online study room, study with me, study buddy",
+      },
+      { name: "author", content: "Study Spark" },
+      { name: "robots", content: "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" },
+      { property: "og:site_name", content: "Study Spark" },
+      { property: "og:title", content: "Study Spark — Study Timer, Study Circles & Exam Prep" },
       {
         property: "og:description",
-        content: "Track focus sessions, join study circles, chat with members and post your wins.",
+        content: "Track focus sessions, join virtual study halls, chat with friends, and conquer exam prep on Study Spark.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://sparkx-study.pages.dev/" },
+      { property: "og:image", content: "https://sparkx-study.pages.dev/study-spark-logo.png" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Study Spark — Study Timer, Study Circles & Exam Prep" },
+      {
+        name: "twitter:description",
+        content: "Track focus sessions, join virtual study halls, and study with peers in real time.",
+      },
+      { name: "twitter:image", content: "https://sparkx-study.pages.dev/study-spark-logo.png" },
       { name: "theme-color", content: "#070e26" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
@@ -106,6 +144,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "google-site-verification", content: "google7f207d846c5fa15f" },
     ],
     links: [
+      { rel: "canonical", href: "https://sparkx-study.pages.dev/" },
       { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
@@ -135,6 +174,10 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: jsonLdData }}
+        />
         <HeadContent />
       </head>
       <body>
