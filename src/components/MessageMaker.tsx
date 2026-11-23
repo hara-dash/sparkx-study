@@ -5,6 +5,7 @@ import { MessageCircleHeart, Send, Mail, HelpCircle, Sparkles } from "lucide-rea
 import { supabase } from "@/integrations/supabase/client";
 import { Link } from "@tanstack/react-router";
 import { timeAgo, useUser } from "@/lib/auth";
+import { createSupportTicket } from "@/lib/support-ticket";
 
 const KINDS = [
   ["material_request", "Material Request"],
@@ -168,12 +169,22 @@ export function MessageMaker() {
       )}
 
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <a
-          href="mailto:studysparkx@yahoo.com?subject=Study%20Spark%20Feedback%20%26%20Support"
+        <button
+          type="button"
+          onClick={() => {
+            const ticket = createSupportTicket({
+              category: "Feedback & Community",
+              title: "Community & App Feedback",
+              description: body.trim() || undefined,
+              userEmail: user?.email,
+              userId: user?.id,
+            });
+            window.location.href = ticket.mailtoUrl;
+          }}
           className="flex items-center justify-center gap-2 rounded-2xl bg-ink py-3 text-xs font-extrabold text-cream transition active:scale-[0.98]"
         >
           <Mail className="size-4 text-brand" /> Email Support
-        </a>
+        </button>
         <Link
           to="/support"
           className="flex items-center justify-center gap-2 rounded-2xl bg-cream py-3 text-xs font-extrabold text-ink ring-1 ring-border transition active:scale-[0.98]"

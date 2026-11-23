@@ -32,6 +32,7 @@ import {
   executeSparkAction,
   type SparkAppAction,
 } from "@/lib/spark-app-actions";
+import { createSupportTicket } from "@/lib/support-ticket";
 
 const CHAT_KEY = "study-spark-ai-chat";
 const HIDDEN_KEY = "spark-ai-hidden";
@@ -458,13 +459,27 @@ function SparkChat({ onClose }: { onClose: () => void }) {
                         Our creator and support desk are ready to assist you directly.
                       </p>
                       <div className="flex flex-wrap gap-2 pt-0.5">
-                        <a
-                          href={`mailto:studysparkx@yahoo.com?subject=Study%20Spark%20Support%20Ticket&body=Hi%20Study%20Spark%20Team,%0A%0AI%20need%20help%20with%20my%20account/app.%0A%0AMy%20question%20was:%20${encodeURIComponent(messages[i - 1]?.content || "")}%0A`}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const prevMsg = messages[i - 1]?.content || "";
+                            const aiMsg = messages[i]?.content || "";
+                            const ticket = createSupportTicket({
+                              category: "Spark AI Assistance",
+                              title: prevMsg.slice(0, 50) || "AI Query Support",
+                              description: `Student requested support following Spark AI response.\n\nStudent Query:\n${prevMsg}`,
+                              contextSnippet: `User Question:\n${prevMsg}\n\nSpark AI Response:\n${aiMsg.slice(0, 600)}`,
+                              userEmail: user?.email,
+                              userId: user?.id,
+                            });
+                            toast.success(`🎫 Ticket #${ticket.ticketId} generated! Opening email composer...`);
+                            window.location.href = ticket.mailtoUrl;
+                          }}
                           className="inline-flex items-center gap-1.5 rounded-xl bg-[#E5613A] px-2.5 py-1.5 text-[11px] font-bold text-white shadow-xs hover:brightness-110 transition active:scale-95"
                         >
                           <Mail className="size-3" />
                           <span>Email Support Ticket</span>
-                        </a>
+                        </button>
                         <a
                           href="/support"
                           className="inline-flex items-center gap-1.5 rounded-xl bg-card border border-border/80 px-2.5 py-1.5 text-[11px] font-bold text-foreground hover:bg-muted transition active:scale-95"

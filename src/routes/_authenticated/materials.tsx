@@ -14,6 +14,7 @@ import { activeExamId } from "@/lib/active-exam";
 import { Block, BlockGroup, T } from "@/lib/studio";
 import { MaterialRequestModal } from "@/components/MaterialRequestModal";
 import { FormulaSheetsDeck } from "@/components/materials/FormulaSheetsDeck";
+import { createSupportTicket } from "@/lib/support-ticket";
 
 export const Route = createFileRoute("/_authenticated/materials")({
   head: () => ({
@@ -148,12 +149,22 @@ function Materials() {
                   >
                     <HelpCircle className="size-4" /> Support Desk
                   </Link>
-                  <a
-                    href="mailto:studysparkx@yahoo.com?subject=Study%20Material%20Request"
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const ticket = createSupportTicket({
+                        category: "Material Request",
+                        title: "Study Material Request",
+                        description: "Student requesting new study notes / formula sheet / PYQ upload.",
+                        userEmail: user?.email,
+                        userId: user?.id,
+                      });
+                      window.location.href = ticket.mailtoUrl;
+                    }}
                     className="inline-flex items-center gap-2 rounded-2xl bg-white/10 px-4 py-3 text-sm font-extrabold text-cream backdrop-blur transition active:scale-[0.98] hover:bg-white/20"
                   >
                     <Mail className="size-4 text-accent" /> studysparkx@yahoo.com
-                  </a>
+                  </button>
                 </div>
               </div>
             </Block>

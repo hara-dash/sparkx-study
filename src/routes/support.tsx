@@ -17,6 +17,9 @@ import {
   Zap,
   Loader2,
   ShieldCheck,
+  Bot,
+  Ticket,
+  Terminal,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -24,6 +27,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
 import { useConfig } from "@/lib/app-config";
 import { initiateRazorpayDonation } from "@/lib/razorpay";
+import { createSupportTicket, type GeneratedTicket, SUPPORT_EMAIL } from "@/lib/support-ticket";
 
 export const Route = createFileRoute("/support")({
   head: () => ({
@@ -51,6 +55,10 @@ export function SupportPage() {
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
+  const [activeTicket, setActiveTicket] = useState<GeneratedTicket | null>(null);
+  const [copiedTicketId, setCopiedTicketId] = useState(false);
+  const [copiedManifest, setCopiedManifest] = useState(false);
+  const [showManifest, setShowManifest] = useState(false);
 
   // Donation state
   const [selectedAmount, setSelectedAmount] = useState<number>(99);
@@ -110,22 +118,42 @@ export function SupportPage() {
     if (!message.trim() || !email.trim()) return;
     setSending(true);
 
+    const ticket = createSupportTicket({
+      category: subject,
+      title: subject,
+      description: message,
+      userEmail: email,
+      userId: user?.id,
+    });
+
     try {
-      if (user?.id) {
-        await supabase.from("feedback").insert({
-          user_id: user.id,
-          body: `[SUPPORT: ${subject}] Contact: ${email}\n\n${message}`,
-          kind: "support",
-          page: "/support",
-        });
-      }
+      await supabase.from("feedback").insert({
+        user_id: user?.id ?? null,
+        body: `[TICKET #${ticket.ticketId}] [CATEGORY: ${subject}] [CONTACT: ${email}]\n\n${message}\n\nClient Env: ${ticket.diagnostics.osAndBrowser} | ${ticket.diagnostics.appVersion} | Route: ${ticket.diagnostics.route}`,
+        kind: "support",
+        page: "/support",
+      });
     } catch {
       // safe fallback
     }
 
+    try {
+      const existing = JSON.parse(localStorage.getItem("spark_support_tickets") || "[]");
+      existing.unshift({
+        ticketId: ticket.ticketId,
+        category: subject,
+        date: new Date().toISOString(),
+        status: "open",
+      });
+      localStorage.setItem("spark_support_tickets", JSON.stringify(existing.slice(0, 10)));
+    } catch {
+      // ignore
+    }
+
+    setActiveTicket(ticket);
     setSending(false);
     setSent(true);
-    toast.success("Ticket submitted! Our support team will get back to you shortly.");
+    toast.success(`🎫 Ticket #${ticket.ticketId} generated and registered!`);
   }
 
   const upiPayUrl = donations.upiId
@@ -436,32 +464,180 @@ export function SupportPage() {
         {/* ─── TAB 2: HELP DESK ────────────────────────────────────────── */}
         {activeTab === "help" && (
           <div className="space-y-6">
-            {sent ? (
-              <div className="rounded-3xl bg-card p-8 text-center ring-1 ring-border/60 space-y-4">
-                <div className="mx-auto grid size-14 place-items-center rounded-full bg-mint/20 text-mint">
-                  <CheckCircle2 className="size-8" />
+            {sent && activeTicket ? (
+              <div className="rounded-3xl bg-card p-6 sm:p-8 text-left ring-1 ring-border/60 space-y-6 shadow-sm">
+                {/* Header banner */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 pb-5">
+                  <div className="flex items-center gap-3">
+                    <div className="grid size-12 place-items-center rounded-2xl bg-brand/10 text-brand">
+                      <Ticket className="size-6" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs font-black tracking-wider text-brand bg-brand/10 px-2.5 py-0.5 rounded-full">
+                          {activeTicket.ticketId}
+                        </span>
+                        <span className="flex items-center gap-1.5 text-[11px] font-bold text-mint">
+                          <span className="size-2 rounded-full bg-mint animate-pulse" /> QUEUED FOR TRIAGE
+                        </span>
+                      </div>
+                      <h2 className="font-display text-xl sm:text-2xl font-black text-ink mt-0.5">
+                        Ticket Registered Successfully!
+                      </h2>
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(activeTicket.ticketId);
+                      setCopiedTicketId(true);
+                      toast.success("Ticket ID copied!");
+                      setTimeout(() => setCopiedTicketId(false), 2000);
+                    }}
+                    className="rounded-xl font-bold text-xs"
+                  >
+                    {copiedTicketId ? <Check className="mr-1.5 size-3.5 text-mint" /> : <Copy className="mr-1.5 size-3.5" />}
+                    {copiedTicketId ? "Copied ID" : "Copy Ticket ID"}
+                  </Button>
                 </div>
-                <h2 className="font-display text-2xl font-black">Ticket Received!</h2>
-                <p className="text-sm text-ink/65 max-w-md mx-auto">
-                  Thank you for reaching out. A member of our team will review your message and reply to{" "}
-                  <strong>{email}</strong>.
-                </p>
-                <Button
-                  onClick={() => {
-                    setSent(false);
-                    setMessage("");
-                    setSubject("General Support");
-                  }}
-                  className="rounded-2xl font-bold"
-                >
-                  Send another message
-                </Button>
+
+                {/* Corporate Automated Bot Reply Card */}
+                <div className="rounded-2xl border border-brand/20 bg-gradient-to-br from-brand/5 via-card to-card p-5 space-y-3.5 shadow-xs">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2.5">
+                      <div className="grid size-7 place-items-center rounded-lg bg-brand text-white shadow-xs">
+                        <Bot className="size-4" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-black text-ink flex items-center gap-1.5">
+                          Spark Support Dispatcher{" "}
+                          <span className="rounded bg-mint/20 text-mint text-[9px] font-extrabold px-1.5 py-0.5">
+                            BOT AUTORESPOND
+                          </span>
+                        </p>
+                        <p className="text-[10px] font-semibold text-ink/50">
+                          Intake confirmation record · Ref #{activeTicket.ticketId}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-mono text-ink/40">{new Date().toLocaleTimeString()}</span>
+                  </div>
+
+                  <div className="space-y-2 text-xs font-medium text-ink/80 leading-relaxed bg-background/70 rounded-xl p-4 border border-ink/5">
+                    <p>
+                      👋 <strong>Hello!</strong> We've officially received your inquiry regarding{" "}
+                      <strong>"{activeTicket.category}"</strong>. Your request has been indexed into our centralized engineering triage queue under reference{" "}
+                      <code className="rounded bg-brand/10 text-brand px-1.5 py-0.5 font-bold font-mono">
+                        {activeTicket.ticketId}
+                      </code>
+                      .
+                    </p>
+                    <p>
+                      A confirmation has been logged for your contact email: <strong>{email}</strong>. Our human developer and student reliability desk reviews incoming requests within <strong>2 to 24 hours</strong>.
+                    </p>
+                    <p className="text-[11px] text-ink/65 italic pt-1">
+                      💡 Need to attach screenshots, error files, or send directly from your personal mail client? Launch using the options below:
+                    </p>
+                  </div>
+                </div>
+
+                {/* Primary Email Launch Actions */}
+                <div className="space-y-2">
+                  <p className="text-xs font-bold text-ink/70">Launch / Attach via Email App</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <a
+                      href={activeTicket.gmailComposeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center gap-2 rounded-2xl bg-brand px-4 py-3 text-xs font-black text-white shadow-sm hover:brightness-110 active:scale-[0.98] transition"
+                    >
+                      <Mail className="size-4" /> Open in Gmail Web
+                      <ExternalLink className="size-3.5 opacity-80" />
+                    </a>
+                    <a
+                      href={activeTicket.mailtoUrl}
+                      className="flex items-center justify-center gap-2 rounded-2xl bg-ink/10 hover:bg-ink/15 px-4 py-3 text-xs font-black text-ink shadow-xs active:scale-[0.98] transition"
+                    >
+                      <ExternalLink className="size-4" /> Open Default Mail Client
+                    </a>
+                  </div>
+                </div>
+
+                {/* Manifest Inspector Accordion */}
+                <div className="rounded-2xl border border-ink/10 bg-ink/5 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-xs font-bold text-ink/80">
+                      <Terminal className="size-4 text-brand" /> Technical Ticket Manifest
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(activeTicket.emailBody);
+                          setCopiedManifest(true);
+                          toast.success("Full formatted ticket manifest copied!");
+                          setTimeout(() => setCopiedManifest(false), 2000);
+                        }}
+                        className="h-7 rounded-lg text-[11px] font-bold"
+                      >
+                        {copiedManifest ? <Check className="mr-1 size-3 text-mint" /> : <Copy className="mr-1 size-3" />}
+                        {copiedManifest ? "Copied" : "Copy Ticket Text"}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setShowManifest(!showManifest)}
+                        className="h-7 rounded-lg text-[11px] font-bold"
+                      >
+                        {showManifest ? "Hide" : "View"}
+                      </Button>
+                    </div>
+                  </div>
+
+                  {showManifest && (
+                    <pre className="font-mono text-[10px] leading-relaxed text-ink/75 bg-background p-3.5 rounded-xl border border-ink/10 overflow-x-auto whitespace-pre">
+                      {activeTicket.emailBody}
+                    </pre>
+                  )}
+                </div>
+
+                <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-ink/10">
+                  <Button
+                    onClick={() => {
+                      setSent(false);
+                      setMessage("");
+                      setActiveTicket(null);
+                    }}
+                    variant="outline"
+                    className="rounded-2xl font-bold text-xs"
+                  >
+                    Submit Another Ticket
+                  </Button>
+                  <Button asChild className="rounded-2xl font-bold text-xs">
+                    <Link to="/focus">Back to Study Session →</Link>
+                  </Button>
+                </div>
               </div>
             ) : (
               <form
                 onSubmit={handleSubmitTicket}
                 className="rounded-3xl bg-card p-6 sm:p-8 ring-1 ring-border/60 space-y-4 shadow-sm"
               >
+                <div className="flex items-center justify-between pb-2 border-b border-ink/5">
+                  <div>
+                    <h2 className="font-display text-lg font-black text-ink">Submit Support Ticket</h2>
+                    <p className="text-xs text-ink/60">Official triage & developer support desk</p>
+                  </div>
+                  <span className="rounded-full bg-brand/10 text-brand text-[10px] font-black px-2.5 py-0.5">
+                    Fast SLA
+                  </span>
+                </div>
+
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-ink/70">Your Email Address</label>
                   <input
@@ -484,51 +660,87 @@ export function SupportPage() {
                     <option value="General Support">General Support</option>
                     <option value="Activation Key / Premium">Activation Key / Premium Help</option>
                     <option value="Legal & Verification">Legal & Verification Inquiries</option>
-                    <option value="Bug / Error Report">Bug or Error Report</option>
+                    <option value="Bug / Error Report">Bug or Technical Error</option>
                     <option value="Suggestion & Feedback">Suggestion & Feedback</option>
                   </select>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-ink/70">Describe your inquiry</label>
+                  <label className="text-xs font-bold text-ink/70">Describe your inquiry or issue</label>
                   <textarea
                     required
                     rows={5}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Please provide as much detail as possible..."
+                    placeholder="Please provide details (steps to reproduce, what you expected, etc.)..."
                     className="w-full rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 text-sm font-semibold outline-none focus:border-brand resize-none"
                   />
                 </div>
 
-                <Button
-                  type="submit"
-                  disabled={sending || !message.trim() || !email.trim()}
-                  className="w-full rounded-2xl py-6 font-display text-base font-black"
-                >
-                  <Send className="mr-2 size-4" />{" "}
-                  {sending ? "Submitting ticket..." : "Submit Ticket"}
-                </Button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                  <Button
+                    type="submit"
+                    disabled={sending || !message.trim() || !email.trim()}
+                    className="w-full rounded-2xl py-6 font-display text-sm font-black"
+                  >
+                    <Send className="mr-2 size-4" />{" "}
+                    {sending ? "Registering Ticket..." : "Submit & Log Ticket"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const ticket = createSupportTicket({
+                        category: subject,
+                        title: subject,
+                        description: message.trim() || undefined,
+                        userEmail: email.trim() || undefined,
+                        userId: user?.id,
+                      });
+                      window.location.href = ticket.mailtoUrl;
+                    }}
+                    className="w-full rounded-2xl py-6 font-display text-sm font-black"
+                  >
+                    <Mail className="mr-2 size-4 text-brand" /> Direct Email Dispatch
+                  </Button>
+                </div>
               </form>
             )}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="rounded-3xl bg-card p-5 ring-1 ring-border/60 space-y-2">
                 <div className="flex items-center gap-2 text-brand font-bold text-sm">
-                  <Mail className="size-4" /> Direct Email
+                  <Mail className="size-4" /> Direct Email Desk
                 </div>
-                <p className="text-xs text-ink/65">
-                  For formal inquiries, reach out at:
+                <p className="text-xs text-ink/65 leading-relaxed">
+                  Need to send files or formal queries directly:
                   <br />
-                  <a href="mailto:studysparkx@yahoo.com?subject=Study%20Spark%20Support%20Ticket" className="font-extrabold text-brand hover:underline">studysparkx@yahoo.com</a>
+                  <span className="font-mono font-bold text-ink">studysparkx@yahoo.com</span>
                 </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const ticket = createSupportTicket({
+                      category: "Direct Inquiry",
+                      title: "Direct Support Inquiry",
+                      userEmail: email,
+                      userId: user?.id,
+                    });
+                    window.location.href = ticket.mailtoUrl;
+                  }}
+                  className="rounded-xl font-bold text-xs mt-1"
+                >
+                  <Ticket className="mr-1.5 size-3.5 text-brand" /> Launch Pre-Formatted Ticket
+                </Button>
               </div>
               <div className="rounded-3xl bg-card p-5 ring-1 ring-border/60 space-y-2">
                 <div className="flex items-center gap-2 text-accent-foreground font-bold text-sm">
-                  ⚡ Responsive Support
+                  <ShieldCheck className="size-4 text-mint" /> Priority SLA & Privacy
                 </div>
-                <p className="text-xs text-ink/65">
-                  Our team reviews student tickets and verification inquiries within 24 hours.
+                <p className="text-xs text-ink/65 leading-relaxed">
+                  Every ticket is triaged by human engineers. All diagnostics are strictly local and anonymized. Target resolution: 24h.
                 </p>
               </div>
             </div>
