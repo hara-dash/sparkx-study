@@ -140,23 +140,7 @@ Tap **Apply Changes Directly** to load these blocks directly into your daily sch
 Tap **Apply Changes Directly** to configure your Focus Room timer.`;
   }
 
-  // 6. Ambient Audio Commands
-  if (q.includes("ambient") || q.includes("rain") || q.includes("brown noise") || q.includes("white noise") || q.includes("sound")) {
-    let ambient = "rain";
-    if (q.includes("brown")) ambient = "brown";
-    else if (q.includes("white")) ambient = "white";
-    else if (q.includes("off") || q.includes("stop") || q.includes("mute")) ambient = "off";
-
-    return `Adjusting ambient focus audio:
-
-\`\`\`action:focus_environment
-{"ambient": "${ambient}", "summary": "Set ambient background sound to ${ambient}"}
-\`\`\`
-
-Tap **Apply Changes Directly** to update your focus background audio.`;
-  }
-
-  // 7. Theme Commands
+  // 6. Theme Commands
   if (q.includes("dark mode") || q.includes("light mode") || q.includes("theme")) {
     const theme = q.includes("light") ? "light" : "dark";
     return `I can switch your app theme to ${theme === "dark" ? "Dark mode 🌙" : "Light mode ☀️"}:

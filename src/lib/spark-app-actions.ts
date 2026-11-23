@@ -9,7 +9,6 @@ export interface SparkAppAction {
     | "create_schedule"
     | "clear_schedule"
     | "timer_settings"
-    | "focus_environment"
     | "app_preferences"
     | "exam_target"
     | "navigate";
@@ -27,7 +26,7 @@ export interface SparkAppAction {
 export function extractSparkActions(text: string): { cleanText: string; actions: SparkAppAction[] } {
   const actions: SparkAppAction[] = [];
   const regex =
-    /```action:(manage_tasks|create_schedule|clear_schedule|timer_settings|focus_environment|app_preferences|exam_target|navigate)\s*([\s\S]*?)\s*```/g;
+    /```action:(manage_tasks|create_schedule|clear_schedule|timer_settings|app_preferences|exam_target|navigate)\s*([\s\S]*?)\s*```/g;
 
   let cleanText = text
     .replace(regex, (match, kind, jsonStr) => {
@@ -186,16 +185,6 @@ export async function executeSparkAction(action: SparkAppAction, userId: string)
         window.dispatchEvent(new Event("spark-timer-settings-change"));
       }
       return `Timer updated to ${focus || 25}m focus / ${brk || 5}m break!`;
-    }
-
-    case "focus_environment": {
-      const { ambient } = action.payload;
-      if (ambient && typeof window !== "undefined") {
-        localStorage.setItem("spark_ambient_preset", String(ambient));
-        window.dispatchEvent(new CustomEvent("spark-ambient-change", { detail: { ambient } }));
-        return `Ambient sound set to ${ambient}!`;
-      }
-      return "Focus environment updated!";
     }
 
     case "app_preferences": {

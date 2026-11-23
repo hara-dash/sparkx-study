@@ -61,7 +61,6 @@ export function useHidden() {
 }
 
 type Msg = { role: "user" | "assistant"; content: string };
-const SUBJECTS = ["Any", "Physics", "Chemistry", "Maths", "Biology"] as const;
 const MODES = SPARK_MODES;
 
 function SparkChat({ onClose }: { onClose: () => void }) {
@@ -112,7 +111,7 @@ function SparkChat({ onClose }: { onClose: () => void }) {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [subject, setSubject] = useState<(typeof SUBJECTS)[number]>("Any");
+  const [subject, setSubject] = useState<string>("Any");
   const [mode, setMode] = useState<(typeof MODES)[number]>("Explain");
   const endRef = useRef<HTMLDivElement | null>(null);
 
@@ -238,28 +237,40 @@ function SparkChat({ onClose }: { onClose: () => void }) {
         </div>
       </div>
 
-      {/* Subject & Mode Selectors */}
-      <div className="space-y-1.5 border-b border-border p-2 bg-muted/20">
-        <div className="flex gap-1 overflow-x-auto pb-0.5">
-          {SUBJECTS.map((s) => (
+      {/* Single Sleek Control Bar: Dynamic Custom Subject + Mode Pills */}
+      <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-1.5 bg-muted/20">
+        {/* Dynamic Custom Focus Pill */}
+        <div className="flex items-center gap-1.5 rounded-full border border-border/80 bg-card px-2.5 py-1 text-xs shadow-2xs shrink-0 max-w-[55%]">
+          <span className="text-[10px] font-black uppercase tracking-wider text-[#E5613A]">Focus:</span>
+          <input
+            value={subject === "Any" ? "" : subject}
+            onChange={(e) => setSubject(e.target.value.trimStart() || "Any")}
+            placeholder="Any Subject (e.g. Coding, UPSC, Law...)"
+            className="w-24 sm:w-40 bg-transparent text-xs font-bold text-foreground placeholder:text-muted-foreground/60 outline-none"
+          />
+          {subject && subject !== "Any" && (
             <button
-              key={s}
-              onClick={() => setSubject(s)}
-              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold transition-colors cursor-pointer ${
-                subject === s ? "bg-[#E5613A] text-white shadow-xs" : "bg-card text-muted-foreground hover:text-foreground"
-              }`}
+              type="button"
+              onClick={() => setSubject("Any")}
+              className="text-muted-foreground hover:text-foreground text-[10px] font-bold px-0.5 cursor-pointer"
+              title="Reset to Any"
             >
-              {s}
+              ✕
             </button>
-          ))}
+          )}
         </div>
-        <div className="flex gap-1 overflow-x-auto pb-0.5">
+
+        {/* Scrollable Mode Selector */}
+        <div className="flex gap-1 overflow-x-auto scrollbar-none py-0.5">
           {MODES.map((m) => (
             <button
               key={m}
+              type="button"
               onClick={() => setMode(m)}
-              className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
-                mode === m ? "bg-[#0B1E46] text-white dark:bg-white dark:text-[#0B1E46]" : "bg-muted text-muted-foreground hover:text-foreground"
+              className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold transition-all cursor-pointer ${
+                mode === m
+                  ? "bg-[#0B1E46] text-white dark:bg-white dark:text-[#0B1E46] shadow-xs"
+                  : "bg-card text-muted-foreground hover:text-foreground border border-border/60"
               }`}
             >
               {m}
@@ -271,18 +282,40 @@ function SparkChat({ onClose }: { onClose: () => void }) {
       {/* Messages Scroll Area */}
       <div className="flex-1 space-y-3.5 overflow-y-auto p-3.5 text-sm">
         {messages.length === 0 && (
-          <div className="py-10 text-center space-y-3">
-            <div className="flex justify-center pb-1">
-              <span className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-[#FC9256] via-[#FC6C36] to-[#E5613A] shadow-md">
-                <SparkLogo className="size-7" variant="white" glow />
-              </span>
+          <div className="py-6 px-2 text-center space-y-4">
+            <div className="space-y-1.5">
+              <div className="flex justify-center pb-1">
+                <span className="grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-[#FC9256] via-[#FC6C36] to-[#E5613A] text-white shadow-md">
+                  <SparkLogo className="size-6" variant="white" glow />
+                </span>
+              </div>
+              <h3 className="font-display font-black text-sm sm:text-base text-foreground">
+                Spark AI · Universal Study Assistant
+              </h3>
+              <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
+                Ask any question across college, school, tech, or competitive exams — or tell me to organize your daily study routine.
+              </p>
             </div>
-            <h3 className="font-display font-black text-base text-foreground">
-              Spark AI · AI Assistant
-            </h3>
-            <p className="text-xs text-muted-foreground max-w-xs mx-auto leading-relaxed">
-              Ask any academic question, formula derivation, or tell me to manage your study tasks, timetable, and focus timers.
-            </p>
+
+            {/* Smart High-Value Prompt Starters */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-left max-w-md mx-auto">
+              {[
+                { title: "Explain a Complex Concept", desc: "Break down any theory, algorithm, or law with clear intuition", prompt: "Explain a difficult concept in my focus subject with clear intuition and real-world examples" },
+                { title: "Rapid 5-Question Concept Drill", desc: "Test understanding and reveal hidden traps before exams", prompt: "Quiz me on 5 high-yield conceptual questions in my subject and check my answers" },
+                { title: "Build 4-Hour Daily Timetable", desc: "Auto-generate focused study slots tailored for today", prompt: "Make a high-yield 4-hour study schedule for today with deep work and breaks" },
+                { title: "Fix Weak Areas & Exam Traps", desc: "Identify common pitfalls and high-weightage topics", prompt: "What are the most common exam traps and high-yield topics I must master?" },
+              ].map((p) => (
+                <button
+                  key={p.title}
+                  type="button"
+                  onClick={() => setInput(p.prompt)}
+                  className="rounded-2xl border border-border/80 bg-card p-2.5 hover:border-[#E5613A]/50 hover:bg-[#E5613A]/5 transition-all text-foreground cursor-pointer shadow-2xs group flex flex-col justify-between"
+                >
+                  <p className="text-xs font-bold text-foreground group-hover:text-[#E5613A] transition-colors">{p.title}</p>
+                  <p className="text-[11px] text-muted-foreground leading-snug pt-0.5">{p.desc}</p>
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
@@ -326,7 +359,6 @@ function SparkChat({ onClose }: { onClose: () => void }) {
                         {act.kind === "manage_tasks" && <Trash2 className="size-3.5" />}
                         {(act.kind === "create_schedule" || act.kind === "clear_schedule") && <Calendar className="size-3.5" />}
                         {act.kind === "timer_settings" && <Clock className="size-3.5" />}
-                        {act.kind === "focus_environment" && <Volume2 className="size-3.5" />}
                         {act.kind === "app_preferences" && <Palette className="size-3.5" />}
                         {act.kind === "exam_target" && <Sparkles className="size-3.5" />}
                         {act.kind === "navigate" && <Navigation className="size-3.5" />}
