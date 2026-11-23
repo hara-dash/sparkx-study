@@ -64,16 +64,6 @@ type Msg = { role: "user" | "assistant"; content: string };
 const SUBJECTS = ["Any", "Physics", "Chemistry", "Maths", "Biology"] as const;
 const MODES = SPARK_MODES;
 
-const QUICK_ACTIONS = [
-  { icon: "🎯", label: "3h Timetable", prompt: "Make a 3-hour study schedule for today" },
-  { icon: "⏱️", label: "50/10 Timer", prompt: "Set timer to 50m focus / 10m break" },
-  { icon: "⚡", label: "Formula Sheet", prompt: "Open high-yield formula sheets for my exam" },
-  { icon: "📝", label: "Quiz (5 MCQs)", prompt: "Quiz me on 5 tough MCQs in my active subject" },
-  { icon: "🌧️", label: "Rain Ambience", prompt: "Turn on Rain ambient focus sound" },
-  { icon: "📋", label: "Add Tasks", prompt: "Add targeted high-yield study tasks for today" },
-  { icon: "🧹", label: "Clean Board", prompt: "Clear completed tasks from Today's Plan" },
-];
-
 function SparkChat({ onClose }: { onClose: () => void }) {
   const { user } = useUser();
   const { lang } = useLang();
@@ -281,45 +271,18 @@ function SparkChat({ onClose }: { onClose: () => void }) {
       {/* Messages Scroll Area */}
       <div className="flex-1 space-y-3.5 overflow-y-auto p-3.5 text-sm">
         {messages.length === 0 && (
-          <div className="space-y-3">
-            <div className="rounded-2xl border border-border/80 bg-gradient-to-b from-muted/50 to-muted/20 p-4 text-center space-y-2">
-              <div className="flex justify-center pb-1">
-                <SparkLogo className="size-11" variant="gradient" glow />
-              </div>
-              <h3 className="font-display font-black text-sm text-foreground">
-                Spark AI · Autonomous Academic Brain
-              </h3>
-              <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
-                Your personal study assistant and direct app manager. Ask any concept, or tap a quick action below to instantly configure your study routine.
-              </p>
-            </div>
-
-            <div className="space-y-1.5">
-              <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground pl-1">
-                Instant One-Tap Actions
+          <div className="py-10 text-center space-y-3">
+            <div className="flex justify-center pb-1">
+              <span className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-[#FC9256] via-[#FC6C36] to-[#E5613A] shadow-md">
+                <SparkLogo className="size-7" variant="white" glow />
               </span>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                {[
-                  { title: "Make 3-Hour Study Timetable", prompt: "Make a 3-hour study schedule for today", tag: "Schedule" },
-                  { title: "Set 50/10 Focus Pomodoro", prompt: "Set timer to 50m focus / 10m break", tag: "Timer" },
-                  { title: "Add Today's High-Yield Tasks", prompt: "Add targeted high-yield study tasks for today", tag: "Tasks" },
-                  { title: "Turn on Rain Ambient Audio", prompt: "Turn on Rain ambient focus sound", tag: "Ambience" },
-                  { title: "Open Exam Formula Sheets", prompt: "Open high-yield formula sheets for my exam", tag: "Revision" },
-                  { title: "Quiz Me: 5 Tough Questions", prompt: "Quiz me on 5 tough MCQs in my active subject", tag: "Drill" },
-                ].map((s) => (
-                  <button
-                    key={s.title}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void send(s.prompt)}
-                    className="flex flex-col items-start rounded-2xl border border-border/80 bg-card p-2.5 text-left text-xs font-semibold hover:border-[#E5613A]/60 hover:bg-[#E5613A]/5 transition-all text-foreground cursor-pointer shadow-2xs group"
-                  >
-                    <span className="text-[10px] font-bold text-[#E5613A] uppercase tracking-wider">{s.tag}</span>
-                    <span className="group-hover:text-[#E5613A] transition-colors">{s.title}</span>
-                  </button>
-                ))}
-              </div>
             </div>
+            <h3 className="font-display font-black text-base text-foreground">
+              Spark AI · AI Assistant
+            </h3>
+            <p className="text-xs text-muted-foreground max-w-xs mx-auto leading-relaxed">
+              Ask any academic question, formula derivation, or tell me to manage your study tasks, timetable, and focus timers.
+            </p>
           </div>
         )}
 
@@ -497,22 +460,6 @@ function SparkChat({ onClose }: { onClose: () => void }) {
           </p>
         )}
         <div ref={endRef} />
-      </div>
-
-      {/* Quick Context Action Chips */}
-      <div className="flex gap-1.5 overflow-x-auto px-3 py-1.5 border-t border-border/60 bg-muted/20 scrollbar-none">
-        {QUICK_ACTIONS.map((q) => (
-          <button
-            key={q.label}
-            type="button"
-            disabled={busy}
-            onClick={() => void send(q.prompt)}
-            className="shrink-0 flex items-center gap-1 rounded-full border border-border/80 bg-card px-2.5 py-1 text-[11px] font-bold text-foreground hover:border-[#E5613A]/60 hover:bg-[#E5613A]/10 hover:text-[#E5613A] transition-all cursor-pointer shadow-2xs active:scale-95 disabled:opacity-50"
-          >
-            <span>{q.icon}</span>
-            <span>{q.label}</span>
-          </button>
-        ))}
       </div>
 
       {/* Input Form */}
