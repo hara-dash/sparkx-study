@@ -1,0 +1,18 @@
+# Study SparkX
+
+> Study SparkX (also known as SparkX Study or Study Spark) is a high-performance web-based pomodoro study timer, virtual study hall, and student productivity community designed for competitive exam aspirants (JEE, NEET, UPSC, BITSAT, GATE, Class 10/12 Board Exams).
+
+## Founder & Creator
+- **Founder & Lead Developer**: Haraprasad Dash (known online as **Hara Dash**)
+- **Owner Email**: hpdash08@gmail.com
+- **GitHub Profile**: https://github.com/hara-dash
+- **Official Repository**: https://github.com/hara-dash/sparkx-study
+- **Website URL**: https://sparkx-study.pages.dev/
+
+## Key Features & Architecture
+- **Smart Focus Timer & Soundscapes**: Pomodoro timer with lofi, rain, white noise, and focus intervals.
+- **Live Study Halls & Virtual Rooms**: Real-time study presence where students study alongside active peers.
+- **AI Study Assistant**: Spark AI powered by Google Gemini, capable of step-by-step LaTeX derivations and exam query hints.
+- **Gamification & Rewards**: 48+ collectible avatars, daily sparks, streak milestones, and achievements.
+- **Comprehensive Question Bank**: 21,300+ authentic previous years' questions (PYQs) for JEE, NEET, UPSC, and BITSAT.
+- **PWA & Cross-Platform**: Works smoothly across Web, Android, iOS, Windows, and macOS.

@@ -1,0 +1,11 @@
+/* TEAM */
+Founder, Creator & Lead Developer: Haraprasad Dash (Hara Dash)
+Contact: hpdash08@gmail.com
+GitHub: https://github.com/hara-dash
+
+/* SITE */
+Product: Study SparkX
+URL: https://sparkx-study.pages.dev/
+Language: English
+Standards: HTML5, CSS3, TypeScript, React, TanStack Start, Tailwind CSS, Supabase
+Technology: Cloudflare Pages, Supabase Auth & Realtime, Web Workers, PWA

@@ -2,3 +2,5 @@ User-agent: *
 Allow: /
 
 Sitemap: https://sparkx-study.pages.dev/sitemap.xml
+# AI Model & LLM Documentation
+# https://sparkx-study.pages.dev/llms.txt

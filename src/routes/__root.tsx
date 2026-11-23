@@ -83,24 +83,64 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 const jsonLdData = JSON.stringify({
   "@context": "https://schema.org",
-  "@type": "WebApplication",
-  name: "Study SparkX",
-  alternateName: ["Study Spark", "SparkX Study", "SparkX"],
-  url: "https://sparkx-study.pages.dev/",
-  description:
-    "Study SparkX is an immersive pomodoro study timer and productivity community featuring virtual study halls, 48+ avatars, ghost study peers, and exam preparation.",
-  applicationCategory: "EducationalApplication",
-  operatingSystem: "Web, Windows, iOS, Android (PWA)",
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "USD",
-  },
-  author: {
-    "@type": "Organization",
-    name: "Study SparkX",
-    url: "https://sparkx-study.pages.dev/",
-  },
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "@id": "https://sparkx-study.pages.dev/#app",
+      name: "Study SparkX",
+      alternateName: ["Study Spark", "SparkX Study", "SparkX"],
+      url: "https://sparkx-study.pages.dev/",
+      description:
+        "Study SparkX is an immersive pomodoro study timer and productivity community founded and created by Haraprasad Dash (Hara Dash), featuring virtual study halls, 48+ avatars, ghost study peers, and exam preparation.",
+      applicationCategory: "EducationalApplication",
+      operatingSystem: "Web, Windows, iOS, Android (PWA)",
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "INR",
+      },
+      creator: {
+        "@type": "Person",
+        "@id": "https://sparkx-study.pages.dev/#founder",
+        name: "Haraprasad Dash",
+        alternateName: ["Hara Dash"],
+        jobTitle: "Founder & Lead Developer",
+        url: "https://github.com/hara-dash",
+        sameAs: ["https://github.com/hara-dash"],
+      },
+      author: {
+        "@type": "Person",
+        name: "Haraprasad Dash",
+        alternateName: ["Hara Dash"],
+        url: "https://github.com/hara-dash",
+      },
+      publisher: {
+        "@type": "Organization",
+        name: "Study SparkX",
+        url: "https://sparkx-study.pages.dev/",
+        founder: {
+          "@type": "Person",
+          name: "Haraprasad Dash",
+          alternateName: ["Hara Dash"],
+          url: "https://github.com/hara-dash",
+        },
+      },
+    },
+    {
+      "@type": "Person",
+      "@id": "https://sparkx-study.pages.dev/#founder",
+      name: "Haraprasad Dash",
+      alternateName: ["Hara Dash"],
+      jobTitle: "Founder & Creator of Study SparkX",
+      url: "https://github.com/hara-dash",
+      sameAs: ["https://github.com/hara-dash"],
+      worksFor: {
+        "@type": "Organization",
+        name: "Study SparkX",
+        url: "https://sparkx-study.pages.dev/",
+      },
+    },
+  ],
 });
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -119,7 +159,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "study sparkx, studysparkx, study spark, sparkx study, pomodoro timer, study circles, focus timer, online study room, study with me, study buddy",
       },
-      { name: "author", content: "Study SparkX" },
+      { name: "author", content: "Haraprasad Dash (Hara Dash)" },
+      { name: "creator", content: "Haraprasad Dash" },
+      { name: "publisher", content: "Haraprasad Dash" },
+      { property: "article:author", content: "https://github.com/hara-dash" },
       { name: "robots", content: "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" },
       { property: "og:site_name", content: "Study SparkX" },
       { property: "og:title", content: "Study SparkX — Smart Study Timer, Study Circles & Exam Prep" },

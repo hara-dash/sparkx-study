@@ -486,6 +486,17 @@ export function ClassicLanding() {
       {/* ── FOOTER ── */}
       <footer className="bg-cream border-t border-border/60 px-5 py-8 text-center text-xs font-bold text-ink/50 space-y-1">
         <p>Made for focused students. Keep your spark alive.</p>
+        <p className="text-xs text-ink/70 font-semibold">
+          Created & Founded by{" "}
+          <a
+            href="https://github.com/hara-dash"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-brand hover:underline"
+          >
+            Haraprasad Dash (Hara Dash)
+          </a>
+        </p>
         <p className="text-[11px] text-ink/40">Study Partner · Smart Timer · AI Assistance · Ghost Peer · 48+ Cool Avatars</p>
       </footer>
     </main>
