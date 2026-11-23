@@ -206,12 +206,12 @@ function SparkChat({ onClose }: { onClose: () => void }) {
       {/* Header */}
       <div className="flex items-center justify-between bg-gradient-to-r from-[#FC9256] via-[#FC6C36] to-[#E5613A] px-4 py-3 text-white shadow-md">
         <div className="flex items-center gap-2.5">
-          <SparkLogo className="size-6" variant="gradient" glow />
+          <SparkLogo className="size-6" variant="gradient" />
           <div>
             <p className="flex items-center gap-1.5 font-display font-black text-sm sm:text-base leading-tight">
               Spark AI
               <span className="rounded-full bg-white/20 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider backdrop-blur-xs">
-                Copilot
+                AI Assistant
               </span>
             </p>
             <p className="text-[10px] text-white/80 font-medium">Whole-App Manager & Academic Brain</p>
@@ -290,7 +290,7 @@ function SparkChat({ onClose }: { onClose: () => void }) {
                 Spark AI · Autonomous Academic Brain
               </h3>
               <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
-                Your high-yield exam copilot and direct app manager. Ask any concept, or tap a quick action below to instantly configure your study routine.
+                Your personal study assistant and direct app manager. Ask any concept, or tap a quick action below to instantly configure your study routine.
               </p>
             </div>
 

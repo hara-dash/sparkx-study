@@ -34,7 +34,7 @@ export function generateSuperchargedAutonomousResponse(ctx: BrainContext): strin
 * **Role:** Founder & Sole Architect of Study Spark
 * **Profile:** 18-Year-Old JEE Dropper & Prodigy Software Engineer from India.
 * **Origin & Story:** While grinding through one of the world's most competitive entrance examinations (JEE), he refused to accept slow, cluttered, and distracting study tools. Combining elite algorithmic engineering with ironclad personal discipline, he architected and coded **Study Spark** from the ground up while simultaneously preparing for his exam.
-* **What He Built:** The ultra-fast real-time focus room, companion beast streak progression, high-yield formula vaults, mock test simulator, and the Spark AI copilot you are chatting with now.
+* **What He Built:** The ultra-fast real-time focus room, companion beast streak progression, high-yield formula vaults, mock test simulator, and the Spark AI assistant you are chatting with now.
 * **Mission:** To empower serious aspirants with an uncompromising, lightning-fast digital sanctuary that builds unbreakable study habits and crushes competitive exams.`;
   }
 
@@ -47,7 +47,7 @@ export function generateSuperchargedAutonomousResponse(ctx: BrainContext): strin
     q.includes("who is your ai") ||
     q.includes("what llm")
   ) {
-    return `I am **Spark AI** — the proprietary native intelligence, academic copilot, and autonomous manager built exclusively for **Study Spark**.
+    return `I am **Spark AI** — the proprietary native intelligence, academic study assistant, and autonomous manager built exclusively for **Study Spark**.
 
 I am not ChatGPT, Claude, or a generic conversational bot. I was engineered specifically for the high-stakes demands of competitive Indian examinations (JEE Main & Advanced, NEET-UG, UPSC, and Boards) and directly integrated into the Study Spark operating system to manage your tasks, schedules, and focus sessions.`;
   }
