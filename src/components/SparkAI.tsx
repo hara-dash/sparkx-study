@@ -206,7 +206,7 @@ function SparkChat({ onClose }: { onClose: () => void }) {
       {/* Header */}
       <div className="flex items-center justify-between bg-gradient-to-r from-[#FC9256] via-[#FC6C36] to-[#E5613A] px-4 py-3 text-white shadow-md">
         <div className="flex items-center gap-2.5">
-          <SparkLogo className="size-6" variant="gradient" />
+          <SparkLogo className="size-6" variant="white" glow />
           <div>
             <p className="flex items-center gap-1.5 font-display font-black text-sm sm:text-base leading-tight">
               Spark AI
@@ -339,7 +339,7 @@ function SparkChat({ onClose }: { onClose: () => void }) {
             <div key={i} className="mr-2 flex flex-col gap-2">
               <div className="flex gap-2">
                 <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#FC9256] via-[#FC6C36] to-[#E5613A] text-white shadow-xs">
-                  <SparkLogo className="size-4" variant="gradient" />
+                  <SparkLogo className="size-4" variant="white" />
                 </span>
                 <div className="prose prose-sm min-w-0 max-w-none text-foreground dark:prose-invert">
                   <MessageResponse>{cleanText || m.content}</MessageResponse>
@@ -612,7 +612,7 @@ export function SparkAIFloating() {
             if (pos) localStorage.setItem(POS_KEY, JSON.stringify(pos));
           }}
         >
-          <SparkLogo className="size-8" variant="gradient" glow />
+          <SparkLogo className="size-8" variant="white" glow />
         </button>
       )}
       {dragging && (
@@ -634,7 +634,7 @@ export function SparkAIRestore() {
     <section className="flex items-center justify-between gap-3 rounded-3xl bg-gradient-to-r from-brand/15 to-accent/20 p-4 ring-1 ring-border/60">
       <div className="flex items-center gap-3">
         <span className="grid size-11 place-items-center rounded-full bg-gradient-to-br from-[#FC9256] via-[#FC6C36] to-[#E5613A] text-white shadow-xs">
-          <SparkLogo className="size-6" variant="gradient" glow />
+          <SparkLogo className="size-6" variant="white" glow />
         </span>
         <div>
           <p className="font-display text-base">Spark AI</p>
