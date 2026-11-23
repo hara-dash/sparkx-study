@@ -15,7 +15,6 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DmcaRouteImport } from './routes/dmca'
 import { Route as PremiumRouteImport } from './routes/premium'
 import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedBoardRouteImport } from './routes/_authenticated/board'
@@ -27,6 +26,7 @@ import { Route as AuthenticatedOwnerRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedReferralsRouteImport } from './routes/_authenticated/referrals'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedYouRouteImport } from './routes/_authenticated/you'
+import { Route as ApiAdminUsersRouteImport } from './routes/api/admin-users'
 import { Route as ApiCreateOrderRouteImport } from './routes/api/create-order'
 import { Route as ApiQuestionsRouteImport } from './routes/api/questions'
 import { Route as ApiRedeemKeyRouteImport } from './routes/api/redeem-key'
@@ -71,11 +71,6 @@ const PremiumRoute = PremiumRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SupportRoute = SupportRouteImport.update({
@@ -132,6 +127,11 @@ const AuthenticatedYouRoute = AuthenticatedYouRouteImport.update({
   id: '/you',
   path: '/you',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ApiAdminUsersRoute = ApiAdminUsersRouteImport.update({
+  id: '/api/admin-users',
+  path: '/api/admin-users',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCreateOrderRoute = ApiCreateOrderRouteImport.update({
   id: '/api/create-order',
@@ -223,7 +223,6 @@ export interface FileRoutesByFullPath {
   '/dmca': typeof DmcaRoute
   '/premium': typeof PremiumRoute
   '/privacy': typeof PrivacyRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/board': typeof AuthenticatedBoardRoute
@@ -235,6 +234,7 @@ export interface FileRoutesByFullPath {
   '/referrals': typeof AuthenticatedReferralsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/you': typeof AuthenticatedYouRoute
+  '/api/admin-users': typeof ApiAdminUsersRoute
   '/api/create-order': typeof ApiCreateOrderRoute
   '/api/questions': typeof ApiQuestionsRouteWithChildren
   '/api/redeem-key': typeof ApiRedeemKeyRoute
@@ -258,7 +258,6 @@ export interface FileRoutesByTo {
   '/dmca': typeof DmcaRoute
   '/premium': typeof PremiumRoute
   '/privacy': typeof PrivacyRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/board': typeof AuthenticatedBoardRoute
@@ -270,6 +269,7 @@ export interface FileRoutesByTo {
   '/referrals': typeof AuthenticatedReferralsRoute
   '/settings': typeof AuthenticatedSettingsRoute
   '/you': typeof AuthenticatedYouRoute
+  '/api/admin-users': typeof ApiAdminUsersRoute
   '/api/create-order': typeof ApiCreateOrderRoute
   '/api/questions': typeof ApiQuestionsRouteWithChildren
   '/api/redeem-key': typeof ApiRedeemKeyRoute
@@ -295,7 +295,6 @@ export interface FileRoutesById {
   '/dmca': typeof DmcaRoute
   '/premium': typeof PremiumRoute
   '/privacy': typeof PrivacyRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/_authenticated/board': typeof AuthenticatedBoardRoute
@@ -307,6 +306,7 @@ export interface FileRoutesById {
   '/_authenticated/referrals': typeof AuthenticatedReferralsRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/you': typeof AuthenticatedYouRoute
+  '/api/admin-users': typeof ApiAdminUsersRoute
   '/api/create-order': typeof ApiCreateOrderRoute
   '/api/questions': typeof ApiQuestionsRouteWithChildren
   '/api/redeem-key': typeof ApiRedeemKeyRoute
@@ -332,7 +332,6 @@ export interface FileRouteTypes {
     | '/dmca'
     | '/premium'
     | '/privacy'
-    | '/sitemap.xml'
     | '/support'
     | '/terms'
     | '/board'
@@ -344,6 +343,7 @@ export interface FileRouteTypes {
     | '/referrals'
     | '/settings'
     | '/you'
+    | '/api/admin-users'
     | '/api/create-order'
     | '/api/questions'
     | '/api/redeem-key'
@@ -367,7 +367,6 @@ export interface FileRouteTypes {
     | '/dmca'
     | '/premium'
     | '/privacy'
-    | '/sitemap.xml'
     | '/support'
     | '/terms'
     | '/board'
@@ -379,6 +378,7 @@ export interface FileRouteTypes {
     | '/referrals'
     | '/settings'
     | '/you'
+    | '/api/admin-users'
     | '/api/create-order'
     | '/api/questions'
     | '/api/redeem-key'
@@ -403,7 +403,6 @@ export interface FileRouteTypes {
     | '/dmca'
     | '/premium'
     | '/privacy'
-    | '/sitemap.xml'
     | '/support'
     | '/terms'
     | '/_authenticated/board'
@@ -415,6 +414,7 @@ export interface FileRouteTypes {
     | '/_authenticated/referrals'
     | '/_authenticated/settings'
     | '/_authenticated/you'
+    | '/api/admin-users'
     | '/api/create-order'
     | '/api/questions'
     | '/api/redeem-key'
@@ -440,9 +440,9 @@ export interface RootRouteChildren {
   DmcaRoute: typeof DmcaRoute
   PremiumRoute: typeof PremiumRoute
   PrivacyRoute: typeof PrivacyRoute
-  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
+  ApiAdminUsersRoute: typeof ApiAdminUsersRoute
   ApiCreateOrderRoute: typeof ApiCreateOrderRoute
   ApiQuestionsRoute: typeof ApiQuestionsRouteWithChildren
   ApiRedeemKeyRoute: typeof ApiRedeemKeyRoute
@@ -497,13 +497,6 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/support': {
@@ -582,6 +575,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/you'
       preLoaderRoute: typeof AuthenticatedYouRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/admin-users': {
+      id: '/api/admin-users'
+      path: '/api/admin-users'
+      fullPath: '/api/admin-users'
+      preLoaderRoute: typeof ApiAdminUsersRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/create-order': {
       id: '/api/create-order'
@@ -765,9 +765,9 @@ const rootRouteChildren: RootRouteChildren = {
   DmcaRoute: DmcaRoute,
   PremiumRoute: PremiumRoute,
   PrivacyRoute: PrivacyRoute,
-  SitemapDotxmlRoute: SitemapDotxmlRoute,
   SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
+  ApiAdminUsersRoute: ApiAdminUsersRoute,
   ApiCreateOrderRoute: ApiCreateOrderRoute,
   ApiQuestionsRoute: ApiQuestionsRouteWithChildren,
   ApiRedeemKeyRoute: ApiRedeemKeyRoute,

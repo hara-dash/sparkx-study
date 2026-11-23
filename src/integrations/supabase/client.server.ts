@@ -31,10 +31,23 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
 }
 
 function createSupabaseAdminClient() {
-  const SUPABASE_URL = process.env['SUPABASE_URL'] || resolveSupabaseUrl();
+  const cfEnv = ((globalThis as any).__env__ || {}) as Record<string, string | undefined>;
+  const gEnv = ((globalThis as any).env || {}) as Record<string, string | undefined>;
+  const procEnv = (typeof process !== "undefined" ? process.env : null) || {};
+
+  const SUPABASE_URL =
+    cfEnv['SUPABASE_URL'] ||
+    gEnv['SUPABASE_URL'] ||
+    procEnv['SUPABASE_URL'] ||
+    resolveSupabaseUrl();
+
   const SUPABASE_SERVICE_ROLE_KEY =
-    process.env['SUPABASE_SERVICE_ROLE_KEY'] ||
-    process.env['SUPABASE_PUBLISHABLE_KEY'] ||
+    cfEnv['SUPABASE_SERVICE_ROLE_KEY'] ||
+    gEnv['SUPABASE_SERVICE_ROLE_KEY'] ||
+    procEnv['SUPABASE_SERVICE_ROLE_KEY'] ||
+    cfEnv['SUPABASE_PUBLISHABLE_KEY'] ||
+    gEnv['SUPABASE_PUBLISHABLE_KEY'] ||
+    procEnv['SUPABASE_PUBLISHABLE_KEY'] ||
     resolveSupabasePublishableKey();
 
   return createClient<Database>(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {

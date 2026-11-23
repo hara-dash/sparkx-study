@@ -16,6 +16,8 @@ import {
   CheckCircle2,
   Wrench,
   Award,
+  Mail,
+  Copy,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { formatDuration, timeAgo } from "@/lib/auth";
@@ -36,6 +38,7 @@ export type Row = {
   week_seconds: number | string;
   total_seconds: number | string;
   sparks: number;
+  email?: string | null;
 };
 
 export function StudentsPlus() {
@@ -49,6 +52,71 @@ export function StudentsPlus() {
     },
   });
 
+  // Query emails from /api/admin-users, admin_get_user_emails RPC, and profiles fallback
+  const emailQuery = useQuery({
+    queryKey: ["owner-user-emails"],
+    queryFn: async () => {
+      const emailMap: Record<string, string> = {};
+
+      // 1. Fetch from /api/admin-users endpoint
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData.session?.access_token;
+        if (token) {
+          const res = await fetch("/api/admin-users", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            const json = await res.json();
+            if (json.users && typeof json.users === "object") {
+              Object.assign(emailMap, json.users);
+            }
+          }
+        }
+      } catch (e) {
+        console.warn("[StudentsPlus] /api/admin-users lookup warning:", e);
+      }
+
+      // 2. Fetch from admin_get_user_emails RPC if available
+      try {
+        const { data: rpcEmails } = await (supabase.rpc as any)("admin_get_user_emails");
+        if (Array.isArray(rpcEmails)) {
+          for (const item of rpcEmails) {
+            if (item?.user_id && item?.email && !emailMap[item.user_id]) {
+              emailMap[item.user_id] = item.email;
+            }
+          }
+        }
+      } catch {
+        // RPC might not be deployed yet
+      }
+
+      // 3. Fallback: Query profiles for any recorded account_email in focus_layout
+      try {
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, focus_layout");
+        if (Array.isArray(profiles)) {
+          for (const p of profiles) {
+            if (!p?.id || emailMap[p.id]) continue;
+            const fl = p.focus_layout as Record<string, any> | null;
+            const email = fl?.account_email || fl?.email || fl?._email;
+            if (typeof email === "string" && email.includes("@")) {
+              emailMap[p.id] = email;
+            }
+          }
+        }
+      } catch {
+        // safe to ignore
+      }
+
+      return emailMap;
+    },
+    staleTime: 60_000,
+  });
+
+  const emailMap = emailQuery.data || {};
+
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "today" | "inactive" | "active">("all");
   const [sort, setSort] = useState<"today" | "week" | "total" | "sparks" | "recent">("today");
@@ -56,20 +124,26 @@ export function StudentsPlus() {
 
   const rows = useMemo(() => {
     const s = search.trim().toLowerCase();
-    const list = (q.data ?? []).filter((r) => {
-      const matchSearch =
-        !s ||
-        (r.display_name || "").toLowerCase().includes(s) ||
-        (r.exam_choice || "").toLowerCase().includes(s) ||
-        r.user_id.toLowerCase().includes(s);
+    const list = (q.data ?? [])
+      .map((r) => ({
+        ...r,
+        email: emailMap[r.user_id] || r.email || null,
+      }))
+      .filter((r) => {
+        const matchSearch =
+          !s ||
+          (r.display_name || "").toLowerCase().includes(s) ||
+          (r.exam_choice || "").toLowerCase().includes(s) ||
+          (r.email || "").toLowerCase().includes(s) ||
+          r.user_id.toLowerCase().includes(s);
 
-      if (!matchSearch) return false;
+        if (!matchSearch) return false;
 
-      if (filter === "today") return Number(r.today_seconds) > 0;
-      if (filter === "inactive") return !r.last_studied || Date.now() - Date.parse(r.last_studied) > 7 * DAY;
-      if (filter === "active") return !!r.last_studied && Date.now() - Date.parse(r.last_studied) <= 7 * DAY;
-      return true;
-    });
+        if (filter === "today") return Number(r.today_seconds) > 0;
+        if (filter === "inactive") return !r.last_studied || Date.now() - Date.parse(r.last_studied) > 7 * DAY;
+        if (filter === "active") return !!r.last_studied && Date.now() - Date.parse(r.last_studied) <= 7 * DAY;
+        return true;
+      });
 
     const key = {
       today: (r: Row) => Number(r.today_seconds),
@@ -80,14 +154,14 @@ export function StudentsPlus() {
     }[sort];
 
     return [...list].sort((a, b) => key(b) - key(a));
-  }, [q.data, search, filter, sort]);
+  }, [q.data, emailMap, search, filter, sort]);
 
   function exportCsv() {
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const text = [
-      "User ID,Name,Exam,Last Studied,Today Seconds,Week Seconds,Total Seconds,Sparks",
+      "User ID,Name,Email,Exam,Last Studied,Today Seconds,Week Seconds,Total Seconds,Sparks",
       ...rows.map((r) =>
-        [r.user_id, r.display_name, r.exam_choice, r.last_studied ?? "", r.today_seconds, r.week_seconds, r.total_seconds, r.sparks]
+        [r.user_id, r.display_name, r.email ?? "", r.exam_choice, r.last_studied ?? "", r.today_seconds, r.week_seconds, r.total_seconds, r.sparks]
           .map(esc)
           .join(",")
       ),
@@ -97,7 +171,7 @@ export function StudentsPlus() {
     a.download = `study-spark-students-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    toast.success("CSV export downloaded");
+    toast.success("CSV export downloaded with emails");
   }
 
   function exportJson() {
@@ -107,7 +181,7 @@ export function StudentsPlus() {
     a.download = `study-spark-students-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    toast.success("JSON export downloaded");
+    toast.success("JSON export downloaded with emails");
   }
 
   return (
@@ -137,7 +211,7 @@ export function StudentsPlus() {
           <Search className="absolute left-3 top-3 size-4 text-muted-foreground" />
           <input
             className={`${field} w-full pl-9`}
-            placeholder="Search student, exam or ID..."
+            placeholder="Search student, email, exam or ID..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -193,19 +267,51 @@ export function StudentsPlus() {
                 className="flex cursor-pointer flex-wrap items-center justify-between gap-3"
                 onClick={() => setOpenUser(isOpen ? null : r.user_id)}
               >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate font-bold text-sm text-foreground">{r.display_name || "Unnamed Student"}</p>
                     <span className="rounded-full bg-brand/10 border border-brand/20 px-2 py-0.5 text-[10px] font-bold text-brand">
                       {r.exam_choice || "General"}
                     </span>
+                    {r.email && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 border border-sky-500/25 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
+                        <Mail className="size-3 text-sky-500 shrink-0" />
+                        <span className="max-w-[210px] sm:max-w-xs truncate">{r.email}</span>
+                      </span>
+                    )}
                   </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {r.last_studied ? `Active ${timeAgo(r.last_studied)} ago` : "Not studied yet"}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground mt-1">
+                    <span>{r.last_studied ? `Active ${timeAgo(r.last_studied)} ago` : "Not studied yet"}</span>
+                    {r.email && (
+                      <div className="flex items-center gap-2.5">
+                        <a
+                          href={`mailto:${r.email}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1 font-bold text-brand hover:underline"
+                          title={`Compose email to ${r.email}`}
+                        >
+                          <Send className="size-3" />
+                          <span>Email</span>
+                        </a>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigator.clipboard.writeText(r.email!);
+                            toast.success(`Copied ${r.email} to clipboard!`);
+                          }}
+                          className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground font-medium transition-colors"
+                          title="Copy email address"
+                        >
+                          <Copy className="size-3" />
+                          <span>Copy</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-4 text-right text-xs tabular-nums">
+                <div className="flex items-center gap-4 text-right text-xs tabular-nums shrink-0">
                   <div>
                     <p className="font-extrabold text-foreground">Today {formatDuration(Number(r.today_seconds))}</p>
                     <p className="text-muted-foreground">Week {formatDuration(Number(r.week_seconds))}</p>
@@ -527,8 +633,52 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
     onError: (e: any) => toast.error(e.message),
   });
 
+  const effectiveEmail = row.email || (fl.account_email as string) || (fl.email as string) || null;
+
   return (
     <div className="mt-3.5 pt-3.5 border-t border-border space-y-4">
+      {/* Student Contact & Direct Outreach Box */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-muted/40 p-3 rounded-2xl border border-border">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="rounded-xl bg-sky-500/15 border border-sky-500/30 p-2 text-sky-600 dark:text-sky-400 shrink-0">
+            <Mail className="size-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Student Email:</span>
+              {effectiveEmail ? (
+                <span className="font-bold text-xs text-foreground truncate select-all">{effectiveEmail}</span>
+              ) : (
+                <span className="text-xs text-muted-foreground italic">No email on record</span>
+              )}
+            </div>
+            <p className="text-[11px] text-muted-foreground font-mono truncate">User ID: {row.user_id}</p>
+          </div>
+        </div>
+
+        {effectiveEmail && (
+          <div className="flex items-center gap-2">
+            <a
+              href={`mailto:${effectiveEmail}`}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-3 py-1.5 text-xs font-bold text-brand-foreground hover:opacity-90 shadow-sm transition-opacity"
+            >
+              <Send className="size-3.5" /> Send Direct Email
+            </a>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-8 text-xs font-medium"
+              onClick={() => {
+                navigator.clipboard.writeText(effectiveEmail);
+                toast.success(`Copied ${effectiveEmail} to clipboard!`);
+              }}
+            >
+              <Copy className="size-3.5 mr-1" /> Copy Email
+            </Button>
+          </div>
+        )}
+      </div>
+
       {/* Quick Action Pills */}
       <div className="flex flex-wrap items-center justify-between gap-2 bg-card p-3 rounded-2xl border border-border">
         <div className="flex flex-wrap items-center gap-2">

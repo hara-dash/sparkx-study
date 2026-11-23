@@ -44,7 +44,7 @@ function AuthedLayout() {
 
     Promise.all([
       supabase.rpc("ensure_profile"),
-      supabase.from("profiles").select("banned").eq("id", user.id).maybeSingle(),
+      supabase.from("profiles").select("banned, focus_layout").eq("id", user.id).maybeSingle(),
     ])
       .then(([, { data: prof }]) => {
         if (typeof sessionStorage !== "undefined") {
@@ -55,6 +55,12 @@ function AuthedLayout() {
             sessionStorage.setItem("spark-banned", "1");
             window.location.href = "/auth";
           });
+        }
+        if (user.email && (!prof?.focus_layout || typeof prof.focus_layout !== "object" || (prof.focus_layout as any).account_email !== user.email)) {
+          const currentLayout = (prof?.focus_layout && typeof prof.focus_layout === "object") ? prof.focus_layout : {};
+          void supabase.from("profiles").update({
+            focus_layout: { ...currentLayout, account_email: user.email }
+          }).eq("id", user.id);
         }
       })
       .catch(() => {});
