@@ -463,16 +463,14 @@ function SparkChat({ onClose }: { onClose: () => void }) {
                           type="button"
                           onClick={() => {
                             const prevMsg = messages[i - 1]?.content || "";
-                            const aiMsg = messages[i]?.content || "";
                             const ticket = createSupportTicket({
-                              category: "Spark AI Assistance",
-                              title: prevMsg.slice(0, 50) || "AI Query Support",
-                              description: `Student requested support following Spark AI response.\n\nStudent Query:\n${prevMsg}`,
-                              contextSnippet: `User Question:\n${prevMsg}\n\nSpark AI Response:\n${aiMsg.slice(0, 600)}`,
+                              category: "Spark AI Help",
+                              title: prevMsg.slice(0, 40) || "AI Assistance",
+                              description: `I need help with this question:\n"${prevMsg}"`,
                               userEmail: user?.email,
                               userId: user?.id,
                             });
-                            toast.success(`🎫 Ticket #${ticket.ticketId} generated! Opening email composer...`);
+                            toast.success(`Ticket #${ticket.ticketId} created!`);
                             window.location.href = ticket.mailtoUrl;
                           }}
                           className="inline-flex items-center gap-1.5 rounded-xl bg-[#E5613A] px-2.5 py-1.5 text-[11px] font-bold text-white shadow-xs hover:brightness-110 transition active:scale-95"
