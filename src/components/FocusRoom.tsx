@@ -13,8 +13,12 @@ import {
 
 function liveClock(startedAt: string | number, now: number) {
   const startMs = typeof startedAt === "number" ? startedAt : Date.parse(startedAt);
-  const minutes = Math.max(0, Math.floor((now - startMs) / 60000));
+  if (isNaN(startMs)) return "0m";
+  const diff = now - startMs;
+  if (diff <= 0) return "0m";
+  const minutes = Math.floor(diff / 60000);
   const hours = Math.floor(minutes / 60);
+  if (hours >= 24) return "1d+";
   if (hours >= 2) return `${hours}h`;
   if (hours >= 1) return `${hours}h ${minutes % 60}m`;
   return `${minutes}m`;
@@ -68,7 +72,8 @@ export function FocusRoom() {
         }
         const raw = data as { user_id: string; subject: string; started_at: string }[];
         if (!raw.length) {
-          return cachedMembers.current;
+          cachedMembers.current = [];
+          return [];
         }
 
         const ids = raw.map((r) => r.user_id);
@@ -93,8 +98,13 @@ export function FocusRoom() {
 
   // Combine RPC results + Realtime presence entries
   const combinedMap = new Map<string, LiveMember>();
+  const nowMs = Date.now();
   for (const m of live.data ?? cachedMembers.current) {
-    combinedMap.set(m.user_id, m);
+    const startMs = typeof m.started_at === "number" ? m.started_at : Date.parse(m.started_at);
+    // Ignore dead sessions older than 16 hours
+    if (!isNaN(startMs) && nowMs - startMs < 16 * 3600 * 1000) {
+      combinedMap.set(m.user_id, m);
+    }
   }
   for (const key of Object.keys(livePeers)) {
     const p = livePeers[key];
@@ -103,31 +113,36 @@ export function FocusRoom() {
       combinedMap.set(p.user_id, {
         user_id: p.user_id,
         subject: p.subject || prev?.subject || "Study",
-        started_at: prev?.started_at ?? p.started_at,
-        profile: prev?.profile ?? {
-          display_name: p.display_name,
-          avatar_url: p.avatar_url,
+        started_at: p.started_at || prev?.started_at || nowMs,
+        profile: {
+          display_name: p.display_name || prev?.profile?.display_name,
+          avatar_url: p.avatar_url ?? prev?.profile?.avatar_url,
           color: "brand",
         },
       });
     }
   }
 
-  // 3. ROCK-SOLID LOCAL USER INCLUSION:
-  // If the user's timer is running locally, they must NEVER disappear from the Live Study Room!
-  if (user?.id && localStudy?.running) {
-    const meta = (user.user_metadata ?? {}) as Record<string, any>;
-    const prev = combinedMap.get(user.id);
-    combinedMap.set(user.id, {
-      user_id: user.id,
-      subject: localStudy.subject || prev?.subject || "Study",
-      started_at: prev?.started_at ?? localStudy.started_at,
-      profile: {
-        display_name: (meta["display_name"] as string | undefined) || user.email?.split("@")[0] || "You",
-        avatar_url: meta["avatar_url"] ?? prev?.profile?.avatar_url ?? null,
-        color: "brand",
-      },
-    });
+  // 3. ROCK-SOLID LOCAL USER INCLUSION / CLEANUP:
+  // If the user's timer is running locally, show them with accurate elapsed start time.
+  // If the user ended their session, immediately purge them from the room!
+  if (user?.id) {
+    if (localStudy?.running) {
+      const meta = (user.user_metadata ?? {}) as Record<string, any>;
+      const prev = combinedMap.get(user.id);
+      combinedMap.set(user.id, {
+        user_id: user.id,
+        subject: localStudy.subject || prev?.subject || "Study",
+        started_at: localStudy.started_at,
+        profile: {
+          display_name: (meta["display_name"] as string | undefined) || user.email?.split("@")[0] || "You",
+          avatar_url: meta["avatar_url"] ?? prev?.profile?.avatar_url ?? null,
+          color: "brand",
+        },
+      });
+    } else {
+      combinedMap.delete(user.id);
+    }
   }
 
   // Sort so current user is shown prominently first

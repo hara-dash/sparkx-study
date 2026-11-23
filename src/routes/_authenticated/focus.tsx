@@ -540,6 +540,11 @@ function FocusPage() {
   function clearTimer(type: TimerState["timerType"] = timerType) {
     resetTimerIntervalNotifications();
     setTimer({ ...IDLE, timerType: type });
+    notifyStudyStateChanged();
+    void queryClient.invalidateQueries({ queryKey: ["live-focus-sessions"] });
+    void queryClient.invalidateQueries({ queryKey: ["live-focus-room"] });
+    void queryClient.invalidateQueries({ queryKey: ["circle-live-study"] });
+    void queryClient.invalidateQueries({ queryKey: ["circle-live"] });
   }
 
   const done = !isPomo ? elapsed : mode === "focus" ? Math.min(phase, focusLen) : 0;
@@ -889,9 +894,81 @@ function FocusPage() {
 
   // Today's plan and Focus room sit beside the timer on wide screens.
   const sideSections = layout.order.filter((s) => (s === "plan" || s === "room") && !layout.hidden.includes(s));
+  const otherSections = layout.order.filter((s) => !layout.hidden.includes(s) && !sideSections.includes(s));
+
   const renderSection = (section: string) =>
     section === "plan" ? (user ? <TodayPlan userId={user.id} focusTaskId={focusTaskId} onFocusTask={pickTask} locked={!idle && !atStart} /> : null)
       : section === "room" ? <FocusRoom /> : null;
+
+  const renderOtherSection = (section: string) => {
+    switch (section) {
+      case "insights":
+        return (
+          <div className="space-y-3">
+            <AISmartDebrief />
+            {user && (
+              <Dialog>
+                <DialogTrigger asChild>
+                  <button className="flex w-full items-center justify-between gap-3 rounded-3xl bg-card border border-border/70 p-4 text-left transition hover:border-brand/40 active:scale-[0.99] md:p-5 shadow-xs">
+                    <span>
+                      <span className="block font-display text-base">Where your time goes</span>
+                      <span className="block text-[12px] font-semibold text-muted-foreground">
+                        Subjects, month heatmap and offline sessions
+                      </span>
+                    </span>
+                    <span className="shrink-0 rounded-full bg-brand px-3.5 py-2 text-xs font-extrabold text-brand-foreground shadow-xs">
+                      Open insights
+                    </span>
+                  </button>
+                </DialogTrigger>
+                <DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto rounded-3xl">
+                  <DialogHeader className="sr-only">
+                    <DialogTitle className="font-display">Where your time goes</DialogTitle>
+                    <DialogDescription>Your private study breakdown.</DialogDescription>
+                  </DialogHeader>
+                  <StudyInsights userId={user.id} subjects={subjects} />
+                </DialogContent>
+              </Dialog>
+            )}
+          </div>
+        );
+      case "countdown":
+        return <ExamCountdown />;
+      case "support":
+        return (
+          <div className="space-y-2.5">
+            <details className="rounded-2xl border border-border/70 bg-card/60 px-4 py-3">
+              <summary className="cursor-pointer font-display text-sm">A little motivation</summary>
+              <div className="mt-3"><Motivation /></div>
+            </details>
+            <Link
+              to="/support"
+              className="flex items-center justify-between gap-3 rounded-2xl bg-accent px-4 py-3 text-accent-foreground font-bold transition hover:opacity-95 active:scale-[0.98]"
+            >
+              <span className="flex items-center gap-2 text-sm">
+                <Heart className="size-4" /> Support & Donate
+              </span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        );
+      case "social":
+        return (
+          <Link
+            to="/circles"
+            className="flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-card p-4 transition hover:border-brand/40"
+          >
+            <div>
+              <span className="block font-display text-base font-bold text-foreground">Circles & Community</span>
+              <span className="text-xs text-muted-foreground font-semibold">Study with friends, chat, and share wins</span>
+            </div>
+            <span className="text-brand font-black" aria-hidden="true">↗</span>
+          </Link>
+        );
+      default:
+        return null;
+    }
+  };
   return (
     <AppShell>
       <AlertDialog open={idleAsk}>
@@ -1009,71 +1086,71 @@ function FocusPage() {
         <Button asChild variant="ghost" size="sm"><Link to="/settings"><Settings2 /> <T k="focus.customize">Customize</T></Link></Button>
       </div>
       <CustomCards place="focus" />
-      <div className={`grid items-start gap-4 ${sideSections.length ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "lg:grid-cols-1"}`}>
-        <div className="min-w-0 space-y-2">
-          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-card p-1">
+
+      {/* Main Study Zone: Balanced 2-Column Desktop Grid / Sequential Mobile */}
+      <div className={`grid items-start gap-3.5 ${sideSections.length ? "lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]" : "lg:grid-cols-1"}`}>
+        {/* Left Column: Timer, Switcher, Daily Goal, Pomodoro Settings */}
+        <div className="min-w-0 space-y-3">
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-card border border-border/60 p-1 shadow-xs">
             {(["pomodoro", "normal"] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => switchType(t)}
                 className={`rounded-xl py-2.5 text-sm font-extrabold transition active:scale-95 ${
-                  timerType === t ? "bg-ink text-cream" : "text-ink/50"
+                  timerType === t ? "bg-ink text-cream shadow-xs" : "text-ink/60 hover:text-ink"
                 }`}
               >
                 {t === "pomodoro" ? "Pomodoro" : "Normal timer"}
               </button>
             ))}
           </div>
-        <TimerDispatcher
-          clockText={clockText}
-          modeLabel={modeLabel}
-          mode={mode}
-          timerType={timerType}
-          round={round}
-          totalRounds={settings.rounds}
-          running={running}
-          progress={progress}
-          subject={subject}
-          subjects={subjects}
-          onPickSubject={pickSubject}
-          onSaveSubjects={saveSubjects}
-          focusTask={focusTask}
-          toggleRun={toggleRun}
-          runLabel={runLabel}
-          endAndSave={() => endAndSave()}
-          skipBreak={skipBreak}
-          alerts={alerts}
-          togglePip={togglePip}
-          isPipActive={isPipActive}
-          enterFocus={enterFocus}
-          isPendingSave={saveSession.isPending}
-          idlePaused={idlePaused}
-          onResumeIdle={() => {
-            setIdlePaused(false);
-            toggleRun();
-            setIdleKey((k) => k + 1);
-            toast.success("Timer resumed! Happy studying.");
-          }}
-          onFinishIdle={() => {
-            setIdlePaused(false);
-            endAndSave(done);
-          }}
-          hint={hint}
-        />
 
-        {user && (
-          <div>
-            <DailyGoal userId={user.id} todaySeconds={(today.data ?? 0) + done} />
-          </div>
-        )}
+          <TimerDispatcher
+            clockText={clockText}
+            modeLabel={modeLabel}
+            mode={mode}
+            timerType={timerType}
+            round={round}
+            totalRounds={settings.rounds}
+            running={running}
+            progress={progress}
+            subject={subject}
+            subjects={subjects}
+            onPickSubject={pickSubject}
+            onSaveSubjects={saveSubjects}
+            focusTask={focusTask}
+            toggleRun={toggleRun}
+            runLabel={runLabel}
+            endAndSave={() => endAndSave()}
+            skipBreak={skipBreak}
+            alerts={alerts}
+            togglePip={togglePip}
+            isPipActive={isPipActive}
+            enterFocus={enterFocus}
+            isPendingSave={saveSession.isPending}
+            idlePaused={idlePaused}
+            onResumeIdle={() => {
+              setIdlePaused(false);
+              toggleRun();
+              setIdleKey((k) => k + 1);
+              toast.success("Timer resumed! Happy studying.");
+            }}
+            onFinishIdle={() => {
+              setIdlePaused(false);
+              endAndSave(done);
+            }}
+            hint={hint}
+          />
 
-        </div>
-        <div className="flex min-w-0 flex-col gap-3">
-
+          {user && (
+            <div>
+              <DailyGoal userId={user.id} todaySeconds={(today.data ?? 0) + done} />
+            </div>
+          )}
 
           {isPomo && (
-            <div className="rounded-3xl order-5 bg-card p-4 md:p-5">
-              <h2 className="mb-2.5 font-display text-base">Pomodoro settings</h2>
+            <div className="rounded-3xl bg-card border border-border/70 p-4 md:p-5 shadow-xs">
+              <h2 className="mb-2.5 font-display text-base font-bold text-foreground">Pomodoro settings</h2>
               <div className="grid grid-cols-3 gap-2">
                 {(
                   [
@@ -1082,8 +1159,8 @@ function FocusPage() {
                     ["rounds", "Repeats"],
                   ] as const
                 ).map(([key, label]) => (
-                  <label key={key} className="rounded-2xl bg-cream p-2.5">
-                    <span className="block text-[10px] font-extrabold uppercase tracking-wide text-ink/50">
+                  <label key={key} className="rounded-2xl bg-cream/10 border border-border/50 p-2.5">
+                    <span className="block text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">
                       {label}
                     </span>
                     <input
@@ -1092,82 +1169,78 @@ function FocusPage() {
                       value={settings[key]}
                       disabled={!canEditSettings}
                       onChange={(e) => updateSetting(key, Number(e.target.value))}
-                      className="w-full bg-transparent font-display text-xl font-bold outline-none disabled:opacity-50"
+                      className="w-full bg-transparent font-display text-xl font-bold outline-none disabled:opacity-50 text-foreground"
                     />
                   </label>
                 ))}
               </div>
-              <label className="mt-2 flex items-center gap-2 text-xs font-bold">
-                <input type="checkbox" checked={autoStart} onChange={(e) => { setAutoStart(e.target.checked); localStorage.setItem("study-spark-autostart", e.target.checked ? "1" : "0"); }} />
+              <label className="mt-2.5 flex items-center gap-2 text-xs font-bold text-foreground cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={autoStart}
+                  onChange={(e) => {
+                    setAutoStart(e.target.checked);
+                    localStorage.setItem("study-spark-autostart", e.target.checked ? "1" : "0");
+                  }}
+                  className="rounded accent-brand"
+                />
                 Auto-start next phase
               </label>
               {!canEditSettings && (
-                <p className="mt-2 text-[11px] font-semibold text-ink/45">
+                <p className="mt-2 text-[11px] font-semibold text-muted-foreground">
                   End the session to change settings.
                 </p>
               )}
             </div>
           )}
+        </div>
+
+        {/* Right Column (Desktop): Focus Room & Today's Plan */}
+        <div className="hidden min-w-0 flex-col gap-3 lg:flex">
           {sideSections.map((section) => (
-            <div key={section} className={`order-6 hidden min-w-0 lg:block ${studioEditing ? "rounded-3xl outline-2 outline-dashed outline-brand/70" : ""} ${layout.ownerHidden.includes(section) ? "opacity-40" : ""}`} data-focus-section={section}>
+            <div
+              key={section}
+              className={`min-w-0 ${studioEditing ? "rounded-3xl outline-2 outline-dashed outline-brand/70" : ""} ${layout.ownerHidden.includes(section) ? "opacity-40" : ""}`}
+              data-focus-section={section}
+            >
               <BlockBar id={`focus.${section}`} page="focus" resizable={false} />
               {renderSection(section)}
             </div>
           ))}
-          {ghostRivalEnabled && <GhostStudyRival className="order-7 hidden lg:block mt-3" />}
+          {ghostRivalEnabled && <GhostStudyRival className="mt-1" />}
         </div>
       </div>
-      {ghostRivalEnabled && <GhostStudyRival className="lg:hidden mb-4" />}
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        {layout.order.filter((section) => !layout.hidden.includes(section)).map((section) => (
-          sideSections.includes(section) ? <div key={section} className={`min-w-0 lg:hidden ${studioEditing ? "rounded-3xl outline-2 outline-dashed outline-brand/70" : ""} ${layout.ownerHidden.includes(section) ? "opacity-40" : ""}`} data-focus-section={section}><BlockBar id={`focus.${section}`} page="focus" resizable={false} />{renderSection(section)}</div> : (
-          <div key={section} className={`min-w-0 ${studioEditing ? "rounded-3xl outline-2 outline-dashed outline-brand/70" : ""} ${layout.ownerHidden.includes(section) ? "opacity-40" : ""}`} data-focus-section={section}>
+
+      {/* Mobile Stream: Focus Room & Today's Plan rendered directly below timer */}
+      <div className="flex flex-col gap-3 lg:hidden">
+        {sideSections.map((section) => (
+          <div
+            key={section}
+            className={`min-w-0 ${studioEditing ? "rounded-3xl outline-2 outline-dashed outline-brand/70" : ""} ${layout.ownerHidden.includes(section) ? "opacity-40" : ""}`}
+            data-focus-section={section}
+          >
             <BlockBar id={`focus.${section}`} page="focus" resizable={false} />
-            {section === "plan" && user && (
-              <TodayPlan
-                userId={user.id}
-                focusTaskId={focusTaskId}
-                onFocusTask={pickTask}
-                locked={!idle && !atStart}
-              />
-            )}
-            {section === "room" && <FocusRoom />}
-            {section === "insights" && <>
-              <AISmartDebrief className="mb-3" />
-{user && (
-        <Dialog>
-          <DialogTrigger asChild>
-            <button className="flex w-full items-center justify-between gap-3 rounded-3xl bg-card p-4 text-left transition active:scale-[0.99] md:p-5">
-              <span>
-                <span className="block font-display text-base">Where your time goes</span>
-                <span className="block text-[12px] font-semibold text-muted-foreground">
-                  Subjects, month heatmap and offline sessions
-                </span>
-              </span>
-              <span className="shrink-0 rounded-full bg-brand px-3.5 py-2 text-xs font-extrabold text-brand-foreground">
-                Open insights
-              </span>
-            </button>
-          </DialogTrigger>
-          <DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto rounded-3xl">
-            <DialogHeader className="sr-only">
-              <DialogTitle className="font-display">Where your time goes</DialogTitle>
-              <DialogDescription>Your private study breakdown.</DialogDescription>
-            </DialogHeader>
-            <StudyInsights userId={user.id} subjects={subjects} />
-          </DialogContent>
-        </Dialog>
-      )}
-            </>}
-            {section === "countdown" && <ExamCountdown />}
-            {section === "support" && <>
-              <details className="rounded-2xl border border-border px-4 py-3"><summary className="cursor-pointer font-display text-sm">A little motivation</summary><div className="mt-3"><Motivation /></div></details>
-              <Link to="/support" className="mt-2 flex items-center justify-between gap-3 rounded-2xl bg-accent px-4 py-3 text-accent-foreground transition active:scale-[0.98]"><span className="flex items-center gap-2 text-sm font-bold"><Heart className="size-4" /> Support & Donate</span><span aria-hidden="true">→</span></Link>
-            </>}
-            {section === "social" && <Link to="/circles" className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3"><span><span className="block font-display text-base">Circles & Community</span><span className="text-xs text-muted-foreground">Chat, share thoughts and wins</span></span><span aria-hidden="true">↗</span></Link>}
+            {renderSection(section)}
           </div>
-        )))}
+        ))}
+        {ghostRivalEnabled && <GhostStudyRival />}
       </div>
+
+      {/* Lower Dashboard Deck: Insights, Countdown, Community, Motivation */}
+      {otherSections.length > 0 && (
+        <div className="grid items-start gap-3.5 sm:grid-cols-2 pt-1">
+          {otherSections.map((section) => (
+            <div
+              key={section}
+              className={`min-w-0 ${studioEditing ? "rounded-3xl outline-2 outline-dashed outline-brand/70" : ""} ${layout.ownerHidden.includes(section) ? "opacity-40" : ""}`}
+              data-focus-section={section}
+            >
+              <BlockBar id={`focus.${section}`} page="focus" resizable={false} />
+              {renderOtherSection(section)}
+            </div>
+          ))}
+        </div>
+      )}
       {/* Hidden elements for Picture-in-Picture Floating Mini-Timer */}
       <canvas ref={pipCanvasRef} width={512} height={288} className="hidden" aria-hidden="true" />
       <video ref={pipVideoRef} autoPlay playsInline muted className="hidden" aria-hidden="true" />

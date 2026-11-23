@@ -223,6 +223,11 @@ export function GlobalLiveStudyTracker() {
         try {
           await channel.untrack();
         } catch {}
+        if (user?.id && livePeersState[user.id]) {
+          const next = { ...livePeersState };
+          delete next[user.id];
+          setLivePeers(next);
+        }
         return;
       }
 
@@ -336,18 +341,25 @@ export function GlobalLiveStudyTracker() {
           };
         }
 
-        // Merge with previously seen peers (90-second grace period) to prevent dropouts on websocket reconnect
+        // Merge with previously seen peers (tight 15-second grace period) to prevent dropouts on momentary websocket reconnect
         const next: Record<string, LiveStudyPeer> = { ...incoming };
         for (const [prevUid, prevPeer] of Object.entries(livePeersState)) {
+          // If it's the current user and we're not running, NEVER resurrect!
+          if (user?.id && prevUid === user.id) {
+            const currentLocal = readLocalRunningStudy();
+            if (!currentLocal?.running) {
+              continue;
+            }
+          }
           if (!next[prevUid]) {
             const lastSeen = peerLastSeen.get(prevUid) ?? 0;
-            if (now - lastSeen < 90_000) {
+            if (now - lastSeen < 15_000) {
               next[prevUid] = prevPeer;
             }
           }
         }
 
-        // Always ensure local running user is present in live peers
+        // Always ensure local running user is present in live peers, or pruned if ended
         const currentLocal = readLocalRunningStudy();
         if (user?.id && currentLocal?.running) {
           const prof = profileRef.current;
@@ -359,9 +371,36 @@ export function GlobalLiveStudyTracker() {
             subject: currentLocal.subject,
             started_at: currentLocal.started_at,
           };
+        } else if (user?.id) {
+          delete next[user.id];
         }
 
         setLivePeers(next);
+      })
+      .on("presence", { event: "leave" }, ({ key, leftPresences }) => {
+        if (!active) return;
+        const leavingIds = new Set<string>();
+        if (key) leavingIds.add(key);
+        if (Array.isArray(leftPresences)) {
+          for (const lp of leftPresences) {
+            const uid = (lp as Record<string, unknown>)?.["user_id"] as string | undefined;
+            if (uid) leavingIds.add(uid);
+          }
+        }
+        for (const id of leavingIds) {
+          peerLastSeen.delete(id);
+        }
+        const updated = { ...livePeersState };
+        let changed = false;
+        for (const id of leavingIds) {
+          if (updated[id]) {
+            delete updated[id];
+            changed = true;
+          }
+        }
+        if (changed) {
+          setLivePeers(updated);
+        }
       })
       .subscribe((status) => {
         if (status === "SUBSCRIBED" && active) {

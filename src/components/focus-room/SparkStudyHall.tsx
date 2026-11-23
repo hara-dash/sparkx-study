@@ -173,11 +173,13 @@ export function SparkStudyHall({ className }: SparkStudyHallProps) {
       const { data, error } = await supabase.rpc("live_focus_sessions");
       if (error) return cachedMembers.current;
       const raw = (data ?? []) as { user_id: string; subject: string; started_at: string }[];
-      if (!raw.length) return cachedMembers.current;
+      if (!raw.length) {
+        cachedMembers.current = [];
+        return [];
+      }
 
       const ids = raw.map((r) => r.user_id);
       const profiles = await fetchPublicProfiles(ids);
-      const nowMs = Date.now();
 
       const merged: LiveMember[] = raw.map((r) => {
         const prof = profiles.get(r.user_id);
@@ -191,36 +193,29 @@ export function SparkStudyHall({ className }: SparkStudyHallProps) {
         };
       });
 
-      const existingMap = new Map(cachedMembers.current.map((m) => [m.user_id, m]));
-      for (const m of merged) existingMap.set(m.user_id, m);
-
-      const activeList: LiveMember[] = [];
-      for (const m of existingMap.values()) {
-        const startMs = typeof m.started_at === "number" ? m.started_at : Date.parse(m.started_at);
-        if (!isNaN(startMs) && nowMs - startMs < 12 * 3600 * 1000) {
-          activeList.push(m);
-        }
-      }
-
-      cachedMembers.current = activeList;
-      return activeList;
+      cachedMembers.current = merged;
+      return merged;
     },
   });
 
   // Combine RPC results + Realtime presence + global live peers + self local timer
   const combinedMap = new Map<string, LiveMember>();
+  const nowMs = Date.now();
   for (const m of live.data ?? cachedMembers.current) {
-    combinedMap.set(m.user_id, m);
+    const startMs = typeof m.started_at === "number" ? m.started_at : Date.parse(m.started_at);
+    if (!isNaN(startMs) && nowMs - startMs < 16 * 3600 * 1000) {
+      combinedMap.set(m.user_id, m);
+    }
   }
   for (const key of Object.keys(presenceMembers)) {
     const p = presenceMembers[key];
-    if (p && !combinedMap.has(p.user_id)) {
+    if (p) {
       combinedMap.set(p.user_id, p);
     }
   }
   for (const key of Object.keys(globalLivePeers)) {
     const p = globalLivePeers[key];
-    if (p && !combinedMap.has(p.user_id)) {
+    if (p) {
       combinedMap.set(p.user_id, {
         user_id: p.user_id,
         subject: p.subject || "Study",
@@ -232,15 +227,19 @@ export function SparkStudyHall({ className }: SparkStudyHallProps) {
     }
   }
   const localRunning = readLocalRunningStudy();
-  if (user?.id && localRunning?.running && !combinedMap.has(user.id)) {
-    combinedMap.set(user.id, {
-      user_id: user.id,
-      subject: localRunning.subject,
-      started_at: localRunning.started_at,
-      display_name: (user.user_metadata?.["display_name"] as string | undefined) || "You",
-      avatar_url: (user.user_metadata?.["avatar_url"] as string | null | undefined) ?? null,
-      status: "studying",
-    });
+  if (user?.id) {
+    if (localRunning?.running) {
+      combinedMap.set(user.id, {
+        user_id: user.id,
+        subject: localRunning.subject,
+        started_at: localRunning.started_at,
+        display_name: (user.user_metadata?.["display_name"] as string | undefined) || "You",
+        avatar_url: (user.user_metadata?.["avatar_url"] as string | null | undefined) ?? null,
+        status: "studying",
+      });
+    } else {
+      combinedMap.delete(user.id);
+    }
   }
 
   const allList = Array.from(combinedMap.values());
