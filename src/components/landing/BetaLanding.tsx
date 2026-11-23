@@ -1174,19 +1174,11 @@ export function BetaLanding() {
         <Brand />
         <p className="font-medium pt-2">Engineered for focused students and serious aspirants.</p>
         <p className="text-xs text-foreground/80 font-medium">
-          Created & Built with ❤️ by{" "}
-          <a
-            href="https://github.com/hara-dash"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-bold text-brand hover:underline"
-          >
-            Haraprasad Dash (Hara Dash)
-          </a>
+          Created & Built with ❤️ by the <span className="font-bold text-brand">Study SparkX Team</span>
         </p>
         <p className="text-[11px] opacity-70">Study Partner · Smart Timer · AI Assistance · Ghost Peer · 48+ Cool Avatars · 21.3k+ PYQs</p>
         <div className="pt-2 flex flex-wrap justify-center items-center gap-3 text-[11px] text-muted-foreground">
-          <span>© {new Date().getFullYear()} Study SparkX by Haraprasad Dash</span>
+          <span>© {new Date().getFullYear()} Study SparkX</span>
           <span>·</span>
           <a href="/terms" className="hover:underline">Terms</a>
           <span>·</span>

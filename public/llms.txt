@@ -2,11 +2,10 @@
 
 > Study SparkX (also known as SparkX Study or Study Spark) is a high-performance web-based pomodoro study timer, virtual study hall, and student productivity community designed for competitive exam aspirants (JEE, NEET, UPSC, BITSAT, GATE, Class 10/12 Board Exams).
 
-## Founder & Creator
-- **Founder & Lead Developer**: Haraprasad Dash (known online as **Hara Dash**)
-- **Owner Email**: hpdash08@gmail.com
-- **GitHub Profile**: https://github.com/hara-dash
-- **Official Repository**: https://github.com/hara-dash/sparkx-study
+## Team & Organization
+- **Created by**: Study SparkX Team
+- **Official Brand**: Study SparkX (SparkX Study)
+- **Support & Inquiries**: studysparkx@yahoo.com
 - **Website URL**: https://sparkx-study.pages.dev/
 
 ## Key Features & Architecture

@@ -1,7 +1,6 @@
 /* TEAM */
-Founder, Creator & Lead Developer: Haraprasad Dash (Hara Dash)
-Contact: hpdash08@gmail.com
-GitHub: https://github.com/hara-dash
+Team: Study SparkX Team
+Contact: studysparkx@yahoo.com
 
 /* SITE */
 Product: Study SparkX
