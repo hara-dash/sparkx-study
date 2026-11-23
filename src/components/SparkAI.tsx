@@ -479,7 +479,11 @@ function SparkChat({ onClose }: { onClose: () => void }) {
                           <span>Email Support Ticket</span>
                         </button>
                         <a
-                          href="/support"
+                          href={`/support?tab=help&category=${encodeURIComponent("Bug / Error Report")}&message=${encodeURIComponent(
+                            messages[i - 1]?.content
+                              ? `I asked Spark AI the following question, but the response was unhelpful or incorrect:\n\n"${messages[i - 1].content}"\n\nPlease help me with this.`
+                              : "I need assistance with an AI response."
+                          )}`}
                           className="inline-flex items-center gap-1.5 rounded-xl bg-card border border-border/80 px-2.5 py-1.5 text-[11px] font-bold text-foreground hover:bg-muted transition active:scale-95"
                         >
                           <ExternalLink className="size-3" />

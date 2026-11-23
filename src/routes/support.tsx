@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Brand } from "@/components/Brand";
 import {
@@ -28,7 +28,22 @@ import { useConfig } from "@/lib/app-config";
 import { initiateRazorpayDonation } from "@/lib/razorpay";
 import { createSupportTicket, type GeneratedTicket, SUPPORT_EMAIL } from "@/lib/support-ticket";
 
+type Tab = "donate" | "help";
+
+type SupportSearchParams = {
+  tab?: Tab;
+  category?: string;
+  subject?: string;
+  message?: string;
+};
+
 export const Route = createFileRoute("/support")({
+  validateSearch: (search: Record<string, unknown>): SupportSearchParams => ({
+    tab: search.tab === "help" ? "help" : search.tab === "donate" ? "donate" : undefined,
+    category: typeof search.category === "string" ? search.category : undefined,
+    subject: typeof search.subject === "string" ? search.subject : undefined,
+    message: typeof search.message === "string" ? search.message : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Support & Donate — Study SparkX" },
@@ -41,21 +56,35 @@ export const Route = createFileRoute("/support")({
   component: SupportPage,
 });
 
-type Tab = "donate" | "help";
-
 export function SupportPage() {
+  const search = Route.useSearch();
   const { user } = useUser();
   const { donations, ready } = useConfig();
-  const [activeTab, setActiveTab] = useState<Tab>("donate");
 
-  // Contact form state
+  // If user navigated with help intent, open help tab directly
+  const hasHelpIntent = search.tab === "help" || !!search.message || !!search.category || !!search.subject;
+  const [activeTab, setActiveTab] = useState<Tab>(hasHelpIntent ? "help" : "donate");
+
+  // Contact form state with prefilled context
   const [email, setEmail] = useState(user?.email ?? "");
-  const [subject, setSubject] = useState("General Support");
-  const [message, setMessage] = useState("");
+  const [subject, setSubject] = useState(search.category || search.subject || "General Support");
+  const [message, setMessage] = useState(search.message || "");
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [activeTicket, setActiveTicket] = useState<GeneratedTicket | null>(null);
   const [copiedTicketId, setCopiedTicketId] = useState(false);
+
+  useEffect(() => {
+    if (search.tab === "help" || search.message || search.category || search.subject) {
+      setActiveTab("help");
+    }
+    if (search.category || search.subject) {
+      setSubject(search.category || search.subject || "General Support");
+    }
+    if (search.message) {
+      setMessage(search.message);
+    }
+  }, [search.tab, search.category, search.subject, search.message]);
 
   // Donation state
   const [selectedAmount, setSelectedAmount] = useState<number>(99);
