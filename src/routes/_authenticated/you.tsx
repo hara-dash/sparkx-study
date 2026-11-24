@@ -57,18 +57,27 @@ function CompleteProfileCard({
   userId: string;
   onComplete: () => void;
 }) {
+  const [completed, setCompleted] = useState(false);
   const [dismissed, setDismissed] = useState(() => {
     if (typeof sessionStorage === "undefined") return false;
-    return sessionStorage.getItem("spark_dismiss_complete_profile") === "1";
+    return sessionStorage.getItem(`spark_dismiss_complete_profile_${userId}`) === "1";
   });
   const [selectedExam, setSelectedExam] = useState(profile?.exam_choice && profile.exam_choice !== "other" ? profile.exam_choice : "jee");
   const [dailyGoal, setDailyGoal] = useState<number>(profile?.daily_target_hours || 4);
   const [targetDate, setTargetDate] = useState<string>(profile?.custom_exam_date || "");
   const [saving, setSaving] = useState(false);
 
-  const isSkipped = !profile?.onboarded_at || !profile?.exam_choice || profile?.exam_choice === "other";
+  const fl = (profile?.focus_layout && typeof profile.focus_layout === "object") ? profile.focus_layout : {};
+  const isLocallyCompleted = typeof localStorage !== "undefined" && localStorage.getItem(`spark_profile_completed_${userId}`) === "true";
+  const isLocallySkipped = typeof localStorage !== "undefined" && localStorage.getItem(`spark_skipped_onboarding_${userId}`) === "true";
+  
+  // Show ONLY if user explicitly skipped onboarding, and has NOT yet completed profile setup
+  const isExplicitlySkipped = fl.skipped_onboarding === true || isLocallySkipped;
+  const isAlreadyCompleted = isLocallyCompleted || fl.profile_completed === true;
 
-  if (!isSkipped || dismissed) return null;
+  if (!isExplicitlySkipped || isAlreadyCompleted || completed || dismissed) {
+    return null;
+  }
 
   const exams = [
     { id: "jee", label: "JEE Main & Adv" },
@@ -83,14 +92,27 @@ function CompleteProfileCard({
   async function handleComplete() {
     setSaving(true);
     try {
+      const nextFl = (profile?.focus_layout && typeof profile.focus_layout === "object")
+        ? { ...profile.focus_layout, profile_completed: true, skipped_onboarding: false }
+        : { profile_completed: true, skipped_onboarding: false };
+
       const { error } = await supabase.from("profiles").update({
         exam_choice: selectedExam,
         daily_target_hours: dailyGoal,
         custom_exam_date: targetDate || null,
-        onboarded_at: new Date().toISOString(),
+        onboarded_at: profile?.onboarded_at || new Date().toISOString(),
+        focus_layout: nextFl,
       }).eq("id", userId);
 
       if (error) throw error;
+
+      // Mark locally as completed permanently so it hides instantly and stays hidden
+      setCompleted(true);
+      try {
+        localStorage.setItem(`spark_profile_completed_${userId}`, "true");
+        localStorage.removeItem(`spark_skipped_onboarding_${userId}`);
+      } catch {}
+
       toast.success("Profile setup complete! Exam Hub and ranker tools unlocked 🎯");
       onComplete();
     } catch (err: any) {
@@ -103,7 +125,7 @@ function CompleteProfileCard({
   function handleDismiss() {
     setDismissed(true);
     if (typeof sessionStorage !== "undefined") {
-      sessionStorage.setItem("spark_dismiss_complete_profile", "1");
+      sessionStorage.setItem(`spark_dismiss_complete_profile_${userId}`, "1");
     }
   }
 

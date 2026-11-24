@@ -157,6 +157,18 @@ export function Onboarding() {
       void claimReferralCode(codeToClaim).catch(() => {});
     }
 
+    if (user?.id) {
+      try {
+        if (skip) {
+          localStorage.setItem(`spark_skipped_onboarding_${user.id}`, "true");
+          localStorage.removeItem(`spark_profile_completed_${user.id}`);
+        } else {
+          localStorage.removeItem(`spark_skipped_onboarding_${user.id}`);
+          localStorage.setItem(`spark_profile_completed_${user.id}`, "true");
+        }
+      } catch {}
+    }
+
     const { error } = await supabase.rpc("complete_onboarding", {
       _exam: exam || "other",
       _date: (isoDate || null) as string,
@@ -169,8 +181,24 @@ export function Onboarding() {
       toast.error(error.message);
       return;
     }
+
+    // Persist skip vs completed state into profile focus_layout
+    if (user?.id) {
+      void supabase.from("profiles").select("focus_layout").eq("id", user.id).maybeSingle().then(({ data }) => {
+        const currentFl = (data?.focus_layout && typeof data.focus_layout === "object") ? { ...(data.focus_layout as any) } : {};
+        if (skip) {
+          currentFl.skipped_onboarding = true;
+          currentFl.profile_completed = false;
+        } else {
+          currentFl.skipped_onboarding = false;
+          currentFl.profile_completed = true;
+        }
+        return supabase.from("profiles").update({ focus_layout: currentFl }).eq("id", user.id);
+      }).catch(() => {});
+    }
+
     setDismissed(true);
-    for (const k of ["onboarded", "exam-profile", "account-subjects", "exam-subjects"])
+    for (const k of ["onboarded", "exam-profile", "account-subjects", "exam-subjects", "profile"])
       void qc.invalidateQueries({ queryKey: [k] });
   }
 
