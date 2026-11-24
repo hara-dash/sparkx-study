@@ -648,7 +648,7 @@ export function BetaLanding() {
             </span>
             <span className="text-xs font-bold text-foreground/85 flex items-center gap-1.5">
               <Flame className="size-3.5 fill-amber-500 text-amber-500" />
-              <span>100% Ad-Free Deep Work Sanctuary</span>
+              <span>Study SparkX — 100% Ad-Free Study Sanctuary</span>
             </span>
             <span className="hidden sm:inline-block text-[10px] uppercase font-black text-brand bg-brand/10 px-2 py-0.5 rounded-full border border-brand/20">
               Built for Rankers
@@ -684,8 +684,8 @@ export function BetaLanding() {
               animationDelay: "0.26s",
             }}
           >
-            Plan your session. Start the timer. Study alongside virtual ghost peers, 24/7 AI assistance,
-            and 48+ cool avatars to personalize your study space.
+            Study SparkX is your smart focus sanctuary. Plan your session, start the timer,
+            study alongside virtual ghost peers, and get 24/7 AI assistance with 48+ cool avatars.
           </p>
 
           <div

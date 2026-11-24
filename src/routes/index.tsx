@@ -15,6 +15,9 @@ export const Route = createFileRoute("/")({
       },
     ],
     meta: [
+      { name: "application-name", content: "Study SparkX" },
+      { property: "og:site_name", content: "Study SparkX" },
+      { name: "apple-mobile-web-app-title", content: "Study SparkX" },
       { title: "Study SparkX — Your Ultimate Study Partner & Deep Work Sanctuary" },
       {
         name: "description",

@@ -9,7 +9,7 @@
 - **Website URL**: https://sparkx-study.pages.dev/
 
 ## Key Features & Architecture
-- **Smart Focus Timer & Soundscapes**: Pomodoro timer with lofi, rain, white noise, and focus intervals.
+- **Smart Focus Timer**: Pomodoro study timer with custom work/break intervals, session tracking, and distraction-free workspace.
 - **Live Study Halls & Virtual Rooms**: Real-time study presence where students study alongside active peers.
 - **AI Study Assistant**: Spark AI powered by Google Gemini, capable of step-by-step LaTeX derivations and exam query hints.
 - **Gamification & Rewards**: 48+ collectible avatars, daily sparks, streak milestones, and achievements.

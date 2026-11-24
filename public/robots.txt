@@ -1,6 +1,15 @@
 User-agent: *
 Allow: /
 
+User-agent: Googlebot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
 Sitemap: https://sparkx-study.pages.dev/sitemap.xml
 # AI Model & LLM Documentation
 # https://sparkx-study.pages.dev/llms.txt

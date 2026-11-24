@@ -182,7 +182,7 @@ export function ClassicLanding() {
 
           {/* Subtitle */}
           <p className="mx-auto max-w-xl text-base sm:text-lg font-semibold leading-relaxed text-ink/70 lg:mx-0">
-            Plan your session. Start the timer. Study alongside virtual ghost peers, 24/7 AI assistance, and 48+ cool avatars to personalize your study space.
+            Study SparkX is your smart focus sanctuary. Plan your session, start the timer, study alongside virtual ghost peers, and get 24/7 AI assistance with 48+ cool avatars.
           </p>
 
           {/* CTAs */}

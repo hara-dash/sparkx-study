@@ -85,6 +85,26 @@ const jsonLdData = JSON.stringify({
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "WebSite",
+      "@id": "https://sparkx-study.pages.dev/#website",
+      name: "Study SparkX",
+      alternateName: [
+        "Study Spark",
+        "SparkX Study",
+        "StudySparkX",
+        "SparkX",
+        "StudySpark"
+      ],
+      url: "https://sparkx-study.pages.dev/",
+      description:
+        "Study SparkX is an online study platform, smart pomodoro study timer, virtual study hall, and student productivity community.",
+      inLanguage: "en",
+      publisher: {
+        "@type": "Organization",
+        "@id": "https://sparkx-study.pages.dev/#organization",
+      },
+    },
+    {
       "@type": "WebApplication",
       "@id": "https://sparkx-study.pages.dev/#app",
       name: "Study SparkX",
@@ -133,6 +153,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "application-name", content: "Study SparkX" },
       { title: "Study SparkX — Smart Study Timer, Study Circles & Exam Prep" },
       {
         name: "description",
