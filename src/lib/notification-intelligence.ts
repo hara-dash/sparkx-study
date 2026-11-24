@@ -224,8 +224,9 @@ export const OFFICIAL_EXAM_RADAR: Record<string, SmartNotificationItem[]> = {
  * Onboarding Sequence for New Users (tenure < 7 days):
  * Introduces the platform gradually without overwhelming them.
  */
-export function getNewUserOnboardingCards(userExam: string, userName?: string): SmartNotificationItem[] {
+export function getNewUserOnboardingCards(userExam: string, userName?: string, userCreatedAt?: string): SmartNotificationItem[] {
   const greeting = userName ? `Welcome, ${userName}! ` : "Welcome to Study Spark! ";
+  const cardCreatedAt = userCreatedAt || "2026-11-18T00:00:00.000Z";
   return [
     {
       id: "onboard_welcome",
@@ -237,7 +238,7 @@ export function getNewUserOnboardingCards(userExam: string, userName?: string): 
       actionLabel: "Set Daily Target",
       actionUrl: "/you",
       targetAudience: "new_users",
-      createdAt: new Date().toISOString(),
+      createdAt: cardCreatedAt,
       glow: true,
     },
     {
@@ -250,7 +251,7 @@ export function getNewUserOnboardingCards(userExam: string, userName?: string): 
       actionLabel: "Try Timer Faces",
       actionUrl: "/focus",
       targetAudience: "new_users",
-      createdAt: new Date().toISOString(),
+      createdAt: cardCreatedAt,
     },
     {
       id: "onboard_exam_prep",
@@ -264,7 +265,7 @@ export function getNewUserOnboardingCards(userExam: string, userName?: string): 
       actionLabel: "Enter Exam Hub",
       actionUrl: "/hub",
       targetAudience: "new_users",
-      createdAt: new Date().toISOString(),
+      createdAt: cardCreatedAt,
     },
     {
       id: "onboard_streak_shield",
@@ -276,7 +277,7 @@ export function getNewUserOnboardingCards(userExam: string, userName?: string): 
       actionLabel: "View Streak Vault",
       actionUrl: "/vault",
       targetAudience: "new_users",
-      createdAt: new Date().toISOString(),
+      createdAt: cardCreatedAt,
     },
   ];
 }
@@ -373,7 +374,7 @@ export function buildPersonalizedNotifications({
 
   // 2. Persona Adaptive Flow (Onboarding vs Crux)
   if (isNewUser) {
-    const onboardingItems = getNewUserOnboardingCards(exam, userProfile?.display_name || undefined);
+    const onboardingItems = getNewUserOnboardingCards(exam, userProfile?.display_name || undefined, userProfile?.created_at || undefined);
     for (const item of onboardingItems) {
       if (!dismissedIds.includes(item.id)) {
         result.push(item);

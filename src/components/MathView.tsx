@@ -10,9 +10,44 @@ interface MathViewProps {
 }
 
 /**
+ * Preprocesses raw text to normalize markdown code blocks, inline backticks,
+ * and stray environments containing LaTeX before passing to delimiter matchers.
+ */
+export function preprocessMathText(raw: string): string {
+  if (!raw) return "";
+  let s = raw;
+
+  // 1. Convert markdown code blocks with tex/latex to display math $$...$$
+  s = s.replace(/```(?:tex|latex)?\s*([\s\S]*?)```/gi, (_m, body) => {
+    return "$$\n" + body.trim() + "\n$$";
+  });
+
+  // 2. Convert inline backticks containing LaTeX backslashes to inline math $...$
+  s = s.replace(/`([^`]*?\\[a-zA-Z]+[^`]*)`/g, (_m, body) => {
+    return "$" + body.trim() + "$";
+  });
+
+  // 3. Handle raw \begin{array} or \begin{aligned} outside math delimiters
+  s = s.replace(/(?<!\$\$|\$)\\begin\{(array|aligned|matrix|pmatrix|bmatrix)\}([\s\S]*?)\\end\{\1\}(?!\$\$|\$)/g, (match) => {
+    return "$$\n" + match + "\n$$";
+  });
+
+  // 4. Normalize common HTML entities
+  s = s
+    .replace(/<\/?p>/gi, "")
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">");
+
+  return s;
+}
+
+/**
  * Sanitizes LaTeX strings to fix common OCR/database quirks before rendering.
  */
-function cleanLatexMath(raw: string): string {
+export function cleanLatexMath(raw: string): string {
   if (!raw) return "";
   let s = raw
     .replace(/&nbsp;/g, " ")
@@ -22,16 +57,24 @@ function cleanLatexMath(raw: string): string {
     .replace(/_\\limits/g, "\\limits")
     .replace(/~+/g, "\\ ")
     .replace(/\\degree/g, "^\\circ")
-    .replace(/\\\\([a-zA-Z]+)/g, "\\$1")
     .replace(/\\begin\{equation\}/g, "\\begin{aligned}")
     .replace(/\\end\{equation\}/g, "\\end{aligned}")
-    // TeX arrow with condition: \buildrel {uv} \over \longrightarrow or \buildrel \Delta \over \longrightarrow
-    .replace(/\\buildrel\s*(\\\w+|\{[^}]*\})\s*\\over\s*\\longrightarrow/g, (m, label) => {
+    // Fix fill-in-the-blank placeholders in math mode
+    .replace(/_{2,}/g, "\\underline{\\quad\\quad}")
+    // Fix superscript without curly braces like x^\left( ... \right) -> x^{\left( ... \right)}
+    .replace(/\^\\left\(([\s\S]*?)\\right\)/g, "^{\\left($1\\right)}")
+    .replace(/\^\\left\[([\s\S]*?)\\right\]/g, "^{\\left[$1\\right]}")
+    // Replace \ominus symbol
+    .replace(/\\ominus/g, "^{\\circ}")
+    // Strip stray leading \right
+    .replace(/^\s*\\right[)\]}.]\s*/g, "")
+    // TeX arrow with condition: \buildrel {uv} \over \longrightarrow
+    .replace(/\\buildrel\s*(\\\w+|\{[^}]*\})\s*\\over\s*\\longrightarrow/g, (_m, label) => {
       const cleanLabel = label.startsWith("{") && label.endsWith("}") ? label.slice(1, -1) : label;
       return cleanLabel ? `\\xrightarrow{${cleanLabel}}` : "\\longrightarrow";
     })
     .replace(/\\buildrel\s*\{\}\s*\\over\s*\\longrightarrow/g, "\\longrightarrow")
-    .replace(/\\buildrel\s*(\\\w+|\{[^}]*\})\s*\\over\s*\\rightarrow/g, (m, label) => {
+    .replace(/\\buildrel\s*(\\\w+|\{[^}]*\})\s*\\over\s*\\rightarrow/g, (_m, label) => {
       const cleanLabel = label.startsWith("{") && label.endsWith("}") ? label.slice(1, -1) : label;
       return cleanLabel ? `\\xrightarrow{${cleanLabel}}` : "\\rightarrow";
     })
@@ -40,16 +83,25 @@ function cleanLatexMath(raw: string): string {
     .replace(/\\mathop\s*([a-zA-Z]+)\\limits\^/g, "$1^");
 
   // Handle plain TeX \matrix{ ... \cr } -> \begin{matrix} ... \end{matrix}
-  s = s.replace(/\\matrix\{([\s\S]*?\\cr\s*)\}/g, (match, body) => {
+  s = s.replace(/\\matrix\{([\s\S]*?\\cr\s*)\}/g, (_match, body) => {
     const fixedBody = body.replace(/\\cr\s*/g, "\\\\ ");
     return `\\begin{matrix}${fixedBody}\\end{matrix}`;
   });
 
-  // Auto-close unbalanced \left( / \left[ / \left\{ with \right.
-  const leftCount = (s.match(/\\left[\(\[\{]/g) || []).length;
-  const rightCount = (s.match(/\\right[\)\]\}]/g) || []).length;
-  if (leftCount > rightCount) {
-    s += "\\right.".repeat(leftCount - rightCount);
+  // Balance \left and \right exactly
+  const leftMatches = (s.match(/\\left/g) || []).length;
+  const rightMatches = (s.match(/\\right/g) || []).length;
+  if (leftMatches > rightMatches) {
+    s += "\\right.".repeat(leftMatches - rightMatches);
+  } else if (rightMatches > leftMatches) {
+    let diff = rightMatches - leftMatches;
+    while (diff > 0 && s.includes("\\right.")) {
+      s = s.replace(/\\right\./, "");
+      diff--;
+    }
+    if (diff > 0) {
+      s = s.replace(/\\right([)\]}])/g, "$1");
+    }
   }
 
   return s;
@@ -61,29 +113,30 @@ function cleanLatexMath(raw: string): string {
  */
 function fallbackHumanReadable(latex: string): string {
   return latex
-    .replace(/\\mathrm\{([^}]*)\}/g, "$1")
-    .replace(/\\mathbf\{([^}]*)\}/g, "$1")
-    .replace(/\\mathit\{([^}]*)\}/g, "$1")
-    .replace(/\\text\{([^}]*)\}/g, "$1")
-    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, "($1)/($2)")
-    .replace(/\\sqrt\{([^}]*)\}/g, "√($1)")
-    .replace(/\\times/g, "×")
-    .replace(/\\circ/g, "°")
-    .replace(/\\alpha/g, "α")
-    .replace(/\\beta/g, "β")
-    .replace(/\\gamma/g, "γ")
-    .replace(/\\theta/g, "θ")
-    .replace(/\\lambda/g, "λ")
-    .replace(/\\pi/g, "π")
-    .replace(/\\rightarrow/g, "→")
-    .replace(/\\longrightarrow/g, "→")
-    .replace(/\\pm/g, "±")
-    .replace(/\\le/g, "≤")
-    .replace(/\\ge/g, "≥")
-    .replace(/\\Delta/g, "Δ")
-    .replace(/\\sum/g, "Σ")
-    .replace(/\\int/g, "∫")
-    .replace(/[{}\\]/g, "");
+    .replace(/\mathrm{([^}]*)}/g, "$1")
+    .replace(/\mathbf{([^}]*)}/g, "$1")
+    .replace(/\mathit{([^}]*)}/g, "$1")
+    .replace(/\text{([^}]*)}/g, "$1")
+    .replace(/\frac{([^}]*)}{([^}]*)}/g, "($1)/($2)")
+    .replace(/\sqrt{([^}]*)}/g, "√($1)")
+    .replace(/\times/g, "×")
+    .replace(/\circ/g, "°")
+    .replace(/\alpha/g, "α")
+    .replace(/\beta/g, "β")
+    .replace(/\gamma/g, "γ")
+    .replace(/\theta/g, "θ")
+    .replace(/\lambda/g, "λ")
+    .replace(/\pi/g, "π")
+    .replace(/\rightarrow/g, "→")
+    .replace(/\longrightarrow/g, "→")
+    .replace(/\pm/g, "±")
+    .replace(/\le/g, "≤")
+    .replace(/\ge/g, "≥")
+    .replace(/\Delta/g, "Δ")
+    .replace(/\sum/g, "Σ")
+    .replace(/\int/g, "∫")
+    .replace(/\Omega/g, "Ω")
+    .replace(/[{\\]/g, "");
 }
 
 /**
@@ -92,14 +145,10 @@ function fallbackHumanReadable(latex: string): string {
 export function renderMathToHtml(text: string): string {
   if (!text) return "";
 
-  // Normalize HTML entities in text and clean stray paragraph tags
-  let normalized = text
-    .replace(/<\/?p>/gi, "")
-    .replace(/<br\s*\/?>/gi, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&");
+  // 1. Run preprocessor first to catch code blocks, inline backtick formulas, and entities
+  const normalized = preprocessMathText(text);
 
-  // Delimiter regex: $$...$$, $...$, \[...\], \(...\)
+  // Delimiter regex: $$...$$, $...$, \[...\] , \(...\)
   const mathRegex = /(\$\$[\s\S]*?\$\$|\$[^\$]+?\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))/g;
 
   return normalized.replace(mathRegex, (match) => {
@@ -118,12 +167,12 @@ export function renderMathToHtml(text: string): string {
     try {
       return katex.renderToString(inner, {
         displayMode: isDisplay,
-        throwOnError: false,
+        throwOnError: true, // Throw so catch cleanly activates fallbackHumanReadable without raw red text
         strict: false,
       });
     } catch {
       const readable = fallbackHumanReadable(inner);
-      return `<span class="font-medium text-foreground">${readable}</span>`;
+      return `<span class="font-medium text-foreground inline-block px-0.5">${readable}</span>`;
     }
   });
 }

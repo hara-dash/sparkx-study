@@ -1,3 +1,162 @@
+
+function CompleteProfileCard({
+  profile,
+  userId,
+  onComplete,
+}: {
+  profile: any;
+  userId: string;
+  onComplete: () => void;
+}) {
+  const [dismissed, setDismissed] = useState(() => {
+    if (typeof sessionStorage === "undefined") return false;
+    return sessionStorage.getItem("spark_dismiss_complete_profile") === "1";
+  });
+  const [selectedExam, setSelectedExam] = useState(profile?.exam_choice && profile.exam_choice !== "other" ? profile.exam_choice : "jee");
+  const [dailyGoal, setDailyGoal] = useState<number>(profile?.daily_target_hours || 4);
+  const [targetDate, setTargetDate] = useState<string>(profile?.custom_exam_date || "");
+  const [saving, setSaving] = useState(false);
+
+  const isSkipped = !profile?.onboarded_at || !profile?.exam_choice || profile?.exam_choice === "other";
+
+  if (!isSkipped || dismissed) return null;
+
+  const exams = [
+    { id: "jee", label: "JEE Main & Adv" },
+    { id: "neet", label: "NEET UG" },
+    { id: "cuet", label: "CUET" },
+    { id: "upsc", label: "UPSC CSE" },
+    { id: "gate", label: "GATE" },
+    { id: "nda", label: "NDA / Defense" },
+    { id: "boards", label: "Class 10/12 Boards" },
+  ];
+
+  async function handleComplete() {
+    setSaving(true);
+    try {
+      const { error } = await supabase.from("profiles").update({
+        exam_choice: selectedExam,
+        daily_target_hours: dailyGoal,
+        custom_exam_date: targetDate || null,
+        onboarded_at: new Date().toISOString(),
+      }).eq("id", userId);
+
+      if (error) throw error;
+      toast.success("Profile setup complete! Exam Hub and ranker tools unlocked 🎯");
+      onComplete();
+    } catch (err: any) {
+      toast.error(err?.message || "Could not save profile");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function handleDismiss() {
+    setDismissed(true);
+    if (typeof sessionStorage !== "undefined") {
+      sessionStorage.setItem("spark_dismiss_complete_profile", "1");
+    }
+  }
+
+  return (
+    <div className="relative overflow-hidden rounded-3xl border border-brand/40 bg-gradient-to-br from-brand/10 via-card to-card p-4 sm:p-6 shadow-lg space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <span className="grid size-7 place-items-center rounded-xl bg-brand text-brand-foreground text-sm font-black shadow-sm">
+              🎯
+            </span>
+            <h3 className="font-display text-base sm:text-lg font-black text-foreground">
+              Complete Your Profile
+            </h3>
+            <span className="rounded-full bg-brand/20 border border-brand/30 px-2 py-0.5 text-[10px] font-black text-brand">
+              Action Required
+            </span>
+          </div>
+          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+            You skipped initial onboarding. Set your target exam & study hours to unlock tailored PYQs, CBT mocks, and streak rewards.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={handleDismiss}
+          className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition cursor-pointer"
+          title="Dismiss for this session"
+        >
+          ✕
+        </button>
+      </div>
+
+      {/* Target Exam Selection */}
+      <div className="space-y-2">
+        <label className="text-xs font-black uppercase tracking-wider text-foreground">
+          1. Choose Your Target Exam
+        </label>
+        <div className="flex flex-wrap gap-1.5">
+          {exams.map((ex) => (
+            <button
+              key={ex.id}
+              type="button"
+              onClick={() => setSelectedExam(ex.id)}
+              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all cursor-pointer ${
+                selectedExam === ex.id
+                  ? "bg-brand text-brand-foreground shadow-sm scale-102 ring-2 ring-brand/30"
+                  : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              {ex.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Daily Target Hours */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-xs font-black">
+          <span className="uppercase tracking-wider text-foreground">2. Daily Study Target</span>
+          <span className="text-brand font-black">{dailyGoal} Hours / Day</span>
+        </div>
+        <div className="flex items-center gap-2">
+          {[2, 4, 6, 8, 10, 12].map((h) => (
+            <button
+              key={h}
+              type="button"
+              onClick={() => setDailyGoal(h)}
+              className={`flex-1 rounded-xl py-1.5 text-xs font-black transition cursor-pointer ${
+                dailyGoal === h
+                  ? "bg-brand text-brand-foreground shadow-xs ring-2 ring-brand/30"
+                  : "bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              {h}h
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Action Buttons */}
+      <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/50">
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={handleDismiss}
+          className="rounded-xl text-xs font-bold text-muted-foreground"
+        >
+          Remind Me Later
+        </Button>
+        <Button
+          size="sm"
+          onClick={handleComplete}
+          disabled={saving}
+          className="rounded-xl bg-brand hover:bg-brand/90 text-brand-foreground font-black text-xs px-5 shadow-sm"
+        >
+          {saving ? "Saving Setup..." : "Save Profile & Finish Setup 🚀"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -103,7 +262,7 @@ function YouPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, display_name, color, avatar_url, daily_target_hours, weekly_target_hours, focus_layout")
+        .select("id, display_name, color, avatar_url, daily_target_hours, weekly_target_hours, focus_layout, exam_choice, onboarded_at, custom_exam_name, custom_exam_date")
         .eq("id", user!.id)
         .maybeSingle();
       if (error) throw error;
@@ -392,6 +551,17 @@ function YouPage() {
           </div>
         </Block>
       </BlockGroup>
+
+      {/* Complete Profile banner for users who skipped onboarding */}
+      <CompleteProfileCard
+        profile={profile.data}
+        userId={user!.id}
+        onComplete={() => {
+          queryClient.invalidateQueries({ queryKey: ["profile"] });
+          queryClient.invalidateQueries({ queryKey: ["exam-profile"] });
+          queryClient.invalidateQueries({ queryKey: ["onboarded"] });
+        }}
+      />
 
       {/* ─── Spark Avatar & Spark Orbs Showcase ─── */}
       {(avatarEnabled || orbsEnabled) && (

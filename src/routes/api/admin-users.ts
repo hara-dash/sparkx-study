@@ -22,14 +22,22 @@ async function authenticateAdmin(request: Request, supabaseAdmin: any): Promise<
     const { data, error } = await supabaseAdmin.auth.getUser(token);
     if (error || !data?.user?.id) return null;
 
-    // Verify admin role
-    const { data: isAdmin, error: roleErr } = await supabaseAdmin.rpc("has_role", {
+    // Verify admin role via has_role or owner_ids
+    const { data: isAdmin } = await supabaseAdmin.rpc("has_role", {
       _user_id: data.user.id,
       _role: "admin",
     });
 
-    if (roleErr || !isAdmin) return null;
-    return data.user as { id: string; email?: string | null };
+    if (isAdmin) {
+      return data.user as { id: string; email?: string | null };
+    }
+
+    const { data: ownerIds } = await supabaseAdmin.rpc("owner_ids");
+    if (Array.isArray(ownerIds) && ownerIds.includes(data.user.id)) {
+      return data.user as { id: string; email?: string | null };
+    }
+
+    return null;
   } catch (e) {
     console.warn("[AdminUsers API] Auth check error:", e);
     return null;
@@ -129,6 +137,25 @@ async function handleAdminAction(request: Request) {
 
     const action = body.action || "get_users";
 
+    // Allow user to record their own email into profile layout
+    if (action === "record_student_email") {
+      const authHeader = request.headers.get("authorization") || request.headers.get("Authorization");
+      const token = authHeader?.replace(/^bearer\s+/i, "").trim();
+      if (token) {
+        const { data: authData } = await supabaseAdmin.auth.getUser(token);
+        const callerId = authData?.user?.id;
+        const targetUserId = body.userId || body.user_id;
+        const targetEmail = body.email;
+        if (callerId && targetUserId === callerId && targetEmail && typeof targetEmail === "string") {
+          const { data: p } = await (supabaseAdmin as any).from("profiles").select("focus_layout").eq("id", callerId).maybeSingle();
+          const fl = (p?.focus_layout && typeof p.focus_layout === "object") ? { ...p.focus_layout } : {};
+          fl.account_email = targetEmail;
+          await (supabaseAdmin as any).from("profiles").update({ focus_layout: fl }).eq("id", callerId);
+          return jsonResponse(200, { success: true, email: targetEmail });
+        }
+      }
+    }
+
     if (action === "set_vip" || action === "revoke_vip") {
       const targetUserId = body.userId || body.user_id;
       if (!targetUserId) {
@@ -145,53 +172,66 @@ async function handleAdminAction(request: Request) {
         expiresAt = null;
       }
 
-      // Fetch target user's current profile using admin client (bypasses RLS)
-      const { data: prof, error: fetchErr } = await supabaseAdmin
-        .from("profiles")
-        .select("id, focus_layout, premium_tier")
-        .eq("id", targetUserId)
-        .maybeSingle();
+      // 1. Update app_config.vip_grants as the global authoritative ledger (bypasses profiles column dependencies)
+      try {
+        const { data: cfgRow } = await supabaseAdmin
+          .from("app_config")
+          .select("key, value")
+          .eq("key", "vip_grants")
+          .maybeSingle();
 
-      if (fetchErr) {
-        return jsonResponse(500, { error: `Failed to fetch profile: ${fetchErr.message}` });
+        const grants = (cfgRow?.value && typeof cfgRow.value === "object" ? { ...cfgRow.value } : {}) as Record<string, any>;
+        if (tier === "free") {
+          delete grants[targetUserId];
+        } else {
+          grants[targetUserId] = {
+            tier,
+            expiresAt,
+            grantedAt: new Date().toISOString(),
+            grantedBy: admin.id,
+          };
+        }
+
+        await supabaseAdmin.from("app_config").upsert(
+          {
+            key: "vip_grants",
+            value: grants,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "key" }
+        );
+      } catch (cfgErr) {
+        console.warn("[AdminUsers API] app_config vip_grants upsert error:", cfgErr);
       }
 
-      const fl = (prof?.focus_layout && typeof prof.focus_layout === "object" ? prof.focus_layout : {}) as Record<string, any>;
-      const nextFl = {
-        ...fl,
-        premium_tier: tier,
-        premium_expires_at: expiresAt,
-        vip_updated_at: new Date().toISOString(),
-        vip_updated_by: admin.id,
-      };
+      // 2. Fetch target user's current profile focus_layout using admin client (bypasses RLS)
+      try {
+        const { data: prof } = await supabaseAdmin
+          .from("profiles")
+          .select("id, focus_layout")
+          .eq("id", targetUserId)
+          .maybeSingle();
 
-      // Try updating both columns and focus_layout
-      const updatePayload: Record<string, any> = {
-        focus_layout: nextFl,
-        premium_tier: tier,
-        premium_expires_at: expiresAt,
-      };
+        const fl = (prof?.focus_layout && typeof prof.focus_layout === "object" ? prof.focus_layout : {}) as Record<string, any>;
+        const nextFl = {
+          ...fl,
+          premium_tier: tier,
+          premium_expires_at: expiresAt,
+          vip_updated_at: new Date().toISOString(),
+          vip_updated_by: admin.id,
+        };
 
-      const { error: updateErr } = await supabaseAdmin
-        .from("profiles")
-        .update(updatePayload as any)
-        .eq("id", targetUserId);
-
-      if (updateErr) {
-        // Fallback to updating focus_layout alone if columns are not present
-        const { error: fallbackErr } = await supabaseAdmin
+        await supabaseAdmin
           .from("profiles")
           .update({ focus_layout: nextFl } as any)
           .eq("id", targetUserId);
-
-        if (fallbackErr) {
-          return jsonResponse(500, { error: `Failed to update VIP: ${fallbackErr.message}` });
-        }
+      } catch (profErr) {
+        console.warn("[AdminUsers API] profile focus_layout update warning:", profErr);
       }
 
       return jsonResponse(200, {
         success: true,
-        message: tier === "free" ? "VIP revoked successfully" : `VIP granted (${tier})`,
+        message: tier === "free" ? "VIP revoked successfully (reverted to free)" : `VIP granted (${tier})`,
         userId: targetUserId,
         tier,
         expiresAt,

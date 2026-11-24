@@ -125,6 +125,11 @@ function AuthPage() {
         if (data.session) {
           sessionStorage.setItem("spark-welcome", "1");
           toast.success("Welcome to Study SparkX!");
+          if (data.session.user?.id && data.session.user.email) {
+            void supabase.from("profiles").update({
+              focus_layout: { account_email: data.session.user.email }
+            }).eq("id", data.session.user.id);
+          }
           enterApp();
         }
       } catch (err: any) {
@@ -270,6 +275,11 @@ function AuthPage() {
         if (!data.session) {
           setSent(true);
           return;
+        }
+        if (data.session.user?.id && email) {
+          void supabase.from("profiles").update({
+            focus_layout: { account_email: email }
+          }).eq("id", data.session.user.id);
         }
         enterApp();
       } else {

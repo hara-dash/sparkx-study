@@ -1003,7 +1003,8 @@ export function SparkSkoreEngine() {
 
                 {/* Question Options (MCQ, Assertion-Reason, Match-the-Following) */}
                 {activeQuestion.question.options &&
-                  Object.keys(activeQuestion.question.options).length > 0 && (
+                  Object.keys(activeQuestion.question.options).length > 0 &&
+                  !activeQuestion.question.type?.toLowerCase().includes("numerical") && (
                   <div className="space-y-2.5">
                     {(["A", "B", "C", "D"] as const).map((optKey, oIdx) => {
                       const opt = activeQuestion.question.options?.[optKey];

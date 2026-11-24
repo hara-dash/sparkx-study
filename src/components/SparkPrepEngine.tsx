@@ -249,7 +249,7 @@ function parseBankQuestion(raw: any, fallbackSubject: string, fallbackChapter: s
     (optionsMap.A !== undefined || optionsMap.B !== undefined || optionsMap.C !== undefined || optionsMap.D !== undefined)
   );
   const qType = String(q.type || "").toLowerCase();
-  const isNumerical = !hasOptions || qType.includes("numerical");
+  const isNumerical = !hasOptions || qType.includes("numerical") || options.length === 0;
 
   const cleanOpt = (opt: any, fallback: string) => {
     if (!opt) return fallback;
@@ -1142,9 +1142,9 @@ export function SparkPrepEngine({
       {isTestActive && activeQ && (
         <div className="fixed inset-0 z-[9999] bg-background text-foreground flex flex-col w-screen h-screen overflow-hidden select-none">
           {/* Top CBT Header */}
-          <header className="flex items-center justify-between border-b border-border bg-card px-4 py-3 shrink-0 shadow-sm">
+          <header className="flex items-center justify-between border-b border-border bg-card px-2.5 sm:px-4 py-2 sm:py-3 shrink-0 shadow-sm gap-2">
             <div className="flex items-center gap-3 min-w-0">
-              <span className="rounded-xl bg-brand/10 px-2.5 py-1 text-xs font-black uppercase text-brand tracking-wider">
+              <span className="hidden sm:inline-block rounded-xl bg-brand/10 px-2.5 py-1 text-xs font-black uppercase text-brand tracking-wider">
                 {activeExamKey.toUpperCase()} CBT MOCK
               </span>
               <div className="min-w-0">
@@ -1158,7 +1158,8 @@ export function SparkPrepEngine({
             {/* Countdown Timer */}
             <div className="flex items-center gap-2">
               <div
-                className={`flex items-center gap-2 rounded-2xl px-4 py-1.5 font-mono text-sm font-black shadow-inner ${
+                className={`flex items-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-2xl px-2.5 sm:px-4 py-1 sm:py-1.5 font-mono text-xs sm:text-sm font-black shadow-inner ${
+
                   timeLeft < 300
                     ? "bg-rose-500/20 text-rose-500 border border-rose-500/40 animate-pulse"
                     : "bg-ink/5 dark:bg-white/10 text-foreground"
@@ -1279,7 +1280,7 @@ export function SparkPrepEngine({
               </div>
 
               {/* Options (MCQ) or Numerical Input */}
-              {activeQ.type === "numerical" ? (
+              {activeQ.type === "numerical" || !activeQ.options || activeQ.options.length === 0 ? (
                 <div className="rounded-2xl border border-brand/30 bg-brand/5 p-4 sm:p-6 space-y-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-xs font-bold text-brand uppercase tracking-wider">
@@ -1406,7 +1407,7 @@ export function SparkPrepEngine({
                     }}
                     className="rounded-xl text-xs font-bold"
                   >
-                    ← Previous
+                    ← <span className="hidden xs:inline">Previous</span>
                   </Button>
 
                   <Button
@@ -1426,7 +1427,7 @@ export function SparkPrepEngine({
                     }}
                     className="rounded-xl text-xs font-semibold text-muted-foreground hover:text-foreground"
                   >
-                    Clear Response
+                    <span className="hidden sm:inline">Clear Response</span><span className="sm:hidden">Clear</span>
                   </Button>
                 </div>
 
@@ -1447,7 +1448,7 @@ export function SparkPrepEngine({
                     }}
                     className="rounded-xl text-xs font-bold text-purple-400 bg-purple-500/10 hover:bg-purple-500/20"
                   >
-                    {markedForReview[currentQIndex] ? "Unmark Review" : "Mark for Review & Next"}
+                    {markedForReview[currentQIndex] ? "Unmark" : <><span className="hidden sm:inline">Mark for Review & Next</span><span className="sm:hidden">Review</span></>}
                   </Button>
 
                   <Button
@@ -1463,7 +1464,7 @@ export function SparkPrepEngine({
                     }}
                     className="rounded-xl bg-brand text-xs font-bold text-white hover:bg-brand/90"
                   >
-                    {currentQIndex === activeQuestions.length - 1 ? "Review & Submit" : "Save & Next →"}
+                    {currentQIndex === activeQuestions.length - 1 ? "Submit" : <><span className="hidden sm:inline">Save & Next →</span><span className="sm:hidden">Next →</span></>}
                   </Button>
                 </div>
               </div>

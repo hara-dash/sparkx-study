@@ -34,37 +34,56 @@ function AuthedLayout() {
     return () => clearTimeout(t);
   }, [welcome]);
 
-  // Non-blocking background profile initialization & ban check (never hangs initial page load)
+  // Non-blocking background profile initialization, email sync & ban check
   useEffect(() => {
     if (!user?.id || !navigator.onLine) return;
-    const cacheKey = `spark_ensured_${user.id}`;
-    if (typeof sessionStorage !== "undefined" && sessionStorage.getItem(cacheKey)) {
-      return;
-    }
 
-    Promise.all([
-      supabase.rpc("ensure_profile"),
-      supabase.from("profiles").select("banned, focus_layout").eq("id", user.id).maybeSingle(),
-    ])
-      .then(([, { data: prof }]) => {
-        if (typeof sessionStorage !== "undefined") {
-          sessionStorage.setItem(cacheKey, "1");
-        }
+    void (async () => {
+      try {
+        const [, { data: prof }] = await Promise.all([
+          supabase.rpc("ensure_profile"),
+          supabase.from("profiles").select("banned, focus_layout").eq("id", user.id).maybeSingle(),
+        ]);
+
         if (prof?.banned) {
-          void supabase.auth.signOut().then(() => {
+          await supabase.auth.signOut();
+          if (typeof sessionStorage !== "undefined") {
             sessionStorage.setItem("spark-banned", "1");
-            window.location.href = "/auth";
-          });
+          }
+          window.location.href = "/auth";
+          return;
         }
-        if (user.email && (!prof?.focus_layout || typeof prof.focus_layout !== "object" || (prof.focus_layout as any).account_email !== user.email)) {
-          const currentLayout = (prof?.focus_layout && typeof prof.focus_layout === "object") ? prof.focus_layout : {};
-          void supabase.from("profiles").update({
-            focus_layout: { ...currentLayout, account_email: user.email }
-          }).eq("id", user.id);
+
+        // Always record & synchronize user's account email if missing or out of sync
+        if (user.email) {
+          const fl = (prof?.focus_layout && typeof prof.focus_layout === "object") ? { ...(prof.focus_layout as any) } : {};
+          if (fl.account_email !== user.email) {
+            fl.account_email = user.email;
+            await supabase.from("profiles").update({ focus_layout: fl }).eq("id", user.id);
+          }
+
+          // Also trigger server-side email sync API for admin registry
+          const session = (await supabase.auth.getSession()).data.session;
+          if (session?.access_token) {
+            void fetch("/api/admin-users", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${session.access_token}`,
+              },
+              body: JSON.stringify({
+                action: "record_student_email",
+                userId: user.id,
+                email: user.email,
+              }),
+            }).catch(() => {});
+          }
         }
-      })
-      .catch(() => {});
-  }, [user?.id]);
+      } catch (err) {
+        console.warn("[Profile & Email Sync] Background sync warning:", err);
+      }
+    })();
+  }, [user?.id, user?.email]);
 
   useEffect(() => {
     const pendingRef = readPendingReferral();
