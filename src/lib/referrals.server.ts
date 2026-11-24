@@ -212,7 +212,7 @@ export async function getRefereeProgress(
       .eq("is_active", false),
     dbAny
       .from("profiles")
-      .select("focus_layout, premium_tier, premium_expires_at")
+      .select("focus_layout")
       .eq("id", userId)
       .maybeSingle(),
   ]);
@@ -232,12 +232,12 @@ export async function getRefereeProgress(
     : {}) as Record<string, unknown>;
 
   const hasPaymentOrKey = Boolean(fl["premium_payment_id"] || fl["premium_key_id"]);
-  const tier = String(fl["premium_tier"] || prof?.premium_tier || "free");
+  const tier = String(fl["premium_tier"] || "free");
   const isProTier = tier === "premium" || tier === "lifetime";
   const isNotReferralFreebie = fl["premium_source"] !== "referral_gift";
 
   let notExpired = true;
-  const expStr = (fl["premium_expires_at"] as string | undefined) || prof?.premium_expires_at;
+  const expStr = fl["premium_expires_at"] as string | undefined;
   if (expStr) {
     const expMs = new Date(expStr).getTime();
     if (Number.isFinite(expMs) && expMs < Date.now()) {
@@ -261,7 +261,7 @@ export async function grantReferralGift(
 
   const { data: prof } = await dbAny
     .from("profiles")
-    .select("focus_layout, premium_tier, premium_expires_at")
+    .select("focus_layout")
     .eq("id", targetUserId)
     .single();
 
@@ -302,7 +302,7 @@ export async function grantReferralGift(
   }
 
   if (gift.pro_days > 0) {
-    const curExpStr = (layout["premium_expires_at"] as string | undefined) || prof.premium_expires_at;
+    const curExpStr = layout["premium_expires_at"] as string | undefined;
     const curExp = curExpStr ? new Date(curExpStr).getTime() : 0;
     const baseMs = Math.max(Date.now(), Number.isFinite(curExp) ? curExp : 0);
     const nextExpIso = new Date(baseMs + gift.pro_days * 86400000).toISOString();
@@ -315,8 +315,6 @@ export async function grantReferralGift(
     }
     nextLayout["premium_expires_at"] = nextExpIso;
     patch["focus_layout"] = nextLayout;
-    patch["premium_tier"] = "premium";
-    patch["premium_expires_at"] = nextExpIso;
   }
 
   if (Object.keys(patch).length > 0) {

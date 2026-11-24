@@ -34,7 +34,7 @@ export function useIsPremium() {
         }
       }
 
-      // 1. Fetch app_config for keys_global_paused & system_activation_keys
+      // 1. Fetch app_config for keys_global_paused, system_activation_keys, and vip_grants
       let globalPaused = false;
       let systemKeys: Array<{
         id?: string;
@@ -45,17 +45,21 @@ export function useIsPremium() {
         used_by?: string[];
         used_at?: string;
       }> = [];
+      let vipGrants: Record<string, { tier: string; expiresAt?: string | null; grantedAt?: string }> = {};
 
       try {
         const { data: configData } = await supabase
           .from("app_config")
           .select("key,value")
-          .in("key", ["system_activation_keys", "keys_global_paused"]);
+          .in("key", ["system_activation_keys", "keys_global_paused", "vip_grants"]);
 
         const configMap = Object.fromEntries((configData ?? []).map((r) => [r.key, r.value]));
         globalPaused = configMap["keys_global_paused"] === true;
         if (Array.isArray(configMap["system_activation_keys"])) {
           systemKeys = configMap["system_activation_keys"] as unknown as typeof systemKeys;
+        }
+        if (configMap["vip_grants"] && typeof configMap["vip_grants"] === "object") {
+          vipGrants = configMap["vip_grants"] as typeof vipGrants;
         }
       } catch (err) {
         console.warn("useIsPremium app_config fetch:", err);
@@ -66,7 +70,20 @@ export function useIsPremium() {
         return false;
       }
 
-      // 2. Query user's profile: check both direct columns and focus_layout JSON
+      // 1b. Check if this student has an active VIP grant in app_config.vip_grants (Owner Panel Grants)
+      const userGrant = vipGrants[user.id];
+      if (userGrant) {
+        if (userGrant.tier === "lifetime") {
+          return true;
+        }
+        if (userGrant.tier === "premium") {
+          if (!userGrant.expiresAt || new Date(userGrant.expiresAt).getTime() > Date.now()) {
+            return true;
+          }
+        }
+      }
+
+      // 2. Query user's profile: focus_layout JSON (avoiding non-existent SQL table columns)
       let profileTier: string | null = null;
       let profileExpiresAt: string | null = null;
       let profileKeyId: string | null = null;
@@ -75,33 +92,19 @@ export function useIsPremium() {
       try {
         const { data: profile } = await supabase
           .from("profiles")
-          .select("focus_layout, premium_tier, premium_expires_at")
+          .select("focus_layout")
           .eq("id", user.id)
           .maybeSingle();
 
-        if (profile) {
-          const p = profile as any;
-          const fl = (p.focus_layout && typeof p.focus_layout === "object") ? (p.focus_layout as Record<string, unknown>) : {};
-          profileTier = p.premium_tier || (fl["premium_tier"] as string) || null;
-          profileExpiresAt = p.premium_expires_at || (fl["premium_expires_at"] as string) || null;
+        if (profile?.focus_layout && typeof profile.focus_layout === "object") {
+          const fl = profile.focus_layout as Record<string, unknown>;
+          profileTier = (fl["premium_tier"] as string) || null;
+          profileExpiresAt = (fl["premium_expires_at"] as string) || null;
           profileKeyId = (fl["premium_key_id"] as string) || null;
           profileKeyHash = (fl["premium_key_hash"] as string) || null;
         }
       } catch (err) {
-        try {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("focus_layout")
-            .eq("id", user.id)
-            .maybeSingle();
-          if (profile?.focus_layout && typeof profile.focus_layout === "object") {
-            const fl = profile.focus_layout as Record<string, unknown>;
-            profileTier = (fl["premium_tier"] as string) || null;
-            profileExpiresAt = (fl["premium_expires_at"] as string) || null;
-            profileKeyId = (fl["premium_key_id"] as string) || null;
-            profileKeyHash = (fl["premium_key_hash"] as string) || null;
-          }
-        } catch {}
+        console.warn("useIsPremium profile fetch:", err);
       }
 
       // Read local storage metadata as fallback/supplement

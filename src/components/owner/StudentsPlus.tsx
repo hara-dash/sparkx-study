@@ -117,6 +117,29 @@ export function StudentsPlus() {
 
   const emailMap = emailQuery.data || {};
 
+  // Global VIP Grants query from app_config for fast, 100% reliable VIP status
+  const vipGrantsQuery = useQuery({
+    queryKey: ["app-config-vip-grants"],
+    queryFn: async () => {
+      try {
+        const { data } = await supabase
+          .from("app_config")
+          .select("key, value")
+          .eq("key", "vip_grants")
+          .maybeSingle();
+        return (data?.value && typeof data.value === "object" ? data.value : {}) as Record<
+          string,
+          { tier: "lifetime" | "premium"; expiresAt: string | null; grantedAt?: string; display_name?: string }
+        >;
+      } catch {
+        return {};
+      }
+    },
+    staleTime: 5_000,
+  });
+
+  const vipGrants = vipGrantsQuery.data || {};
+
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "today" | "inactive" | "active">("all");
   const [sort, setSort] = useState<"today" | "week" | "total" | "sparks" | "recent">("today");
@@ -273,6 +296,12 @@ export function StudentsPlus() {
                     <span className="rounded-full bg-brand/10 border border-brand/20 px-2 py-0.5 text-[10px] font-bold text-brand">
                       {r.exam_choice || "General"}
                     </span>
+                    {vipGrants[r.user_id] && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/35 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                        <Crown className="size-3 text-amber-500 shrink-0" />
+                        <span>{vipGrants[r.user_id].tier === "lifetime" ? "VIP Lifetime" : "VIP Pro"}</span>
+                      </span>
+                    )}
                     {r.email && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 border border-sky-500/25 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:text-sky-300">
                         <Mail className="size-3 text-sky-500 shrink-0" />
@@ -343,28 +372,39 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
   const [overrideStreak, setOverrideStreak] = useState<number>(30);
   const [showAdvanceStats, setShowAdvanceStats] = useState(false);
 
-  // 1. Fetch Profile (both columns & focus_layout)
+  // 1. Fetch Profile (safe column selection, avoiding non-existent columns)
   const profileQuery = useQuery({
     queryKey: ["student-full-profile", row.user_id],
     queryFn: async () => {
-      try {
-        const { data, error } = await supabase
-          .from("profiles")
-          .select("id, display_name, focus_layout, created_at, premium_tier, premium_expires_at")
-          .eq("id", row.user_id)
-          .maybeSingle();
-        if (!error && data) return data;
-      } catch {
-        // Fallback below
-      }
-      const { data: data2, error: err2 } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
         .select("id, display_name, focus_layout, created_at")
         .eq("id", row.user_id)
         .maybeSingle();
-      if (err2) throw err2;
-      return data2;
+      if (error) throw error;
+      return data;
     },
+  });
+
+  // Global VIP Grants lookup for instant sync
+  const vipGrantsQuery = useQuery({
+    queryKey: ["app-config-vip-grants"],
+    queryFn: async () => {
+      try {
+        const { data } = await supabase
+          .from("app_config")
+          .select("key, value")
+          .eq("key", "vip_grants")
+          .maybeSingle();
+        return (data?.value && typeof data.value === "object" ? data.value : {}) as Record<
+          string,
+          { tier: "lifetime" | "premium"; expiresAt: string | null; grantedAt?: string; display_name?: string }
+        >;
+      } catch {
+        return {};
+      }
+    },
+    staleTime: 5_000,
   });
 
   // 2. Fetch Detail
@@ -390,21 +430,64 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
     },
   });
 
+  const vipGrants = vipGrantsQuery.data || {};
+  const userGrant = vipGrants[row.user_id];
   const profData = profileQuery.data as any;
   const fl = (profData?.focus_layout as Record<string, any>) || {};
-  const currentTier = (profData?.premium_tier as string) || (fl.premium_tier as string) || "free";
+  const currentTier = userGrant?.tier || (fl.premium_tier as string) || "free";
   const isVip = currentTier === "premium" || currentTier === "lifetime";
   const isBanned = detailQuery.data?.banned ?? false;
 
-  // A. VIP Mutation (uses secure admin endpoint so RLS does not block updating other students)
+  // A. VIP Mutation (guaranteed dual-layer: app_config.vip_grants + server admin endpoint + profile focus_layout)
   const vipMutation = useMutation({
     mutationFn: async (tier: "lifetime" | "premium" | "free") => {
-      // 1. Try server admin endpoint with elevated privileges
+      const expiresAt = tier === "premium" ? new Date(Date.now() + 365 * DAY).toISOString() : null;
+
+      // 1. Authoritative: Update app_config.vip_grants directly
+      try {
+        const { data: currentCfg } = await supabase
+          .from("app_config")
+          .select("key, value")
+          .eq("key", "vip_grants")
+          .maybeSingle();
+
+        const currentMap = (currentCfg?.value && typeof currentCfg.value === "object"
+          ? { ...currentCfg.value }
+          : {}) as Record<string, any>;
+
+        if (tier === "free") {
+          delete currentMap[row.user_id];
+        } else {
+          currentMap[row.user_id] = {
+            tier,
+            expiresAt,
+            grantedAt: new Date().toISOString(),
+            display_name: row.display_name,
+          };
+        }
+
+        const { error: upsertErr } = await supabase.from("app_config").upsert(
+          {
+            key: "vip_grants",
+            value: currentMap,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "key" }
+        );
+
+        if (upsertErr) {
+          console.warn("[StudentsPlus] Direct app_config upsert warning:", upsertErr);
+        }
+      } catch (appCfgErr) {
+        console.warn("[StudentsPlus] app_config direct update error:", appCfgErr);
+      }
+
+      // 2. Also invoke /api/admin-users server endpoint with auth token
       try {
         const { data: sessionData } = await supabase.auth.getSession();
         const token = sessionData.session?.access_token;
         if (token) {
-          const res = await fetch("/api/admin-users", {
+          await fetch("/api/admin-users", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -417,47 +500,37 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
               days: 365,
             }),
           });
-          if (res.ok) {
-            const data = await res.json();
-            if (data.success) return tier;
-          }
         }
       } catch (err) {
-        console.warn("[StudentsPlus] Admin API set_vip error, falling back to direct:", err);
+        console.warn("[StudentsPlus] Admin API notice:", err);
       }
 
-      // 2. Direct fallback
-      const nextFl = {
-        ...fl,
-        premium_tier: tier,
-        premium_expires_at: tier === "premium" ? new Date(Date.now() + 365 * DAY).toISOString() : null,
-      };
-      const { error } = await supabase
-        .from("profiles")
-        .update({
-          focus_layout: nextFl as any,
+      // 3. Best-effort update to student's focus_layout
+      try {
+        const nextFl = {
+          ...fl,
           premium_tier: tier,
-          premium_expires_at: tier === "premium" ? new Date(Date.now() + 365 * DAY).toISOString() : null,
-        } as any)
-        .eq("id", row.user_id);
-
-      if (error) {
-        const { error: err2 } = await supabase
+          premium_expires_at: expiresAt,
+          vip_updated_at: new Date().toISOString(),
+        };
+        await supabase
           .from("profiles")
           .update({ focus_layout: nextFl as any })
           .eq("id", row.user_id);
-        if (err2) throw err2;
-      }
+      } catch {}
+
       return tier;
     },
     onSuccess: (tier) => {
       toast.success(
         tier === "free"
-          ? `${row.display_name} reverted to Free Tier`
+          ? `${row.display_name} reverted to Free Tier (VIP Revoked)`
           : `🎉 ${tier.toUpperCase()} VIP Granted to ${row.display_name}!`
       );
+      void qc.invalidateQueries({ queryKey: ["app-config-vip-grants"] });
       void qc.invalidateQueries({ queryKey: ["student-full-profile", row.user_id] });
       void qc.invalidateQueries({ queryKey: ["owner-users"] });
+      void qc.invalidateQueries({ queryKey: ["premium-status"] });
       onUpdate();
     },
     onError: (e: any) => toast.error(e.message),

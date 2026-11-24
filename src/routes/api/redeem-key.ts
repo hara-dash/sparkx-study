@@ -152,21 +152,43 @@ export const Route = createFileRoute("/api/redeem-key")({
                   vip_key_ref: keyPrefix,
                 };
 
-                // Update profiles with both columns & focus_layout
+                // Update profile focus_layout (safely without touching non-existent SQL columns)
                 try {
-                  await supabaseAdmin
-                    .from("profiles")
-                    .update({
-                      focus_layout: updatedLayout,
-                      premium_tier: isLifetime ? "lifetime" : "premium",
-                      premium_expires_at: expiresAt,
-                    } as any)
-                    .eq("id", effectiveUserId);
-                } catch {
                   await supabaseAdmin
                     .from("profiles")
                     .update({ focus_layout: updatedLayout } as any)
                     .eq("id", effectiveUserId);
+                } catch (profErr) {
+                  console.warn("[RedeemKey] profile focus_layout update warning:", profErr);
+                }
+
+                // Also record in app_config.vip_grants as the global authoritative ledger
+                try {
+                  const { data: cfgRow } = await supabaseAdmin
+                    .from("app_config")
+                    .select("key, value")
+                    .eq("key", "vip_grants")
+                    .maybeSingle();
+
+                  const grants = (cfgRow?.value && typeof cfgRow.value === "object" ? { ...cfgRow.value } : {}) as Record<string, any>;
+                  grants[effectiveUserId] = {
+                    tier: isLifetime ? "lifetime" : "premium",
+                    expiresAt,
+                    grantedAt: new Date().toISOString(),
+                    source: "activation_key",
+                    keyPrefix,
+                  };
+
+                  await supabaseAdmin.from("app_config").upsert(
+                    {
+                      key: "vip_grants",
+                      value: grants,
+                      updated_at: new Date().toISOString(),
+                    },
+                    { onConflict: "key" }
+                  );
+                } catch (cfgErr) {
+                  console.warn("[RedeemKey] app_config vip_grants upsert error:", cfgErr);
                 }
 
                 return jsonResponse(200, {
@@ -260,20 +282,43 @@ export const Route = createFileRoute("/api/redeem-key")({
             vip_key_ref: keyPrefix,
           };
 
+          // Update profile focus_layout (safely without touching non-existent SQL columns)
           try {
-            await supabaseAdmin
-              .from("profiles")
-              .update({
-                focus_layout: updatedLayout,
-                premium_tier: isLifetime ? "lifetime" : "premium",
-                premium_expires_at: expiresAt,
-              } as any)
-              .eq("id", effectiveUserId);
-          } catch {
             await supabaseAdmin
               .from("profiles")
               .update({ focus_layout: updatedLayout } as any)
               .eq("id", effectiveUserId);
+          } catch (profErr) {
+            console.warn("[RedeemKey] profile focus_layout update warning:", profErr);
+          }
+
+          // Also record in app_config.vip_grants as the global authoritative ledger
+          try {
+            const { data: cfgRow } = await supabaseAdmin
+              .from("app_config")
+              .select("key, value")
+              .eq("key", "vip_grants")
+              .maybeSingle();
+
+            const grants = (cfgRow?.value && typeof cfgRow.value === "object" ? { ...cfgRow.value } : {}) as Record<string, any>;
+            grants[effectiveUserId] = {
+              tier: isLifetime ? "lifetime" : "premium",
+              expiresAt,
+              grantedAt: new Date().toISOString(),
+              source: "activation_key",
+              keyPrefix,
+            };
+
+            await supabaseAdmin.from("app_config").upsert(
+              {
+                key: "vip_grants",
+                value: grants,
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: "key" }
+            );
+          } catch (cfgErr) {
+            console.warn("[RedeemKey] app_config vip_grants upsert error:", cfgErr);
           }
 
           return jsonResponse(200, {
