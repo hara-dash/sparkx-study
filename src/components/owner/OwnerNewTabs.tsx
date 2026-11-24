@@ -524,9 +524,10 @@ export function KeysAdmin() {
       const kId = (fl["premium_key_id"] as string) || null;
       const kHash = (fl["premium_key_hash"] as string) || null;
       const tier = (fl["premium_tier"] as string) || null;
+      const isPremiumOrLifetime = tier === "premium" || tier === "lifetime";
       const redeemedAt = (fl["premium_redeemed_at"] as string) || (fl["premium_activated_at"] as string) || p.created_at;
 
-      if (tier === "premium" && (kId || kHash)) {
+      if (isPremiumOrLifetime && (kId || kHash)) {
         uniqueIds.add(p.id);
         const info = {
           id: p.id,

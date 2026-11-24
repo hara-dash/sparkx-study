@@ -475,11 +475,10 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
           { onConflict: "key" }
         );
 
-        if (upsertErr) {
-          console.warn("[StudentsPlus] Direct app_config upsert warning:", upsertErr);
-        }
+        if (upsertErr) throw upsertErr;
       } catch (appCfgErr) {
         console.warn("[StudentsPlus] app_config direct update error:", appCfgErr);
+        throw appCfgErr;
       }
 
       // 2. Also invoke /api/admin-users server endpoint with auth token
@@ -507,12 +506,17 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
 
       // 3. Best-effort update to student's focus_layout
       try {
-        const nextFl = {
-          ...fl,
-          premium_tier: tier,
-          premium_expires_at: expiresAt,
-          vip_updated_at: new Date().toISOString(),
-        };
+        const nextFl: Record<string, any> = { ...fl };
+        if (tier === "free") {
+          nextFl.premium_tier = "free";
+          nextFl.premium_expires_at = null;
+          delete nextFl.premium_key_id;
+          delete nextFl.premium_key_hash;
+        } else {
+          nextFl.premium_tier = tier;
+          nextFl.premium_expires_at = expiresAt;
+        }
+        nextFl.vip_updated_at = new Date().toISOString();
         await supabase
           .from("profiles")
           .update({ focus_layout: nextFl as any })
@@ -840,14 +844,11 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
               size="sm"
               variant="destructive"
               disabled={vipMutation.isPending}
-              onClick={() => {
-                if (typeof window !== "undefined" && window.confirm(`Are you sure you want to revoke VIP from ${row.display_name} and revert account to Free Tier?`)) {
-                  vipMutation.mutate("free");
-                }
-              }}
+              onClick={() => vipMutation.mutate("free")}
               className="h-7 text-xs font-bold"
+              title="Immediately remove VIP privileges and revert student to standard Free Tier"
             >
-              ✕ Revoke VIP (Revert to Free)
+              ✕ Reject / Revoke VIP
             </Button>
           ) : (
             <Button

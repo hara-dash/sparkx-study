@@ -45,15 +45,36 @@ export const Route = createFileRoute("/api/redeem-key")({
             });
           }
 
+          // Normalize formatted key (SPKX-XXXX-XXXX-XXXX-XXXX)
+          const cleanKeyChars = rawKey.replace(/[^A-Z0-9]/g, "");
+          let keyRest = cleanKeyChars.startsWith("SPKX") ? cleanKeyChars.slice(4) : cleanKeyChars;
+          keyRest = keyRest.slice(0, 16);
+          const canonicalFormattedKey =
+            keyRest.length === 16
+              ? `SPKX-${keyRest.slice(0, 4)}-${keyRest.slice(4, 8)}-${keyRest.slice(8, 12)}-${keyRest.slice(12, 16)}`
+              : rawKey;
+
+          // Compute key hashes across canonical and raw formats
+          const hashCanonical = crypto.createHash("sha256").update(canonicalFormattedKey).digest("hex");
+          const hashRaw = crypto.createHash("sha256").update(rawKey).digest("hex");
+          const hashClean = crypto.createHash("sha256").update(cleanKeyChars).digest("hex");
+          const acceptedHashes = new Set([
+            hashCanonical.toLowerCase(),
+            hashRaw.toLowerCase(),
+            hashClean.toLowerCase(),
+          ]);
+          const keyPrefix = canonicalFormattedKey.slice(0, 9) + "…";
+
           // Authenticate user via session Bearer token if present
           const authHeader = request.headers.get("authorization") || request.headers.get("Authorization");
           let authenticatedUserId: string | null = null;
+
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
           if (authHeader && authHeader.toLowerCase().startsWith("bearer ")) {
             const token = authHeader.replace(/^bearer\s+/i, "").trim();
             if (token) {
               try {
-                const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
                 const { data: authData, error: authErr } = await supabaseAdmin.auth.getUser(token);
                 if (!authErr && authData?.user?.id) {
                   authenticatedUserId = authData.user.id;
@@ -71,12 +92,6 @@ export const Route = createFileRoute("/api/redeem-key")({
               error: "User must be signed in to redeem an activation key",
             });
           }
-
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-          // Compute key hash
-          const keyHash = crypto.createHash("sha256").update(rawKey).digest("hex");
-          const keyPrefix = rawKey.slice(0, 9) + "…";
 
           // Query activation keys securely from app_config via admin client
           const { data: configRow, error: configErr } = await supabaseAdmin
@@ -98,9 +113,9 @@ export const Route = createFileRoute("/api/redeem-key")({
           // Find matching key (by hash or raw key string match)
           let matchedIndex = keysList.findIndex(
             (k) =>
-              (k.key_hash && k.key_hash.toLowerCase() === keyHash.toLowerCase()) ||
-              (k.raw_key && k.raw_key.trim().toUpperCase() === rawKey) ||
-              (k.key && k.key.trim().toUpperCase() === rawKey)
+              (k.key_hash && acceptedHashes.has(k.key_hash.toLowerCase())) ||
+              (k.raw_key && (k.raw_key.trim().toUpperCase() === canonicalFormattedKey || k.raw_key.trim().toUpperCase() === rawKey)) ||
+              (k.key && (k.key.trim().toUpperCase() === canonicalFormattedKey || k.key.trim().toUpperCase() === rawKey))
           );
 
           // If not in app_config list, check activation_keys table fallback
@@ -196,7 +211,10 @@ export const Route = createFileRoute("/api/redeem-key")({
                   message: "Activation key redeemed successfully! Welcome to Study Spark Pro.",
                   tier: isLifetime ? "lifetime" : "premium",
                   expiresAt,
+                  keyId: dbKey.id,
+                  keyHash: dbKey.key_hash || hashCanonical,
                   keyPrefix,
+                  formattedKey: canonicalFormattedKey,
                 });
               }
             } catch (dbErr) {
@@ -326,7 +344,10 @@ export const Route = createFileRoute("/api/redeem-key")({
             message: "Activation key redeemed successfully! Welcome to Study Spark Pro.",
             tier: isLifetime ? "lifetime" : "premium",
             expiresAt,
+            keyId: keyRecord.id,
+            keyHash: keyRecord.key_hash || hashCanonical,
             keyPrefix,
+            formattedKey: canonicalFormattedKey,
           });
         } catch (err) {
           console.error("[RedeemKey] Unexpected error:", err);

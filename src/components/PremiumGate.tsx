@@ -295,7 +295,10 @@ export function PremiumGate({
       const session = (await supabase.auth.getSession()).data.session;
       let succeeded = false;
       let expiresAt: string | null = null;
+      let tier = "premium";
       let keyPrefix = cleanKey.slice(0, 9) + "…";
+      let keyId: string | null = null;
+      let keyHash: string | null = null;
       let errorMsg = "";
 
       // 1. Try server API route
@@ -313,7 +316,10 @@ export function PremiumGate({
         if (res.ok && result.success) {
           succeeded = true;
           expiresAt = result.expiresAt;
+          tier = result.tier || "premium";
           keyPrefix = result.keyPrefix || keyPrefix;
+          keyId = result.keyId || null;
+          keyHash = result.keyHash || null;
         } else {
           errorMsg = result.error || "";
         }
@@ -330,6 +336,7 @@ export function PremiumGate({
           if (!rpcErr && rpcData?.success) {
             succeeded = true;
             expiresAt = rpcData.expires_at;
+            tier = "premium";
           } else if (rpcData?.error) {
             errorMsg = rpcData.error;
           }
@@ -344,26 +351,47 @@ export function PremiumGate({
         return;
       }
 
-      // Also ensure user's own profile focus_layout has premium flag in current session
+      // Compute client hash if missing for robust Owner tool association
+      let effectiveHash = keyHash;
+      if (!effectiveHash && typeof window !== "undefined" && window.crypto?.subtle) {
+        try {
+          const enc = new TextEncoder().encode(cleanKey);
+          const buf = await window.crypto.subtle.digest("SHA-256", enc);
+          effectiveHash = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+        } catch {}
+      }
+
+      // Authoritative: Save premium status, key ID, key hash, and redemption timestamp in student's profile focus_layout
       try {
         const { data: currentProf } = await supabase.from("profiles").select("focus_layout").eq("id", user.id).maybeSingle();
         const currentFl = (currentProf?.focus_layout && typeof currentProf.focus_layout === "object" ? currentProf.focus_layout : {}) as Record<string, any>;
         await supabase.from("profiles").update({
           focus_layout: {
             ...currentFl,
-            premium_tier: "premium",
+            premium_tier: tier,
             premium_expires_at: expiresAt,
+            premium_key_id: keyId,
+            premium_key_hash: effectiveHash,
+            premium_redeemed_at: new Date().toISOString(),
+            vip_activated_at: new Date().toISOString(),
+            vip_key_ref: keyPrefix,
           },
         } as any).eq("id", user.id);
-      } catch {}
+      } catch (profErr) {
+        console.warn("[PremiumGate] profile focus_layout update warning:", profErr);
+      }
 
       // Save local cache with verified status
       localStorage.setItem(
         `study_spark_premium_${user.id}`,
         JSON.stringify({
-          tier: "premium",
+          tier: tier,
           expiresAt: expiresAt,
+          keyId: keyId,
+          keyHash: effectiveHash,
           keyPrefix: keyPrefix,
+          activationKey: cleanKey,
+          activatedAt: new Date().toISOString(),
         }),
       );
 
