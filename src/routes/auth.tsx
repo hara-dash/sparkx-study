@@ -63,6 +63,17 @@ function friendlyGoogleError(err: unknown): string {
   return `Google sign-in failed: ${msg || "please try again"}`;
 }
 
+async function generateNonce(): Promise<[string, string]> {
+  const arr = new Uint8Array(32);
+  crypto.getRandomValues(arr);
+  const rawNonce = Array.from(arr, (b) => b.toString(16).padStart(2, "0")).join("");
+  const encoded = new TextEncoder().encode(rawNonce);
+  const hashBuffer = await crypto.subtle.digest("SHA-256", encoded);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  const hashedNonce = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+  return [rawNonce, hashedNonce];
+}
+
 function AuthPage() {
   const navigate = useNavigate();
   const { user } = useUser();
@@ -87,6 +98,7 @@ function AuthPage() {
   const [forgotBusy, setForgotBusy] = useState(false);
   const [gisLoaded, setGisLoaded] = useState(false);
   const gisBtnRef = useRef<HTMLDivElement | null>(null);
+  const nonceRef = useRef<string | null>(null);
 
   const remoteAuthMode = useConfigKey<string>("google_auth_mode", "onetap");
   const configuredClientId = useConfigKey<string>("google_client_id", GOOGLE_CLIENT_ID);
@@ -112,14 +124,75 @@ function AuthPage() {
 
   const isOneTap = authMode !== "classic";
 
+  const handleGoogle = useCallback(async () => {
+    if (googleBusy) return;
+    setGoogleBusy(true);
+    try {
+      const redirectUri = `${window.location.origin}/auth`;
+      const isInIframe = typeof window !== "undefined" && window.self !== window.top;
+
+      // 1. If running inside Lovable editor preview iframe, try Lovable OAuth broker first
+      if (isInIframe && typeof lovable?.auth?.signInWithOAuth === "function") {
+        try {
+          const result = await lovable.auth.signInWithOAuth("google", {
+            redirect_uri: redirectUri,
+            extraParams: { prompt: "select_account" },
+          });
+          if (result.redirected) return;
+          if (result.error) {
+            console.warn("[Auth] Lovable OAuth warning, falling back to direct Supabase OAuth:", result.error);
+          } else {
+            const { data } = await supabase.auth.getSession();
+            if (data?.session) {
+              toast.success("Signed in with Google");
+              enterApp();
+              return;
+            }
+          }
+        } catch (iframeErr) {
+          console.warn("[Auth] Lovable OAuth exception, falling back to direct Supabase OAuth:", iframeErr);
+        }
+      }
+
+      // 2. Universal direct Supabase OAuth — works reliably on all deployed domains (.pages.dev, custom domains, etc.)
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: redirectUri,
+          queryParams: {
+            prompt: "select_account",
+            access_type: "offline",
+          },
+        },
+      });
+
+      if (error) {
+        toast.error(friendlyGoogleError(error));
+        return;
+      }
+
+      // If Supabase provides the direct authorization URL, redirect immediately
+      if (data?.url) {
+        window.location.assign(data.url);
+        return;
+      }
+    } catch (err) {
+      toast.error(friendlyGoogleError(err));
+    } finally {
+      setGoogleBusy(false);
+    }
+  }, [googleBusy]);
+
   const handleCredentialResponse = useCallback(
     async (response: any) => {
       if (!response?.credential) return;
       setGoogleBusy(true);
+      const activeNonce = nonceRef.current;
       try {
         const { data, error } = await supabase.auth.signInWithIdToken({
           provider: "google",
           token: response.credential,
+          ...(activeNonce ? { nonce: activeNonce } : {}),
         });
         if (error) throw error;
         if (data.session) {
@@ -133,27 +206,37 @@ function AuthPage() {
           enterApp();
         }
       } catch (err: any) {
-        console.error("[Google Auth] Error signing in with ID token:", err);
-        toast.error(friendlyGoogleError(err));
+        console.warn("[Google Auth] One-tap ID token sign-in failed, seamlessly falling back to standard OAuth:", err);
+        // Seamless fallback to standard OAuth redirect so the user doesn't face failure or need another click
+        await handleGoogle();
       } finally {
         setGoogleBusy(false);
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
+    [handleGoogle]
   );
 
   useEffect(() => {
     if (typeof window === "undefined" || !isOneTap) return;
 
-    function setupGis() {
+    async function setupGis() {
       if (!window.google?.accounts?.id) return;
       try {
+        let hashedNonce: string | undefined;
+        try {
+          const [raw, hashed] = await generateNonce();
+          nonceRef.current = raw;
+          hashedNonce = hashed;
+        } catch (cryptoErr) {
+          console.warn("[OneTap] Could not generate nonce with Web Crypto:", cryptoErr);
+        }
+
         window.google.accounts.id.initialize({
           client_id: activeClientId,
           callback: handleCredentialResponse,
           auto_select: false,
           cancel_on_tap_outside: true,
+          ...(hashedNonce ? { nonce: hashedNonce } : {}),
         });
 
         setGisLoaded(true);
@@ -191,10 +274,12 @@ function AuthPage() {
       script.src = "https://accounts.google.com/gsi/client";
       script.async = true;
       script.defer = true;
-      script.onload = setupGis;
+      script.onload = () => {
+        void setupGis();
+      };
       document.head.appendChild(script);
     } else if (window.google?.accounts?.id) {
-      setupGis();
+      void setupGis();
     }
   }, [handleCredentialResponse, isOneTap, activeClientId]);
 
@@ -312,65 +397,6 @@ function AuthPage() {
       toast.error(err instanceof Error ? err.message : "Failed to send reset link");
     } finally {
       setForgotBusy(false);
-    }
-  }
-
-  async function handleGoogle() {
-    if (googleBusy) return;
-    setGoogleBusy(true);
-    try {
-      const redirectUri = `${window.location.origin}/auth`;
-      const isInIframe = typeof window !== "undefined" && window.self !== window.top;
-
-      // 1. If running inside Lovable editor preview iframe, try Lovable OAuth broker first
-      if (isInIframe && typeof lovable?.auth?.signInWithOAuth === "function") {
-        try {
-          const result = await lovable.auth.signInWithOAuth("google", {
-            redirect_uri: redirectUri,
-            extraParams: { prompt: "select_account" },
-          });
-          if (result.redirected) return;
-          if (result.error) {
-            console.warn("[Auth] Lovable OAuth warning, falling back to direct Supabase OAuth:", result.error);
-          } else {
-            const { data } = await supabase.auth.getSession();
-            if (data?.session) {
-              toast.success("Signed in with Google");
-              enterApp();
-              return;
-            }
-          }
-        } catch (iframeErr) {
-          console.warn("[Auth] Lovable OAuth exception, falling back to direct Supabase OAuth:", iframeErr);
-        }
-      }
-
-      // 2. Universal direct Supabase OAuth — works reliably on all deployed domains (.pages.dev, custom domains, etc.)
-      const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: redirectUri,
-          queryParams: {
-            prompt: "select_account",
-            access_type: "offline",
-          },
-        },
-      });
-
-      if (error) {
-        toast.error(friendlyGoogleError(error));
-        return;
-      }
-
-      // If Supabase provides the direct authorization URL, redirect immediately
-      if (data?.url) {
-        window.location.assign(data.url);
-        return;
-      }
-    } catch (err) {
-      toast.error(friendlyGoogleError(err));
-    } finally {
-      setGoogleBusy(false);
     }
   }
 
@@ -540,10 +566,8 @@ function AuthPage() {
                     <div
                       className="relative w-full h-[52px] rounded-2xl overflow-hidden cursor-pointer group shadow-lg shadow-black/40 transition-all active:scale-[0.985]"
                       onClick={() => {
-                        // If GIS button didn't capture click, fall back to direct Google sign-in
-                        if (!gisLoaded) {
-                          void handleGoogle();
-                        }
+                        // If GIS button didn't capture click, trigger Google sign-in
+                        void handleGoogleClick();
                       }}
                     >
                       {/* Premium Dark Glassmorphic Visual Layer */}
