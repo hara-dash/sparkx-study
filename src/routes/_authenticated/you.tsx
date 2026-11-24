@@ -1,4 +1,53 @@
 
+import { useEffect, useRef, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { AppShell, Bubble } from "@/components/AppShell";
+import { formatDuration, initials, useIsAdmin, useUser } from "@/lib/auth";
+import {
+  levelEmoji,
+  levelFor,
+  levels,
+  sparksFromSeconds,
+  streakFromDates,
+  useMyStats,
+  streakMilestones,
+  useLeaderboard,
+} from "@/lib/stats";
+import { Achievement } from "@/components/Achievement";
+import { SendNotification } from "@/components/Notifications";
+import { Button } from "@/components/ui/button";
+import { useTheme } from "@/lib/theme";
+import {
+  Award,
+  Flame,
+  Settings,
+  Sparkles,
+  Crown,
+  Share2,
+  Camera,
+  Pencil,
+  ChevronRight,
+  Zap,
+} from "lucide-react";
+import { GamificationPanel } from "@/components/GamificationPanel";
+import { useUserLevel } from "@/lib/gamification";
+import { SparkAIRestore } from "@/components/SparkAI";
+import { StreakVault } from "@/components/StreakVault";
+import { uploadAvatar } from "@/lib/media";
+import { Block, BlockGroup } from "@/lib/studio";
+import { shareCard } from "@/lib/share-card";
+import { useIsPremium } from "@/components/PremiumGate";
+import { useCommercialPricing, getEarlyBirdPrice } from "@/lib/razorpay";
+import { StudyiconPickerModal } from "@/components/studyicon/StudyiconPickerModal";
+import { StudyiconRenderer } from "@/components/studyicon/StudyiconRenderer";
+import { readCachedStudyiconModel } from "@/lib/live-study-presence";
+import { SparkBazaarModal } from "@/components/bazaar/SparkBazaarModal";
+import { useSparkOrbs, useSparkEconomyConfig } from "@/lib/spark-orbs";
+import { ReferAndEarnCard } from "@/components/ReferAndEarnCard";
+
 function CompleteProfileCard({
   profile,
   userId,
@@ -157,55 +206,6 @@ function CompleteProfileCard({
   );
 }
 
-import { useEffect, useRef, useState } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
-import { AppShell, Bubble } from "@/components/AppShell";
-import { formatDuration, initials, useIsAdmin, useUser } from "@/lib/auth";
-import {
-  levelEmoji,
-  levelFor,
-  levels,
-  sparksFromSeconds,
-  streakFromDates,
-  useMyStats,
-  streakMilestones,
-  useLeaderboard,
-} from "@/lib/stats";
-import { Achievement } from "@/components/Achievement";
-import { SendNotification } from "@/components/Notifications";
-import { Button } from "@/components/ui/button";
-import { useTheme } from "@/lib/theme";
-import {
-  Award,
-  Flame,
-  Settings,
-  Sparkles,
-  Crown,
-  Share2,
-  Camera,
-  Pencil,
-  ChevronRight,
-  Zap,
-} from "lucide-react";
-import { GamificationPanel } from "@/components/GamificationPanel";
-import { useUserLevel } from "@/lib/gamification";
-import { SparkAIRestore } from "@/components/SparkAI";
-import { StreakVault } from "@/components/StreakVault";
-import { uploadAvatar } from "@/lib/media";
-import { Block, BlockGroup } from "@/lib/studio";
-import { shareCard } from "@/lib/share-card";
-import { useIsPremium } from "@/components/PremiumGate";
-import { useCommercialPricing, getEarlyBirdPrice } from "@/lib/razorpay";
-import { StudyiconPickerModal } from "@/components/studyicon/StudyiconPickerModal";
-import { StudyiconRenderer } from "@/components/studyicon/StudyiconRenderer";
-import { readCachedStudyiconModel } from "@/lib/live-study-presence";
-import { SparkBazaarModal } from "@/components/bazaar/SparkBazaarModal";
-import { useSparkOrbs, useSparkEconomyConfig } from "@/lib/spark-orbs";
-import { ReferAndEarnCard } from "@/components/ReferAndEarnCard";
-
 export const Route = createFileRoute("/_authenticated/you")({
   validateSearch: (search: Record<string, unknown>): { settings?: boolean } =>
     search["settings"] === true || search["settings"] === "true" ? { settings: true } : {},
@@ -227,6 +227,8 @@ function YouPage() {
   const isOwnerUser = useIsAdmin();
   const search = Route.useSearch();
   const { user } = useUser();
+  const authedContext = (Route.useRouteContext?.() || {}) as { user?: any };
+  const effectiveUser = user || authedContext?.user;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { dark, toggle } = useTheme();
@@ -244,7 +246,7 @@ function YouPage() {
   const [nameInput, setNameInput] = useState("");
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [bazaarModalOpen, setBazaarModalOpen] = useState(false);
-  const { balance: orbBalance, isOwner } = useSparkOrbs(user?.id);
+  const { balance: orbBalance, isOwner } = useSparkOrbs(effectiveUser?.id);
   const { config: economyConfig } = useSparkEconomyConfig();
   const avatarEnabled = economyConfig.avatar_enabled;
   const orbsEnabled = economyConfig.enabled;
@@ -257,13 +259,13 @@ function YouPage() {
   }, [search.settings, navigate]);
 
   const profile = useQuery({
-    queryKey: ["profile", user?.id],
-    enabled: !!user,
+    queryKey: ["profile", effectiveUser?.id],
+    enabled: !!effectiveUser?.id,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("profiles")
         .select("id, display_name, color, avatar_url, daily_target_hours, weekly_target_hours, focus_layout, exam_choice, onboarded_at, custom_exam_name, custom_exam_date")
-        .eq("id", user!.id)
+        .eq("id", effectiveUser!.id)
         .maybeSingle();
       if (error) throw error;
       return data;
@@ -279,14 +281,14 @@ function YouPage() {
   }, [profile.data?.display_name]);
 
   const stats = useQuery({
-    queryKey: ["my-stats", user?.id],
-    enabled: !!user,
+    queryKey: ["my-stats", effectiveUser?.id],
+    enabled: !!effectiveUser?.id,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("study_sessions")
         .select("seconds, ended_at")
         .eq("is_active", false)
-        .eq("user_id", user!.id);
+        .eq("user_id", effectiveUser!.id);
       if (error) throw error;
       const since = new Date();
       since.setDate(since.getDate() - 6);
@@ -300,15 +302,20 @@ function YouPage() {
       let week = 0;
       let today = 0;
       const todayDate = new Date().toDateString();
-      for (const row of data) {
-        total += row.seconds;
-        if (new Date(row.ended_at).toDateString() === todayDate) today += row.seconds;
-        const idx = Math.floor(
-          (new Date(row.ended_at).setHours(0, 0, 0, 0) - since.getTime()) / 86400000,
-        );
-        if (idx >= 0 && idx < 7) {
-          days[idx]!.seconds += row.seconds;
-          week += row.seconds;
+      for (const row of (data ?? [])) {
+        const secs = Number(row?.seconds) || 0;
+        total += secs;
+        if (row?.ended_at && new Date(row.ended_at).toDateString() === todayDate) {
+          today += secs;
+        }
+        if (row?.ended_at) {
+          const idx = Math.floor(
+            (new Date(row.ended_at).setHours(0, 0, 0, 0) - since.getTime()) / 86400000,
+          );
+          if (idx >= 0 && idx < 7) {
+            days[idx]!.seconds += secs;
+            week += secs;
+          }
         }
       }
       return {
@@ -316,16 +323,16 @@ function YouPage() {
         total,
         today,
         week,
-        sessions: data.length,
-        streak: streakFromDates(data.map((d) => d.ended_at)),
+        sessions: (data ?? []).length,
+        streak: streakFromDates((data ?? []).filter((d) => d.ended_at).map((d) => d.ended_at)),
       };
     },
   });
 
   const global = useLeaderboard("all");
-  const rank = (global.data?.findIndex((r) => r.userId === user?.id) ?? -1) + 1;
+  const rank = (global.data?.findIndex((r) => r.userId === effectiveUser?.id) ?? -1) + 1;
 
-  const userLevel = useUserLevel(user?.id);
+  const userLevel = useUserLevel(effectiveUser?.id);
   const fl = (profile.data?.focus_layout as Record<string, any>) || {};
   const dbSparks = userLevel.data?.sparks;
   const manualSparks = typeof fl.manual_sparks === "number" ? fl.manual_sparks : null;
@@ -333,6 +340,19 @@ function YouPage() {
   const sparks = Math.max(manualSparks ?? 0, dbSparks ?? 0, sessionSparks);
 
   const periodSeconds = period === "daily" ? (stats.data?.today ?? 0) : (stats.data?.week ?? 0);
+
+  if (!effectiveUser) {
+    return (
+      <AppShell>
+        <div className="min-h-[60vh] grid place-items-center p-6 text-muted-foreground text-sm font-semibold">
+          <div className="flex flex-col items-center gap-3">
+            <span className="animate-spin text-2xl text-brand">✨</span>
+            <p>Loading your spark profile…</p>
+          </div>
+        </div>
+      </AppShell>
+    );
+  }
   const calculatedPeriodSparks = sparksFromSeconds(periodSeconds);
   const periodSparks = calculatedPeriodSparks > 0 ? calculatedPeriodSparks : sparks;
   const dailyHours = Number(profile.data?.daily_target_hours ?? 10);
@@ -340,7 +360,7 @@ function YouPage() {
   const targetHours = period === "daily" ? dailyHours : weeklyHours;
   const target = Math.max(1, Math.round(targetHours * 10));
   const lvl = levelFor(sparks);
-  const myStats = useMyStats(user?.id);
+  const myStats = useMyStats(effectiveUser?.id);
   const manualStreak = typeof fl.manual_streak === "number" && fl.manual_streak > 0 ? fl.manual_streak : null;
   const computedStreak = myStats.data?.current ?? stats.data?.streak ?? 0;
   const streak = manualStreak !== null ? Math.max(manualStreak, computedStreak) : computedStreak;
@@ -354,9 +374,9 @@ function YouPage() {
       daily_target_hours?: number;
       weekly_target_hours?: number;
     }) => {
-      if (!user) return;
+      if (!effectiveUser) return;
       await supabase.rpc("ensure_profile");
-      const { error } = await supabase.from("profiles").update(patch).eq("id", user.id);
+      const { error } = await supabase.from("profiles").update(patch).eq("id", effectiveUser.id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -370,10 +390,10 @@ function YouPage() {
   });
 
   async function onPick(file: File | undefined) {
-    if (!file || !user) return;
+    if (!file || !effectiveUser) return;
     try {
       toast.loading("Uploading avatar...");
-      const path = await uploadAvatar(file, user.id);
+      const path = await uploadAvatar(file, effectiveUser.id);
       await saveProfile.mutateAsync({ avatar_url: path });
       toast.dismiss();
       toast.success("Avatar updated!");
@@ -461,7 +481,7 @@ function YouPage() {
                   label={displayName}
                   color={profile.data?.color ?? "brand"}
                   size="lg"
-                  src={profile.data?.avatar_url || (user?.user_metadata?.["avatar_url"] as string | undefined)}
+                  src={profile.data?.avatar_url || (effectiveUser?.user_metadata?.["avatar_url"] as string | undefined)}
                   className="size-full"
                 />
                 <div className="absolute inset-0 grid place-items-center rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -522,7 +542,7 @@ function YouPage() {
                   </div>
                 )}
 
-                <p className="truncate text-[11px] font-semibold text-cream/55">{user?.email}</p>
+                <p className="truncate text-[11px] font-semibold text-cream/55">{effectiveUser?.email}</p>
 
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   <span className="inline-block rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-extrabold text-accent-foreground shadow-xs">
@@ -553,15 +573,17 @@ function YouPage() {
       </BlockGroup>
 
       {/* Complete Profile banner for users who skipped onboarding */}
-      <CompleteProfileCard
-        profile={profile.data}
-        userId={user!.id}
-        onComplete={() => {
-          queryClient.invalidateQueries({ queryKey: ["profile"] });
-          queryClient.invalidateQueries({ queryKey: ["exam-profile"] });
-          queryClient.invalidateQueries({ queryKey: ["onboarded"] });
-        }}
-      />
+      {effectiveUser && (
+        <CompleteProfileCard
+          profile={profile.data}
+          userId={effectiveUser.id}
+          onComplete={() => {
+            queryClient.invalidateQueries({ queryKey: ["profile"] });
+            queryClient.invalidateQueries({ queryKey: ["exam-profile"] });
+            queryClient.invalidateQueries({ queryKey: ["onboarded"] });
+          }}
+        />
+      )}
 
       {/* ─── Spark Avatar & Spark Orbs Showcase ─── */}
       {(avatarEnabled || orbsEnabled) && (
@@ -571,7 +593,7 @@ function YouPage() {
             <div className="relative overflow-hidden rounded-3xl bg-card border border-border/70 p-4 shadow-sm flex items-center justify-between gap-3">
               <div className="size-20 shrink-0 flex items-center justify-center">
                 <StudyiconRenderer
-                  modelId={(fl as any).studyicon_model || (fl as any).avatar_config?.model || readCachedStudyiconModel(user?.id) || "mochi_cat"}
+                  modelId={(fl as any).studyicon_model || (fl as any).avatar_config?.model || readCachedStudyiconModel(effectiveUser?.id) || "mochi_cat"}
                   pose="studying"
                   todaySeconds={stats.data?.today ?? 0}
                   size="avatar"
@@ -812,7 +834,7 @@ function YouPage() {
       <SparkAIRestore />
 
       {/* Refer & Earn (Beta — auto-hidden when paused by Owner) */}
-      <ReferAndEarnCard userId={user?.id} />
+      <ReferAndEarnCard userId={effectiveUser.id} />
 
       {/* Owner Access (Admin Only) */}
       {isOwnerUser && (
@@ -831,7 +853,7 @@ function YouPage() {
         <StudyiconPickerModal
           open={avatarModalOpen}
           onOpenChange={setAvatarModalOpen}
-          userId={user?.id}
+          userId={effectiveUser.id}
           isPro={Boolean(isPremium)}
           currentModelId={(fl as any).studyicon_model}
         />
@@ -840,7 +862,7 @@ function YouPage() {
         <SparkBazaarModal
           open={bazaarModalOpen}
           onOpenChange={setBazaarModalOpen}
-          userId={user?.id}
+          userId={effectiveUser.id}
           isPro={Boolean(isPremium)}
         />
       )}
