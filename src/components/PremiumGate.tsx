@@ -66,7 +66,7 @@ export function useIsPremium() {
         return false;
       }
 
-      // 2. Query user's profile focus_layout
+      // 2. Query user's profile: check both direct columns and focus_layout JSON
       let profileTier: string | null = null;
       let profileExpiresAt: string | null = null;
       let profileKeyId: string | null = null;
@@ -75,19 +75,33 @@ export function useIsPremium() {
       try {
         const { data: profile } = await supabase
           .from("profiles")
-          .select("focus_layout")
+          .select("focus_layout, premium_tier, premium_expires_at")
           .eq("id", user.id)
           .maybeSingle();
 
-        if (profile?.focus_layout && typeof profile.focus_layout === "object") {
-          const fl = profile.focus_layout as Record<string, unknown>;
-          profileTier = (fl["premium_tier"] as string) || null;
-          profileExpiresAt = (fl["premium_expires_at"] as string) || null;
+        if (profile) {
+          const p = profile as any;
+          const fl = (p.focus_layout && typeof p.focus_layout === "object") ? (p.focus_layout as Record<string, unknown>) : {};
+          profileTier = p.premium_tier || (fl["premium_tier"] as string) || null;
+          profileExpiresAt = p.premium_expires_at || (fl["premium_expires_at"] as string) || null;
           profileKeyId = (fl["premium_key_id"] as string) || null;
           profileKeyHash = (fl["premium_key_hash"] as string) || null;
         }
       } catch (err) {
-        console.warn("useIsPremium profile fetch:", err);
+        try {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("focus_layout")
+            .eq("id", user.id)
+            .maybeSingle();
+          if (profile?.focus_layout && typeof profile.focus_layout === "object") {
+            const fl = profile.focus_layout as Record<string, unknown>;
+            profileTier = (fl["premium_tier"] as string) || null;
+            profileExpiresAt = (fl["premium_expires_at"] as string) || null;
+            profileKeyId = (fl["premium_key_id"] as string) || null;
+            profileKeyHash = (fl["premium_key_hash"] as string) || null;
+          }
+        } catch {}
       }
 
       // Read local storage metadata as fallback/supplement
@@ -274,29 +288,77 @@ export function PremiumGate({
 
     try {
       const session = (await supabase.auth.getSession()).data.session;
-      const res = await fetch("/api/redeem-key", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
-        },
-        body: JSON.stringify({ key: cleanKey, userId: user.id }),
-      });
+      let succeeded = false;
+      let expiresAt: string | null = null;
+      let keyPrefix = cleanKey.slice(0, 9) + "…";
+      let errorMsg = "";
 
-      const result = await res.json();
-      if (!res.ok || !result.success) {
-        toast.error(result.error || "Invalid activation key. Please check the code and try again.");
+      // 1. Try server API route
+      try {
+        const res = await fetch("/api/redeem-key", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+          },
+          body: JSON.stringify({ key: cleanKey, userId: user.id }),
+        });
+
+        const result = await res.json();
+        if (res.ok && result.success) {
+          succeeded = true;
+          expiresAt = result.expiresAt;
+          keyPrefix = result.keyPrefix || keyPrefix;
+        } else {
+          errorMsg = result.error || "";
+        }
+      } catch (apiErr) {
+        console.warn("[PremiumGate] /api/redeem-key network notice:", apiErr);
+      }
+
+      // 2. RPC fallback if server endpoint had an issue
+      if (!succeeded) {
+        try {
+          const { data: rpcData, error: rpcErr } = await (supabase.rpc as any)("activate_key", {
+            _raw_key: cleanKey,
+          });
+          if (!rpcErr && rpcData?.success) {
+            succeeded = true;
+            expiresAt = rpcData.expires_at;
+          } else if (rpcData?.error) {
+            errorMsg = rpcData.error;
+          }
+        } catch (rpcCatch) {
+          console.warn("[PremiumGate] activate_key RPC fallback notice:", rpcCatch);
+        }
+      }
+
+      if (!succeeded) {
+        toast.error(errorMsg || "Invalid activation key. Please check the code and try again.");
         setActivating(false);
         return;
       }
+
+      // Also ensure user's own profile focus_layout has premium flag in current session
+      try {
+        const { data: currentProf } = await supabase.from("profiles").select("focus_layout").eq("id", user.id).maybeSingle();
+        const currentFl = (currentProf?.focus_layout && typeof currentProf.focus_layout === "object" ? currentProf.focus_layout : {}) as Record<string, any>;
+        await supabase.from("profiles").update({
+          focus_layout: {
+            ...currentFl,
+            premium_tier: "premium",
+            premium_expires_at: expiresAt,
+          },
+        } as any).eq("id", user.id);
+      } catch {}
 
       // Save local cache with verified status
       localStorage.setItem(
         `study_spark_premium_${user.id}`,
         JSON.stringify({
           tier: "premium",
-          expiresAt: result.expiresAt,
-          keyPrefix: result.keyPrefix,
+          expiresAt: expiresAt,
+          keyPrefix: keyPrefix,
         }),
       );
 

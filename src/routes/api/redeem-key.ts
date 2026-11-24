@@ -13,7 +13,6 @@ const jsonResponse = (status: number, data: unknown) =>
   });
 
 export const Route = createFileRoute("/api/redeem-key")({
-  staticData: { sitemap: false },
   server: {
     handlers: {
       OPTIONS: async () => {
@@ -97,14 +96,91 @@ export const Route = createFileRoute("/api/redeem-key")({
           const keysList = (Array.isArray(configRow?.value) ? configRow.value : []) as any[];
 
           // Find matching key (by hash or raw key string match)
-          const matchedIndex = keysList.findIndex(
+          let matchedIndex = keysList.findIndex(
             (k) =>
               (k.key_hash && k.key_hash.toLowerCase() === keyHash.toLowerCase()) ||
               (k.raw_key && k.raw_key.trim().toUpperCase() === rawKey) ||
               (k.key && k.key.trim().toUpperCase() === rawKey)
           );
 
+          // If not in app_config list, check activation_keys table fallback
           if (matchedIndex === -1) {
+            try {
+              const { data: dbKey } = await supabaseAdmin
+                .from("activation_keys")
+                .select("*")
+                .eq("key_hash", keyHash)
+                .maybeSingle();
+
+              if (dbKey) {
+                if (dbKey.is_used) {
+                  return jsonResponse(410, {
+                    success: false,
+                    error: "This activation key has already been used.",
+                  });
+                }
+
+                const expiresDays = dbKey.expires_days || 365;
+                const isLifetime = expiresDays >= 9999;
+                const expiresAt = isLifetime
+                  ? new Date(Date.now() + 3650 * 86400000).toISOString()
+                  : new Date(Date.now() + expiresDays * 86400000).toISOString();
+
+                await supabaseAdmin
+                  .from("activation_keys")
+                  .update({
+                    is_used: true,
+                    used_by_user_id: effectiveUserId,
+                    used_at: new Date().toISOString(),
+                  })
+                  .eq("id", dbKey.id);
+
+                const { data: userProf } = await supabaseAdmin
+                  .from("profiles")
+                  .select("focus_layout")
+                  .eq("id", effectiveUserId)
+                  .maybeSingle();
+
+                const curLayout = ((userProf?.focus_layout as any) || {}) as Record<string, unknown>;
+                const updatedLayout = {
+                  ...curLayout,
+                  premium_tier: isLifetime ? "lifetime" : "premium",
+                  premium_expires_at: expiresAt,
+                  premium_key_id: dbKey.id,
+                  premium_key_hash: keyHash,
+                  vip_activated_at: new Date().toISOString(),
+                  vip_key_ref: keyPrefix,
+                };
+
+                // Update profiles with both columns & focus_layout
+                try {
+                  await supabaseAdmin
+                    .from("profiles")
+                    .update({
+                      focus_layout: updatedLayout,
+                      premium_tier: isLifetime ? "lifetime" : "premium",
+                      premium_expires_at: expiresAt,
+                    } as any)
+                    .eq("id", effectiveUserId);
+                } catch {
+                  await supabaseAdmin
+                    .from("profiles")
+                    .update({ focus_layout: updatedLayout } as any)
+                    .eq("id", effectiveUserId);
+                }
+
+                return jsonResponse(200, {
+                  success: true,
+                  message: "Activation key redeemed successfully! Welcome to Study Spark Pro.",
+                  tier: isLifetime ? "lifetime" : "premium",
+                  expiresAt,
+                  keyPrefix,
+                });
+              }
+            } catch (dbErr) {
+              console.warn("[RedeemKey] activation_keys table check warning:", dbErr);
+            }
+
             return jsonResponse(404, {
               success: false,
               error: "Invalid activation key. Please check the characters and try again.",
@@ -166,7 +242,7 @@ export const Route = createFileRoute("/api/redeem-key")({
             ? new Date(Date.now() + 3650 * 86400000).toISOString()
             : new Date(Date.now() + expiresDays * 86400000).toISOString();
 
-          // Upgrade user profile focus_layout
+          // Upgrade user profile focus_layout AND direct columns
           const { data: userProf } = await supabaseAdmin
             .from("profiles")
             .select("focus_layout")
@@ -176,21 +252,34 @@ export const Route = createFileRoute("/api/redeem-key")({
           const curLayout = ((userProf?.focus_layout as any) || {}) as Record<string, unknown>;
           const updatedLayout = {
             ...curLayout,
-            premium_tier: "premium",
+            premium_tier: isLifetime ? "lifetime" : "premium",
             premium_expires_at: expiresAt,
+            premium_key_id: keyRecord.id,
+            premium_key_hash: keyHash,
             vip_activated_at: new Date().toISOString(),
             vip_key_ref: keyPrefix,
           };
 
-          await supabaseAdmin
-            .from("profiles")
-            .update({ focus_layout: updatedLayout })
-            .eq("id", effectiveUserId);
+          try {
+            await supabaseAdmin
+              .from("profiles")
+              .update({
+                focus_layout: updatedLayout,
+                premium_tier: isLifetime ? "lifetime" : "premium",
+                premium_expires_at: expiresAt,
+              } as any)
+              .eq("id", effectiveUserId);
+          } catch {
+            await supabaseAdmin
+              .from("profiles")
+              .update({ focus_layout: updatedLayout } as any)
+              .eq("id", effectiveUserId);
+          }
 
           return jsonResponse(200, {
             success: true,
             message: "Activation key redeemed successfully! Welcome to Study Spark Pro.",
-            tier: "premium",
+            tier: isLifetime ? "lifetime" : "premium",
             expiresAt,
             keyPrefix,
           });

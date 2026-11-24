@@ -10,7 +10,6 @@ import {
   Layers,
   CheckCircle2,
   Crown,
-  Gift,
   ShieldCheck,
   Flame,
   Award,
@@ -61,7 +60,6 @@ export interface StoredActivationKey {
 }
 
 export const Route = createFileRoute("/premium")({
-  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "SparkX PRO — Official VIP Activation & Pricing" },
@@ -293,32 +291,83 @@ function PremiumPage() {
 
     try {
       const session = (await supabase.auth.getSession()).data.session;
-      const res = await fetch("/api/redeem-key", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
-        },
-        body: JSON.stringify({ key: cleanKey, userId: user.id }),
-      });
+      let succeeded = false;
+      let expiresAt: string | null = null;
+      let tier = "premium";
+      let keyPrefix = cleanKey.slice(0, 9) + "…";
+      let errorMsg = "";
 
-      const result = await res.json();
-      if (!res.ok || !result.success) {
-        toast.error(result.error || "Invalid activation key. Please check the code or purchase an official key below.");
+      // 1. Try server API route
+      try {
+        const res = await fetch("/api/redeem-key", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+          },
+          body: JSON.stringify({ key: cleanKey, userId: user.id }),
+        });
+
+        const result = await res.json();
+        if (res.ok && result.success) {
+          succeeded = true;
+          expiresAt = result.expiresAt;
+          tier = result.tier || "premium";
+          keyPrefix = result.keyPrefix || keyPrefix;
+        } else {
+          errorMsg = result.error || "";
+        }
+      } catch (apiErr) {
+        console.warn("[PremiumPage] /api/redeem-key network notice:", apiErr);
+      }
+
+      // 2. RPC fallback if server endpoint had an issue
+      if (!succeeded) {
+        try {
+          const { data: rpcData, error: rpcErr } = await (supabase.rpc as any)("activate_key", {
+            _raw_key: cleanKey,
+          });
+          if (!rpcErr && rpcData?.success) {
+            succeeded = true;
+            expiresAt = rpcData.expires_at;
+            tier = "premium";
+          } else if (rpcData?.error) {
+            errorMsg = rpcData.error;
+          }
+        } catch (rpcCatch) {
+          console.warn("[PremiumPage] activate_key RPC fallback notice:", rpcCatch);
+        }
+      }
+
+      if (!succeeded) {
+        toast.error(errorMsg || "Invalid activation key. Please check the code or purchase an official key below.");
         setActivating(false);
         return;
       }
 
-      setActiveExpiryDate(result.expiresAt);
+      // Also ensure user's own profile focus_layout has premium flag in current session
+      try {
+        const { data: currentProf } = await supabase.from("profiles").select("focus_layout").eq("id", user.id).maybeSingle();
+        const currentFl = (currentProf?.focus_layout && typeof currentProf.focus_layout === "object" ? currentProf.focus_layout : {}) as Record<string, any>;
+        await supabase.from("profiles").update({
+          focus_layout: {
+            ...currentFl,
+            premium_tier: tier,
+            premium_expires_at: expiresAt,
+          },
+        } as any).eq("id", user.id);
+      } catch {}
+
+      setActiveExpiryDate(expiresAt);
       setDeliveredKey(cleanKey);
 
       try {
         localStorage.setItem(
           `study_spark_premium_${user.id}`,
           JSON.stringify({
-            tier: result.tier || "premium",
-            expiresAt: result.expiresAt,
-            keyPrefix: result.keyPrefix,
+            tier: tier,
+            expiresAt: expiresAt,
+            keyPrefix: keyPrefix,
             activationKey: cleanKey,
             activatedAt: new Date().toISOString(),
           }),
@@ -737,55 +786,6 @@ function PremiumPage() {
                             </li>
                           ))}
                         </ul>
-
-                        {/* 🎁 Bundled Gift Package */}
-                        {plan.bonusGifts?.enabled && (
-                          <div className="rounded-2xl border border-purple-500/30 bg-purple-500/10 p-3 space-y-2 mt-3">
-                            <div className="flex items-center justify-between gap-1.5">
-                              <div className="flex items-center gap-1.5 text-[11px] font-black text-purple-600 dark:text-purple-400 uppercase tracking-wider">
-                                <Gift className="size-3.5 text-purple-500" />
-                                <span>Included Gift Bundle</span>
-                              </div>
-                              {plan.bonusGifts.isLimitedTime && (
-                                <span className="rounded-full bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 text-[9px] font-black text-amber-600 dark:text-amber-400 animate-pulse">
-                                  {plan.bonusGifts.limitedTimeBadge || "⚡ LIMITED-TIME DROP"}
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
-                              {Number(plan.bonusGifts.orbs) > 0 && (
-                                <span className="inline-flex items-center gap-1 rounded-lg bg-card/90 border border-purple-500/20 px-2 py-0.5 text-foreground shadow-xs">
-                                  <span>🔮</span>
-                                  <span>+{plan.bonusGifts.orbs} Bonus Orbs</span>
-                                </span>
-                              )}
-                              {Number(plan.bonusGifts.streakSavers) > 0 && (
-                                <span className="inline-flex items-center gap-1 rounded-lg bg-card/90 border border-purple-500/20 px-2 py-0.5 text-foreground shadow-xs">
-                                  <span>🛡️</span>
-                                  <span>+{plan.bonusGifts.streakSavers} Streak Savers</span>
-                                </span>
-                              )}
-                              {plan.bonusGifts.avatarId && (
-                                <span className="inline-flex items-center gap-1 rounded-lg bg-card/90 border border-purple-500/20 px-2 py-0.5 text-foreground shadow-xs">
-                                  <span>🎁</span>
-                                  <span>{plan.bonusGifts.avatarName || plan.bonusGifts.avatarId}</span>
-                                </span>
-                              )}
-                            </div>
-
-                            {Array.isArray(plan.bonusGifts.extraFeatures) && plan.bonusGifts.extraFeatures.length > 0 && (
-                              <ul className="space-y-1 pt-1.5 border-t border-purple-500/20 text-[11px] text-foreground/80 font-medium">
-                                {plan.bonusGifts.extraFeatures.map((feat: string, i: number) => (
-                                  <li key={i} className="flex items-center gap-1.5">
-                                    <Sparkles className="size-3 text-purple-500 shrink-0" />
-                                    <span>{feat}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                          </div>
-                        )}
                       </div>
 
                       {/* Razorpay Purchase Button */}

@@ -343,17 +343,27 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
   const [overrideStreak, setOverrideStreak] = useState<number>(30);
   const [showAdvanceStats, setShowAdvanceStats] = useState(false);
 
-  // 1. Fetch Profile
+  // 1. Fetch Profile (both columns & focus_layout)
   const profileQuery = useQuery({
     queryKey: ["student-full-profile", row.user_id],
     queryFn: async () => {
-      const { data, error } = await supabase
+      try {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("id, display_name, focus_layout, created_at, premium_tier, premium_expires_at")
+          .eq("id", row.user_id)
+          .maybeSingle();
+        if (!error && data) return data;
+      } catch {
+        // Fallback below
+      }
+      const { data: data2, error: err2 } = await supabase
         .from("profiles")
         .select("id, display_name, focus_layout, created_at")
         .eq("id", row.user_id)
         .maybeSingle();
-      if (error) throw error;
-      return data;
+      if (err2) throw err2;
+      return data2;
     },
   });
 
@@ -380,14 +390,43 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
     },
   });
 
-  const fl = (profileQuery.data?.focus_layout as Record<string, any>) || {};
-  const currentTier = (fl.premium_tier as string) || "free";
+  const profData = profileQuery.data as any;
+  const fl = (profData?.focus_layout as Record<string, any>) || {};
+  const currentTier = (profData?.premium_tier as string) || (fl.premium_tier as string) || "free";
   const isVip = currentTier === "premium" || currentTier === "lifetime";
   const isBanned = detailQuery.data?.banned ?? false;
 
-  // A. VIP Mutation
+  // A. VIP Mutation (uses secure admin endpoint so RLS does not block updating other students)
   const vipMutation = useMutation({
     mutationFn: async (tier: "lifetime" | "premium" | "free") => {
+      // 1. Try server admin endpoint with elevated privileges
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData.session?.access_token;
+        if (token) {
+          const res = await fetch("/api/admin-users", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              action: tier === "free" ? "revoke_vip" : "set_vip",
+              userId: row.user_id,
+              tier,
+              days: 365,
+            }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success) return tier;
+          }
+        }
+      } catch (err) {
+        console.warn("[StudentsPlus] Admin API set_vip error, falling back to direct:", err);
+      }
+
+      // 2. Direct fallback
       const nextFl = {
         ...fl,
         premium_tier: tier,
@@ -395,9 +434,20 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
       };
       const { error } = await supabase
         .from("profiles")
-        .update({ focus_layout: nextFl as any })
+        .update({
+          focus_layout: nextFl as any,
+          premium_tier: tier,
+          premium_expires_at: tier === "premium" ? new Date(Date.now() + 365 * DAY).toISOString() : null,
+        } as any)
         .eq("id", row.user_id);
-      if (error) throw error;
+
+      if (error) {
+        const { error: err2 } = await supabase
+          .from("profiles")
+          .update({ focus_layout: nextFl as any })
+          .eq("id", row.user_id);
+        if (err2) throw err2;
+      }
       return tier;
     },
     onSuccess: (tier) => {
@@ -679,7 +729,7 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
         )}
       </div>
 
-      {/* Quick Action Pills */}
+      {/* Quick Action Pills: VIP Management & Moderation */}
       <div className="flex flex-wrap items-center justify-between gap-2 bg-card p-3 rounded-2xl border border-border">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-bold text-muted-foreground">VIP Tier:</span>
@@ -688,7 +738,7 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
               isVip ? "bg-amber-500/20 text-amber-700 dark:text-amber-300" : "bg-muted text-muted-foreground"
             }`}
           >
-            {currentTier}
+            {currentTier === "lifetime" ? "👑 Lifetime VIP" : currentTier === "premium" ? "⭐ 1-Year VIP" : "Free"}
           </span>
 
           <Button
@@ -711,15 +761,31 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
             1-Year Pass
           </Button>
 
-          {isVip && (
+          {/* Revoke / Reject VIP button: always accessible when student is VIP or to force-reset */}
+          {isVip ? (
+            <Button
+              size="sm"
+              variant="destructive"
+              disabled={vipMutation.isPending}
+              onClick={() => {
+                if (typeof window !== "undefined" && window.confirm(`Are you sure you want to revoke VIP from ${row.display_name} and revert account to Free Tier?`)) {
+                  vipMutation.mutate("free");
+                }
+              }}
+              className="h-7 text-xs font-bold"
+            >
+              ✕ Revoke VIP (Revert to Free)
+            </Button>
+          ) : (
             <Button
               size="sm"
               variant="ghost"
               disabled={vipMutation.isPending}
               onClick={() => vipMutation.mutate("free")}
-              className="h-7 text-xs text-rose-500"
+              className="h-7 text-xs text-muted-foreground hover:text-foreground"
+              title="Ensure account is set to standard free tier"
             >
-              Revoke VIP
+              Reset to Free
             </Button>
           )}
         </div>

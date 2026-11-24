@@ -30,13 +30,12 @@ function generateCleanFallback(userMessage: string, examName: string | null): st
     q.includes("who built") ||
     q.includes("who created")
   ) {
-    return `### ⚡ Study Spark — Creator & Lead Architect
+    return `### ⚡ Study Spark — Creator & Team
 
-* **Title:** Founder & Sole Architect of Study Spark
-* **Profile:** 18-Year-Old JEE Dropper & Prodigy Software Engineer from India.
-* **Origin & Story:** While preparing for one of the most grueling competitive entrance exams in India (JEE), he refused to accept fragmented and distracting tools. Combining software engineering talent and personal discipline, he architected and coded Study Spark from the ground up while simultaneously preparing for his exam.
-* **What He Built:** The full high-concurrency real-time focus room, companion beasts, streak milestones, formula decks, mock exam engine, and Spark AI.
-* **Vision:** To equip serious aspirants with an uncompromising, lightning-fast digital study sanctum that builds unbreakable discipline.`;
+* **Creator:** The Study Spark Team
+* **Mission:** Built by students for students, to provide an uncompromising, 100% ad-free, lightning-fast digital study sanctuary that builds unbreakable focus and discipline.
+* **Features:** High-concurrency real-time focus rooms, companion streaks, formula decks, mock exam engine, and Spark AI doubt assistance.
+* **Vision:** Empowering every serious aspirant and learner worldwide with zero distractions.`;
   }
 
   // 2. Inquiries about AI Identity

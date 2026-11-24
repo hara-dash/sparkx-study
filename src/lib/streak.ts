@@ -11,7 +11,7 @@
  * 5. Timezone-accurate calculations across midnight boundaries.
  */
 
-export const SAVER_DAYS = 7;
+export const SAVER_DAYS = 5;
 export const MAX_SHIELDS = 3;
 
 export function browserTimeZone(): string {
@@ -91,7 +91,7 @@ export function computeStreak(
       since++;
     } else if (d === prev + 2 && (frozenSet.has(prev + 1) || since >= SAVER_DAYS)) {
       // 1 missed day bridged by explicit saver/freeze or earned saver
-      run += 2; // includes the bridged day + the study day
+      run++;
       since = 1;
       saves++;
       const savedDate = toDay(prev + 1);
@@ -131,10 +131,14 @@ export function computeStreak(
   } else if (prev === t - 2) {
     // Missed yesterday (t - 1)
     const yesterdayDate = toDay(t - 1);
-    if (frozenSet.has(t - 1) || savedDates.includes(yesterdayDate)) {
-      // Already covered by a streak saver!
+    if (frozenSet.has(t - 1) || savedDates.includes(yesterdayDate) || since >= SAVER_DAYS) {
+      // Already covered by a streak saver or earned saver!
       current = run;
       status = "saved_yesterday";
+      if (!savedDates.includes(yesterdayDate)) {
+        savedDates.push(yesterdayDate);
+        saves++;
+      }
     } else if (currentShields > 0) {
       // AUTOMATICALLY USE STREAK SAVER to protect yesterday!
       currentShields = Math.max(0, currentShields - 1);

@@ -111,6 +111,100 @@ async function handleGetUsers(request: Request) {
   }
 }
 
+async function handleAdminAction(request: Request) {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const admin = await authenticateAdmin(request, supabaseAdmin);
+    if (!admin) {
+      return jsonResponse(403, { error: "Forbidden: Owner/Admin access required" });
+    }
+
+    let body: any = {};
+    try {
+      body = await request.json();
+    } catch {
+      // If no JSON body, default to get users
+      return handleGetUsers(request);
+    }
+
+    const action = body.action || "get_users";
+
+    if (action === "set_vip" || action === "revoke_vip") {
+      const targetUserId = body.userId || body.user_id;
+      if (!targetUserId) {
+        return jsonResponse(400, { error: "userId is required" });
+      }
+
+      const tier = action === "revoke_vip" ? "free" : (body.tier || "premium");
+      const DAY = 86_400_000;
+      let expiresAt: string | null = null;
+      if (tier === "premium") {
+        const days = typeof body.days === "number" ? body.days : 365;
+        expiresAt = new Date(Date.now() + days * DAY).toISOString();
+      } else if (tier === "lifetime") {
+        expiresAt = null;
+      }
+
+      // Fetch target user's current profile using admin client (bypasses RLS)
+      const { data: prof, error: fetchErr } = await supabaseAdmin
+        .from("profiles")
+        .select("id, focus_layout, premium_tier")
+        .eq("id", targetUserId)
+        .maybeSingle();
+
+      if (fetchErr) {
+        return jsonResponse(500, { error: `Failed to fetch profile: ${fetchErr.message}` });
+      }
+
+      const fl = (prof?.focus_layout && typeof prof.focus_layout === "object" ? prof.focus_layout : {}) as Record<string, any>;
+      const nextFl = {
+        ...fl,
+        premium_tier: tier,
+        premium_expires_at: expiresAt,
+        vip_updated_at: new Date().toISOString(),
+        vip_updated_by: admin.id,
+      };
+
+      // Try updating both columns and focus_layout
+      const updatePayload: Record<string, any> = {
+        focus_layout: nextFl,
+        premium_tier: tier,
+        premium_expires_at: expiresAt,
+      };
+
+      const { error: updateErr } = await supabaseAdmin
+        .from("profiles")
+        .update(updatePayload as any)
+        .eq("id", targetUserId);
+
+      if (updateErr) {
+        // Fallback to updating focus_layout alone if columns are not present
+        const { error: fallbackErr } = await supabaseAdmin
+          .from("profiles")
+          .update({ focus_layout: nextFl } as any)
+          .eq("id", targetUserId);
+
+        if (fallbackErr) {
+          return jsonResponse(500, { error: `Failed to update VIP: ${fallbackErr.message}` });
+        }
+      }
+
+      return jsonResponse(200, {
+        success: true,
+        message: tier === "free" ? "VIP revoked successfully" : `VIP granted (${tier})`,
+        userId: targetUserId,
+        tier,
+        expiresAt,
+      });
+    }
+
+    return handleGetUsers(request);
+  } catch (err: any) {
+    console.error("[AdminUsers API] Admin action error:", err);
+    return jsonResponse(500, { error: err?.message || "Internal server error" });
+  }
+}
+
 export const Route = createFileRoute("/api/admin-users")({
   server: {
     handlers: {
@@ -125,7 +219,7 @@ export const Route = createFileRoute("/api/admin-users")({
         });
       },
       GET: async ({ request }) => handleGetUsers(request),
-      POST: async ({ request }) => handleGetUsers(request),
+      POST: async ({ request }) => handleAdminAction(request),
     },
   },
 });
