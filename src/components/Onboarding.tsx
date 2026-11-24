@@ -184,17 +184,20 @@ export function Onboarding() {
 
     // Persist skip vs completed state into profile focus_layout
     if (user?.id) {
-      void supabase.from("profiles").select("focus_layout").eq("id", user.id).maybeSingle().then(({ data }) => {
-        const currentFl = (data?.focus_layout && typeof data.focus_layout === "object") ? { ...(data.focus_layout as any) } : {};
-        if (skip) {
-          currentFl.skipped_onboarding = true;
-          currentFl.profile_completed = false;
-        } else {
-          currentFl.skipped_onboarding = false;
-          currentFl.profile_completed = true;
-        }
-        return supabase.from("profiles").update({ focus_layout: currentFl }).eq("id", user.id);
-      }).catch(() => {});
+      void (async () => {
+        try {
+          const { data } = await supabase.from("profiles").select("focus_layout").eq("id", user.id).maybeSingle();
+          const currentFl = (data?.focus_layout && typeof data.focus_layout === "object") ? { ...(data.focus_layout as any) } : {};
+          if (skip) {
+            currentFl.skipped_onboarding = true;
+            currentFl.profile_completed = false;
+          } else {
+            currentFl.skipped_onboarding = false;
+            currentFl.profile_completed = true;
+          }
+          await supabase.from("profiles").update({ focus_layout: currentFl }).eq("id", user.id);
+        } catch {}
+      })();
     }
 
     setDismissed(true);

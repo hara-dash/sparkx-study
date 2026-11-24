@@ -25,13 +25,20 @@ export function useIsPremium() {
     queryFn: async () => {
       if (!user) return false;
 
-      // 0. OWNER FREE TIER TESTING MODE OVERRIDE
+      // 0. OWNER FREE TIER TESTING MODE OVERRIDE (ONLY for Admins)
       if (typeof window !== "undefined") {
-        const isFreePreview =
-          localStorage.getItem("study-spark-owner-preview-free") === "true" ||
-          localStorage.getItem("study-spark-force-lock") === "true";
-        if (isFreePreview) {
-          return false;
+        if (isAdmin) {
+          const isFreePreview =
+            localStorage.getItem("study-spark-owner-preview-free") === "true" ||
+            localStorage.getItem("study-spark-force-lock") === "true";
+          if (isFreePreview) {
+            return false;
+          }
+        } else {
+          try {
+            localStorage.removeItem("study-spark-owner-preview-free");
+            localStorage.removeItem("study-spark-force-lock");
+          } catch {}
         }
       }
 
@@ -104,6 +111,10 @@ export function useIsPremium() {
           profileExpiresAt = (fl["premium_expires_at"] as string) || null;
           profileKeyId = (fl["premium_key_id"] as string) || null;
           profileKeyHash = (fl["premium_key_hash"] as string) || null;
+          const vipRevokedAt = (fl["vip_revoked_at"] as string) || null;
+          if (vipRevokedAt && !userGrant) {
+            profileTier = "free";
+          }
         }
       } catch (err) {
         console.warn("useIsPremium profile fetch:", err);
@@ -228,14 +239,15 @@ export function PremiumGate({
   const [keyInput, setKeyInput] = useState("");
   const [activating, setActivating] = useState(false);
 
-  // Force-lock toggle for testing
+  // Force-lock toggle for testing (Restricted strictly to Admins)
   const [forceLock, setForceLock] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
+    if (typeof window === "undefined" || !isAdmin) return false;
     const isFreePreview = localStorage.getItem("study-spark-owner-preview-free") === "true";
     const saved = localStorage.getItem("study-spark-force-lock");
     return isFreePreview || saved === "true";
   });
 
+  const effectiveForceLock = isAdmin ? forceLock : false;
   const isPremium = !!isPremiumQuery.data;
 
   const handleToggleLock = (lock: boolean) => {
@@ -415,13 +427,25 @@ export function PremiumGate({
     }
   };
 
+  // Non-blocking verification loader: Prevent premature locked screen flash while checking VIP status
+  if (user && (!ready || isPremiumQuery.isLoading)) {
+    return (
+      <div className="flex flex-col items-center justify-center p-12 rounded-3xl bg-card/60 border border-border/50 text-center space-y-3 min-h-[280px]">
+        <div className="size-8 rounded-full border-2 border-brand border-t-transparent animate-spin" />
+        <p className="text-xs font-semibold text-muted-foreground animate-pulse">
+          Verifying your VIP access…
+        </p>
+      </div>
+    );
+  }
+
   // If freemium is explicitly off globally and forceLock is not set
-  if (ready && !freemiumEnabled && !forceLock) {
+  if (ready && !freemiumEnabled && !effectiveForceLock) {
     return <>{children}</>;
   }
 
   // If user has active Premium and not forcing lock test
-  if (user && isPremium && !forceLock) {
+  if (user && isPremium && !effectiveForceLock) {
     return (
       <div className="space-y-2">
         {isAdmin && (
@@ -444,7 +468,7 @@ export function PremiumGate({
   }
 
   // If Admin chose to bypass lock
-  if (isAdmin && !forceLock) {
+  if (isAdmin && !effectiveForceLock) {
     return (
       <div className="space-y-2">
         <div className="flex items-center justify-between rounded-2xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-1.5 text-xs">

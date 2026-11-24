@@ -140,6 +140,99 @@ export function StudentsPlus() {
 
   const vipGrants = vipGrantsQuery.data || {};
 
+  // Quick 1-click VIP mutation directly from the student row
+  const quickVipMutation = useMutation({
+    onMutate: async ({ userId, displayName, tier }: { userId: string; displayName: string; tier: "lifetime" | "premium" | "free" }) => {
+      await qc.cancelQueries({ queryKey: ["app-config-vip-grants"] });
+      const previous = qc.getQueryData<Record<string, any>>(["app-config-vip-grants"]);
+      qc.setQueryData<Record<string, any>>(["app-config-vip-grants"], (old) => {
+        const copy = { ...(old || {}) };
+        if (tier === "free") {
+          delete copy[userId];
+        } else {
+          copy[userId] = {
+            tier,
+            expiresAt: tier === "premium" ? new Date(Date.now() + 365 * DAY).toISOString() : null,
+            grantedAt: new Date().toISOString(),
+            display_name: displayName,
+          };
+        }
+        return copy;
+      });
+      return { previous };
+    },
+    mutationFn: async ({ userId, displayName, tier }: { userId: string; displayName: string; tier: "lifetime" | "premium" | "free" }) => {
+      const expiresAt = tier === "premium" ? new Date(Date.now() + 365 * DAY).toISOString() : null;
+
+      // 1. Direct app_config upsert
+      const { data: currentCfg } = await supabase
+        .from("app_config")
+        .select("key, value")
+        .eq("key", "vip_grants")
+        .maybeSingle();
+
+      const map = (currentCfg?.value && typeof currentCfg.value === "object"
+        ? { ...currentCfg.value }
+        : {}) as Record<string, any>;
+
+      if (tier === "free") {
+        delete map[userId];
+      } else {
+        map[userId] = {
+          tier,
+          expiresAt,
+          grantedAt: new Date().toISOString(),
+          display_name: displayName,
+        };
+      }
+
+      const { error: upsertErr } = await supabase.from("app_config").upsert(
+        { key: "vip_grants", value: map, updated_at: new Date().toISOString() },
+        { onConflict: "key" }
+      );
+      if (upsertErr) throw upsertErr;
+
+      // 2. Server admin endpoint with service_role to update profile focus_layout
+      try {
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData.session?.access_token;
+        if (token) {
+          await fetch("/api/admin-users", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              action: tier === "free" ? "revoke_vip" : "set_vip",
+              userId,
+              tier,
+              days: 365,
+            }),
+          });
+        }
+      } catch {}
+
+      return { userId, displayName, tier };
+    },
+    onSuccess: ({ displayName, tier }) => {
+      toast.success(
+        tier === "free"
+          ? `${displayName} reverted to Free Tier (VIP Revoked)`
+          : `🎉 VIP (${tier.toUpperCase()}) Granted to ${displayName}!`
+      );
+      void qc.invalidateQueries({ queryKey: ["app-config-vip-grants"] });
+      void qc.invalidateQueries({ queryKey: ["owner-users"] });
+      void qc.invalidateQueries({ queryKey: ["premium-status"] });
+    },
+    onError: (err: any, _vars, context) => {
+      if (context?.previous) {
+        qc.setQueryData(["app-config-vip-grants"], context.previous);
+      }
+      toast.error(err?.message || "Failed to update VIP status");
+    },
+  });
+
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "today" | "inactive" | "active">("all");
   const [sort, setSort] = useState<"today" | "week" | "total" | "sparks" | "recent">("today");
@@ -348,6 +441,38 @@ export function StudentsPlus() {
                   <div className="rounded-xl bg-amber-500/15 border border-amber-500/30 px-2.5 py-1 font-black text-amber-600 dark:text-amber-400">
                     {r.sparks || 0} ✨
                   </div>
+
+                  {/* 1-Click Quick VIP Action Button on Student Row */}
+                  {vipGrants[r.user_id] ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={quickVipMutation.isPending}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        quickVipMutation.mutate({ userId: r.user_id, displayName: r.display_name, tier: "free" });
+                      }}
+                      className="h-7 text-[11px] font-extrabold text-rose-600 dark:text-rose-400 border-rose-500/40 hover:bg-rose-500/10 px-2.5 rounded-xl cursor-pointer"
+                      title="1-Click Revoke VIP"
+                    >
+                      Revoke VIP
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={quickVipMutation.isPending}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        quickVipMutation.mutate({ userId: r.user_id, displayName: r.display_name, tier: "premium" });
+                      }}
+                      className="h-7 text-[11px] font-extrabold text-amber-600 dark:text-amber-400 border-amber-500/40 hover:bg-amber-500/10 px-2.5 rounded-xl cursor-pointer"
+                      title="1-Click Grant 1-Year VIP"
+                    >
+                      <Crown className="size-3 mr-1 text-amber-500" /> +VIP
+                    </Button>
+                  )}
+
                   <Button size="sm" variant="ghost" className="h-7 text-xs font-bold text-brand px-2">
                     {isOpen ? "Close" : "Modify"}
                   </Button>
@@ -434,12 +559,45 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
   const userGrant = vipGrants[row.user_id];
   const profData = profileQuery.data as any;
   const fl = (profData?.focus_layout as Record<string, any>) || {};
-  const currentTier = userGrant?.tier || (fl.premium_tier as string) || "free";
-  const isVip = currentTier === "premium" || currentTier === "lifetime";
+  const isGranted = Boolean(userGrant && (userGrant.tier === "premium" || userGrant.tier === "lifetime"));
+  const isKeyActive = Boolean(
+    !userGrant &&
+    fl.premium_tier === "premium" &&
+    fl.premium_key_id &&
+    !fl.vip_revoked_at &&
+    (!fl.premium_expires_at || new Date(fl.premium_expires_at).getTime() > Date.now())
+  );
+  const isVip = isGranted || isKeyActive;
+  const currentTier: "lifetime" | "premium" | "free" = isGranted ? userGrant!.tier : isKeyActive ? "premium" : "free";
   const isBanned = detailQuery.data?.banned ?? false;
 
   // A. VIP Mutation (guaranteed dual-layer: app_config.vip_grants + server admin endpoint + profile focus_layout)
   const vipMutation = useMutation({
+    onMutate: async (tier: "lifetime" | "premium" | "free") => {
+      await qc.cancelQueries({ queryKey: ["app-config-vip-grants"] });
+      const previous = qc.getQueryData<Record<string, any>>(["app-config-vip-grants"]);
+      qc.setQueryData<Record<string, any>>(["app-config-vip-grants"], (old) => {
+        const copy = { ...(old || {}) };
+        if (tier === "free") {
+          delete copy[row.user_id];
+        } else {
+          copy[row.user_id] = {
+            tier,
+            expiresAt: tier === "premium" ? new Date(Date.now() + 365 * DAY).toISOString() : null,
+            grantedAt: new Date().toISOString(),
+            display_name: row.display_name,
+          };
+        }
+        return copy;
+      });
+      return { previous };
+    },
+    onError: (err: any, _vars, context) => {
+      if (context?.previous) {
+        qc.setQueryData(["app-config-vip-grants"], context.previous);
+      }
+      toast.error(err?.message || "Failed to update VIP status");
+    },
     mutationFn: async (tier: "lifetime" | "premium" | "free") => {
       const expiresAt = tier === "premium" ? new Date(Date.now() + 365 * DAY).toISOString() : null;
 
@@ -537,7 +695,6 @@ function GodModeStudentDetail({ row, onUpdate }: { row: Row; onUpdate: () => voi
       void qc.invalidateQueries({ queryKey: ["premium-status"] });
       onUpdate();
     },
-    onError: (e: any) => toast.error(e.message),
   });
 
   // B. Inject Study Hours directly to this student

@@ -154,7 +154,7 @@ export function SupportPage() {
 
     try {
       await supabase.from("feedback").insert({
-        user_id: user?.id ?? null,
+        user_id: user?.id,
         body: `[TICKET #${ticket.ticketId}] [${subject}] Contact: ${email}\n\n${message}`,
         kind: "support",
         page: "/support",

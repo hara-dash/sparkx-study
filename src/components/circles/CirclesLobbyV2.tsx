@@ -248,8 +248,8 @@ export function CirclesLobbyV2() {
 
   const mostActiveCircle = useMemo(() => {
     let maxLive = 0;
-    let topCircle: (typeof circles.data)[0] | null = null;
-    (circles.data ?? []).forEach((c) => {
+    let topCircle: any = null;
+    (circles.data ?? []).forEach((c: any) => {
       const live = circleLiveCounts.get(c.id) ?? 0;
       if (live > maxLive) {
         maxLive = live;

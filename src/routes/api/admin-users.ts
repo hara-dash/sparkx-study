@@ -213,13 +213,21 @@ async function handleAdminAction(request: Request) {
           .maybeSingle();
 
         const fl = (prof?.focus_layout && typeof prof.focus_layout === "object" ? prof.focus_layout : {}) as Record<string, any>;
-        const nextFl = {
+        const nextFl: Record<string, any> = {
           ...fl,
           premium_tier: tier,
           premium_expires_at: expiresAt,
           vip_updated_at: new Date().toISOString(),
           vip_updated_by: admin.id,
         };
+
+        if (tier === "free") {
+          nextFl.vip_revoked_at = new Date().toISOString();
+          delete nextFl.premium_key_id;
+          delete nextFl.premium_key_hash;
+        } else {
+          delete nextFl.vip_revoked_at;
+        }
 
         await supabaseAdmin
           .from("profiles")

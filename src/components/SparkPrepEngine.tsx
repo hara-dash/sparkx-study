@@ -249,7 +249,6 @@ function parseBankQuestion(raw: any, fallbackSubject: string, fallbackChapter: s
     (optionsMap.A !== undefined || optionsMap.B !== undefined || optionsMap.C !== undefined || optionsMap.D !== undefined)
   );
   const qType = String(q.type || "").toLowerCase();
-  const isNumerical = !hasOptions || qType.includes("numerical") || options.length === 0;
 
   const cleanOpt = (opt: any, fallback: string) => {
     if (!opt) return fallback;
@@ -267,6 +266,8 @@ function parseBankQuestion(raw: any, fallbackSubject: string, fallbackChapter: s
         cleanOpt(optionsMap.D, "Option D"),
       ]
     : [];
+
+  const isNumerical = !hasOptions || qType.includes("numerical") || options.length === 0;
 
   let answer = 0;
   const ansLetter = String(q.correct_answer || "A").trim().toUpperCase();
@@ -819,6 +820,10 @@ export function SparkPrepEngine({
 
   // Launch Fullscreen Test
   const startTestSession = (title: string, questions: Question[]) => {
+    if (!questions || questions.length === 0) {
+      toast.error("No questions found for this test paper. Please choose another test.");
+      return;
+    }
     setTestTitle(title);
     setActiveQuestions(questions);
     setCurrentQIndex(0);

@@ -58,6 +58,7 @@ export const Route = createFileRoute("/api/redeem-key")({
           const hashCanonical = crypto.createHash("sha256").update(canonicalFormattedKey).digest("hex");
           const hashRaw = crypto.createHash("sha256").update(rawKey).digest("hex");
           const hashClean = crypto.createHash("sha256").update(cleanKeyChars).digest("hex");
+          const keyHash = hashCanonical;
           const acceptedHashes = new Set([
             hashCanonical.toLowerCase(),
             hashRaw.toLowerCase(),
@@ -121,7 +122,7 @@ export const Route = createFileRoute("/api/redeem-key")({
           // If not in app_config list, check activation_keys table fallback
           if (matchedIndex === -1) {
             try {
-              const { data: dbKey } = await supabaseAdmin
+              const { data: dbKey } = await (supabaseAdmin as any)
                 .from("activation_keys")
                 .select("*")
                 .eq("key_hash", keyHash)
@@ -141,7 +142,7 @@ export const Route = createFileRoute("/api/redeem-key")({
                   ? new Date(Date.now() + 3650 * 86400000).toISOString()
                   : new Date(Date.now() + expiresDays * 86400000).toISOString();
 
-                await supabaseAdmin
+                await (supabaseAdmin as any)
                   .from("activation_keys")
                   .update({
                     is_used: true,
