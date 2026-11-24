@@ -262,10 +262,6 @@ export function GlobalLiveStudyTracker() {
           await Promise.allSettled([
             supabase.rpc("heartbeat_study_session", { _timer_id: localStudy.sessionId }),
             supabase.rpc("record_study_activity", { _timer_id: localStudy.sessionId }),
-            supabase
-              .from("study_sessions")
-              .update({ updated_at: new Date().toISOString() } as any)
-              .eq("id", localStudy.sessionId),
           ]);
           return;
         } catch {
@@ -288,10 +284,6 @@ export function GlobalLiveStudyTracker() {
           await Promise.allSettled([
             supabase.rpc("heartbeat_study_session", { _timer_id: existingId }),
             supabase.rpc("record_study_activity", { _timer_id: existingId }),
-            supabase
-              .from("study_sessions")
-              .update({ updated_at: new Date().toISOString() } as any)
-              .eq("id", existingId),
           ]);
         } else {
           try {
@@ -300,10 +292,6 @@ export function GlobalLiveStudyTracker() {
               patchLocalSessionId(newId);
               await Promise.allSettled([
                 supabase.rpc("record_study_activity", { _timer_id: newId }),
-                supabase
-                  .from("study_sessions")
-                  .update({ updated_at: new Date().toISOString() } as any)
-                  .eq("id", newId),
               ]);
             }
           } catch {}
