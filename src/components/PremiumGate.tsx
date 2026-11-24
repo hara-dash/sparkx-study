@@ -16,9 +16,10 @@ import { useCommercialPricing, getEarlyBirdPrice } from "@/lib/razorpay";
  */
 export function useIsPremium() {
   const { user } = useUser();
+  const isAdmin = useIsAdmin();
 
   return useQuery({
-    queryKey: ["premium-status", user?.id],
+    queryKey: ["premium-status", user?.id, isAdmin],
     enabled: !!user,
     staleTime: 5_000,
     queryFn: async () => {
@@ -32,6 +33,11 @@ export function useIsPremium() {
         if (isFreePreview) {
           return false;
         }
+      }
+
+      // Admins and owners get VIP access automatically unless explicitly testing free preview
+      if (isAdmin) {
+        return true;
       }
 
       // 1. Fetch app_config for keys_global_paused, system_activation_keys, and vip_grants
@@ -65,12 +71,8 @@ export function useIsPremium() {
         console.warn("useIsPremium app_config fetch:", err);
       }
 
-      // If owner froze all key activations site-wide, halt premium access
-      if (globalPaused) {
-        return false;
-      }
-
-      // 1b. Check if this student has an active VIP grant in app_config.vip_grants (Owner Panel Grants)
+      // 1. Authoritative: Check if this student has an active VIP grant in app_config.vip_grants (Owner Panel Grants)
+      // Owner grants take absolute precedence and are NEVER blocked by serial key freezes.
       const userGrant = vipGrants[user.id];
       if (userGrant) {
         if (userGrant.tier === "lifetime") {
