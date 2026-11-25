@@ -32,7 +32,7 @@ export function preprocessMathText(raw: string): string {
     return "$$\n" + match + "\n$$";
   });
 
-  // 4. Normalize common HTML entities
+  // 4. Normalize common HTML entities (preserve <mjx-container> and <img> for MathJax SVG / diagram questions)
   s = s
     .replace(/<\/?p>/gi, "")
     .replace(/<br\s*\/?>/gi, " ")
@@ -45,6 +45,34 @@ export function preprocessMathText(raw: string): string {
 }
 
 /**
+ * Converts plain TeX \matrix{ ... \cr ... } (including nested braces) into \begin{matrix} ... \end{matrix}.
+ */
+function convertPlainTexMatrix(input: string): string {
+  let out = input;
+  let idx = out.indexOf("\\matrix{");
+  while (idx !== -1) {
+    let depth = 0;
+    let start = idx + "\\matrix{".length;
+    let end = -1;
+    for (let i = start - 1; i < out.length; i++) {
+      if (out[i] === "{") depth++;
+      else if (out[i] === "}") {
+        depth--;
+        if (depth === 0) {
+          end = i;
+          break;
+        }
+      }
+    }
+    if (end === -1) break;
+    const inner = out.slice(start, end).replace(/\\cr\s*/g, "\\\\ ");
+    out = out.slice(0, idx) + `\\begin{matrix}${inner}\\end{matrix}` + out.slice(end + 1);
+    idx = out.indexOf("\\matrix{", idx + 14);
+  }
+  return out;
+}
+
+/**
  * Sanitizes LaTeX strings to fix common OCR/database quirks before rendering.
  */
 export function cleanLatexMath(raw: string): string {
@@ -54,13 +82,17 @@ export function cleanLatexMath(raw: string): string {
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
-    .replace(/_\\limits/g, "\\limits")
+    .replace(/_\s*\\limits/g, "\\limits")
+    .replace(/\^\s*\\limits/g, "\\limits")
     .replace(/~+/g, "\\ ")
     .replace(/\\degree/g, "^\\circ")
+    .replace(/\\Omeg(?![a-zA-Z])/g, "\\Omega")
     .replace(/\\begin\{equation\}/g, "\\begin{aligned}")
     .replace(/\\end\{equation\}/g, "\\end{aligned}")
     // Fix fill-in-the-blank placeholders in math mode
     .replace(/_{2,}/g, "\\underline{\\quad\\quad}")
+    // Fix trailing dangling ^ or _ at end of math block
+    .replace(/[\^_]\s*$/g, "")
     // Fix superscript without curly braces like x^\left( ... \right) -> x^{\left( ... \right)}
     .replace(/\^\\left\(([\s\S]*?)\\right\)/g, "^{\\left($1\\right)}")
     .replace(/\^\\left\[([\s\S]*?)\\right\]/g, "^{\\left[$1\\right]}")
@@ -82,11 +114,8 @@ export function cleanLatexMath(raw: string): string {
     .replace(/\\mathop\s*([a-zA-Z]+)\\limits\^\s*\\bullet/g, "$1^{\\bullet}")
     .replace(/\\mathop\s*([a-zA-Z]+)\\limits\^/g, "$1^");
 
-  // Handle plain TeX \matrix{ ... \cr } -> \begin{matrix} ... \end{matrix}
-  s = s.replace(/\\matrix\{([\s\S]*?\\cr\s*)\}/g, (_match, body) => {
-    const fixedBody = body.replace(/\\cr\s*/g, "\\\\ ");
-    return `\\begin{matrix}${fixedBody}\\end{matrix}`;
-  });
+  // Handle plain TeX \matrix{ ... \cr } -> \begin{matrix} ... \end{matrix} (with balanced braces)
+  s = convertPlainTexMatrix(s);
 
   // Balance \left and \right exactly
   const leftMatches = (s.match(/\\left/g) || []).length;
@@ -113,30 +142,42 @@ export function cleanLatexMath(raw: string): string {
  */
 function fallbackHumanReadable(latex: string): string {
   return latex
-    .replace(/\mathrm{([^}]*)}/g, "$1")
-    .replace(/\mathbf{([^}]*)}/g, "$1")
-    .replace(/\mathit{([^}]*)}/g, "$1")
-    .replace(/\text{([^}]*)}/g, "$1")
-    .replace(/\frac{([^}]*)}{([^}]*)}/g, "($1)/($2)")
-    .replace(/\sqrt{([^}]*)}/g, "√($1)")
-    .replace(/\times/g, "×")
-    .replace(/\circ/g, "°")
-    .replace(/\alpha/g, "α")
-    .replace(/\beta/g, "β")
-    .replace(/\gamma/g, "γ")
-    .replace(/\theta/g, "θ")
-    .replace(/\lambda/g, "λ")
-    .replace(/\pi/g, "π")
-    .replace(/\rightarrow/g, "→")
-    .replace(/\longrightarrow/g, "→")
-    .replace(/\pm/g, "±")
-    .replace(/\le/g, "≤")
-    .replace(/\ge/g, "≥")
-    .replace(/\Delta/g, "Δ")
-    .replace(/\sum/g, "Σ")
-    .replace(/\int/g, "∫")
-    .replace(/\Omega/g, "Ω")
-    .replace(/[{\\]/g, "");
+    .replace(/\\mathrm\{([^}]*)\}/g, "$1")
+    .replace(/\\mathbf\{([^}]*)\}/g, "$1")
+    .replace(/\\mathit\{([^}]*)\}/g, "$1")
+    .replace(/\\text\{([^}]*)\}/g, "$1")
+    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, "($1)/($2)")
+    .replace(/\\sqrt\{([^}]*)\}/g, "√($1)")
+    .replace(/\\times/g, "×")
+    .replace(/\\cdot/g, "·")
+    .replace(/\\circ/g, "°")
+    .replace(/\\alpha/g, "α")
+    .replace(/\\beta/g, "β")
+    .replace(/\\gamma/g, "γ")
+    .replace(/\\theta/g, "θ")
+    .replace(/\\lambda/g, "λ")
+    .replace(/\\mu/g, "μ")
+    .replace(/\\sigma/g, "σ")
+    .replace(/\\omega/g, "ω")
+    .replace(/\\pi/g, "π")
+    .replace(/\\longrightarrow/g, "→")
+    .replace(/\\rightarrow/g, "→")
+    .replace(/\\to(?![a-zA-Z])/g, "→")
+    .replace(/\\pm/g, "±")
+    .replace(/\\leq?/g, "≤")
+    .replace(/\\geq?/g, "≥")
+    .replace(/\\neq/g, "≠")
+    .replace(/\\approx/g, "≈")
+    .replace(/\\infty/g, "∞")
+    .replace(/\\Delta/g, "Δ")
+    .replace(/\\sum/g, "Σ")
+    .replace(/\\int/g, "∫")
+    .replace(/\\Omega/g, "Ω")
+    .replace(/\\limits/g, "")
+    .replace(/\\left|\\right/g, "")
+    .replace(/\\cr/g, " ; ")
+    .replace(/[{}]/g, "")
+    .replace(/\\/g, " ");
 }
 
 /**
@@ -185,8 +226,8 @@ export const MathView: React.FC<MathViewProps> = ({ text, className = "", isOpti
   const structuredBlocks = useMemo(() => {
     if (!text) return [];
 
-    // If it's a simple single option, don't break into list blocks
-    if (isOption) {
+    // If it's a simple single option or contains MathJax SVG / HTML diagrams, render as single block
+    if (isOption || text.includes("<mjx-container") || text.includes("<svg") || text.includes("<img")) {
       return [{ type: "inline", content: text }];
     }
 

@@ -241,6 +241,15 @@ export const CHAPTER_PYQS: ChapterPYQItem[] = [
 
 import localBank from "@/lib/skore-questions-bank.json";
 
+function hashString(str: string): number {
+  let hash = 5381;
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) + hash) + str.charCodeAt(i);
+    hash |= 0;
+  }
+  return Math.abs(hash);
+}
+
 function parseBankQuestion(raw: any, fallbackSubject: string, fallbackChapter: string, index: number): Question {
   const q = raw.question || raw;
   const optionsMap = q.options || {};
@@ -250,11 +259,18 @@ function parseBankQuestion(raw: any, fallbackSubject: string, fallbackChapter: s
   );
   const qType = String(q.type || "").toLowerCase();
 
+  const hasRichMathHtml = (html: unknown): html is string =>
+    typeof html === "string" && (html.includes("<mjx-container") || html.includes("<img"));
+
   const cleanOpt = (opt: any, fallback: string) => {
     if (!opt) return fallback;
-    if (typeof opt === "string") return opt.replace(/<\/?p>/gi, "").trim();
-    if (opt.text) return String(opt.text).replace(/<\/?p>/gi, "").trim();
-    if (opt.html) return String(opt.html).replace(/<[^>]+>/g, "").trim();
+    if (typeof opt === "string") return opt.replace(/<\/?p>/gi, "").trim() || fallback;
+    // If HTML contains MathJax SVGs or images, preserve them so formulas remain readable
+    if (hasRichMathHtml(opt.html)) {
+      return opt.html.replace(/<\/?p>/gi, "").trim() || fallback;
+    }
+    if (opt.text) return String(opt.text).trim() || fallback;
+    if (opt.html) return String(opt.html).replace(/<[^>]+>/g, "").trim() || fallback;
     return fallback;
   };
 
@@ -275,19 +291,73 @@ function parseBankQuestion(raw: any, fallbackSubject: string, fallbackChapter: s
   else if (ansLetter === "C" || ansLetter === "2") answer = 2;
   else if (ansLetter === "D" || ansLetter === "3") answer = 3;
 
+  let rawQuestionText = "";
+  if (hasRichMathHtml(q.html)) {
+    rawQuestionText = q.html.replace(/<\/?p>/gi, " ").trim();
+  } else {
+    rawQuestionText = String(q.text || "").trim();
+  }
+
+  let explanationText = `Detailed step-by-step solution verified by Study Spark ${fallbackSubject} experts.`;
+  if (hasRichMathHtml(q.solution_html)) {
+    explanationText = q.solution_html.replace(/<\/?p>/gi, " ").trim();
+  } else if (q.solution_text) {
+    explanationText = String(q.solution_text).trim();
+  }
+
   return {
     id: raw.unique_id || `q-${index}`,
     subject: q.subject ? (q.subject.charAt(0).toUpperCase() + q.subject.slice(1)) : fallbackSubject,
     chapter: q.chapter || q.topic || fallbackChapter,
     year: q.year || 2024,
-    question: q.text || "Question content",
+    question: rawQuestionText || `${fallbackSubject} Practice Question ${index}`,
     options,
     answer,
-    explanation: q.solution_text || "Step-by-step solution verified by Study Spark subject experts.",
+    explanation: explanationText,
     difficulty: "medium",
     type: isNumerical ? "numerical" : "mcq",
     numericalAnswer: String(q.correct_answer || "").trim(),
   };
+}
+
+function seededShuffle<T>(items: T[], seed: number): T[] {
+  const arr = items.slice();
+  let s = (seed >>> 0) || 1;
+  const rand = () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
+function pickDistinctQuestions(pool: any[], count: number, seed: number, targetYear?: number): any[] {
+  if (!pool || pool.length === 0) return [];
+  const yearMatch = targetYear ? pool.filter(q => (q.question?.year || q.year) === targetYear) : [];
+  const otherYears = targetYear ? pool.filter(q => (q.question?.year || q.year) !== targetYear) : pool;
+
+  const shuffledYear = seededShuffle(yearMatch, seed);
+  const shuffledOther = seededShuffle(otherYears, seed + 997);
+  const ordered = shuffledYear.concat(shuffledOther);
+
+  const picked: any[] = [];
+  const pickedIds = new Set<string>();
+  for (let i = 0; i < ordered.length && picked.length < count; i++) {
+    const item = ordered[i];
+    const id = item.unique_id || item.id || String(i);
+    if (!pickedIds.has(id)) {
+      pickedIds.add(id);
+      picked.push(item);
+    }
+  }
+  return picked;
 }
 
 // ============================================================================
@@ -296,160 +366,129 @@ function parseBankQuestion(raw: any, fallbackSubject: string, fallbackChapter: s
 function generateQuestionsForPaper(paper: PastPaperItem): Question[] {
   const pExam = (paper.exam || "jee").toLowerCase();
   const allItems = localBank as any[];
+  const paperSeed = hashString(`${paper.id}_${paper.slug || ''}_${paper.year}`);
 
   if (pExam === "neet") {
-    const bank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "NEET");
-    const phy = bank.filter((item) => item.question?.subject?.toLowerCase() === "physics");
-    const chem = bank.filter((item) => item.question?.subject?.toLowerCase() === "chemistry");
-    const bio = bank.filter((item) => item.question?.subject?.toLowerCase() === "biology");
+    const bank = allItems.filter((item) => (item.question?.exam || "").toUpperCase() === "NEET");
+    const phy = bank.filter((item) => (item.question?.subject || "").toLowerCase() === "physics");
+    const chem = bank.filter((item) => (item.question?.subject || "").toLowerCase() === "chemistry");
+    const bio = bank.filter((item) => (item.question?.subject || "").toLowerCase() === "biology");
 
-    const targetPerSubject = paper.totalQuestions >= 180 ? 45 : 10;
+    const targetPerSubject = paper.totalQuestions >= 180 ? 45 : 15;
     const questions: Question[] = [];
 
-    for (let i = 0; i < targetPerSubject; i++) {
-      const item = phy[i % Math.max(1, phy.length)];
-      if (item) questions.push(parseBankQuestion(item, "Physics", "Physics", i + 1));
-    }
-    for (let i = 0; i < targetPerSubject; i++) {
-      const item = chem[i % Math.max(1, chem.length)];
-      if (item) questions.push(parseBankQuestion(item, "Chemistry", "Chemistry", questions.length + 1));
-    }
-    for (let i = 0; i < targetPerSubject; i++) {
-      const item = bio[i % Math.max(1, bio.length)];
-      if (item) questions.push(parseBankQuestion(item, "Botany", "Plant Biology", questions.length + 1));
-    }
-    for (let i = 0; i < targetPerSubject; i++) {
-      const item = bio[(i + 20) % Math.max(1, bio.length)];
-      if (item) questions.push(parseBankQuestion(item, "Zoology", "Animal Biology", questions.length + 1));
-    }
+    const pickedPhy = pickDistinctQuestions(phy.length > 0 ? phy : bank, targetPerSubject, paperSeed + 101, paper.year);
+    pickedPhy.forEach((item) => {
+      questions.push(parseBankQuestion(item, "Physics", "Physics", questions.length + 1));
+    });
+
+    const pickedChem = pickDistinctQuestions(chem.length > 0 ? chem : bank, targetPerSubject, paperSeed + 202, paper.year);
+    pickedChem.forEach((item) => {
+      questions.push(parseBankQuestion(item, "Chemistry", "Chemistry", questions.length + 1));
+    });
+
+    const halfBio = Math.floor(targetPerSubject);
+    const botPool = bio.filter((_, idx) => idx % 2 === 0);
+    const zooPool = bio.filter((_, idx) => idx % 2 === 1);
+    const pickedBot = pickDistinctQuestions(botPool.length > 0 ? botPool : bio, halfBio, paperSeed + 303, paper.year);
+    pickedBot.forEach((item) => {
+      questions.push(parseBankQuestion(item, "Botany", "Plant Biology", questions.length + 1));
+    });
+
+    const pickedZoo = pickDistinctQuestions(zooPool.length > 0 ? zooPool : bio, halfBio, paperSeed + 404, paper.year);
+    pickedZoo.forEach((item) => {
+      questions.push(parseBankQuestion(item, "Zoology", "Animal Biology", questions.length + 1));
+    });
+
     return questions;
   }
 
   if (pExam === "gate") {
-    const gateBank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "GATE");
-    const questions: Question[] = [];
-    const count = Math.min(paper.totalQuestions || 25, Math.max(15, gateBank.length));
-    for (let i = 0; i < count; i++) {
-      const item = gateBank[i % Math.max(1, gateBank.length)];
-      if (item) questions.push(parseBankQuestion(item, "Computer Science", "Theory of Computation", i + 1));
-    }
-    return questions;
+    const gateBank = allItems.filter((item) => (item.question?.exam || "").toUpperCase() === "GATE");
+    const count = Math.min(paper.totalQuestions || 25, 25);
+    const picked = pickDistinctQuestions(gateBank, count, paperSeed, paper.year);
+    return picked.map((item, idx) => parseBankQuestion(item, "Computer Science", "Theory of Computation & Systems", idx + 1));
   }
 
   if (pExam === "bitsat") {
-    const bitsatBank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "BITSAT");
-    const questions: Question[] = [];
-    const count = Math.min(paper.totalQuestions || 30, Math.max(15, bitsatBank.length));
-    for (let i = 0; i < count; i++) {
-      const item = bitsatBank[i % Math.max(1, bitsatBank.length)];
-      if (item) questions.push(parseBankQuestion(item, "Physics", "Mechanics & Errors", i + 1));
-    }
-    return questions;
+    const bitsatBank = allItems.filter((item) => (item.question?.exam || "").toUpperCase() === "BITSAT");
+    const count = Math.min(paper.totalQuestions || 30, 30);
+    const picked = pickDistinctQuestions(bitsatBank, count, paperSeed, paper.year);
+    return picked.map((item, idx) => parseBankQuestion(item, "Physics & Math", "BITSAT Comprehensive", idx + 1));
   }
 
   if (pExam === "upsc") {
-    const upscBank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "UPSC");
-    const questions: Question[] = [];
-    const count = Math.min(paper.totalQuestions || 25, Math.max(15, upscBank.length));
-    for (let i = 0; i < count; i++) {
-      const item = upscBank[i % Math.max(1, upscBank.length)];
-      if (item) questions.push(parseBankQuestion(item, "General Studies", "Science & Technology", i + 1));
-    }
-    return questions;
+    const upscBank = allItems.filter((item) => (item.question?.exam || "").toUpperCase() === "UPSC");
+    const count = Math.min(paper.totalQuestions || 25, 25);
+    const picked = pickDistinctQuestions(upscBank, count, paperSeed, paper.year);
+    return picked.map((item, idx) => parseBankQuestion(item, "General Studies", "Polity, Economy & Science", idx + 1));
   }
 
   if (pExam === "nda") {
-    const ndaBank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "NDA");
-    const questions: Question[] = [];
-    const count = Math.min(paper.totalQuestions || 30, Math.max(15, ndaBank.length));
-    for (let i = 0; i < count; i++) {
-      const item = ndaBank[i % Math.max(1, ndaBank.length)];
-      if (item) questions.push(parseBankQuestion(item, "Mathematics", "Sets & Logarithms", i + 1));
-    }
-    return questions;
+    const ndaBank = allItems.filter((item) => (item.question?.exam || "").toUpperCase() === "NDA");
+    const count = Math.min(paper.totalQuestions || 30, 30);
+    const picked = pickDistinctQuestions(ndaBank, count, paperSeed, paper.year);
+    return picked.map((item, idx) => parseBankQuestion(item, "Mathematics & GAT", "NDA Comprehensive", idx + 1));
   }
 
   if (pExam === "ssc") {
-    const sscBank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "SSC");
-    const fallbackBank = sscBank.length > 0 ? sscBank : allItems;
-    const questions: Question[] = [];
+    const sscBank = allItems.filter((item) => (item.question?.exam || "").toUpperCase() === "SSC");
     const count = Math.min(paper.totalQuestions || 25, 25);
-    for (let i = 0; i < count; i++) {
-      const item = fallbackBank[i % fallbackBank.length];
-      if (item) questions.push(parseBankQuestion(item, "General Awareness", "Reasoning & Quantitative", i + 1));
-    }
-    return questions;
+    const picked = pickDistinctQuestions(sscBank, count, paperSeed, paper.year);
+    return picked.map((item, idx) => parseBankQuestion(item, "General Awareness & Quant", "SSC CGL / CHSL", idx + 1));
   }
 
   if (pExam === "cat") {
-    const catBank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "CAT");
-    const fallbackBank = catBank.length > 0 ? catBank : allItems;
-    const questions: Question[] = [];
+    const catBank = allItems.filter((item) => (item.question?.exam || "").toUpperCase() === "CAT");
     const count = Math.min(paper.totalQuestions || 25, 25);
-    for (let i = 0; i < count; i++) {
-      const item = fallbackBank[i % fallbackBank.length];
-      if (item) questions.push(parseBankQuestion(item, "QA", "Quantitative Aptitude & VARC", i + 1));
-    }
-    return questions;
+    const picked = pickDistinctQuestions(catBank, count, paperSeed, paper.year);
+    return picked.map((item, idx) => parseBankQuestion(item, "Quantitative Aptitude & VARC", "CAT Comprehensive", idx + 1));
   }
 
   if (pExam === "clat") {
-    const clatBank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "CLAT");
-    const fallbackBank = clatBank.length > 0 ? clatBank : allItems;
-    const questions: Question[] = [];
+    const clatBank = allItems.filter((item) => (item.question?.exam || "").toUpperCase() === "CLAT");
     const count = Math.min(paper.totalQuestions || 25, 25);
-    for (let i = 0; i < count; i++) {
-      const item = fallbackBank[i % fallbackBank.length];
-      if (item) questions.push(parseBankQuestion(item, "Legal Reasoning", "Constitutional Law & GK", i + 1));
-    }
-    return questions;
+    const picked = pickDistinctQuestions(clatBank, count, paperSeed, paper.year);
+    return picked.map((item, idx) => parseBankQuestion(item, "Legal Reasoning", "Constitutional Law & Torts", idx + 1));
   }
 
-    if (pExam === "cuet") {
-    const cuetBank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "CUET");
-    const fallbackBank = cuetBank.length > 0 ? cuetBank : allItems;
-    const questions: Question[] = [];
+  if (pExam === "cuet") {
+    const cuetBank = allItems.filter((item) => (item.question?.exam || "").toUpperCase() === "CUET");
     const count = Math.min(paper.totalQuestions || 25, 25);
-    for (let i = 0; i < count; i++) {
-      const item = fallbackBank[i % fallbackBank.length];
-      if (item) questions.push(parseBankQuestion(item, i % 2 === 0 ? "General Test" : "English", "General Ability & Language", i + 1));
-    }
-    return questions;
+    const picked = pickDistinctQuestions(cuetBank, count, paperSeed, paper.year);
+    return picked.map((item, idx) => parseBankQuestion(item, "General Test & English", "General Ability & Language", idx + 1));
   }
 
   if (pExam === "ca") {
-    const caBank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "CA");
-    const fallbackBank = caBank.length > 0 ? caBank : allItems;
-    const questions: Question[] = [];
+    const caBank = allItems.filter((item) => (item.question?.exam || "").toUpperCase() === "CA");
     const count = Math.min(paper.totalQuestions || 25, 25);
-    for (let i = 0; i < count; i++) {
-      const item = fallbackBank[i % fallbackBank.length];
-      if (item) questions.push(parseBankQuestion(item, "Quantitative Aptitude", "Business Mathematics & Economics", i + 1));
-    }
-    return questions;
+    const picked = pickDistinctQuestions(caBank, count, paperSeed, paper.year);
+    return picked.map((item, idx) => parseBankQuestion(item, "Accounting & Business Laws", "CA Foundation Core", idx + 1));
   }
 
   // Default: JEE Main (Physics, Chemistry, Mathematics)
-  const bank = allItems.filter((item) => item.question?.exam?.toUpperCase() === "JEE_MAIN");
-  const phy = bank.filter((item) => item.question?.subject?.toLowerCase() === "physics");
-  const chem = bank.filter((item) => item.question?.subject?.toLowerCase() === "chemistry");
-  const math = bank.filter((item) => item.question?.subject?.toLowerCase() === "mathematics");
+  const bank = allItems.filter((item) => (item.question?.exam || "").toUpperCase() === "JEE_MAIN");
+  const phy = bank.filter((item) => (item.question?.subject || "").toLowerCase() === "physics");
+  const chem = bank.filter((item) => (item.question?.subject || "").toLowerCase() === "chemistry");
+  const math = bank.filter((item) => (item.question?.subject || "").toLowerCase() === "mathematics");
 
   const targetPerSubject = paper.totalQuestions >= 75 ? 25 : 10;
   const questions: Question[] = [];
 
-  for (let i = 0; i < targetPerSubject; i++) {
-    const item = phy[i % Math.max(1, phy.length)];
-    if (item) questions.push(parseBankQuestion(item, "Physics", "Physics", i + 1));
-  }
-  for (let i = 0; i < targetPerSubject; i++) {
-    const item = chem[i % Math.max(1, chem.length)];
-    if (item) questions.push(parseBankQuestion(item, "Chemistry", "Chemistry", questions.length + 1));
-  }
-  for (let i = 0; i < targetPerSubject; i++) {
-    const item = math[i % Math.max(1, math.length)];
-    if (item) questions.push(parseBankQuestion(item, "Mathematics", "Mathematics", questions.length + 1));
-  }
+  const pickedPhy = pickDistinctQuestions(phy.length > 0 ? phy : bank, targetPerSubject, paperSeed + 101, paper.year);
+  pickedPhy.forEach((item) => {
+    questions.push(parseBankQuestion(item, "Physics", "Physics", questions.length + 1));
+  });
+
+  const pickedChem = pickDistinctQuestions(chem.length > 0 ? chem : bank, targetPerSubject, paperSeed + 202, paper.year);
+  pickedChem.forEach((item) => {
+    questions.push(parseBankQuestion(item, "Chemistry", "Chemistry", questions.length + 1));
+  });
+
+  const pickedMath = pickDistinctQuestions(math.length > 0 ? math : bank, targetPerSubject, paperSeed + 303, paper.year);
+  pickedMath.forEach((item) => {
+    questions.push(parseBankQuestion(item, "Mathematics", "Mathematics", questions.length + 1));
+  });
 
   return questions;
 }
@@ -457,78 +496,72 @@ function generateQuestionsForPaper(paper: PastPaperItem): Question[] {
 function generateQuestionsForMock(mock: MockPaperItem): Question[] {
   const allItems = localBank as any[];
   const category = (mock.category || "").toLowerCase();
+  const mockSeed = hashString(`${mock.id}_${mock.title}_${mock.category}`);
   
   if (category === "physics") {
-    const phy = allItems.filter(item => item.question?.subject?.toLowerCase() === "physics");
+    const phy = allItems.filter(item => (item.question?.subject || "").toLowerCase() === "physics");
     const count = Math.min(mock.totalQuestions || 25, 30);
-    return Array.from({ length: count }, (_, i) => {
-      const item = phy[i % Math.max(1, phy.length)];
-      return parseBankQuestion(item, "Physics", mock.title, i + 1);
-    });
+    const picked = pickDistinctQuestions(phy, count, mockSeed, mock.year);
+    return picked.map((item, i) => parseBankQuestion(item, "Physics", mock.title, i + 1));
   }
   
   if (category === "chemistry") {
-    const chem = allItems.filter(item => item.question?.subject?.toLowerCase() === "chemistry");
+    const chem = allItems.filter(item => (item.question?.subject || "").toLowerCase() === "chemistry");
     const count = Math.min(mock.totalQuestions || 25, 30);
-    return Array.from({ length: count }, (_, i) => {
-      const item = chem[i % Math.max(1, chem.length)];
-      return parseBankQuestion(item, "Chemistry", mock.title, i + 1);
-    });
+    const picked = pickDistinctQuestions(chem, count, mockSeed, mock.year);
+    return picked.map((item, i) => parseBankQuestion(item, "Chemistry", mock.title, i + 1));
   }
   
   if (category === "mathematics") {
-    const math = allItems.filter(item => item.question?.subject?.toLowerCase() === "mathematics");
+    const math = allItems.filter(item => (item.question?.subject || "").toLowerCase() === "mathematics");
     const count = Math.min(mock.totalQuestions || 25, 30);
-    return Array.from({ length: count }, (_, i) => {
-      const item = math[i % Math.max(1, math.length)];
-      return parseBankQuestion(item, "Mathematics", mock.title, i + 1);
-    });
+    const picked = pickDistinctQuestions(math, count, mockSeed, mock.year);
+    return picked.map((item, i) => parseBankQuestion(item, "Mathematics", mock.title, i + 1));
   }
 
   if (category === "biology") {
-    const bio = allItems.filter(item => item.question?.subject?.toLowerCase() === "biology");
+    const bio = allItems.filter(item => (item.question?.subject || "").toLowerCase() === "biology");
     const count = Math.min(mock.totalQuestions || 45, 50);
-    return Array.from({ length: count }, (_, i) => {
-      const item = bio[i % Math.max(1, bio.length)];
-      return parseBankQuestion(item, "Biology", mock.title, i + 1);
-    });
+    const picked = pickDistinctQuestions(bio, count, mockSeed, mock.year);
+    return picked.map((item, i) => parseBankQuestion(item, "Biology", mock.title, i + 1));
   }
 
   // Full-Length or Mini Mock
-  const phy = allItems.filter(item => item.question?.subject?.toLowerCase() === "physics");
-  const chem = allItems.filter(item => item.question?.subject?.toLowerCase() === "chemistry");
-  const math = allItems.filter(item => item.question?.subject?.toLowerCase() === "mathematics");
-  const bio = allItems.filter(item => item.question?.subject?.toLowerCase() === "biology");
-
   const isNeetMock = mock.exam === "neet" || mock.title.toLowerCase().includes("neet");
+  const examFilter = isNeetMock ? "NEET" : "JEE_MAIN";
+  const bank = allItems.filter(item => (item.question?.exam || "").toUpperCase() === examFilter);
+
+  const phy = bank.filter(item => (item.question?.subject || "").toLowerCase() === "physics");
+  const chem = bank.filter(item => (item.question?.subject || "").toLowerCase() === "chemistry");
+  const math = bank.filter(item => (item.question?.subject || "").toLowerCase() === "mathematics");
+  const bio = bank.filter(item => (item.question?.subject || "").toLowerCase() === "biology");
+
   const questions: Question[] = [];
 
   if (isNeetMock) {
     const targetPerSec = mock.totalQuestions >= 180 ? 45 : 15;
-    for (let i = 0; i < targetPerSec; i++) {
-      questions.push(parseBankQuestion(phy[i % phy.length], "Physics", "Physics", questions.length + 1));
-    }
-    for (let i = 0; i < targetPerSec; i++) {
-      questions.push(parseBankQuestion(chem[i % chem.length], "Chemistry", "Chemistry", questions.length + 1));
-    }
-    for (let i = 0; i < targetPerSec; i++) {
-      questions.push(parseBankQuestion(bio[i % bio.length], "Botany", "Botany", questions.length + 1));
-    }
-    for (let i = 0; i < targetPerSec; i++) {
-      questions.push(parseBankQuestion(bio[(i + targetPerSec) % bio.length], "Zoology", "Zoology", questions.length + 1));
-    }
+    const pickedPhy = pickDistinctQuestions(phy.length > 0 ? phy : allItems, targetPerSec, mockSeed + 101, mock.year);
+    pickedPhy.forEach((item) => questions.push(parseBankQuestion(item, "Physics", "Physics", questions.length + 1)));
+
+    const pickedChem = pickDistinctQuestions(chem.length > 0 ? chem : allItems, targetPerSec, mockSeed + 202, mock.year);
+    pickedChem.forEach((item) => questions.push(parseBankQuestion(item, "Chemistry", "Chemistry", questions.length + 1)));
+
+    const pickedBot = pickDistinctQuestions(bio, targetPerSec, mockSeed + 303, mock.year);
+    pickedBot.forEach((item) => questions.push(parseBankQuestion(item, "Botany", "Botany", questions.length + 1)));
+
+    const pickedZoo = pickDistinctQuestions(bio, targetPerSec, mockSeed + 404, mock.year);
+    pickedZoo.forEach((item) => questions.push(parseBankQuestion(item, "Zoology", "Zoology", questions.length + 1)));
   } else {
     // JEE Main format
     const targetPerSec = mock.totalQuestions >= 75 ? 25 : 10;
-    for (let i = 0; i < targetPerSec; i++) {
-      questions.push(parseBankQuestion(phy[i % phy.length], "Physics", "Physics", questions.length + 1));
-    }
-    for (let i = 0; i < targetPerSec; i++) {
-      questions.push(parseBankQuestion(chem[i % chem.length], "Chemistry", "Chemistry", questions.length + 1));
-    }
-    for (let i = 0; i < targetPerSec; i++) {
-      questions.push(parseBankQuestion(math[i % math.length], "Mathematics", "Mathematics", questions.length + 1));
-    }
+    const pickedPhy = pickDistinctQuestions(phy.length > 0 ? phy : allItems, targetPerSec, mockSeed + 101, mock.year);
+    pickedPhy.forEach((item) => questions.push(parseBankQuestion(item, "Physics", "Physics", questions.length + 1)));
+
+    const pickedChem = pickDistinctQuestions(chem.length > 0 ? chem : allItems, targetPerSec, mockSeed + 202, mock.year);
+    pickedChem.forEach((item) => questions.push(parseBankQuestion(item, "Chemistry", "Chemistry", questions.length + 1)));
+
+    const pickedMath = pickDistinctQuestions(math.length > 0 ? math : allItems, targetPerSec, mockSeed + 303, mock.year);
+    pickedMath.forEach((item) => questions.push(parseBankQuestion(item, "Mathematics", "Mathematics", questions.length + 1)));
   }
 
   return questions;
@@ -576,7 +609,7 @@ function generateQuestionsForChapter(chapter: ChapterPYQItem): Question[] {
     const itemExam = (q?.exam || "").toUpperCase();
     if (examUpper === "JEE" && itemExam !== "JEE_MAIN") return false;
     if (examUpper === "NEET" && itemExam !== "NEET") return false;
-    if (["GATE", "BITSAT", "UPSC", "NDA"].includes(examUpper) && itemExam !== examUpper) return false;
+    if (["GATE", "BITSAT", "UPSC", "NDA", "SSC", "CAT", "CLAT", "CUET", "CA"].includes(examUpper) && itemExam !== examUpper) return false;
     return true;
   });
 
@@ -590,7 +623,10 @@ function generateQuestionsForChapter(chapter: ChapterPYQItem): Question[] {
     matched = bank.length > 0 ? bank.slice(0, 15) : allItems.slice(0, 15);
   }
 
-  return matched.slice(0, Math.min(matched.length, 15)).map((item, idx) => {
+  const seed = hashString(`${chapter.id}_${chapter.name}`);
+  const picked = pickDistinctQuestions(matched, Math.min(matched.length, 15), seed);
+
+  return picked.map((item, idx) => {
     return parseBankQuestion(item, chapter.subject, chapter.name, idx + 1);
   });
 }

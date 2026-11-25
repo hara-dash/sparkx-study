@@ -997,7 +997,14 @@ export function SparkSkoreEngine() {
                     Q{activeIndex + 1}
                   </span>
                   <div className="text-sm md:text-base font-medium text-foreground leading-relaxed flex-1">
-                    <MathText text={activeQuestion.question.text} />
+                    <MathText
+                      text={
+                        activeQuestion.question.html &&
+                        (activeQuestion.question.html.includes("<mjx-container") || activeQuestion.question.html.includes("<img"))
+                          ? activeQuestion.question.html
+                          : activeQuestion.question.text
+                      }
+                    />
                   </div>
                 </div>
 
@@ -1033,7 +1040,14 @@ export function SparkSkoreEngine() {
                               {oIdx + 1}
                             </span>
                             <div className="font-medium text-foreground leading-snug min-w-0">
-                              <MathText text={opt.text || opt.html?.replace(/<[^>]+>/g, "") || ""} isOption />
+                              <MathText
+                                text={
+                                  opt.html && (opt.html.includes("<mjx-container") || opt.html.includes("<img"))
+                                    ? opt.html
+                                    : opt.text || opt.html?.replace(/<[^>]+>/g, "") || ""
+                                }
+                                isOption
+                              />
                             </div>
                           </div>
                           {isSelected && (
