@@ -21,7 +21,12 @@ export function useIsPremium() {
   return useQuery({
     queryKey: ["premium-status", user?.id, isAdmin],
     enabled: !!user,
-    staleTime: 5_000,
+    staleTime: 0,
+    refetchInterval: (query) => {
+      // Poll every 12s if not yet premium, so VIP grants are picked up without a page reload
+      if (!query.state.data) return 12_000;
+      return false;
+    },
     queryFn: async () => {
       if (!user) return false;
 

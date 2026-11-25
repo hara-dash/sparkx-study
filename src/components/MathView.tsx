@@ -27,10 +27,17 @@ export function preprocessMathText(raw: string): string {
     return "$" + body.trim() + "$";
   });
 
-  // 3. Handle raw \begin{array} or \begin{aligned} outside math delimiters
-  s = s.replace(/(?<!\$\$|\$)\\begin\{(array|aligned|matrix|pmatrix|bmatrix)\}([\s\S]*?)\\end\{\1\}(?!\$\$|\$)/g, (match) => {
-    return "$$\n" + match + "\n$$";
-  });
+  // 3. Handle raw \begin{array} or \begin{aligned} outside math delimiters (skip already-delimited $$...$$ or \[...\] blocks)
+  const parts = s.split(/(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\])/g);
+  s = parts
+    .map((part, idx) => {
+      if (idx % 2 === 1) return part; // Already inside $$...$$ or \[...\]
+      return part.replace(
+        /\\begin\{(array|aligned|matrix|pmatrix|bmatrix)\}([\s\S]*?)\\end\{\1\}/g,
+        (match) => "\n$$\n" + match + "\n$$\n"
+      );
+    })
+    .join("");
 
   // 4. Normalize common HTML entities (preserve <mjx-container> and <img> for MathJax SVG / diagram questions)
   s = s
@@ -45,14 +52,16 @@ export function preprocessMathText(raw: string): string {
 }
 
 /**
- * Converts plain TeX \matrix{ ... \cr ... } (including nested braces) into \begin{matrix} ... \end{matrix}.
+ * Converts plain TeX \matrix{ ... \cr ... } or \eqalign{ ... \cr ... } (including nested braces)
+ * into \begin{env} ... \end{env}.
  */
-function convertPlainTexMatrix(input: string): string {
+function convertPlainTexEnv(input: string, cmd: string, envName: string): string {
   let out = input;
-  let idx = out.indexOf("\\matrix{");
+  const token = `\\${cmd}{`;
+  let idx = out.indexOf(token);
   while (idx !== -1) {
     let depth = 0;
-    let start = idx + "\\matrix{".length;
+    const start = idx + token.length;
     let end = -1;
     for (let i = start - 1; i < out.length; i++) {
       if (out[i] === "{") depth++;
@@ -66,8 +75,59 @@ function convertPlainTexMatrix(input: string): string {
     }
     if (end === -1) break;
     const inner = out.slice(start, end).replace(/\\cr\s*/g, "\\\\ ");
-    out = out.slice(0, idx) + `\\begin{matrix}${inner}\\end{matrix}` + out.slice(end + 1);
-    idx = out.indexOf("\\matrix{", idx + 14);
+    const replacement = `\\begin{${envName}}${inner}\\end{${envName}}`;
+    out = out.slice(0, idx) + replacement + out.slice(end + 1);
+    idx = out.indexOf(token, idx + replacement.length);
+  }
+  return out;
+}
+
+/**
+ * Converts plain TeX \buildrel <top> \over \longrightarrow (or \rightarrow) with nested braces
+ * into KaTeX \xrightarrow{<top>} (or \longrightarrow).
+ */
+function convertBuildrel(input: string): string {
+  let out = input;
+  let idx = out.indexOf("\\buildrel");
+  while (idx !== -1) {
+    let pos = idx + "\\buildrel".length;
+    while (pos < out.length && /\s/.test(out[pos])) pos++;
+    let label = "";
+    if (out[pos] === "{") {
+      let depth = 0;
+      const start = pos + 1;
+      let end = -1;
+      for (let i = pos; i < out.length; i++) {
+        if (out[i] === "{") depth++;
+        else if (out[i] === "}") {
+          depth--;
+          if (depth === 0) {
+            end = i;
+            break;
+          }
+        }
+      }
+      if (end === -1) break;
+      label = out.slice(start, end).trim();
+      pos = end + 1;
+    } else {
+      const m = out.slice(pos).match(/^(\\[a-zA-Z,;:!]+|[^\s\\]+)/);
+      if (!m) break;
+      label = m[1];
+      pos += m[1].length;
+    }
+    const rest = out.slice(pos);
+    const overMatch = rest.match(/^\s*\\over\s*\\(longrightarrow|rightarrow)/);
+    if (!overMatch) {
+      idx = out.indexOf("\\buildrel", idx + 9);
+      continue;
+    }
+    const endPos = pos + overMatch[0].length;
+    const cleanLabel = label.replace(/^\\[,;:!]$/, "").trim();
+    const arrow = overMatch[1] === "longrightarrow" ? "\\longrightarrow" : "\\rightarrow";
+    const rep = cleanLabel ? `\\xrightarrow{${cleanLabel}}` : arrow;
+    out = out.slice(0, idx) + rep + out.slice(endPos);
+    idx = out.indexOf("\\buildrel", idx + rep.length);
   }
   return out;
 }
@@ -78,19 +138,21 @@ function convertPlainTexMatrix(input: string): string {
 export function cleanLatexMath(raw: string): string {
   if (!raw) return "";
   let s = raw
+    .replace(/^\$+|\$+$/g, "")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
-    .replace(/_\s*\\limits/g, "\\limits")
-    .replace(/\^\s*\\limits/g, "\\limits")
+    .replace(/_\s*\\limits/g, "_")
+    .replace(/\^\s*\\limits/g, "^")
+    .replace(/\\limits/g, "")
     .replace(/~+/g, "\\ ")
     .replace(/\\degree/g, "^\\circ")
     .replace(/\\Omeg(?![a-zA-Z])/g, "\\Omega")
     .replace(/\\begin\{equation\}/g, "\\begin{aligned}")
     .replace(/\\end\{equation\}/g, "\\end{aligned}")
-    // Fix fill-in-the-blank placeholders in math mode
-    .replace(/_{2,}/g, "\\underline{\\quad\\quad}")
+    // Fix fill-in-the-blank placeholders in math mode (both ____ and \_\_\_\_\)
+    .replace(/(?:\\_|_){2,}\\?/g, "\\underline{\\quad\\quad}")
     // Fix trailing dangling ^ or _ at end of math block
     .replace(/[\^_]\s*$/g, "")
     // Fix superscript without curly braces like x^\left( ... \right) -> x^{\left( ... \right)}
@@ -100,37 +162,24 @@ export function cleanLatexMath(raw: string): string {
     .replace(/\\ominus/g, "^{\\circ}")
     // Strip stray leading \right
     .replace(/^\s*\\right[)\]}.]\s*/g, "")
-    // TeX arrow with condition: \buildrel {uv} \over \longrightarrow
-    .replace(/\\buildrel\s*(\\\w+|\{[^}]*\})\s*\\over\s*\\longrightarrow/g, (_m, label) => {
-      const cleanLabel = label.startsWith("{") && label.endsWith("}") ? label.slice(1, -1) : label;
-      return cleanLabel ? `\\xrightarrow{${cleanLabel}}` : "\\longrightarrow";
-    })
-    .replace(/\\buildrel\s*\{\}\s*\\over\s*\\longrightarrow/g, "\\longrightarrow")
-    .replace(/\\buildrel\s*(\\\w+|\{[^}]*\})\s*\\over\s*\\rightarrow/g, (_m, label) => {
-      const cleanLabel = label.startsWith("{") && label.endsWith("}") ? label.slice(1, -1) : label;
-      return cleanLabel ? `\\xrightarrow{${cleanLabel}}` : "\\rightarrow";
-    })
-    // Free radicals \mathop C\limits^\bullet -> C^{\bullet}
-    .replace(/\\mathop\s*([a-zA-Z]+)\\limits\^\s*\\bullet/g, "$1^{\\bullet}")
-    .replace(/\\mathop\s*([a-zA-Z]+)\\limits\^/g, "$1^");
+    // Plain TeX \root N \of X -> \sqrt[N]{X}
+    .replace(/\\root\s*([a-zA-Z0-9]+|\{[^}]*\})\s*\\of\s*/g, "\\sqrt[$1]")
+    // Free radicals \mathop C\limits^\bullet -> C^{\bullet} (note: \limits already stripped above)
+    .replace(/\\mathop\s*([a-zA-Z]+)(?:\\limits)?\^\s*\\bullet/g, "$1^{\\bullet}")
+    .replace(/\\mathop\s*([a-zA-Z]+)(?:\\limits)?\^/g, "$1^");
 
-  // Handle plain TeX \matrix{ ... \cr } -> \begin{matrix} ... \end{matrix} (with balanced braces)
-  s = convertPlainTexMatrix(s);
+  // Handle plain TeX \buildrel ... \over \longrightarrow (including nested braces)
+  s = convertBuildrel(s);
 
-  // Balance \left and \right exactly
-  const leftMatches = (s.match(/\\left/g) || []).length;
-  const rightMatches = (s.match(/\\right/g) || []).length;
-  if (leftMatches > rightMatches) {
-    s += "\\right.".repeat(leftMatches - rightMatches);
-  } else if (rightMatches > leftMatches) {
-    let diff = rightMatches - leftMatches;
-    while (diff > 0 && s.includes("\\right.")) {
-      s = s.replace(/\\right\./, "");
-      diff--;
-    }
-    if (diff > 0) {
-      s = s.replace(/\\right([)\]}])/g, "$1");
-    }
+  // Handle plain TeX \matrix{ ... \cr } and \eqalign{ ... \cr } (with balanced braces)
+  s = convertPlainTexEnv(s, "matrix", "matrix");
+  s = convertPlainTexEnv(s, "eqalign", "aligned");
+
+  // If \left and \right are unbalanced, strip \left / \right sizing wrappers so nested { } groups don't fail KaTeX
+  const leftMatches = (s.match(/\\left(?![a-zA-Z])/g) || []).length;
+  const rightMatches = (s.match(/\\right(?![a-zA-Z])/g) || []).length;
+  if (leftMatches !== rightMatches) {
+    s = s.replace(/\\(?:left|right)\./g, "").replace(/\\(?:left|right)(?![a-zA-Z])/g, "");
   }
 
   return s;
@@ -208,12 +257,24 @@ export function renderMathToHtml(text: string): string {
     try {
       return katex.renderToString(inner, {
         displayMode: isDisplay,
-        throwOnError: true, // Throw so catch cleanly activates fallbackHumanReadable without raw red text
+        throwOnError: true, // Throw so catch cleanly activates retry / fallbackHumanReadable without raw red text
         strict: false,
       });
     } catch {
-      const readable = fallbackHumanReadable(inner);
-      return `<span class="font-medium text-foreground inline-block px-0.5">${readable}</span>`;
+      // Retry once after stripping \left/\right sizing wrappers (handles mismatched \left( ... ) inside groups)
+      try {
+        const stripped = inner
+          .replace(/\\(?:left|right)\./g, "")
+          .replace(/\\(?:left|right)(?![a-zA-Z])/g, "");
+        return katex.renderToString(stripped, {
+          displayMode: isDisplay,
+          throwOnError: true,
+          strict: false,
+        });
+      } catch {
+        const readable = fallbackHumanReadable(inner);
+        return `<span class="font-medium text-foreground inline-block px-0.5">${readable}</span>`;
+      }
     }
   });
 }
@@ -274,6 +335,17 @@ export const MathView: React.FC<MathViewProps> = ({ text, className = "", isOpti
       };
     });
   }, [text, isOption]);
+
+  // If text contains raw MathJax SVGs or image diagrams, skip ALL KaTeX processing and pass through directly.
+  // This prevents the LaTeX regex from corrupting SVG attributes containing '$' or other special chars.
+  if (text && (text.includes("<mjx-container") || text.includes("<svg") || text.includes("<img"))) {
+    return (
+      <div
+        className={`math-content font-sans leading-relaxed overflow-x-auto max-w-full scrollbar-none ${className}`}
+        dangerouslySetInnerHTML={{ __html: text }}
+      />
+    );
+  }
 
   if (isOption || structuredBlocks.length <= 1) {
     const html = renderMathToHtml(text || "");
