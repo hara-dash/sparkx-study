@@ -60,9 +60,11 @@ export function useBranding() {
       ? "custom"
       : "official";
 
+  const rawName = typeof raw.name === 'string' ? raw.name.trim().slice(0, 30) : '';
+  const rawShortName = typeof raw.shortName === 'string' ? raw.shortName.trim().slice(0, 20) : '';
   const b: BrandCfg = {
-    name: typeof raw.name === 'string' ? raw.name.trim().slice(0, 30) || BRAND_DEFAULTS.name : BRAND_DEFAULTS.name,
-    shortName: typeof raw.shortName === 'string' ? raw.shortName.trim().slice(0, 20) || BRAND_DEFAULTS.shortName : BRAND_DEFAULTS.shortName,
+    name: !rawName || rawName.toLowerCase() === 'study spark' ? BRAND_DEFAULTS.name : rawName,
+    shortName: !rawShortName || rawShortName.toLowerCase() === 'study spark' ? BRAND_DEFAULTS.shortName : rawShortName,
     tagline: typeof raw.tagline === 'string' ? raw.tagline.slice(0, 60) : BRAND_DEFAULTS.tagline,
     logo: rawLogo,
     pwaLogo: rawPwaLogo,
