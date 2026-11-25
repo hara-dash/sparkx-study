@@ -567,35 +567,161 @@ function generateQuestionsForMock(mock: MockPaperItem): Question[] {
   return questions;
 }
 
+const CHAPTER_SLUG_MAP: Record<string, string[]> = {
+  // Physics
+  "units-and-dimensions": ["units-and-measurements", "units-and-measurement", "units-and-measurement-and-dimensions"],
+  "errors-in-measurement": ["units-and-measurement", "units-and-measurements", "units-and-measurement-and-dimensions"],
+  "mechanical-properties-of-solids": ["properties-of-matter"],
+  "mechanical-properties-of-fluids": ["properties-of-matter"],
+  "thermal-properties-of-matter": ["heat-and-thermodynamics", "properties-of-matter"],
+  "physics:thermodynamics": ["heat-and-thermodynamics"],
+  "kinetic-theory-of-gases": ["heat-and-thermodynamics", "gaseous-state"],
+  "electric-charges-and-fields": ["electrostatics"],
+  "electrostatic-potential-and-capacitance": ["electrostatics", "capacitor"],
+  "magnetism": ["magnetics", "moving-charges-and-magnetism", "magnetism-and-matter", "magnetic-properties-of-matter"],
+  "moving-charges-and-magnetism": ["moving-charges-and-magnetism", "magnetics"],
+  "ray-optics": ["geometrical-optics"],
+  "atoms": ["atoms-and-nuclei"],
+  "nuclei": ["atoms-and-nuclei"],
+  "dual-nature-of-matter-and-radiation": ["dual-nature-of-radiation-and-matter", "dual-nature-of-radiation"],
+  "experimental-skills": ["units-and-measurements", "units-and-measurement", "geometrical-optics", "current-electricity"],
+  "work-energy-and-power": ["work-energy-and-power", "work-power-and-energy"],
+  // Chemistry
+  "mole-concept": ["some-basic-concepts-of-chemistry"],
+  "atomic-structure": ["structure-of-atom", "atoms-and-nuclei"],
+  "states-of-matter": ["gaseous-state", "solid-state"],
+  "ionic-equilibrium": ["ionic-equilibrium", "ionic-equilibrum"],
+  "general-organic-chemistry-goc": ["basics-of-organic-chemistry", "some-basic-concepts-of-organic-chemistry"],
+  "alcohols-phenols-and-ethers": ["alcohols-phenols-and-ethers", "alcohol-phenols-and-ethers"],
+  "aldehydes-and-ketones": ["aldehydes-ketones-and-carboxylic-acids"],
+  "carboxylic-acids": ["aldehydes-ketones-and-carboxylic-acids"],
+  "amines": ["compounds-containing-nitrogen", "organic-compounds-containing-nitrogen"],
+  "periodic-table": ["periodic-table-and-periodicity"],
+  "chemical-bonding": ["chemical-bonding-and-molecular-structure"],
+  "d-block-elements": ["d-and-f-block-elements"],
+  "f-block-elements": ["d-and-f-block-elements"],
+  "metallurgy": ["isolation-of-elements", "processes-of-isolation-of-elements"],
+  "qualitative-analysis": ["salt-analysis", "practical-organic-chemistry"],
+  "purification-and-characterisation-of-organic-compounds": ["practical-organic-chemistry", "basics-of-organic-chemistry"],
+  "chemical-kinetics": ["chemical-kinetics", "chemical-kinetics-and-nuclear-chemistry"],
+  // Mathematics
+  "sets-relations-and-functions": ["sets-and-relations", "functions"],
+  "quadratic-equations": ["quadratic-equation-and-inequalities"],
+  "matrices": ["matrices-and-determinants"],
+  "determinants": ["matrices-and-determinants"],
+  "mathematical-induction": ["sequences-and-series", "binomial-theorem"],
+  "straight-lines": ["straight-lines-and-pair-of-straight-lines"],
+  "pair-of-straight-lines": ["straight-lines-and-pair-of-straight-lines"],
+  "trigonometric-ratios": ["trigonometric-ratio-and-identites"],
+  "trigonometric-identities": ["trigonometric-ratio-and-identites"],
+  "trigonometric-equations": ["trigonometric-functions-and-equations"],
+  "heights-and-distances": ["height-and-distance"],
+  "limits": ["limits-continuity-and-differentiability"],
+  "continuity": ["limits-continuity-and-differentiability"],
+  "differentiability": ["limits-continuity-and-differentiability", "differentiation"],
+  "area-under-curve": ["area-under-the-curves"],
+  "indefinite-integration": ["indefinite-integrals"],
+  "vectors": ["vector-algebra"],
+  "conic-sections": ["parabola", "ellipse", "hyperbola", "circle"],
+  "integral-calculus": ["indefinite-integrals", "definite-integration", "area-under-the-curves"],
+  "differential-calculus": ["differentiation", "application-of-derivatives", "limits-continuity-and-differentiability"],
+  "three-dimensional-geometry": ["3d-geometry"],
+  // NEET Botany & Zoology
+  "genetics-molecular-basis-of-inheritance": ["principles-of-inheritance-and-variation", "molecular-basis-of-inheritance"],
+  "ecology-biodiversity-conservation": ["ecosystem", "organisms-and-populations", "biodiversity-and-conservation", "environmental-issues"],
+  "plant-physiology-photosynthesis": ["photosynthesis-in-higher-plants", "respiration-in-plants", "plant-growth-and-development", "transport-in-plants", "mineral-nutrition"],
+  "cell-structure-biomolecules-cell-division": ["cell-the-unit-of-life", "cell-cycle-and-cell-division", "biomolecules"],
+  "biotechnology-principles-applications": ["biotechnology-principles-and-processes", "biotechnology-and-its-applications"],
+  "plant-kingdom-biological-classification": ["the-living-world", "biological-classification", "plant-kingdom"],
+  "morphology-anatomy-of-flowering-plants": ["morphology-of-flowering-plants", "anatomy-of-flowering-plants", "sexual-reproduction-in-flowering-plants"],
+  "human-physiology-organ-systems": ["digestion-and-absorption", "breathing-and-exchange-of-gases", "body-fluids-and-its-circulation", "excretory-products-and-their-elimination", "locomotion-and-movement", "neural-control-and-coordination", "chemical-coordination-and-integration"],
+  "reproduction-in-organisms-human-reproduction": ["reproduction-in-organisms", "human-reproduction", "reproductive-health"],
+  "evolution-origin-of-life": ["evolution"],
+  "human-health-diseases-immunity": ["human-health-and-diseases", "microbes-in-human-welfare"],
+  "structural-organisation-in-animals-frog-cockroach": ["structural-organisation-in-animals"],
+  "animal-kingdom-non-chordates-to-chordates": ["animal-kingdom"],
+  // CHAPTER_PYQS IDs
+  "phy-kinematics": ["motion-in-a-straight-line", "motion-in-a-plane", "laws-of-motion"],
+  "phy-rotational": ["rotational-motion", "gravitation", "center-of-mass", "center-of-mass-and-collision"],
+  "phy-current": ["current-electricity", "moving-charges-and-magnetism", "magnetics", "electromagnetic-induction"],
+  "phy-optics": ["geometrical-optics", "wave-optics"],
+  "phy-thermo": ["heat-and-thermodynamics"],
+  "phy-modern": ["atoms-and-nuclei", "dual-nature-of-radiation-and-matter", "dual-nature-of-radiation", "semiconductor-electronics", "electronic-devices"],
+  "chem-bonding": ["chemical-bonding-and-molecular-structure"],
+  "chem-thermo": ["thermodynamics", "chemical-equilibrium", "ionic-equilibrium", "ionic-equilibrum"],
+  "chem-coord": ["coordination-compounds", "isolation-of-elements", "processes-of-isolation-of-elements"],
+  "chem-organic": ["basics-of-organic-chemistry", "some-basic-concepts-of-organic-chemistry", "hydrocarbons", "aldehydes-ketones-and-carboxylic-acids"],
+  "chem-electro": ["electrochemistry", "chemical-kinetics", "chemical-kinetics-and-nuclear-chemistry"],
+  "chem-pblock": ["p-block-elements", "d-and-f-block-elements"],
+  "math-calculus": ["limits-continuity-and-differentiability", "differentiation", "application-of-derivatives", "indefinite-integrals", "definite-integration", "differential-equations"],
+  "math-conics": ["circle", "parabola", "ellipse", "hyperbola"],
+  "math-matrices": ["matrices-and-determinants"],
+  "math-vectors": ["vector-algebra", "3d-geometry"],
+  "math-prob": ["probability", "statistics"],
+  "math-complex": ["complex-numbers", "quadratic-equation-and-inequalities"],
+  "bio-physio": ["digestion-and-absorption", "breathing-and-exchange-of-gases", "body-fluids-and-its-circulation", "excretory-products-and-their-elimination", "locomotion-and-movement", "neural-control-and-coordination", "chemical-coordination-and-integration"],
+  "bio-genetics": ["principles-of-inheritance-and-variation", "molecular-basis-of-inheritance"],
+  "bio-ecology": ["ecosystem", "organisms-and-populations", "biodiversity-and-conservation", "environmental-issues"],
+  "bio-plant": ["photosynthesis-in-higher-plants", "respiration-in-plants", "plant-growth-and-development", "transport-in-plants", "mineral-nutrition"],
+  "bio-cell": ["cell-the-unit-of-life", "cell-cycle-and-cell-division", "biomolecules"],
+  "bio-repro": ["reproduction-in-organisms", "human-reproduction", "reproductive-health", "sexual-reproduction-in-flowering-plants"],
+};
+
+function matchSubject(itemSubject: string, targetSubject: string): boolean {
+  const qSubj = (itemSubject || "").toLowerCase();
+  const subj = (targetSubject || "").toLowerCase();
+  if (subj.includes("phys")) return qSubj.includes("phys");
+  if (subj.includes("chem")) return qSubj.includes("chem");
+  if (subj.includes("math")) return qSubj.includes("math");
+  if (subj.includes("bio") || subj.includes("bot") || subj.includes("zoo")) return qSubj.includes("bio");
+  return true;
+}
+
+function resolveTargetChapterSlugs(slugOrId: string, subject: string, name: string): Set<string> {
+  const subjKey = subject.toLowerCase().includes("phys")
+    ? "physics"
+    : subject.toLowerCase().includes("chem")
+    ? "chemistry"
+    : subject.toLowerCase().includes("math")
+    ? "mathematics"
+    : "biology";
+  const scopedKey = `${subjKey}:${slugOrId}`;
+  const mapped = CHAPTER_SLUG_MAP[scopedKey] || CHAPTER_SLUG_MAP[slugOrId] || [];
+  const normalizedNameSlug = name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return new Set([slugOrId.toLowerCase(), normalizedNameSlug, ...mapped]);
+}
+
 function generateQuestionsForChapterWise(chapter: ChapterWiseItem, limit: number = 20): Question[] {
   const allItems = localBank as any[];
-  const subj = (chapter.subject || "").toLowerCase();
-  
-  let subjectBank = allItems.filter((item) => {
-    const qSubj = (item.question?.subject || "").toLowerCase();
-    if (subj.includes("phys")) return qSubj.includes("phys");
-    if (subj.includes("chem")) return qSubj.includes("chem");
-    if (subj.includes("math")) return qSubj.includes("math");
-    if (subj.includes("bio") || subj.includes("bot") || subj.includes("zoo")) return qSubj.includes("bio");
-    return true;
-  });
+  const subjectBank = allItems.filter((item) => matchSubject(item.question?.subject || "", chapter.subject));
+  const targetSlugs = resolveTargetChapterSlugs(chapter.slug, chapter.subject, chapter.name);
 
-  const searchKeywords = [
-    ...chapter.name.toLowerCase().split(/[\s,–-]+/).filter(w => w.length > 3),
-    ...(chapter.importantTopics || []).flatMap(t => t.toLowerCase().split(/[\s,–-]+/).filter(w => w.length > 3))
-  ];
-
+  // 1. Exact chapter-slug match within the same subject
   let matched = subjectBank.filter((item) => {
-    const hay = `${item.question?.chapter || ""} ${item.question?.topic || ""} ${item.question?.text || ""}`.toLowerCase();
-    return searchKeywords.some(k => hay.includes(k));
+    const qCh = String(item.question?.chapter || "").toLowerCase().trim();
+    return qCh && targetSlugs.has(qCh);
   });
 
+  // 2. Fallback: match chapter/topic metadata (NEVER q.text body) using specific multi-char words
   if (matched.length < 5) {
-    matched = subjectBank.length > 0 ? subjectBank.slice(0, limit) : allItems.slice(0, limit);
+    const specificWords = chapter.name
+      .toLowerCase()
+      .split(/[\s,–&()-]+/)
+      .filter((w) => w.length > 4 && !["other", "basics", "laws", "theory", "system", "systems", "principles", "properties", "matter", "elements", "compounds", "reactions", "equations", "functions"].includes(w));
+    const metaMatched = subjectBank.filter((item) => {
+      const meta = `${item.question?.chapter || ""} ${item.question?.topic || ""}`.toLowerCase();
+      return specificWords.some((w) => meta.includes(w));
+    });
+    if (metaMatched.length > matched.length) matched = metaMatched;
   }
 
-  const sliceCount = Math.min(matched.length, limit);
-  return matched.slice(0, sliceCount).map((item, idx) => {
+  if (matched.length === 0) {
+    matched = subjectBank.slice(0, limit);
+  }
+
+  const seed = hashString(`cw_${chapter.id}_${chapter.slug}`);
+  const picked = pickDistinctQuestions(matched, Math.min(matched.length, limit), seed);
+  return picked.map((item, idx) => {
     return parseBankQuestion(item, chapter.subject, chapter.name, idx + 1);
   });
 }
@@ -604,7 +730,7 @@ function generateQuestionsForChapter(chapter: ChapterPYQItem): Question[] {
   const allItems = localBank as any[];
   const examUpper = chapter.exam.toUpperCase();
 
-  const bank = allItems.filter((item) => {
+  const examBank = allItems.filter((item) => {
     const q = item.question;
     const itemExam = (q?.exam || "").toUpperCase();
     if (examUpper === "JEE" && itemExam !== "JEE_MAIN") return false;
@@ -613,14 +739,41 @@ function generateQuestionsForChapter(chapter: ChapterPYQItem): Question[] {
     return true;
   });
 
-  const kw = chapter.name.toLowerCase().split(/\s+/).filter((w) => w.length > 3);
-  let matched = bank.filter((item) => {
-    const text = `${item.question?.chapter || ""} ${item.question?.topic || ""} ${item.question?.text || ""}`.toLowerCase();
-    return kw.some((word) => text.includes(word));
+  const subjectBank = examBank.filter((item) => matchSubject(item.question?.subject || "", chapter.subject));
+  const pool = subjectBank.length > 0 ? subjectBank : examBank;
+  const targetSlugs = resolveTargetChapterSlugs(chapter.id, chapter.subject, chapter.name);
+
+  // 1. Exact chapter slug match
+  let matched = pool.filter((item) => {
+    const qCh = String(item.question?.chapter || "").toLowerCase().trim();
+    return qCh && targetSlugs.has(qCh);
   });
 
+  // 2. Fallback to same-subject across all exams if exact chapter exists in JEE/NEET bank
+  if (matched.length < 5 && (examUpper === "JEE" || examUpper === "NEET")) {
+    const crossExam = allItems.filter((item) => {
+      if (!matchSubject(item.question?.subject || "", chapter.subject)) return false;
+      const qCh = String(item.question?.chapter || "").toLowerCase().trim();
+      return qCh && targetSlugs.has(qCh);
+    });
+    if (crossExam.length > matched.length) matched = crossExam;
+  }
+
+  // 3. Fallback for non-JEE/NEET exams using chapter/topic/importantTopics metadata
   if (matched.length < 5) {
-    matched = bank.length > 0 ? bank.slice(0, 15) : allItems.slice(0, 15);
+    const kw = [
+      ...chapter.name.toLowerCase().split(/[\s,&()-]+/).filter((w) => w.length > 3),
+      ...(chapter.importantTopics || []).flatMap((t) => t.toLowerCase().split(/[\s,&()-]+/).filter((w) => w.length > 3)),
+    ];
+    const metaMatched = pool.filter((item) => {
+      const meta = `${item.question?.chapter || ""} ${item.question?.topic || ""} ${item.question?.text || ""}`.toLowerCase();
+      return kw.some((word) => meta.includes(word));
+    });
+    if (metaMatched.length > matched.length) matched = metaMatched;
+  }
+
+  if (matched.length === 0) {
+    matched = pool.slice(0, 15);
   }
 
   const seed = hashString(`${chapter.id}_${chapter.name}`);

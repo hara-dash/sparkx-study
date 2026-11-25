@@ -78,6 +78,26 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     "slug": "motion-in-a-straight-line"
   },
   {
+    "id": "jp-phy-104",
+    "chapterId": 104,
+    "name": "Motion in a Plane",
+    "subject": "Physics",
+    "exam": "jee",
+    "pyqCount": 105,
+    "approvedCount": 125,
+    "mockCount": 20,
+    "weightage": "9% Weightage",
+    "importantTopics": [
+      "Projectile motion",
+      "Uniform circular motion",
+      "Scalars and vectors",
+      "Addition and resolution of vectors",
+      "Dot product and cross product"
+    ],
+    "totalTopicsCount": 6,
+    "slug": "motion-in-a-plane"
+  },
+  {
     "id": "jp-phy-7",
     "chapterId": 7,
     "name": "Laws of Motion",
@@ -178,44 +198,24 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     "slug": "mechanical-properties-of-solids"
   },
   {
-    "id": "jp-phy-12",
-    "chapterId": 12,
-    "name": "Oscillations",
+    "id": "jp-phy-101",
+    "chapterId": 101,
+    "name": "Mechanical Properties of Fluids",
     "subject": "Physics",
     "exam": "jee",
-    "pyqCount": 132,
-    "approvedCount": 154,
+    "pyqCount": 116,
+    "approvedCount": 138,
     "mockCount": 22,
-    "weightage": "12% Weightage",
+    "weightage": "10% Weightage",
     "importantTopics": [
-      "SHM",
-      "Energy in SHM",
-      "Damped oscillations",
-      "Oscillations Other",
-      "Simple pendulum"
+      "Viscosity",
+      "Surface tension",
+      "Bernoulli's theorem",
+      "Pascal's law",
+      "Capillary rise"
     ],
-    "totalTopicsCount": 6,
-    "slug": "oscillations"
-  },
-  {
-    "id": "jp-phy-13",
-    "chapterId": 13,
-    "name": "Waves",
-    "subject": "Physics",
-    "exam": "jee",
-    "pyqCount": 90,
-    "approvedCount": 109,
-    "mockCount": 19,
-    "weightage": "8% Weightage",
-    "importantTopics": [
-      "Wave motion",
-      "Sound waves",
-      "Doppler effect",
-      "Waves Other",
-      "Standing waves and harmonics"
-    ],
-    "totalTopicsCount": 7,
-    "slug": "waves"
+    "totalTopicsCount": 11,
+    "slug": "mechanical-properties-of-fluids"
   },
   {
     "id": "jp-phy-14",
@@ -277,6 +277,46 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     "slug": "kinetic-theory-of-gases"
   },
   {
+    "id": "jp-phy-12",
+    "chapterId": 12,
+    "name": "Oscillations",
+    "subject": "Physics",
+    "exam": "jee",
+    "pyqCount": 132,
+    "approvedCount": 154,
+    "mockCount": 22,
+    "weightage": "12% Weightage",
+    "importantTopics": [
+      "SHM",
+      "Energy in SHM",
+      "Damped oscillations",
+      "Oscillations Other",
+      "Simple pendulum"
+    ],
+    "totalTopicsCount": 6,
+    "slug": "oscillations"
+  },
+  {
+    "id": "jp-phy-13",
+    "chapterId": 13,
+    "name": "Waves",
+    "subject": "Physics",
+    "exam": "jee",
+    "pyqCount": 90,
+    "approvedCount": 109,
+    "mockCount": 19,
+    "weightage": "8% Weightage",
+    "importantTopics": [
+      "Wave motion",
+      "Sound waves",
+      "Doppler effect",
+      "Waves Other",
+      "Standing waves and harmonics"
+    ],
+    "totalTopicsCount": 7,
+    "slug": "waves"
+  },
+  {
     "id": "jp-phy-17",
     "chapterId": 17,
     "name": "Electric Charges and Fields",
@@ -295,6 +335,26 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     ],
     "totalTopicsCount": 10,
     "slug": "electric-charges-and-fields"
+  },
+  {
+    "id": "jp-phy-102",
+    "chapterId": 102,
+    "name": "Electrostatic Potential and Capacitance",
+    "subject": "Physics",
+    "exam": "jee",
+    "pyqCount": 153,
+    "approvedCount": 235,
+    "mockCount": 82,
+    "weightage": "14% Weightage",
+    "importantTopics": [
+      "Capacitance",
+      "Equipotential surfaces",
+      "Dielectrics and polarisation",
+      "Electric potential due to point charge and dipole",
+      "Potential difference"
+    ],
+    "totalTopicsCount": 10,
+    "slug": "electrostatic-potential-and-capacitance"
   },
   {
     "id": "jp-phy-18",
@@ -317,26 +377,6 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     "slug": "current-electricity"
   },
   {
-    "id": "jp-phy-19",
-    "chapterId": 19,
-    "name": "Magnetism",
-    "subject": "Physics",
-    "exam": "jee",
-    "pyqCount": 86,
-    "approvedCount": 136,
-    "mockCount": 50,
-    "weightage": "8% Weightage",
-    "importantTopics": [
-      "Magnetic field",
-      "Biot-Savart law",
-      "Ampere's law",
-      "Magnetism Other",
-      "Bar magnet and magnetic dipole"
-    ],
-    "totalTopicsCount": 7,
-    "slug": "magnetism"
-  },
-  {
     "id": "jp-phy-20",
     "chapterId": 20,
     "name": "Moving Charges and Magnetism",
@@ -355,6 +395,26 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     ],
     "totalTopicsCount": 6,
     "slug": "moving-charges-and-magnetism"
+  },
+  {
+    "id": "jp-phy-19",
+    "chapterId": 19,
+    "name": "Magnetism",
+    "subject": "Physics",
+    "exam": "jee",
+    "pyqCount": 86,
+    "approvedCount": 136,
+    "mockCount": 50,
+    "weightage": "8% Weightage",
+    "importantTopics": [
+      "Magnetic field",
+      "Biot-Savart law",
+      "Ampere's law",
+      "Magnetism Other",
+      "Bar magnet and magnetic dipole"
+    ],
+    "totalTopicsCount": 7,
+    "slug": "magnetism"
   },
   {
     "id": "jp-phy-21",
@@ -395,6 +455,25 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     "slug": "alternating-current"
   },
   {
+    "id": "jp-phy-92",
+    "chapterId": 92,
+    "name": "Electromagnetic Waves",
+    "subject": "Physics",
+    "exam": "jee",
+    "pyqCount": 177,
+    "approvedCount": 186,
+    "mockCount": 9,
+    "weightage": "16% Weightage",
+    "importantTopics": [
+      "Electromagnetic spectrum",
+      "Properties of EM waves",
+      "Uses of EM waves",
+      "Electromagnetic Waves Other"
+    ],
+    "totalTopicsCount": 4,
+    "slug": "electromagnetic-waves"
+  },
+  {
     "id": "jp-phy-23",
     "chapterId": 23,
     "name": "Ray Optics",
@@ -431,6 +510,26 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     ],
     "totalTopicsCount": 4,
     "slug": "wave-optics"
+  },
+  {
+    "id": "jp-phy-93",
+    "chapterId": 93,
+    "name": "Dual Nature of Matter and Radiation",
+    "subject": "Physics",
+    "exam": "jee",
+    "pyqCount": 136,
+    "approvedCount": 160,
+    "mockCount": 24,
+    "weightage": "12% Weightage",
+    "importantTopics": [
+      "Bohr model",
+      "Wave nature of matter",
+      "de Broglie wavelength",
+      "Davisson-Germer experiment",
+      "Photoelectric effect"
+    ],
+    "totalTopicsCount": 6,
+    "slug": "dual-nature-of-matter-and-radiation"
   },
   {
     "id": "jp-phy-26",
@@ -513,103 +612,24 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     "slug": "experimental-skills"
   },
   {
-    "id": "jp-phy-92",
-    "chapterId": 92,
-    "name": "Electromagnetic Waves",
-    "subject": "Physics",
+    "id": "jp-chem-33",
+    "chapterId": 33,
+    "name": "Thermodynamics",
+    "subject": "Chemistry",
     "exam": "jee",
-    "pyqCount": 177,
-    "approvedCount": 186,
-    "mockCount": 9,
-    "weightage": "16% Weightage",
-    "importantTopics": [
-      "Electromagnetic spectrum",
-      "Properties of EM waves",
-      "Uses of EM waves",
-      "Electromagnetic Waves Other"
-    ],
-    "totalTopicsCount": 4,
-    "slug": "electromagnetic-waves"
-  },
-  {
-    "id": "jp-phy-93",
-    "chapterId": 93,
-    "name": "Dual Nature of Matter and Radiation",
-    "subject": "Physics",
-    "exam": "jee",
-    "pyqCount": 136,
-    "approvedCount": 160,
-    "mockCount": 24,
+    "pyqCount": 142,
+    "approvedCount": 183,
+    "mockCount": 41,
     "weightage": "12% Weightage",
     "importantTopics": [
-      "Bohr model",
-      "Wave nature of matter",
-      "de Broglie wavelength",
-      "Davisson-Germer experiment",
-      "Photoelectric effect"
+      "Enthalpy",
+      "Gibbs free energy",
+      "Thermodynamics Other",
+      "Hess's law",
+      "Entropy and spontaneity"
     ],
     "totalTopicsCount": 6,
-    "slug": "dual-nature-of-matter-and-radiation"
-  },
-  {
-    "id": "jp-phy-101",
-    "chapterId": 101,
-    "name": "Mechanical Properties of Fluids",
-    "subject": "Physics",
-    "exam": "jee",
-    "pyqCount": 116,
-    "approvedCount": 138,
-    "mockCount": 22,
-    "weightage": "10% Weightage",
-    "importantTopics": [
-      "Viscosity",
-      "Surface tension",
-      "Bernoulli's theorem",
-      "Pascal's law",
-      "Capillary rise"
-    ],
-    "totalTopicsCount": 11,
-    "slug": "mechanical-properties-of-fluids"
-  },
-  {
-    "id": "jp-phy-102",
-    "chapterId": 102,
-    "name": "Electrostatic Potential and Capacitance",
-    "subject": "Physics",
-    "exam": "jee",
-    "pyqCount": 153,
-    "approvedCount": 235,
-    "mockCount": 82,
-    "weightage": "14% Weightage",
-    "importantTopics": [
-      "Capacitance",
-      "Equipotential surfaces",
-      "Dielectrics and polarisation",
-      "Electric potential due to point charge and dipole",
-      "Potential difference"
-    ],
-    "totalTopicsCount": 10,
-    "slug": "electrostatic-potential-and-capacitance"
-  },
-  {
-    "id": "jp-phy-104",
-    "chapterId": 104,
-    "name": "Motion in a Plane",
-    "subject": "Physics",
-    "exam": "jee",
-    "pyqCount": 105,
-    "approvedCount": 125,
-    "mockCount": 20,
-    "weightage": "9% Weightage",
-    "importantTopics": [
-      "Projectile motion",
-      "Uniform circular motion",
-      "Scalars and vectors",
-      "Addition and resolution of vectors",
-      "Dot product and cross product"
-    ],
-    "totalTopicsCount": 6,
-    "slug": "motion-in-a-plane"
+    "slug": "thermodynamics"
   },
   {
     "id": "jp-chem-30",
@@ -652,6 +672,45 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     "slug": "atomic-structure"
   },
   {
+    "id": "jp-chem-50",
+    "chapterId": 50,
+    "name": "Periodic Table",
+    "subject": "Chemistry",
+    "exam": "jee",
+    "pyqCount": 125,
+    "approvedCount": 163,
+    "mockCount": 38,
+    "weightage": "11% Weightage",
+    "importantTopics": [
+      "Periodic trends",
+      "Properties of elements",
+      "Periodic Table Other",
+      "Modern periodic law",
+      "Ionization enthalpy"
+    ],
+    "totalTopicsCount": 7,
+    "slug": "periodic-table"
+  },
+  {
+    "id": "jp-chem-51",
+    "chapterId": 51,
+    "name": "Chemical Bonding",
+    "subject": "Chemistry",
+    "exam": "jee",
+    "pyqCount": 151,
+    "approvedCount": 196,
+    "mockCount": 45,
+    "weightage": "13% Weightage",
+    "importantTopics": [
+      "Ionic & covalent bonds",
+      "VSEPR theory",
+      "Hybridization",
+      "Chemical Bonding Other"
+    ],
+    "totalTopicsCount": 4,
+    "slug": "chemical-bonding"
+  },
+  {
     "id": "jp-chem-32",
     "chapterId": 32,
     "name": "States of Matter",
@@ -670,26 +729,6 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     ],
     "totalTopicsCount": 6,
     "slug": "states-of-matter"
-  },
-  {
-    "id": "jp-chem-33",
-    "chapterId": 33,
-    "name": "Thermodynamics",
-    "subject": "Chemistry",
-    "exam": "jee",
-    "pyqCount": 142,
-    "approvedCount": 183,
-    "mockCount": 41,
-    "weightage": "12% Weightage",
-    "importantTopics": [
-      "Enthalpy",
-      "Gibbs free energy",
-      "Thermodynamics Other",
-      "Hess's law",
-      "Entropy and spontaneity"
-    ],
-    "totalTopicsCount": 6,
-    "slug": "thermodynamics"
   },
   {
     "id": "jp-chem-34",
@@ -732,6 +771,46 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     "slug": "ionic-equilibrium"
   },
   {
+    "id": "jp-chem-103",
+    "chapterId": 103,
+    "name": "Redox Reactions",
+    "subject": "Chemistry",
+    "exam": "jee",
+    "pyqCount": 80,
+    "approvedCount": 110,
+    "mockCount": 30,
+    "weightage": "7% Weightage",
+    "importantTopics": [
+      "Redox reactions",
+      "Oxidation and reduction concepts",
+      "Balancing redox reactions",
+      "Oxidation number rules",
+      "Redox Reactions Other"
+    ],
+    "totalTopicsCount": 5,
+    "slug": "redox-reactions"
+  },
+  {
+    "id": "jp-chem-38",
+    "chapterId": 38,
+    "name": "Solutions",
+    "subject": "Chemistry",
+    "exam": "jee",
+    "pyqCount": 142,
+    "approvedCount": 177,
+    "mockCount": 35,
+    "weightage": "12% Weightage",
+    "importantTopics": [
+      "Types of solutions",
+      "Concentration terms",
+      "Raoult's law",
+      "Colligative properties",
+      "Osmosis & osmotic pressure"
+    ],
+    "totalTopicsCount": 6,
+    "slug": "solutions"
+  },
+  {
     "id": "jp-chem-36",
     "chapterId": 36,
     "name": "Electrochemistry",
@@ -772,26 +851,6 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     "slug": "chemical-kinetics"
   },
   {
-    "id": "jp-chem-38",
-    "chapterId": 38,
-    "name": "Solutions",
-    "subject": "Chemistry",
-    "exam": "jee",
-    "pyqCount": 142,
-    "approvedCount": 177,
-    "mockCount": 35,
-    "weightage": "12% Weightage",
-    "importantTopics": [
-      "Types of solutions",
-      "Concentration terms",
-      "Raoult's law",
-      "Colligative properties",
-      "Osmosis & osmotic pressure"
-    ],
-    "totalTopicsCount": 6,
-    "slug": "solutions"
-  },
-  {
     "id": "jp-chem-39",
     "chapterId": 39,
     "name": "Surface Chemistry",
@@ -810,243 +869,6 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     ],
     "totalTopicsCount": 6,
     "slug": "surface-chemistry"
-  },
-  {
-    "id": "jp-chem-40",
-    "chapterId": 40,
-    "name": "General Organic Chemistry (GOC)",
-    "subject": "Chemistry",
-    "exam": "jee",
-    "pyqCount": 161,
-    "approvedCount": 178,
-    "mockCount": 17,
-    "weightage": "14% Weightage",
-    "importantTopics": [
-      "Inductive effect",
-      "Resonance",
-      "Acidity/basicity",
-      "General Organic Chemistry (GOC) Other"
-    ],
-    "totalTopicsCount": 4,
-    "slug": "general-organic-chemistry-goc"
-  },
-  {
-    "id": "jp-chem-41",
-    "chapterId": 41,
-    "name": "Hydrocarbons",
-    "subject": "Chemistry",
-    "exam": "jee",
-    "pyqCount": 192,
-    "approvedCount": 223,
-    "mockCount": 31,
-    "weightage": "16% Weightage",
-    "importantTopics": [
-      "Alkanes, alkenes, alkynes",
-      "Hydrocarbons Other",
-      "Alkanes - conformations and halogenation",
-      "Alkenes - electrophilic addition",
-      "Markownikoff rule and peroxide effect"
-    ],
-    "totalTopicsCount": 8,
-    "slug": "hydrocarbons"
-  },
-  {
-    "id": "jp-chem-42",
-    "chapterId": 42,
-    "name": "Haloalkanes and Haloarenes",
-    "subject": "Chemistry",
-    "exam": "jee",
-    "pyqCount": 133,
-    "approvedCount": 148,
-    "mockCount": 15,
-    "weightage": "11% Weightage",
-    "importantTopics": [
-      "Reactions & mechanisms",
-      "Haloalkanes and Haloarenes Other",
-      "Nature of C-X bond",
-      "SN1 and SN2 reactions",
-      "Elimination reactions"
-    ],
-    "totalTopicsCount": 6,
-    "slug": "haloalkanes-and-haloarenes"
-  },
-  {
-    "id": "jp-chem-43",
-    "chapterId": 43,
-    "name": "Alcohols, Phenols and Ethers",
-    "subject": "Chemistry",
-    "exam": "jee",
-    "pyqCount": 95,
-    "approvedCount": 104,
-    "mockCount": 9,
-    "weightage": "8% Weightage",
-    "importantTopics": [
-      "Preparation & reactions",
-      "Alcohols, Phenols and Ethers Other",
-      "Alcohols - preparation and reactions",
-      "Phenols - acidic nature and reactions",
-      "Ethers - structure and properties"
-    ],
-    "totalTopicsCount": 7,
-    "slug": "alcohols-phenols-and-ethers"
-  },
-  {
-    "id": "jp-chem-44",
-    "chapterId": 44,
-    "name": "Aldehydes and Ketones",
-    "subject": "Chemistry",
-    "exam": "jee",
-    "pyqCount": 90,
-    "approvedCount": 107,
-    "mockCount": 17,
-    "weightage": "8% Weightage",
-    "importantTopics": [
-      "Nucleophilic addition",
-      "Aldehydes and Ketones Other",
-      "Preparation of aldehydes and ketones",
-      "Aldol condensation",
-      "Cannizzaro reaction"
-    ],
-    "totalTopicsCount": 7,
-    "slug": "aldehydes-and-ketones"
-  },
-  {
-    "id": "jp-chem-45",
-    "chapterId": 45,
-    "name": "Carboxylic Acids",
-    "subject": "Chemistry",
-    "exam": "jee",
-    "pyqCount": 21,
-    "approvedCount": 23,
-    "mockCount": 2,
-    "weightage": "2% Weightage",
-    "importantTopics": [
-      "Properties & derivatives",
-      "Carboxylic Acids Other",
-      "Acidic strength and factors",
-      "Preparation of carboxylic acids",
-      "Reactions of carboxylic acids"
-    ],
-    "totalTopicsCount": 6,
-    "slug": "carboxylic-acids"
-  },
-  {
-    "id": "jp-chem-46",
-    "chapterId": 46,
-    "name": "Amines",
-    "subject": "Chemistry",
-    "exam": "jee",
-    "pyqCount": 141,
-    "approvedCount": 157,
-    "mockCount": 16,
-    "weightage": "12% Weightage",
-    "importantTopics": [
-      "Basicity",
-      "Reactions",
-      "Amines Other",
-      "Classification of amines",
-      "Preparation of amines"
-    ],
-    "totalTopicsCount": 7,
-    "slug": "amines"
-  },
-  {
-    "id": "jp-chem-47",
-    "chapterId": 47,
-    "name": "Biomolecules",
-    "subject": "Chemistry",
-    "exam": "jee",
-    "pyqCount": 134,
-    "approvedCount": 147,
-    "mockCount": 13,
-    "weightage": "11% Weightage",
-    "importantTopics": [
-      "Proteins",
-      "Carbohydrates",
-      "DNA basics",
-      "Biomolecules Other"
-    ],
-    "totalTopicsCount": 4,
-    "slug": "biomolecules"
-  },
-  {
-    "id": "jp-chem-48",
-    "chapterId": 48,
-    "name": "Polymers",
-    "subject": "Chemistry",
-    "exam": "jee",
-    "pyqCount": 62,
-    "approvedCount": 64,
-    "mockCount": 2,
-    "weightage": "5% Weightage",
-    "importantTopics": [
-      "Classification of polymers",
-      "Addition polymers",
-      "Condensation polymers",
-      "Natural & synthetic polymers",
-      "Rubber"
-    ],
-    "totalTopicsCount": 5,
-    "slug": "polymers"
-  },
-  {
-    "id": "jp-chem-49",
-    "chapterId": 49,
-    "name": "Chemistry in Everyday Life",
-    "subject": "Chemistry",
-    "exam": "jee",
-    "pyqCount": 67,
-    "approvedCount": 68,
-    "mockCount": 1,
-    "weightage": "6% Weightage",
-    "importantTopics": [
-      "Drugs & medicines",
-      "Detergents & soaps",
-      "Food additives",
-      "Rocket propellants",
-      "Chemistry in Everyday Life Other"
-    ],
-    "totalTopicsCount": 5,
-    "slug": "chemistry-in-everyday-life"
-  },
-  {
-    "id": "jp-chem-50",
-    "chapterId": 50,
-    "name": "Periodic Table",
-    "subject": "Chemistry",
-    "exam": "jee",
-    "pyqCount": 125,
-    "approvedCount": 163,
-    "mockCount": 38,
-    "weightage": "11% Weightage",
-    "importantTopics": [
-      "Periodic trends",
-      "Properties of elements",
-      "Periodic Table Other",
-      "Modern periodic law",
-      "Ionization enthalpy"
-    ],
-    "totalTopicsCount": 7,
-    "slug": "periodic-table"
-  },
-  {
-    "id": "jp-chem-51",
-    "chapterId": 51,
-    "name": "Chemical Bonding",
-    "subject": "Chemistry",
-    "exam": "jee",
-    "pyqCount": 151,
-    "approvedCount": 196,
-    "mockCount": 45,
-    "weightage": "13% Weightage",
-    "importantTopics": [
-      "Ionic & covalent bonds",
-      "VSEPR theory",
-      "Hybridization",
-      "Chemical Bonding Other"
-    ],
-    "totalTopicsCount": 4,
-    "slug": "chemical-bonding"
   },
   {
     "id": "jp-chem-52",
@@ -1189,45 +1011,6 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     "slug": "metallurgy"
   },
   {
-    "id": "jp-chem-59",
-    "chapterId": 59,
-    "name": "Environmental Chemistry",
-    "subject": "Chemistry",
-    "exam": "jee",
-    "pyqCount": 82,
-    "approvedCount": 84,
-    "mockCount": 2,
-    "weightage": "7% Weightage",
-    "importantTopics": [
-      "Air pollution",
-      "Water pollution",
-      "Green chemistry",
-      "Environmental Chemistry Other"
-    ],
-    "totalTopicsCount": 4,
-    "slug": "environmental-chemistry"
-  },
-  {
-    "id": "jp-chem-94",
-    "chapterId": 94,
-    "name": "Aldehydes, Ketones and Carboxylic Acids",
-    "subject": "Chemistry",
-    "exam": "jee",
-    "pyqCount": 74,
-    "approvedCount": 82,
-    "mockCount": 8,
-    "weightage": "6% Weightage",
-    "importantTopics": [
-      "Nomenclature",
-      "Preparation of aldehydes & ketones",
-      "Nucleophilic addition",
-      "Carboxylic acid properties",
-      "Derivatives of carboxylic acids"
-    ],
-    "totalTopicsCount": 6,
-    "slug": "aldehydes-ketones-and-carboxylic-acids"
-  },
-  {
     "id": "jp-chem-95",
     "chapterId": 95,
     "name": "Qualitative Analysis",
@@ -1246,6 +1029,25 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     ],
     "totalTopicsCount": 5,
     "slug": "qualitative-analysis"
+  },
+  {
+    "id": "jp-chem-59",
+    "chapterId": 59,
+    "name": "Environmental Chemistry",
+    "subject": "Chemistry",
+    "exam": "jee",
+    "pyqCount": 82,
+    "approvedCount": 84,
+    "mockCount": 2,
+    "weightage": "7% Weightage",
+    "importantTopics": [
+      "Air pollution",
+      "Water pollution",
+      "Green chemistry",
+      "Environmental Chemistry Other"
+    ],
+    "totalTopicsCount": 4,
+    "slug": "environmental-chemistry"
   },
   {
     "id": "jp-chem-96",
@@ -1268,24 +1070,222 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     "slug": "purification-and-characterisation-of-organic-compounds"
   },
   {
-    "id": "jp-chem-103",
-    "chapterId": 103,
-    "name": "Redox Reactions",
+    "id": "jp-chem-40",
+    "chapterId": 40,
+    "name": "General Organic Chemistry (GOC)",
     "subject": "Chemistry",
     "exam": "jee",
-    "pyqCount": 80,
-    "approvedCount": 110,
-    "mockCount": 30,
-    "weightage": "7% Weightage",
+    "pyqCount": 161,
+    "approvedCount": 178,
+    "mockCount": 17,
+    "weightage": "14% Weightage",
     "importantTopics": [
-      "Redox reactions",
-      "Oxidation and reduction concepts",
-      "Balancing redox reactions",
-      "Oxidation number rules",
-      "Redox Reactions Other"
+      "Inductive effect",
+      "Resonance",
+      "Acidity/basicity",
+      "General Organic Chemistry (GOC) Other"
+    ],
+    "totalTopicsCount": 4,
+    "slug": "general-organic-chemistry-goc"
+  },
+  {
+    "id": "jp-chem-41",
+    "chapterId": 41,
+    "name": "Hydrocarbons",
+    "subject": "Chemistry",
+    "exam": "jee",
+    "pyqCount": 192,
+    "approvedCount": 223,
+    "mockCount": 31,
+    "weightage": "16% Weightage",
+    "importantTopics": [
+      "Alkanes, alkenes, alkynes",
+      "Hydrocarbons Other",
+      "Alkanes - conformations and halogenation",
+      "Alkenes - electrophilic addition",
+      "Markownikoff rule and peroxide effect"
+    ],
+    "totalTopicsCount": 8,
+    "slug": "hydrocarbons"
+  },
+  {
+    "id": "jp-chem-42",
+    "chapterId": 42,
+    "name": "Haloalkanes and Haloarenes",
+    "subject": "Chemistry",
+    "exam": "jee",
+    "pyqCount": 133,
+    "approvedCount": 148,
+    "mockCount": 15,
+    "weightage": "11% Weightage",
+    "importantTopics": [
+      "Reactions & mechanisms",
+      "Haloalkanes and Haloarenes Other",
+      "Nature of C-X bond",
+      "SN1 and SN2 reactions",
+      "Elimination reactions"
+    ],
+    "totalTopicsCount": 6,
+    "slug": "haloalkanes-and-haloarenes"
+  },
+  {
+    "id": "jp-chem-43",
+    "chapterId": 43,
+    "name": "Alcohols, Phenols and Ethers",
+    "subject": "Chemistry",
+    "exam": "jee",
+    "pyqCount": 95,
+    "approvedCount": 104,
+    "mockCount": 9,
+    "weightage": "8% Weightage",
+    "importantTopics": [
+      "Preparation & reactions",
+      "Alcohols, Phenols and Ethers Other",
+      "Alcohols - preparation and reactions",
+      "Phenols - acidic nature and reactions",
+      "Ethers - structure and properties"
+    ],
+    "totalTopicsCount": 7,
+    "slug": "alcohols-phenols-and-ethers"
+  },
+  {
+    "id": "jp-chem-44",
+    "chapterId": 44,
+    "name": "Aldehydes and Ketones",
+    "subject": "Chemistry",
+    "exam": "jee",
+    "pyqCount": 90,
+    "approvedCount": 107,
+    "mockCount": 17,
+    "weightage": "8% Weightage",
+    "importantTopics": [
+      "Nucleophilic addition",
+      "Aldehydes and Ketones Other",
+      "Preparation of aldehydes and ketones",
+      "Aldol condensation",
+      "Cannizzaro reaction"
+    ],
+    "totalTopicsCount": 7,
+    "slug": "aldehydes-and-ketones"
+  },
+  {
+    "id": "jp-chem-45",
+    "chapterId": 45,
+    "name": "Carboxylic Acids",
+    "subject": "Chemistry",
+    "exam": "jee",
+    "pyqCount": 21,
+    "approvedCount": 23,
+    "mockCount": 2,
+    "weightage": "2% Weightage",
+    "importantTopics": [
+      "Properties & derivatives",
+      "Carboxylic Acids Other",
+      "Acidic strength and factors",
+      "Preparation of carboxylic acids",
+      "Reactions of carboxylic acids"
+    ],
+    "totalTopicsCount": 6,
+    "slug": "carboxylic-acids"
+  },
+  {
+    "id": "jp-chem-94",
+    "chapterId": 94,
+    "name": "Aldehydes, Ketones and Carboxylic Acids",
+    "subject": "Chemistry",
+    "exam": "jee",
+    "pyqCount": 74,
+    "approvedCount": 82,
+    "mockCount": 8,
+    "weightage": "6% Weightage",
+    "importantTopics": [
+      "Nomenclature",
+      "Preparation of aldehydes & ketones",
+      "Nucleophilic addition",
+      "Carboxylic acid properties",
+      "Derivatives of carboxylic acids"
+    ],
+    "totalTopicsCount": 6,
+    "slug": "aldehydes-ketones-and-carboxylic-acids"
+  },
+  {
+    "id": "jp-chem-46",
+    "chapterId": 46,
+    "name": "Amines",
+    "subject": "Chemistry",
+    "exam": "jee",
+    "pyqCount": 141,
+    "approvedCount": 157,
+    "mockCount": 16,
+    "weightage": "12% Weightage",
+    "importantTopics": [
+      "Basicity",
+      "Reactions",
+      "Amines Other",
+      "Classification of amines",
+      "Preparation of amines"
+    ],
+    "totalTopicsCount": 7,
+    "slug": "amines"
+  },
+  {
+    "id": "jp-chem-47",
+    "chapterId": 47,
+    "name": "Biomolecules",
+    "subject": "Chemistry",
+    "exam": "jee",
+    "pyqCount": 134,
+    "approvedCount": 147,
+    "mockCount": 13,
+    "weightage": "11% Weightage",
+    "importantTopics": [
+      "Proteins",
+      "Carbohydrates",
+      "DNA basics",
+      "Biomolecules Other"
+    ],
+    "totalTopicsCount": 4,
+    "slug": "biomolecules"
+  },
+  {
+    "id": "jp-chem-48",
+    "chapterId": 48,
+    "name": "Polymers",
+    "subject": "Chemistry",
+    "exam": "jee",
+    "pyqCount": 62,
+    "approvedCount": 64,
+    "mockCount": 2,
+    "weightage": "5% Weightage",
+    "importantTopics": [
+      "Classification of polymers",
+      "Addition polymers",
+      "Condensation polymers",
+      "Natural & synthetic polymers",
+      "Rubber"
     ],
     "totalTopicsCount": 5,
-    "slug": "redox-reactions"
+    "slug": "polymers"
+  },
+  {
+    "id": "jp-chem-49",
+    "chapterId": 49,
+    "name": "Chemistry in Everyday Life",
+    "subject": "Chemistry",
+    "exam": "jee",
+    "pyqCount": 67,
+    "approvedCount": 68,
+    "mockCount": 1,
+    "weightage": "6% Weightage",
+    "importantTopics": [
+      "Drugs & medicines",
+      "Detergents & soaps",
+      "Food additives",
+      "Rocket propellants",
+      "Chemistry in Everyday Life Other"
+    ],
+    "totalTopicsCount": 5,
+    "slug": "chemistry-in-everyday-life"
   },
   {
     "id": "jp-math-60",
@@ -1348,44 +1348,24 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     "slug": "quadratic-equations"
   },
   {
-    "id": "jp-math-63",
-    "chapterId": 63,
-    "name": "Matrices",
+    "id": "jp-math-67",
+    "chapterId": 67,
+    "name": "Sequences and Series",
     "subject": "Mathematics",
     "exam": "jee",
-    "pyqCount": 120,
-    "approvedCount": 162,
-    "mockCount": 42,
-    "weightage": "10% Weightage",
+    "pyqCount": 211,
+    "approvedCount": 243,
+    "mockCount": 32,
+    "weightage": "17% Weightage",
     "importantTopics": [
-      "Types of matrices",
-      "Matrix operations",
-      "Transpose",
-      "Symmetric & skew-symmetric",
-      "Inverse of a matrix"
+      "AP, GP",
+      "Sum formulas",
+      "Sequences and Series Other",
+      "Geometric mean and arithmetic mean",
+      "Relation between AM and GM"
     ],
-    "totalTopicsCount": 6,
-    "slug": "matrices"
-  },
-  {
-    "id": "jp-math-64",
-    "chapterId": 64,
-    "name": "Determinants",
-    "subject": "Mathematics",
-    "exam": "jee",
-    "pyqCount": 167,
-    "approvedCount": 191,
-    "mockCount": 24,
-    "weightage": "13% Weightage",
-    "importantTopics": [
-      "Properties of determinants",
-      "Cofactors & minors",
-      "Area of triangle",
-      "Cramer's rule",
-      "System of equations"
-    ],
-    "totalTopicsCount": 6,
-    "slug": "determinants"
+    "totalTopicsCount": 5,
+    "slug": "sequences-and-series"
   },
   {
     "id": "jp-math-65",
@@ -1428,26 +1408,6 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     "slug": "binomial-theorem"
   },
   {
-    "id": "jp-math-67",
-    "chapterId": 67,
-    "name": "Sequences and Series",
-    "subject": "Mathematics",
-    "exam": "jee",
-    "pyqCount": 211,
-    "approvedCount": 243,
-    "mockCount": 32,
-    "weightage": "17% Weightage",
-    "importantTopics": [
-      "AP, GP",
-      "Sum formulas",
-      "Sequences and Series Other",
-      "Geometric mean and arithmetic mean",
-      "Relation between AM and GM"
-    ],
-    "totalTopicsCount": 5,
-    "slug": "sequences-and-series"
-  },
-  {
     "id": "jp-math-68",
     "chapterId": 68,
     "name": "Mathematical Induction",
@@ -1466,44 +1426,101 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     "slug": "mathematical-induction"
   },
   {
-    "id": "jp-math-69",
-    "chapterId": 69,
-    "name": "Probability",
+    "id": "jp-math-77",
+    "chapterId": 77,
+    "name": "Trigonometric Ratios",
     "subject": "Mathematics",
     "exam": "jee",
-    "pyqCount": 152,
-    "approvedCount": 209,
-    "mockCount": 57,
-    "weightage": "12% Weightage",
+    "pyqCount": 27,
+    "approvedCount": 38,
+    "mockCount": 11,
+    "weightage": "2% Weightage",
     "importantTopics": [
-      "Conditional probability",
-      "Bayes theorem",
-      "Probability Other",
-      "Classical probability",
-      "Addition theorem"
+      "Identities",
+      "Trigonometric Ratios Other",
+      "Trigonometric ratios of standard angles",
+      "Graphs of trig functions"
     ],
-    "totalTopicsCount": 7,
-    "slug": "probability"
+    "totalTopicsCount": 4,
+    "slug": "trigonometric-ratios"
   },
   {
-    "id": "jp-math-70",
-    "chapterId": 70,
-    "name": "Statistics",
+    "id": "jp-math-78",
+    "chapterId": 78,
+    "name": "Trigonometric Identities",
     "subject": "Mathematics",
     "exam": "jee",
-    "pyqCount": 96,
-    "approvedCount": 132,
-    "mockCount": 36,
-    "weightage": "8% Weightage",
+    "pyqCount": 31,
+    "approvedCount": 39,
+    "mockCount": 8,
+    "weightage": "3% Weightage",
     "importantTopics": [
-      "Mean, median",
-      "Variance",
-      "Statistics Other",
-      "Mean deviation",
-      "Standard deviation"
+      "Pythagorean identities",
+      "Sum & difference formulas",
+      "Double angle formulas",
+      "Half angle formulas",
+      "Product to sum formulas"
+    ],
+    "totalTopicsCount": 6,
+    "slug": "trigonometric-identities"
+  },
+  {
+    "id": "jp-math-79",
+    "chapterId": 79,
+    "name": "Trigonometric Equations",
+    "subject": "Mathematics",
+    "exam": "jee",
+    "pyqCount": 52,
+    "approvedCount": 74,
+    "mockCount": 22,
+    "weightage": "4% Weightage",
+    "importantTopics": [
+      "Solutions",
+      "Trigonometric Equations Other",
+      "General solutions of trig equations",
+      "Principal solutions",
+      "Equations reducible to quadratic form"
     ],
     "totalTopicsCount": 5,
-    "slug": "statistics"
+    "slug": "trigonometric-equations"
+  },
+  {
+    "id": "jp-math-80",
+    "chapterId": 80,
+    "name": "Inverse Trigonometric Functions",
+    "subject": "Mathematics",
+    "exam": "jee",
+    "pyqCount": 88,
+    "approvedCount": 110,
+    "mockCount": 22,
+    "weightage": "7% Weightage",
+    "importantTopics": [
+      "Functions & properties",
+      "Inverse Trigonometric Functions Other",
+      "Domain and range of inverse trig functions",
+      "Properties of inverse trig functions",
+      "Simplification of inverse trig expressions"
+    ],
+    "totalTopicsCount": 6,
+    "slug": "inverse-trigonometric-functions"
+  },
+  {
+    "id": "jp-math-81",
+    "chapterId": 81,
+    "name": "Heights and Distances",
+    "subject": "Mathematics",
+    "exam": "jee",
+    "pyqCount": 37,
+    "approvedCount": 37,
+    "mockCount": 10,
+    "weightage": "3% Weightage",
+    "importantTopics": [
+      "Angle of elevation",
+      "Angle of depression",
+      "Applications of trigonometry"
+    ],
+    "totalTopicsCount": 3,
+    "slug": "heights-and-distances"
   },
   {
     "id": "jp-math-71",
@@ -1625,101 +1642,64 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     "slug": "hyperbola"
   },
   {
-    "id": "jp-math-77",
-    "chapterId": 77,
-    "name": "Trigonometric Ratios",
+    "id": "jp-math-97",
+    "chapterId": 97,
+    "name": "Conic Sections",
     "subject": "Mathematics",
     "exam": "jee",
-    "pyqCount": 27,
-    "approvedCount": 38,
-    "mockCount": 11,
-    "weightage": "2% Weightage",
-    "importantTopics": [
-      "Identities",
-      "Trigonometric Ratios Other",
-      "Trigonometric ratios of standard angles",
-      "Graphs of trig functions"
-    ],
-    "totalTopicsCount": 4,
-    "slug": "trigonometric-ratios"
-  },
-  {
-    "id": "jp-math-78",
-    "chapterId": 78,
-    "name": "Trigonometric Identities",
-    "subject": "Mathematics",
-    "exam": "jee",
-    "pyqCount": 31,
-    "approvedCount": 39,
-    "mockCount": 8,
+    "pyqCount": 41,
+    "approvedCount": 48,
+    "mockCount": 7,
     "weightage": "3% Weightage",
     "importantTopics": [
-      "Pythagorean identities",
-      "Sum & difference formulas",
-      "Double angle formulas",
-      "Half angle formulas",
-      "Product to sum formulas"
+      "General conic equation",
+      "Parabola",
+      "Ellipse",
+      "Hyperbola",
+      "Identifying conics"
     ],
     "totalTopicsCount": 6,
-    "slug": "trigonometric-identities"
+    "slug": "conic-sections"
   },
   {
-    "id": "jp-math-79",
-    "chapterId": 79,
-    "name": "Trigonometric Equations",
+    "id": "jp-math-63",
+    "chapterId": 63,
+    "name": "Matrices",
     "subject": "Mathematics",
     "exam": "jee",
-    "pyqCount": 52,
-    "approvedCount": 74,
-    "mockCount": 22,
-    "weightage": "4% Weightage",
+    "pyqCount": 120,
+    "approvedCount": 162,
+    "mockCount": 42,
+    "weightage": "10% Weightage",
     "importantTopics": [
-      "Solutions",
-      "Trigonometric Equations Other",
-      "General solutions of trig equations",
-      "Principal solutions",
-      "Equations reducible to quadratic form"
-    ],
-    "totalTopicsCount": 5,
-    "slug": "trigonometric-equations"
-  },
-  {
-    "id": "jp-math-80",
-    "chapterId": 80,
-    "name": "Inverse Trigonometric Functions",
-    "subject": "Mathematics",
-    "exam": "jee",
-    "pyqCount": 88,
-    "approvedCount": 110,
-    "mockCount": 22,
-    "weightage": "7% Weightage",
-    "importantTopics": [
-      "Functions & properties",
-      "Inverse Trigonometric Functions Other",
-      "Domain and range of inverse trig functions",
-      "Properties of inverse trig functions",
-      "Simplification of inverse trig expressions"
+      "Types of matrices",
+      "Matrix operations",
+      "Transpose",
+      "Symmetric & skew-symmetric",
+      "Inverse of a matrix"
     ],
     "totalTopicsCount": 6,
-    "slug": "inverse-trigonometric-functions"
+    "slug": "matrices"
   },
   {
-    "id": "jp-math-81",
-    "chapterId": 81,
-    "name": "Heights and Distances",
+    "id": "jp-math-64",
+    "chapterId": 64,
+    "name": "Determinants",
     "subject": "Mathematics",
     "exam": "jee",
-    "pyqCount": 37,
-    "approvedCount": 37,
-    "mockCount": 10,
-    "weightage": "3% Weightage",
+    "pyqCount": 167,
+    "approvedCount": 191,
+    "mockCount": 24,
+    "weightage": "13% Weightage",
     "importantTopics": [
-      "Angle of elevation",
-      "Angle of depression",
-      "Applications of trigonometry"
+      "Properties of determinants",
+      "Cofactors & minors",
+      "Area of triangle",
+      "Cramer's rule",
+      "System of equations"
     ],
-    "totalTopicsCount": 3,
-    "slug": "heights-and-distances"
+    "totalTopicsCount": 6,
+    "slug": "determinants"
   },
   {
     "id": "jp-math-82",
@@ -1779,6 +1759,26 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     ],
     "totalTopicsCount": 7,
     "slug": "differentiability"
+  },
+  {
+    "id": "jp-math-99",
+    "chapterId": 99,
+    "name": "Differential Calculus",
+    "subject": "Mathematics",
+    "exam": "jee",
+    "pyqCount": 58,
+    "approvedCount": 77,
+    "mockCount": 19,
+    "weightage": "5% Weightage",
+    "importantTopics": [
+      "Limits",
+      "Derivatives",
+      "Differentiation rules",
+      "Applications of derivatives",
+      "Differential Calculus  Other"
+    ],
+    "totalTopicsCount": 5,
+    "slug": "differential-calculus"
   },
   {
     "id": "jp-math-85",
@@ -1841,24 +1841,23 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     "slug": "definite-integration"
   },
   {
-    "id": "jp-math-88",
-    "chapterId": 88,
-    "name": "Differential Equations",
+    "id": "jp-math-98",
+    "chapterId": 98,
+    "name": "Integral Calculus",
     "subject": "Mathematics",
     "exam": "jee",
-    "pyqCount": 193,
-    "approvedCount": 225,
-    "mockCount": 32,
-    "weightage": "16% Weightage",
+    "pyqCount": 58,
+    "approvedCount": 67,
+    "mockCount": 9,
+    "weightage": "5% Weightage",
     "importantTopics": [
-      "Formation & solution",
-      "Differential Equations Other",
-      "Variable separable method",
-      "Homogeneous differential equations",
-      "Linear differential equations"
+      "Indefinite integrals",
+      "Definite integrals",
+      "Applications",
+      "Integral Calculus  Other"
     ],
-    "totalTopicsCount": 5,
-    "slug": "differential-equations"
+    "totalTopicsCount": 4,
+    "slug": "integral-calculus"
   },
   {
     "id": "jp-math-89",
@@ -1878,6 +1877,26 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     ],
     "totalTopicsCount": 4,
     "slug": "area-under-curve"
+  },
+  {
+    "id": "jp-math-88",
+    "chapterId": 88,
+    "name": "Differential Equations",
+    "subject": "Mathematics",
+    "exam": "jee",
+    "pyqCount": 193,
+    "approvedCount": 225,
+    "mockCount": 32,
+    "weightage": "16% Weightage",
+    "importantTopics": [
+      "Formation & solution",
+      "Differential Equations Other",
+      "Variable separable method",
+      "Homogeneous differential equations",
+      "Linear differential equations"
+    ],
+    "totalTopicsCount": 5,
+    "slug": "differential-equations"
   },
   {
     "id": "jp-math-90",
@@ -1920,282 +1939,44 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     "slug": "3d-geometry"
   },
   {
-    "id": "jp-math-97",
-    "chapterId": 97,
-    "name": "Conic Sections",
+    "id": "jp-math-69",
+    "chapterId": 69,
+    "name": "Probability",
     "subject": "Mathematics",
     "exam": "jee",
-    "pyqCount": 41,
-    "approvedCount": 48,
-    "mockCount": 7,
-    "weightage": "3% Weightage",
+    "pyqCount": 152,
+    "approvedCount": 209,
+    "mockCount": 57,
+    "weightage": "12% Weightage",
     "importantTopics": [
-      "General conic equation",
-      "Parabola",
-      "Ellipse",
-      "Hyperbola",
-      "Identifying conics"
+      "Conditional probability",
+      "Bayes theorem",
+      "Probability Other",
+      "Classical probability",
+      "Addition theorem"
     ],
-    "totalTopicsCount": 6,
-    "slug": "conic-sections"
+    "totalTopicsCount": 7,
+    "slug": "probability"
   },
   {
-    "id": "jp-math-98",
-    "chapterId": 98,
-    "name": "Integral Calculus ",
+    "id": "jp-math-70",
+    "chapterId": 70,
+    "name": "Statistics",
     "subject": "Mathematics",
     "exam": "jee",
-    "pyqCount": 58,
-    "approvedCount": 67,
-    "mockCount": 9,
-    "weightage": "5% Weightage",
-    "importantTopics": [
-      "Indefinite integrals",
-      "Definite integrals",
-      "Applications",
-      "Integral Calculus  Other"
-    ],
-    "totalTopicsCount": 4,
-    "slug": "integral-calculus"
-  },
-  {
-    "id": "jp-math-99",
-    "chapterId": 99,
-    "name": "Differential Calculus ",
-    "subject": "Mathematics",
-    "exam": "jee",
-    "pyqCount": 58,
-    "approvedCount": 77,
-    "mockCount": 19,
-    "weightage": "5% Weightage",
-    "importantTopics": [
-      "Limits",
-      "Derivatives",
-      "Differentiation rules",
-      "Applications of derivatives",
-      "Differential Calculus  Other"
-    ],
-    "totalTopicsCount": 5,
-    "slug": "differential-calculus"
-  },
-  {
-    "id": "jp-math-100",
-    "chapterId": 100,
-    "name": " Three Dimensional Geometry ",
-    "subject": "Mathematics",
-    "exam": "jee",
-    "pyqCount": 36,
-    "approvedCount": 40,
-    "mockCount": 4,
-    "weightage": "3% Weightage",
-    "importantTopics": [
-      "Direction cosines & ratios",
-      "Equation of a line in 3D",
-      "Equation of a plane",
-      "Angle between line & plane",
-      "Distance formula in 3D"
-    ],
-    "totalTopicsCount": 6,
-    "slug": "three-dimensional-geometry"
-  },
-  {
-    "id": "jp-bio-1",
-    "chapterId": "jp-bio-1",
-    "name": "Human Physiology & Organ Systems",
-    "subject": "Zoology",
-    "exam": "neet",
-    "pyqCount": 168,
-    "approvedCount": 195,
-    "mockCount": 35,
-    "weightage": "20% Weightage",
-    "importantTopics": [
-      "Neural Control & Coordination",
-      "Chemical Coordination & Endocrine",
-      "Circulatory System & Cardiac Cycle",
-      "Locomotion & Movement",
-      "Excretory Products & Elimination"
-    ],
-    "totalTopicsCount": 5,
-    "slug": "human-physiology-organ-systems"
-  },
-  {
-    "id": "jp-bio-2",
-    "chapterId": "jp-bio-2",
-    "name": "Genetics & Molecular Basis of Inheritance",
-    "subject": "Botany",
-    "exam": "neet",
-    "pyqCount": 182,
-    "approvedCount": 210,
-    "mockCount": 40,
-    "weightage": "22% Weightage",
-    "importantTopics": [
-      "DNA Replication & Transcription",
-      "Mendelian Genetics & Pedigree",
-      "Genetic Code & Translation",
-      "Lac Operon Regulation",
-      "Human Genome Project"
-    ],
-    "totalTopicsCount": 5,
-    "slug": "genetics-molecular-basis-of-inheritance"
-  },
-  {
-    "id": "jp-bio-3",
-    "chapterId": "jp-bio-3",
-    "name": "Ecology, Biodiversity & Conservation",
-    "subject": "Botany",
-    "exam": "neet",
-    "pyqCount": 115,
-    "approvedCount": 135,
-    "mockCount": 25,
-    "weightage": "14% Weightage",
-    "importantTopics": [
-      "Organisms and Populations",
-      "Ecosystem & Energy Flow",
-      "Biodiversity Hotspots & Conservation",
-      "Ecological Succession",
-      "Population Growth Models"
-    ],
-    "totalTopicsCount": 5,
-    "slug": "ecology-biodiversity-conservation"
-  },
-  {
-    "id": "jp-bio-4",
-    "chapterId": "jp-bio-4",
-    "name": "Plant Physiology & Photosynthesis",
-    "subject": "Botany",
-    "exam": "neet",
-    "pyqCount": 124,
-    "approvedCount": 145,
-    "mockCount": 28,
-    "weightage": "15% Weightage",
-    "importantTopics": [
-      "Photosynthesis (C3, C4, CAM Pathways)",
-      "Respiration in Plants & TCA Cycle",
-      "Plant Growth Regulators & Auxins",
-      "Transport in Plants & Phloem Loading",
-      "Mineral Nutrition in Plants"
-    ],
-    "totalTopicsCount": 5,
-    "slug": "plant-physiology-photosynthesis"
-  },
-  {
-    "id": "jp-bio-5",
-    "chapterId": "jp-bio-5",
-    "name": "Cell Structure, Biomolecules & Cell Division",
-    "subject": "Botany",
-    "exam": "neet",
-    "pyqCount": 138,
-    "approvedCount": 160,
-    "mockCount": 30,
-    "weightage": "16% Weightage",
-    "importantTopics": [
-      "Cell Theory & Organelles",
-      "Mitosis and Meiosis Phases",
-      "Enzyme Catalysis & Activation Energy",
-      "Proteins, Lipids & Carbohydrates",
-      "Nucleic Acids Structure"
-    ],
-    "totalTopicsCount": 5,
-    "slug": "cell-structure-biomolecules-cell-division"
-  },
-  {
-    "id": "jp-bio-6",
-    "chapterId": "jp-bio-6",
-    "name": "Reproduction in Organisms & Human Reproduction",
-    "subject": "Zoology",
-    "exam": "neet",
-    "pyqCount": 128,
-    "approvedCount": 150,
-    "mockCount": 26,
-    "weightage": "15% Weightage",
-    "importantTopics": [
-      "Male & Female Reproductive Systems",
-      "Gametogenesis & Spermatogenesis",
-      "Menstrual Cycle & Hormones",
-      "Fertilization & Embryonic Development",
-      "Reproductive Health & Contraception"
-    ],
-    "totalTopicsCount": 5,
-    "slug": "reproduction-in-organisms-human-reproduction"
-  },
-  {
-    "id": "jp-bio-7",
-    "chapterId": "jp-bio-7",
-    "name": "Biotechnology: Principles & Applications",
-    "subject": "Botany",
-    "exam": "neet",
     "pyqCount": 96,
-    "approvedCount": 115,
-    "mockCount": 20,
-    "weightage": "11% Weightage",
+    "approvedCount": 132,
+    "mockCount": 36,
+    "weightage": "8% Weightage",
     "importantTopics": [
-      "Recombinant DNA Technology",
-      "Restriction Enzymes & Vectors",
-      "PCR & Gel Electrophoresis",
-      "Bt Cotton & Transgenic Plants",
-      "Gene Therapy & Molecular Diagnosis"
+      "Mean, median",
+      "Variance",
+      "Statistics Other",
+      "Mean deviation",
+      "Standard deviation"
     ],
     "totalTopicsCount": 5,
-    "slug": "biotechnology-principles-applications"
-  },
-  {
-    "id": "jp-bio-8",
-    "chapterId": "jp-bio-8",
-    "name": "Evolution & Origin of Life",
-    "subject": "Zoology",
-    "exam": "neet",
-    "pyqCount": 78,
-    "approvedCount": 92,
-    "mockCount": 18,
-    "weightage": "9% Weightage",
-    "importantTopics": [
-      "Darwinism & Natural Selection",
-      "Hardy-Weinberg Equilibrium",
-      "Homologous vs Analogous Organs",
-      "Human Evolution Stages",
-      "Adaptive Radiation"
-    ],
-    "totalTopicsCount": 5,
-    "slug": "evolution-origin-of-life"
-  },
-  {
-    "id": "jp-bio-9",
-    "chapterId": "jp-bio-9",
-    "name": "Human Health, Diseases & Immunity",
-    "subject": "Zoology",
-    "exam": "neet",
-    "pyqCount": 110,
-    "approvedCount": 128,
-    "mockCount": 22,
-    "weightage": "13% Weightage",
-    "importantTopics": [
-      "Innate & Acquired Immunity",
-      "Antibodies & Vaccines",
-      "Cancer Biology & Proto-oncogenes",
-      "AIDS & Retrovirus Mechanism",
-      "Common Bacterial & Viral Pathogens"
-    ],
-    "totalTopicsCount": 5,
-    "slug": "human-health-diseases-immunity"
-  },
-  {
-    "id": "jp-bio-10",
-    "chapterId": "jp-bio-10",
-    "name": "Structural Organisation in Animals (Frog & Cockroach)",
-    "subject": "Zoology",
-    "exam": "neet",
-    "pyqCount": 65,
-    "approvedCount": 80,
-    "mockCount": 15,
-    "weightage": "7% Weightage",
-    "importantTopics": [
-      "Epithelial & Connective Tissues",
-      "Muscular and Neural Tissues",
-      "Morphology & Anatomy of Frog",
-      "Cockroach Organ Systems"
-    ],
-    "totalTopicsCount": 4,
-    "slug": "structural-organisation-in-animals-frog-cockroach"
+    "slug": "statistics"
   },
   {
     "id": "jp-bio-11",
@@ -2238,6 +2019,106 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     "slug": "morphology-anatomy-of-flowering-plants"
   },
   {
+    "id": "jp-bio-5",
+    "chapterId": "jp-bio-5",
+    "name": "Cell Structure, Biomolecules & Cell Division",
+    "subject": "Botany",
+    "exam": "neet",
+    "pyqCount": 138,
+    "approvedCount": 160,
+    "mockCount": 30,
+    "weightage": "16% Weightage",
+    "importantTopics": [
+      "Cell Theory & Organelles",
+      "Mitosis and Meiosis Phases",
+      "Enzyme Catalysis & Activation Energy",
+      "Proteins, Lipids & Carbohydrates",
+      "Nucleic Acids Structure"
+    ],
+    "totalTopicsCount": 5,
+    "slug": "cell-structure-biomolecules-cell-division"
+  },
+  {
+    "id": "jp-bio-4",
+    "chapterId": "jp-bio-4",
+    "name": "Plant Physiology & Photosynthesis",
+    "subject": "Botany",
+    "exam": "neet",
+    "pyqCount": 124,
+    "approvedCount": 145,
+    "mockCount": 28,
+    "weightage": "15% Weightage",
+    "importantTopics": [
+      "Photosynthesis (C3, C4, CAM Pathways)",
+      "Respiration in Plants & TCA Cycle",
+      "Plant Growth Regulators & Auxins",
+      "Transport in Plants & Phloem Loading",
+      "Mineral Nutrition in Plants"
+    ],
+    "totalTopicsCount": 5,
+    "slug": "plant-physiology-photosynthesis"
+  },
+  {
+    "id": "jp-bio-2",
+    "chapterId": "jp-bio-2",
+    "name": "Genetics & Molecular Basis of Inheritance",
+    "subject": "Botany",
+    "exam": "neet",
+    "pyqCount": 182,
+    "approvedCount": 210,
+    "mockCount": 40,
+    "weightage": "22% Weightage",
+    "importantTopics": [
+      "DNA Replication & Transcription",
+      "Mendelian Genetics & Pedigree",
+      "Genetic Code & Translation",
+      "Lac Operon Regulation",
+      "Human Genome Project"
+    ],
+    "totalTopicsCount": 5,
+    "slug": "genetics-molecular-basis-of-inheritance"
+  },
+  {
+    "id": "jp-bio-7",
+    "chapterId": "jp-bio-7",
+    "name": "Biotechnology: Principles & Applications",
+    "subject": "Botany",
+    "exam": "neet",
+    "pyqCount": 96,
+    "approvedCount": 115,
+    "mockCount": 20,
+    "weightage": "11% Weightage",
+    "importantTopics": [
+      "Recombinant DNA Technology",
+      "Restriction Enzymes & Vectors",
+      "PCR & Gel Electrophoresis",
+      "Bt Cotton & Transgenic Plants",
+      "Gene Therapy & Molecular Diagnosis"
+    ],
+    "totalTopicsCount": 5,
+    "slug": "biotechnology-principles-applications"
+  },
+  {
+    "id": "jp-bio-3",
+    "chapterId": "jp-bio-3",
+    "name": "Ecology, Biodiversity & Conservation",
+    "subject": "Botany",
+    "exam": "neet",
+    "pyqCount": 115,
+    "approvedCount": 135,
+    "mockCount": 25,
+    "weightage": "14% Weightage",
+    "importantTopics": [
+      "Organisms and Populations",
+      "Ecosystem & Energy Flow",
+      "Biodiversity Hotspots & Conservation",
+      "Ecological Succession",
+      "Population Growth Models"
+    ],
+    "totalTopicsCount": 5,
+    "slug": "ecology-biodiversity-conservation"
+  },
+  {
     "id": "jp-bio-13",
     "chapterId": "jp-bio-13",
     "name": "Animal Kingdom & Non-Chordates to Chordates",
@@ -2256,5 +2137,104 @@ export const CHAPTER_WISE_CATALOG: ChapterWiseItem[] = [
     ],
     "totalTopicsCount": 5,
     "slug": "animal-kingdom-non-chordates-to-chordates"
+  },
+  {
+    "id": "jp-bio-10",
+    "chapterId": "jp-bio-10",
+    "name": "Structural Organisation in Animals (Frog & Cockroach)",
+    "subject": "Zoology",
+    "exam": "neet",
+    "pyqCount": 65,
+    "approvedCount": 80,
+    "mockCount": 15,
+    "weightage": "7% Weightage",
+    "importantTopics": [
+      "Epithelial & Connective Tissues",
+      "Muscular and Neural Tissues",
+      "Morphology & Anatomy of Frog",
+      "Cockroach Organ Systems"
+    ],
+    "totalTopicsCount": 4,
+    "slug": "structural-organisation-in-animals-frog-cockroach"
+  },
+  {
+    "id": "jp-bio-1",
+    "chapterId": "jp-bio-1",
+    "name": "Human Physiology & Organ Systems",
+    "subject": "Zoology",
+    "exam": "neet",
+    "pyqCount": 168,
+    "approvedCount": 195,
+    "mockCount": 35,
+    "weightage": "20% Weightage",
+    "importantTopics": [
+      "Neural Control & Coordination",
+      "Chemical Coordination & Endocrine",
+      "Circulatory System & Cardiac Cycle",
+      "Locomotion & Movement",
+      "Excretory Products & Elimination"
+    ],
+    "totalTopicsCount": 5,
+    "slug": "human-physiology-organ-systems"
+  },
+  {
+    "id": "jp-bio-6",
+    "chapterId": "jp-bio-6",
+    "name": "Reproduction in Organisms & Human Reproduction",
+    "subject": "Zoology",
+    "exam": "neet",
+    "pyqCount": 128,
+    "approvedCount": 150,
+    "mockCount": 26,
+    "weightage": "15% Weightage",
+    "importantTopics": [
+      "Male & Female Reproductive Systems",
+      "Gametogenesis & Spermatogenesis",
+      "Menstrual Cycle & Hormones",
+      "Fertilization & Embryonic Development",
+      "Reproductive Health & Contraception"
+    ],
+    "totalTopicsCount": 5,
+    "slug": "reproduction-in-organisms-human-reproduction"
+  },
+  {
+    "id": "jp-bio-8",
+    "chapterId": "jp-bio-8",
+    "name": "Evolution & Origin of Life",
+    "subject": "Zoology",
+    "exam": "neet",
+    "pyqCount": 78,
+    "approvedCount": 92,
+    "mockCount": 18,
+    "weightage": "9% Weightage",
+    "importantTopics": [
+      "Darwinism & Natural Selection",
+      "Hardy-Weinberg Equilibrium",
+      "Homologous vs Analogous Organs",
+      "Human Evolution Stages",
+      "Adaptive Radiation"
+    ],
+    "totalTopicsCount": 5,
+    "slug": "evolution-origin-of-life"
+  },
+  {
+    "id": "jp-bio-9",
+    "chapterId": "jp-bio-9",
+    "name": "Human Health, Diseases & Immunity",
+    "subject": "Zoology",
+    "exam": "neet",
+    "pyqCount": 110,
+    "approvedCount": 128,
+    "mockCount": 22,
+    "weightage": "13% Weightage",
+    "importantTopics": [
+      "Innate & Acquired Immunity",
+      "Antibodies & Vaccines",
+      "Cancer Biology & Proto-oncogenes",
+      "AIDS & Retrovirus Mechanism",
+      "Common Bacterial & Viral Pathogens"
+    ],
+    "totalTopicsCount": 5,
+    "slug": "human-health-diseases-immunity"
   }
 ];
