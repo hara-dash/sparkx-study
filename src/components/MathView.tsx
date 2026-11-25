@@ -20,7 +20,7 @@ export function preprocessMathText(raw: string): string {
   // 0. Strip leaked <style> blocks and raw CSS rules (e.g. .tg {border-collapse:collapse;...}, table {width:100%;...})
   s = s.replace(/<style[\s\S]*?<\/style>/gi, "");
   s = s.replace(
-    /(?:^|\n|\s)(?:[.#]?[a-zA-Z0-9_-]+(?:\s+[.#]?[a-zA-Z0-9_-]+)*)\s*\{[^}]*(?:border-collapse|border-spacing|border-color|border-style|border-width|font-family|word-break|vertical-align|text-align|background-color|padding\s*:|margin\s*:|width\s*:)[^}]*\}/gi,
+    /(?:^|[\s:])(?:[.#]?[a-zA-Z0-9_-]+(?:\s+[.#]?[a-zA-Z0-9_-]+)*)\s*\{[^}]*(?:border-collapse|border-spacing|border-color|border-style|border-width|font-family|word-break|vertical-align|text-align|background-color|padding\s*:|margin\s*:|width\s*:)[^}]*\}/gi,
     "\n"
   );
 
@@ -60,6 +60,9 @@ export function preprocessMathText(raw: string): string {
     .split(/(\$\$[\s\S]*?\$\$|\$[^\$]+?\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))/g)
     .map((seg, i) => (i % 2 === 1 ? seg : seg.replace(/(?<!\\)\\&/g, "&")))
     .join("");
+
+  // 5. Collapse newlines inside math delimiters so line-splitting in MathView never tears a math block apart
+  s = s.replace(/(\$\$[\s\S]*?\$\$|\$[^\$]+?\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))/g, (m) => m.replace(/\r?\n+/g, " "));
 
   return s;
 }
@@ -194,6 +197,9 @@ export function cleanLatexMath(raw: string): string {
   if (leftMatches !== rightMatches) {
     s = s.replace(/\\(?:left|right)\./g, "").replace(/\\(?:left|right)(?![a-zA-Z])/g, "");
   }
+
+  // 5. Collapse newlines inside math delimiters so line-splitting in MathView never tears a math block apart
+  s = s.replace(/(\$\$[\s\S]*?\$\$|\$[^\$]+?\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))/g, (m) => m.replace(/\r?\n+/g, " "));
 
   return s;
 }
