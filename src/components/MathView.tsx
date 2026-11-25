@@ -17,6 +17,13 @@ export function preprocessMathText(raw: string): string {
   if (!raw) return "";
   let s = raw;
 
+  // 0. Strip leaked <style> blocks and raw CSS rules (e.g. .tg {border-collapse:collapse;...}, table {width:100%;...})
+  s = s.replace(/<style[\s\S]*?<\/style>/gi, "");
+  s = s.replace(
+    /(?:^|\n|\s)(?:[.#]?[a-zA-Z0-9_-]+(?:\s+[.#]?[a-zA-Z0-9_-]+)*)\s*\{[^}]*(?:border-collapse|border-spacing|border-color|border-style|border-width|font-family|word-break|vertical-align|text-align|background-color|padding\s*:|margin\s*:|width\s*:)[^}]*\}/gi,
+    "\n"
+  );
+
   // 1. Convert markdown code blocks with tex/latex to display math $$...$$
   s = s.replace(/```(?:tex|latex)?\s*([\s\S]*?)```/gi, (_m, body) => {
     return "$$\n" + body.trim() + "\n$$";
@@ -47,6 +54,12 @@ export function preprocessMathText(raw: string): string {
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">");
+
+  // Replace literal \& outside math delimiters with plain &
+  s = s
+    .split(/(\$\$[\s\S]*?\$\$|\$[^\$]+?\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))/g)
+    .map((seg, i) => (i % 2 === 1 ? seg : seg.replace(/(?<!\\)\\&/g, "&")))
+    .join("");
 
   return s;
 }
@@ -292,13 +305,16 @@ export const MathView: React.FC<MathViewProps> = ({ text, className = "", isOpti
       return [{ type: "inline", content: text }];
     }
 
+    // Strip leaked CSS/HTML blocks before splitting into visual lines so no blank paragraphs appear
+    const precleaned = preprocessMathText(text);
+
     // Split text into distinct logical lines/paragraphs
-    const rawLines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const rawLines = precleaned.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
     // Split on patterns like " A. ", " B. ", " C. ", " D. ", " E. "
     let lines: string[] = [];
-    if (rawLines.length <= 1 && text.length > 80 && /[A-E]\.\s*(\$|\\)/.test(text)) {
-      const parts = text.split(/(\s+[A-E]\.\s+)/);
+    if (rawLines.length <= 1 && precleaned.length > 80 && /[A-E]\.\s*(\$|\\)/.test(precleaned)) {
+      const parts = precleaned.split(/(\s+[A-E]\.\s+)/);
       let current = "";
       for (const p of parts) {
         if (/^\s+[A-E]\.\s+$/.test(p)) {
