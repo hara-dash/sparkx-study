@@ -89,11 +89,9 @@ const jsonLdData = JSON.stringify({
       "@id": "https://sparkx-study.pages.dev/#website",
       name: "Study SparkX",
       alternateName: [
-        "Study Spark",
-        "SparkX Study",
-        "StudySparkX",
         "SparkX",
-        "StudySpark"
+        "StudySparkX",
+        "SparkX Study"
       ],
       url: "https://sparkx-study.pages.dev/",
       description:
@@ -108,7 +106,7 @@ const jsonLdData = JSON.stringify({
       "@type": "WebApplication",
       "@id": "https://sparkx-study.pages.dev/#app",
       name: "Study SparkX",
-      alternateName: ["Study Spark", "SparkX Study", "SparkX"],
+      alternateName: ["SparkX", "StudySparkX", "SparkX Study"],
       url: "https://sparkx-study.pages.dev/",
       description:
         "Study SparkX is an immersive pomodoro study timer and productivity community developed by the Study SparkX Team, featuring virtual study halls, 48+ avatars, ghost study peers, and exam preparation.",
