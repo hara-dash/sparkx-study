@@ -34,3 +34,19 @@ if (fs.existsSync(publicIcon) && !fs.existsSync(distIcon)) {
   fs.copyFileSync(publicIcon, distIcon);
   console.log("Copied app-launcher-icon.png to dist/");
 }
+
+// Optimize dist/_routes.json so /assets/* uses a wildcard and /sitemap.xml is served directly as static CDN
+const routesPath = path.join(distDir, "_routes.json");
+if (fs.existsSync(routesPath)) {
+  try {
+    const routes = JSON.parse(fs.readFileSync(routesPath, "utf8"));
+    const nonAssetExcludes = (routes.exclude || []).filter((p) => !p.startsWith("/assets/"));
+    const requiredStatic = ["/assets/*", "/sitemap.xml", "/robots.txt", "/manifest.json", "/favicon.ico", "/favicon.png", "/llms.txt"];
+    const merged = Array.from(new Set([...requiredStatic, ...nonAssetExcludes])).slice(0, 95);
+    routes.exclude = merged;
+    fs.writeFileSync(routesPath, JSON.stringify(routes, null, 2), "utf8");
+    console.log(`Optimized dist/_routes.json (${merged.length} exclude rules, /sitemap.xml static).`);
+  } catch (err) {
+    console.error("Warning: Failed to optimize dist/_routes.json:", err);
+  }
+}
