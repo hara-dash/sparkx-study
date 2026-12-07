@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Zap, Sparkles } from "lucide-react";
+import { Zap, Sparkles, Compass } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { startMimoWalkthrough } from "@/components/AppWalkthrough";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin } from "@/lib/auth";
@@ -161,11 +162,20 @@ function OwnerDashboard() {
               Owner dashboard 👑
             </h1>
             <p className="text-xs text-muted-foreground">
-              Sovereign master controls for Study Spark
+              Sovereign master controls for Study SparkX
             </p>
           </div>
 
           <div className="flex items-center gap-2 text-xs flex-wrap">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => startMimoWalkthrough()}
+              className="rounded-2xl border-amber-500/40 text-xs font-bold gap-1.5 shrink-0 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-300"
+            >
+              <Compass className="size-3.5" />
+              <span>Preview Walkthrough 🐾</span>
+            </Button>
             <Button
               size="sm"
               variant={tab === "google" ? "default" : "outline"}
