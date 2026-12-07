@@ -262,6 +262,14 @@ function YouPage() {
   const earlyBirdPrice = getEarlyBirdPrice(commercialPricing);
 
   const [panel, setPanel] = useState<null | "sparks" | "streak" | "badges">(null);
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const next = (e as CustomEvent<null | "sparks" | "streak" | "badges">).detail;
+      setPanel(next);
+    };
+    window.addEventListener("sparkx:tour-open-you-panel", handler);
+    return () => window.removeEventListener("sparkx:tour-open-you-panel", handler);
+  }, []);
   const [period, setPeriod] = useState<"daily" | "weekly">("daily");
   const [tool, setTool] = useState<null | "goal">(null);
   const [isEditingName, setIsEditingName] = useState(false);

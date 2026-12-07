@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { X, ArrowRight, ArrowLeft, Sparkles } from "lucide-react";
+import { X, ArrowRight, ArrowLeft, Sparkles, Flame, Award, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
@@ -9,6 +9,7 @@ import { useUser } from "@/lib/auth";
 interface TourStep {
   id: string;
   route: string;
+  routeLabel: string;
   selector: string;
   badge: string;
   title: string;
@@ -20,6 +21,7 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: "focus-timer",
     route: "/focus",
+    routeLabel: "Focus Timer",
     selector: '[data-tour="focus-timer"]',
     badge: "Focus & AI",
     title: "Focus Timer & AI Debrief",
@@ -30,6 +32,7 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: "quick-support",
     route: "/focus",
+    routeLabel: "Focus Timer",
     selector: '[data-tour="quick-support"]',
     badge: "1-Tap Help",
     title: "1-Tap Bug Report & AI Fix",
@@ -40,6 +43,7 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: "feed-materials",
     route: "/feed",
+    routeLabel: "Feed & Study Materials",
     selector: '[data-tour="feed-materials-tab"]',
     badge: "Hidden Gem",
     title: "Study Materials Inside Feed",
@@ -50,6 +54,7 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: "community-dm",
     route: "/feed",
+    routeLabel: "Feed & Community",
     selector: '[data-tour="community-dm-composer"]',
     badge: "Secret Feature",
     title: "Personal DMs & @Mentions",
@@ -60,6 +65,7 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: "circles-types",
     route: "/circles",
+    routeLabel: "Study Circles",
     selector: '[data-tour="circles-tabs"]',
     badge: "2 Circle Types",
     title: "Public Halls & Private Squads",
@@ -70,6 +76,7 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: "hub-engines",
     route: "/hub",
+    routeLabel: "Exam Hub",
     selector: '[data-tour="hub-modes"], [data-tour="hub-header"]',
     badge: "3 Exam Engines",
     title: "Syllabus, CBT Mocks & Spark Engine",
@@ -80,6 +87,7 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: "you-avatar-orbs",
     route: "/you",
+    routeLabel: "Your Profile & Vault",
     selector: '[data-tour="you-avatar-orbs"]',
     badge: "Avatar & Bazaar",
     title: "Spark Avatar & Orbs Bazaar",
@@ -90,14 +98,17 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: "you-stats-trio",
     route: "/you",
+    routeLabel: "Your Profile & Vault",
     selector: '[data-tour="you-stats-trio"]',
-    badge: "Your Vault",
-    title: "Sparks, Streak Shields & Badges",
+    badge: "Peek Inside",
+    title: "Sparks, Streak & Level Badges",
     description:
-      "Tap any card here to view your Sparks history, activate Streak Shields on busy days, and collect milestone study badges!",
+      "There's way more tucked inside each card! Tap the buttons below one by one to peek inside Sparks, Streak Vault, and Level Badges:",
     mimoImg: "/assets/mascot/mimo_chai.jpg",
   },
 ];
+
+type YouPanel = "sparks" | "streak" | "badges";
 
 export function startMimoWalkthrough() {
   if (typeof window !== "undefined") {
@@ -152,6 +163,9 @@ export function AppWalkthrough() {
     }
   });
   const [targetRect, setTargetRect] = useState<Rect | null>(null);
+  const [shiftingTo, setShiftingTo] = useState<{ label: string; img: string } | null>(null);
+  const [activeYouPeek, setActiveYouPeek] = useState<YouPanel | null>(null);
+  const [peekedPanels, setPeekedPanels] = useState<YouPanel[]>([]);
   const autoCheckedRef = useRef<string | null>(null);
 
   const step = TOUR_STEPS[stepIdx];
@@ -242,11 +256,14 @@ export function AppWalkthrough() {
   useEffect(() => {
     const handler = () => {
       setStepIdx(0);
+      setActiveYouPeek(null);
+      setPeekedPanels([]);
       setOpen(true);
       if (user?.id) {
         void markWalkthroughSeen(user.id);
       }
       if (window.location.pathname !== TOUR_STEPS[0].route) {
+        setShiftingTo({ label: TOUR_STEPS[0].routeLabel, img: TOUR_STEPS[0].mimoImg });
         void navigate({ to: TOUR_STEPS[0].route as any });
       }
     };
@@ -257,9 +274,16 @@ export function AppWalkthrough() {
   useEffect(() => {
     if (!open || !step) return;
 
-    if (window.location.pathname !== step.route) {
+    const needsRouteShift = window.location.pathname !== step.route;
+    let shiftTimer: ReturnType<typeof setTimeout> | undefined;
+
+    if (needsRouteShift) {
       setTargetRect(null);
+      setShiftingTo({ label: step.routeLabel, img: step.mimoImg });
       void navigate({ to: step.route as any });
+      shiftTimer = setTimeout(() => setShiftingTo(null), 580);
+    } else {
+      setShiftingTo(null);
     }
 
     let attempts = 0;
@@ -270,7 +294,7 @@ export function AppWalkthrough() {
       const el = findVisibleElement(step.selector);
       if (el) {
         const r = el.getBoundingClientRect();
-        if (r.top < 76 || r.bottom > window.innerHeight - 230) {
+        if (r.top < 76 || r.bottom > window.innerHeight - 240) {
           el.scrollIntoView({ behavior: "smooth", block: "center" });
           postScrollTimer = setTimeout(measureTarget, 240);
         }
@@ -285,12 +309,13 @@ export function AppWalkthrough() {
       }
     };
 
-    const timer = setTimeout(locateAndScroll, 150);
+    const timer = setTimeout(locateAndScroll, needsRouteShift ? 560 : 140);
     window.addEventListener("resize", measureTarget);
     window.addEventListener("scroll", measureTarget, true);
 
     return () => {
       clearTimeout(timer);
+      if (shiftTimer) clearTimeout(shiftTimer);
       if (postScrollTimer) clearTimeout(postScrollTimer);
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", measureTarget);
@@ -301,6 +326,7 @@ export function AppWalkthrough() {
   const close = () => {
     setOpen(false);
     setTargetRect(null);
+    setShiftingTo(null);
     try {
       sessionStorage.removeItem("sparkx_tour_active");
       sessionStorage.removeItem("sparkx_tour_step");
@@ -312,9 +338,22 @@ export function AppWalkthrough() {
 
   const goToStep = (next: number) => {
     setStepIdx(next);
+    if (TOUR_STEPS[next]?.id !== "you-stats-trio") {
+      setActiveYouPeek(null);
+    }
     try {
       sessionStorage.setItem("sparkx_tour_step", String(next));
     } catch {}
+  };
+
+  const handlePeekYouPanel = (panel: YouPanel) => {
+    const next = activeYouPeek === panel ? null : panel;
+    setActiveYouPeek(next);
+    if (next && !peekedPanels.includes(next)) {
+      setPeekedPanels((prev) => [...prev, next]);
+    }
+    window.dispatchEvent(new CustomEvent("sparkx:tour-open-you-panel", { detail: next }));
+    setTimeout(measureTarget, 180);
   };
 
   if (!open || !step) return null;
@@ -323,10 +362,34 @@ export function AppWalkthrough() {
   const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
   const vh = typeof window !== "undefined" ? window.innerHeight : 768;
 
+  // Smooth animated transition banner when shifting between pages
+  if (shiftingTo) {
+    return (
+      <div className="fixed inset-0 z-[140] flex items-center justify-center bg-[#070e26]/80 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="flex flex-col items-center gap-3 rounded-3xl border border-brand/35 bg-card/95 px-7 py-6 shadow-2xl animate-in zoom-in-95 slide-in-from-bottom-4 duration-300 max-w-xs text-center">
+          <div className="size-24 rounded-3xl overflow-hidden border-4 border-card ring-2 ring-brand/50 shadow-xl bg-cream animate-bounce">
+            <img src={shiftingTo.img} alt="Mimo" className="h-full w-full object-cover" />
+          </div>
+          <div className="space-y-1">
+            <p className="text-[10px] font-black uppercase tracking-widest text-brand">
+              🐾 Mimo is warping you to
+            </p>
+            <h4 className="font-display text-lg font-black text-foreground">
+              {shiftingTo.label}
+            </h4>
+          </div>
+          <div className="h-1.5 w-36 overflow-hidden rounded-full bg-muted">
+            <div className="h-full w-full origin-left animate-pulse rounded-full bg-brand" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // Smart tooltip positioning leaving generous room for Mimo's pop-out portrait
-  const cardWidth = Math.min(372, vw - 24);
-  const estimatedCardHeight = 250;
-  let cardTop = Math.round(vh / 2 - 110);
+  const cardWidth = Math.min(380, vw - 24);
+  const estimatedCardHeight = isLast ? 300 : 250;
+  let cardTop = Math.round(vh / 2 - 120);
   let cardLeft = Math.round((vw - cardWidth) / 2);
 
   if (targetRect) {
@@ -421,6 +484,44 @@ export function AppWalkthrough() {
         <p className="text-xs sm:text-[13px] font-medium text-muted-foreground leading-relaxed">
           {step.description}
         </p>
+
+        {/* Interactive 3-Card Peek on Step 8 (/you) */}
+        {step.id === "you-stats-trio" && (
+          <div className="grid grid-cols-3 gap-1.5 pt-0.5">
+            {(
+              [
+                { id: "sparks", label: "Sparks", icon: Sparkles },
+                { id: "streak", label: "Streak", icon: Flame },
+                { id: "badges", label: "Badges", icon: Award },
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon;
+              const isActive = activeYouPeek === item.id;
+              const isPeeked = peekedPanels.includes(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handlePeekYouPanel(item.id)}
+                  className={`flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-extrabold transition cursor-pointer ${
+                    isActive
+                      ? "border-brand bg-brand text-white shadow-sm"
+                      : isPeeked
+                      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                      : "border-border bg-muted/40 text-foreground hover:border-brand/50 hover:bg-brand/5"
+                  }`}
+                >
+                  {isPeeked && !isActive ? (
+                    <Check className="size-3 shrink-0" />
+                  ) : (
+                    <Icon className="size-3 shrink-0" />
+                  )}
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Interactive Step Dots */}
         <div className="flex items-center justify-center gap-1.5 pt-0.5">
