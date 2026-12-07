@@ -37,7 +37,7 @@ const TOUR_STEPS: TourStep[] = [
     id: "quick-support",
     route: "/focus",
     routeLabel: "Focus Timer",
-    selector: '[data-tour="quick-support"]',
+    selector: '[data-tour="quick-support-sidebar"], [data-tour="menu-trigger"]',
     badge: "1-Tap Help",
     title: "1-Tap Bug Report & AI Fix",
     description:

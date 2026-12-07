@@ -585,6 +585,7 @@ function Sidebar({ action }: { action?: ReactNode }) {
           {!collapsed && <OwnerEditPill />}
           <button
             type="button"
+            data-tour="quick-support-sidebar"
             onClick={() => openQuickSupport()}
             title="1-Tap Bug Report & AI Help"
             aria-label="1-Tap Bug Report & AI Help"
@@ -789,6 +790,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
               {/* Side menu trigger button */}
               <button
                 type="button"
+                data-tour="menu-trigger"
                 onClick={() => setMobileDrawerOpen(true)}
                 aria-label="Open side navigation menu"
                 className="flex items-center gap-1 rounded-full bg-brand/10 hover:bg-brand/20 px-2 sm:px-2.5 py-1 text-brand font-black text-xs transition active:scale-90 shrink-0"

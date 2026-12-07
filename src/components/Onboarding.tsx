@@ -545,7 +545,7 @@ export function Onboarding() {
             className="size-11 rounded-xl object-cover shrink-0 border border-brand/30"
           />
           <p className="text-xs font-semibold text-ink/80 leading-snug">
-            Mimo's excited! Next up: a quick 20-second tour of Focus, Exam Hub & 2-tap Help (skippable anytime).
+            Mimo's excited! Next up: a quick interactive tour of Focus, Hidden Gems, Exam Hub &amp; 1-Tap Help (skippable anytime).
           </p>
         </div>
 
