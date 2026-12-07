@@ -24,6 +24,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescript
 import { ExamCountdown } from "@/components/ExamCountdown";
 import { FocusRoom } from "@/components/FocusRoom";
 import { DailyGoal, StudyInsights } from "@/components/StudyInsights";
+import { SleepingMimo } from "@/components/SleepingMimo";
 import { TodayPlan, useTodayTasks } from "@/components/TodayPlan";
 import { GhostStudyRival } from "@/components/pro/GhostStudyRival";
 import { AISmartDebrief } from "@/components/pro/AISmartDebrief";
@@ -1081,8 +1082,11 @@ function FocusPage() {
           document.body,
         )}
 
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-2xl"><T k="focus.title">Time to focus.</T></h1>
+      <div className="flex items-end justify-between gap-3 pt-4">
+        <div className="relative inline-flex items-end">
+          <SleepingMimo className="absolute -top-7 left-2 sm:-top-8 sm:left-3" />
+          <h1 className="font-display text-2xl relative"><T k="focus.title">Time to focus.</T></h1>
+        </div>
         <Button asChild variant="ghost" size="sm"><Link to="/settings"><Settings2 /> <T k="focus.customize">Customize</T></Link></Button>
       </div>
       <CustomCards place="focus" />
