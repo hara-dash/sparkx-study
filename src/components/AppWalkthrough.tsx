@@ -10,6 +10,7 @@ interface TourStep {
   id: string;
   route: string;
   selector: string;
+  badge: string;
   title: string;
   description: string;
   mimoImg: string;
@@ -20,55 +21,81 @@ const TOUR_STEPS: TourStep[] = [
     id: "focus-timer",
     route: "/focus",
     selector: '[data-tour="focus-timer"]',
-    title: "Focus Timer & Sparks",
+    badge: "Focus & AI",
+    title: "Focus Timer & AI Debrief",
     description:
-      "Switch between Pomodoro and Normal timer, pick your subject, and hit Start. Every focused minute earns Sparks and protects your streak.",
-    mimoImg: "/assets/mascot/mimo_chai.jpg",
-  },
-  {
-    id: "nav-hub",
-    route: "/focus",
-    selector: '[data-tour="nav-hub"]',
-    title: "Exam Hub (PYQs & Mocks)",
-    description:
-      "Tap Exam Hub to access 6,000+ JEE, NEET, GATE & UPSC questions, full-length CBT mocks, and NCERT-ordered chapter drills.",
-    mimoImg: "/assets/mascot/mimo_welcome.jpg",
-  },
-  {
-    id: "nav-circles",
-    route: "/focus",
-    selector: '[data-tour="nav-circles"]',
-    title: "Live Study Circles",
-    description:
-      "Join real-time study halls, study alongside friends or ghost peers, and climb the daily leaderboard.",
-    mimoImg: "/assets/mascot/mimo_excited.jpg",
-  },
-  {
-    id: "streak-chip",
-    route: "/focus",
-    selector: '[data-tour="streak-chip"]',
-    title: "Streak & Streak Shield",
-    description:
-      "Your daily flame counter lives here! Study every day to level up—Streak Shields automatically save you on busy days.",
+      "Switch between Pomodoro & Normal mode, pick your subject, and hit Start. Every minute earns Sparks & Orbs—and AI Smart Debrief recaps your study session!",
     mimoImg: "/assets/mascot/mimo_chai.jpg",
   },
   {
     id: "quick-support",
     route: "/focus",
     selector: '[data-tour="quick-support"]',
-    title: "2-Tap Smart Help",
+    badge: "1-Tap Help",
+    title: "1-Tap Bug Report & AI Fix",
     description:
-      "Hit a snag or spot a broken question? Tap this Help button anytime and pick what went wrong in 2 taps—zero typing needed!",
+      "Hit a snag? Tap Help anytime—Mimo auto-detects your current page, gives an instant AI troubleshooting fix, and raises a support ticket with update alerts!",
     mimoImg: "/assets/mascot/mimo_welcome.jpg",
   },
   {
-    id: "pro-pill",
-    route: "/focus",
-    selector: '[data-tour="pro-pill"]',
-    title: "Pro Pass / VIP Status",
+    id: "feed-materials",
+    route: "/feed",
+    selector: '[data-tour="feed-materials-tab"]',
+    badge: "Hidden Gem",
+    title: "Study Materials Inside Feed",
     description:
-      "Check your Pro VIP status or unlock unlimited CBT mocks, full chapter drills, and Pro Priority Support right here.",
+      "Don't miss this tab! Tap Study Materials right here in Feed to unlock Formula Sheets, Organic Reaction Roadmaps & Topper Notes.",
     mimoImg: "/assets/mascot/mimo_excited.jpg",
+  },
+  {
+    id: "community-dm",
+    route: "/feed",
+    selector: '[data-tour="community-dm-composer"]',
+    badge: "Secret Feature",
+    title: "Personal DMs & @Mentions",
+    description:
+      "Want to message a study buddy privately? Type @name in the composer and toggle Private DM—your private inbox & whispers live right here!",
+    mimoImg: "/assets/mascot/mimo_chai.jpg",
+  },
+  {
+    id: "circles-types",
+    route: "/circles",
+    selector: '[data-tour="circles-tabs"]',
+    badge: "2 Circle Types",
+    title: "Public Halls & Private Squads",
+    description:
+      "Join Official Public Communities to study with thousands, or create a Private Circle just for your friends with live study desks & avatars!",
+    mimoImg: "/assets/mascot/mimo_excited.jpg",
+  },
+  {
+    id: "hub-engines",
+    route: "/hub",
+    selector: '[data-tour="hub-modes"], [data-tour="hub-header"]',
+    badge: "3 Exam Engines",
+    title: "Syllabus, CBT Mocks & Spark Engine",
+    description:
+      "Switch between 3 modes: Syllabus Checklist (track weak chapters), SparkPrep CBT Mocks (past papers), and Spark Engine (21,300+ PYQs & topic clusters)!",
+    mimoImg: "/assets/mascot/mimo_welcome.jpg",
+  },
+  {
+    id: "you-avatar-orbs",
+    route: "/you",
+    selector: '[data-tour="you-avatar-orbs"]',
+    badge: "Avatar & Bazaar",
+    title: "Spark Avatar & Orbs Bazaar",
+    description:
+      "Pick your cute Studyicon Avatar (shown live in Circle Study Halls!) and spend earned Spark Orbs in the Bazaar for special rewards.",
+    mimoImg: "/assets/mascot/mimo_excited.jpg",
+  },
+  {
+    id: "you-stats-trio",
+    route: "/you",
+    selector: '[data-tour="you-stats-trio"]',
+    badge: "Your Vault",
+    title: "Sparks, Streak Shields & Badges",
+    description:
+      "Tap any card here to view your Sparks history, activate Streak Shields on busy days, and collect milestone study badges!",
+    mimoImg: "/assets/mascot/mimo_chai.jpg",
   },
 ];
 
@@ -89,11 +116,17 @@ interface Rect {
   height: number;
 }
 
-function findVisibleElement(selector: string): HTMLElement | null {
-  const all = Array.from(document.querySelectorAll<HTMLElement>(selector));
-  for (const el of all) {
-    const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0) return el;
+function findVisibleElement(selectorList: string): HTMLElement | null {
+  const selectors = selectorList
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  for (const selector of selectors) {
+    const all = Array.from(document.querySelectorAll<HTMLElement>(selector));
+    for (const el of all) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) return el;
+    }
   }
   return null;
 }
@@ -123,32 +156,29 @@ export function AppWalkthrough() {
 
   const step = TOUR_STEPS[stepIdx];
 
-  const markWalkthroughSeen = useCallback(
-    async (userId: string) => {
-      try {
-        localStorage.setItem(`sparkx_walkthrough_v1_done_${userId}`, "true");
-      } catch {}
-      try {
-        const { data } = await supabase
+  const markWalkthroughSeen = useCallback(async (userId: string) => {
+    try {
+      localStorage.setItem(`sparkx_walkthrough_v1_done_${userId}`, "true");
+    } catch {}
+    try {
+      const { data } = await supabase
+        .from("profiles")
+        .select("focus_layout")
+        .eq("id", userId)
+        .maybeSingle();
+      const curFl =
+        data?.focus_layout && typeof data.focus_layout === "object"
+          ? { ...(data.focus_layout as Record<string, unknown>) }
+          : {};
+      if (!curFl.walkthrough_v1_done) {
+        curFl.walkthrough_v1_done = true;
+        await supabase
           .from("profiles")
-          .select("focus_layout")
-          .eq("id", userId)
-          .maybeSingle();
-        const curFl =
-          data?.focus_layout && typeof data.focus_layout === "object"
-            ? { ...(data.focus_layout as Record<string, unknown>) }
-            : {};
-        if (!curFl.walkthrough_v1_done) {
-          curFl.walkthrough_v1_done = true;
-          await supabase
-            .from("profiles")
-            .update({ focus_layout: curFl as any })
-            .eq("id", userId);
-        }
-      } catch {}
-    },
-    []
-  );
+          .update({ focus_layout: curFl as any })
+          .eq("id", userId);
+      }
+    } catch {}
+  }, []);
 
   // Check once per signed-in user so both new and existing users see the walkthrough strictly once
   const tourStatusQuery = useQuery({
@@ -168,10 +198,11 @@ export function AppWalkthrough() {
         .eq("id", user.id)
         .maybeSingle();
       if (!data || !data.onboarded_at) {
-        // Onboarding is still active; Onboarding will trigger walkthrough upon completion
         return { shouldShow: false };
       }
-      const fl = (data.focus_layout && typeof data.focus_layout === "object" ? data.focus_layout : {}) as Record<string, unknown>;
+      const fl = (
+        data.focus_layout && typeof data.focus_layout === "object" ? data.focus_layout : {}
+      ) as Record<string, unknown>;
       if (fl.walkthrough_v1_done === true) {
         try {
           localStorage.setItem(`sparkx_walkthrough_v1_done_${user.id}`, "true");
@@ -187,7 +218,6 @@ export function AppWalkthrough() {
     if (autoCheckedRef.current === user.id) return;
     autoCheckedRef.current = user.id;
 
-    // Mark seen immediately so it never pops up a second time even if user closes tab mid-tour
     void markWalkthroughSeen(user.id);
     startMimoWalkthrough();
   }, [user?.id, tourStatusQuery.data, markWalkthroughSeen]);
@@ -228,35 +258,40 @@ export function AppWalkthrough() {
     if (!open || !step) return;
 
     if (window.location.pathname !== step.route) {
+      setTargetRect(null);
       void navigate({ to: step.route as any });
     }
 
     let attempts = 0;
     let rafId = 0;
+    let postScrollTimer: ReturnType<typeof setTimeout> | undefined;
+
     const locateAndScroll = () => {
       const el = findVisibleElement(step.selector);
       if (el) {
         const r = el.getBoundingClientRect();
-        if (r.top < 70 || r.bottom > window.innerHeight - 180) {
+        if (r.top < 76 || r.bottom > window.innerHeight - 230) {
           el.scrollIntoView({ behavior: "smooth", block: "center" });
+          postScrollTimer = setTimeout(measureTarget, 240);
         }
         measureTarget();
         return;
       }
       attempts++;
-      if (attempts < 30) {
+      if (attempts < 60) {
         rafId = requestAnimationFrame(locateAndScroll);
       } else {
         setTargetRect(null);
       }
     };
 
-    const timer = setTimeout(locateAndScroll, 120);
+    const timer = setTimeout(locateAndScroll, 150);
     window.addEventListener("resize", measureTarget);
     window.addEventListener("scroll", measureTarget, true);
 
     return () => {
       clearTimeout(timer);
+      if (postScrollTimer) clearTimeout(postScrollTimer);
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", measureTarget);
       window.removeEventListener("scroll", measureTarget, true);
@@ -288,22 +323,25 @@ export function AppWalkthrough() {
   const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
   const vh = typeof window !== "undefined" ? window.innerHeight : 768;
 
-  // Compute smart tooltip position anchored next to the highlighted element
-  const cardWidth = Math.min(340, vw - 24);
-  let cardTop = Math.round(vh / 2 - 120);
+  // Smart tooltip positioning leaving generous room for Mimo's pop-out portrait
+  const cardWidth = Math.min(372, vw - 24);
+  const estimatedCardHeight = 250;
+  let cardTop = Math.round(vh / 2 - 110);
   let cardLeft = Math.round((vw - cardWidth) / 2);
 
   if (targetRect) {
     const spaceBelow = vh - (targetRect.top + targetRect.height);
-    if (spaceBelow >= 215) {
-      cardTop = targetRect.top + targetRect.height + 14;
-    } else if (targetRect.top >= 225) {
-      cardTop = Math.max(12, targetRect.top - 220);
+    if (spaceBelow >= estimatedCardHeight + 20) {
+      cardTop = targetRect.top + targetRect.height + 28;
+    } else if (targetRect.top >= estimatedCardHeight + 56) {
+      cardTop = Math.max(58, targetRect.top - estimatedCardHeight - 16);
     } else {
-      cardTop = Math.min(vh - 230, targetRect.top + targetRect.height + 12);
+      cardTop = Math.max(58, Math.min(vh - estimatedCardHeight - 16, targetRect.top + targetRect.height + 16));
     }
     const centerX = targetRect.left + targetRect.width / 2;
     cardLeft = Math.max(12, Math.min(vw - cardWidth - 12, Math.round(centerX - cardWidth / 2)));
+  } else {
+    cardTop = Math.max(64, cardTop);
   }
 
   return (
@@ -335,51 +373,79 @@ export function AppWalkthrough() {
         />
       )}
 
-      {/* Anchored Mimo Coachmark Card */}
+      {/* Anchored Mimo Coachmark Card with Big Pop-Out Mascot */}
       <div
-        className="fixed z-[145] rounded-3xl border border-border/80 bg-card p-4 shadow-2xl space-y-3 transition-all duration-300 ease-out animate-in fade-in zoom-in-95"
+        className="fixed z-[145] rounded-3xl border border-brand/30 bg-card/95 backdrop-blur-md p-4 pt-5 shadow-2xl space-y-3 transition-all duration-300 ease-out animate-in fade-in zoom-in-95"
         style={{
           top: cardTop,
           left: cardLeft,
           width: cardWidth,
         }}
       >
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <img
-              src={step.mimoImg}
-              alt="Mimo Guide"
-              className="size-11 rounded-2xl object-cover border-2 border-brand/40 shadow-sm shrink-0 bg-cream"
-            />
-            <div className="min-w-0">
-              <div className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-brand">
-                <Sparkles className="size-3" />
-                Mimo Guide · {stepIdx + 1}/{TOUR_STEPS.length}
-              </div>
-              <h4 className="font-display text-sm font-black text-foreground leading-tight truncate">
-                {step.title}
-              </h4>
+        <div className="flex items-start justify-between gap-3">
+          {/* Big Expressive Mimo Portrait */}
+          <div className="relative -mt-12 shrink-0">
+            <div className="size-24 sm:size-26 rounded-3xl overflow-hidden border-4 border-card ring-2 ring-brand/45 shadow-xl bg-cream">
+              <img
+                src={step.mimoImg}
+                alt="Mimo Cat Guide"
+                className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+              />
             </div>
+            <span className="absolute -bottom-1.5 -right-1.5 rounded-full bg-brand px-2 py-0.5 text-[10px] font-black text-white shadow-md">
+              Mimo 🐾
+            </span>
           </div>
-          <button
-            type="button"
-            onClick={close}
-            aria-label="Close tour"
-            className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition shrink-0"
-          >
-            <X className="size-4" />
-          </button>
+
+          <div className="flex-1 min-w-0 pt-0.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand/12 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-brand">
+                <Sparkles className="size-2.5" />
+                {step.badge} · {stepIdx + 1}/{TOUR_STEPS.length}
+              </span>
+              <button
+                type="button"
+                onClick={close}
+                aria-label="Close tour"
+                className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition shrink-0"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <h4 className="mt-1.5 font-display text-base font-black text-foreground leading-snug">
+              {step.title}
+            </h4>
+          </div>
         </div>
 
-        <p className="text-xs font-medium text-muted-foreground leading-relaxed">
+        <p className="text-xs sm:text-[13px] font-medium text-muted-foreground leading-relaxed">
           {step.description}
         </p>
 
-        <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/50">
+        {/* Interactive Step Dots */}
+        <div className="flex items-center justify-center gap-1.5 pt-0.5">
+          {TOUR_STEPS.map((s, idx) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => goToStep(idx)}
+              aria-label={`Go to step ${idx + 1}: ${s.title}`}
+              className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                idx === stepIdx
+                  ? "w-6 bg-brand"
+                  : idx < stepIdx
+                  ? "w-2 bg-brand/45 hover:bg-brand/70"
+                  : "w-2 bg-muted-foreground/25 hover:bg-muted-foreground/50"
+              }`}
+            />
+          ))}
+        </div>
+
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/50">
           <button
             type="button"
             onClick={close}
-            className="text-[11px] font-bold text-muted-foreground hover:text-foreground transition"
+            className="text-[11px] font-bold text-muted-foreground hover:text-foreground transition cursor-pointer"
           >
             Skip tour
           </button>
@@ -390,7 +456,7 @@ export function AppWalkthrough() {
                 size="sm"
                 variant="ghost"
                 onClick={() => goToStep(stepIdx - 1)}
-                className="h-7 rounded-xl px-2.5 text-xs font-bold"
+                className="h-8 rounded-xl px-2.5 text-xs font-bold"
               >
                 <ArrowLeft className="size-3 mr-1" /> Back
               </Button>
@@ -402,9 +468,9 @@ export function AppWalkthrough() {
                 if (isLast) close();
                 else goToStep(stepIdx + 1);
               }}
-              className="h-7 rounded-xl bg-brand px-3.5 text-xs font-black text-white hover:bg-brand/90"
+              className="h-8 rounded-xl bg-brand px-4 text-xs font-black text-white hover:bg-brand/90 shadow-sm"
             >
-              {isLast ? "Done 🎉" : (
+              {isLast ? "Let's Study! 🎉" : (
                 <>
                   Next <ArrowRight className="size-3 ml-1" />
                 </>

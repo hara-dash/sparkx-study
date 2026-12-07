@@ -415,6 +415,7 @@ export function CommunityFeed() {
         <p className="mt-2 text-sm text-muted-foreground">Small wins look bigger together.</p>
       </header>
       <form
+        data-tour="community-dm-composer"
         onSubmit={(e) => {
           e.preventDefault();
           if (!rulesAccepted && !rulesLoading) {

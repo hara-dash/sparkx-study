@@ -305,7 +305,7 @@ function ClassicCirclesLobby() {
             />
           </div>
 
-          <div className="flex gap-2 overflow-x-auto pb-1" role="tablist">
+          <div data-tour="circles-tabs" className="flex gap-2 overflow-x-auto pb-1" role="tablist">
             {[
               { id: "all", label: "All Circles" },
               { id: "joined", label: "My Circles" },

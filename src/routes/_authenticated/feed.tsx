@@ -71,6 +71,7 @@ export function FeedPage() {
             </button>
 
             <button
+              data-tour="feed-materials-tab"
               onClick={() => setActiveTab("materials")}
               className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition cursor-pointer ${
                 activeTab === "materials"

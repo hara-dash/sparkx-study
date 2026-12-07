@@ -187,7 +187,7 @@ export function ExamHub() {
   return (
     <section className="space-y-4">
       {pickerDialog}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div data-tour="hub-header" className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-bold"><T k="hub.title">Exam Hub</T></h2>
           <p className="text-sm text-muted-foreground"><T k="hub.sub">Rate every chapter, spot weak ones, shape your own syllabus.</T></p>
@@ -201,7 +201,7 @@ export function ExamHub() {
 
       {/* Dynamic Tabs: Only show tabs relevant to the chosen exam */}
       {(hasPapers || hasSkoreEngine) && (
-        <div className="flex flex-wrap rounded-2xl bg-card p-1 w-fit shadow-sm border border-border/60 gap-1">
+        <div data-tour="hub-modes" className="flex flex-wrap rounded-2xl bg-card p-1 w-fit shadow-sm border border-border/60 gap-1">
           <button
             onClick={() => setViewMode("syllabus")}
             className={`rounded-xl px-4 py-2 text-xs font-extrabold transition cursor-pointer ${

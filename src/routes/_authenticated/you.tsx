@@ -609,7 +609,7 @@ function YouPage() {
 
       {/* ─── Spark Avatar & Spark Orbs Showcase ─── */}
       {(avatarEnabled || orbsEnabled) && (
-        <div className={`grid grid-cols-1 ${avatarEnabled && orbsEnabled ? "sm:grid-cols-2" : ""} gap-3.5`}>
+        <div data-tour="you-avatar-orbs" className={`grid grid-cols-1 ${avatarEnabled && orbsEnabled ? "sm:grid-cols-2" : ""} gap-3.5`}>
           {/* Left: Studyicon Model */}
           {avatarEnabled && (
             <div className="relative overflow-hidden rounded-3xl bg-card border border-border/70 p-4 shadow-sm flex items-center justify-between gap-3">
@@ -679,7 +679,7 @@ function YouPage() {
       )}
 
       {/* The 3 Iconic Action Buttons (Refined, Tactile & Aesthetic) */}
-      <div className="grid grid-cols-3 gap-3 md:gap-4" role="group" aria-label="Profile sections">
+      <div data-tour="you-stats-trio" className="grid grid-cols-3 gap-3 md:gap-4" role="group" aria-label="Profile sections">
         <ProfileAction
           icon={<Sparkles className="size-5" />}
           label="Sparks"
