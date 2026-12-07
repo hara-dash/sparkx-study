@@ -22,6 +22,8 @@ import {
 } from "@/lib/skore-data";
 import { MathView } from "@/components/MathView";
 import { useCommercialPricing, getEarlyBirdPrice } from "@/lib/razorpay";
+import { publishExamMimoContext } from "@/lib/exam-mimo-context";
+import { openChat } from "@/components/SparkAI";
 
 // ─── LATEX RENDERER ───────────────────────────────────────────────────────────
 function MathText({ text, className = "", isOption = false }: { text: string; className?: string; isOption?: boolean }) {
@@ -91,6 +93,7 @@ export function SparkSkoreEngine() {
   const [revealedAnswers, setRevealedAnswers] = useState<Record<string, boolean>>({});
   const [revealedSolutions, setRevealedSolutions] = useState<Record<string, boolean>>({});
   const [confettiActive, setConfettiActive] = useState(false);
+  const [mimoExamAiEnabled, setMimoExamAiEnabled] = useState(false);
 
   // ── Bookmarks ──
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
@@ -324,6 +327,32 @@ export function SparkSkoreEngine() {
   };
 
   const activeQuestion = questions[activeIndex];
+
+  useEffect(() => {
+    if (!mimoExamAiEnabled || !activeQuestion) {
+      publishExamMimoContext(null);
+      return;
+    }
+    const q = activeQuestion.question;
+    const rawOpts = Array.isArray(q.options)
+      ? q.options.map((o: any) =>
+          typeof o === "string" ? o : o?.text || o?.content || o?.label || String(o ?? ""),
+        )
+      : undefined;
+    publishExamMimoContext({
+      enabled: true,
+      source: "Spark Engine PYQ",
+      examName: selectedExam,
+      paperTitle: q.chapter_name || q.subject_name || "PYQ Practice",
+      questionNumber: activeIndex + 1,
+      totalQuestions: questions.length,
+      subject: q.subject_name || selectedSubject,
+      chapter: q.chapter_name,
+      questionText: q.question_text || q.content || "",
+      options: rawOpts,
+    });
+    return () => publishExamMimoContext(null);
+  }, [mimoExamAiEnabled, activeQuestion, activeIndex, questions.length, selectedExam, selectedSubject]);
   const currentTierData = SKORE_TIERS[selectedTier];
 
   const processedTierTopics = useMemo(() => {
@@ -865,6 +894,29 @@ export function SparkSkoreEngine() {
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setMimoExamAiEnabled((v) => !v)}
+                    title="Toggle Mimo AI for PYQs (reads current question only when ON)"
+                    className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2.5 text-xs font-extrabold transition cursor-pointer ${
+                      mimoExamAiEnabled
+                        ? "border-brand/50 bg-brand/15 text-brand shadow-xs"
+                        : "border-border bg-card text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    <span>🐾 Mimo AI:</span>
+                    <span>{mimoExamAiEnabled ? "ON" : "OFF"}</span>
+                  </button>
+                  {mimoExamAiEnabled && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={openChat}
+                      className="h-7 rounded-lg border-brand/40 px-2.5 text-xs font-extrabold text-brand hover:bg-brand/10"
+                    >
+                      Ask Mimo
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     variant="outline"

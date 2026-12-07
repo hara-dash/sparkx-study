@@ -33,6 +33,7 @@ import {
   type SparkAppAction,
 } from "@/lib/spark-app-actions";
 import { createSupportTicket } from "@/lib/support-ticket";
+import { useExamMimoContext } from "@/lib/exam-mimo-context";
 
 const CHAT_KEY = "study-spark-ai-chat";
 const HIDDEN_KEY = "spark-ai-hidden";
@@ -67,6 +68,7 @@ const MODES = SPARK_MODES;
 function SparkChat({ onClose }: { onClose: () => void }) {
   const { user } = useUser();
   const { lang } = useLang();
+  const examCtx = useExamMimoContext();
   const [expanded, setExpanded] = useState(false);
   useEffect(() => {
     setExpanded(localStorage.getItem("spark-ai-expanded") === "1");
@@ -155,7 +157,27 @@ function SparkChat({ onClose }: { onClose: () => void }) {
           "Content-Type": "application/json",
           Authorization: `Bearer ${sess.session?.access_token ?? ""}`,
         },
-        body: JSON.stringify({ messages: next, subject, mode, lang }),
+        body: JSON.stringify({
+          messages: next,
+          subject: examCtx?.enabled && examCtx.subject ? examCtx.subject : subject,
+          mode,
+          lang,
+          ...(examCtx?.enabled
+            ? {
+                examContext: {
+                  source: examCtx.source,
+                  examName: examCtx.examName,
+                  paperTitle: examCtx.paperTitle,
+                  questionNumber: examCtx.questionNumber,
+                  totalQuestions: examCtx.totalQuestions,
+                  subject: examCtx.subject,
+                  chapter: examCtx.chapter,
+                  questionText: examCtx.questionText.slice(0, 3900),
+                  options: examCtx.options?.slice(0, 8).map((o) => o.slice(0, 750)),
+                },
+              }
+            : {}),
+        }),
       });
       if (!res.ok || !res.body) {
         const j = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -283,6 +305,57 @@ function SparkChat({ onClose }: { onClose: () => void }) {
           ))}
         </div>
       </div>
+
+      {/* Exam Question Context Banner (Only when user toggled Mimo AI ON in an exam) */}
+      {examCtx?.enabled && (
+        <div className="border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-extrabold text-amber-700 dark:text-amber-300 truncate">
+              🐾 Reading {examCtx.source} · Q#{examCtx.questionNumber}
+              {examCtx.subject ? ` (${examCtx.subject})` : ""}
+            </span>
+            <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[9px] font-black uppercase text-amber-700 dark:text-amber-300 shrink-0">
+              Auto-Context ON
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void send(
+                  "Give me a conceptual hint for this question without spoiling the final answer.",
+                )
+              }
+              className="rounded-full border border-amber-500/35 bg-card px-2.5 py-0.5 text-[10px] font-bold text-foreground hover:bg-amber-500/15 transition cursor-pointer"
+            >
+              💡 Hint (No Spoiler)
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void send(
+                  "I'm stuck on this question. Give me a detailed, full step-by-step analysis and solution.",
+                )
+              }
+              className="rounded-full border border-brand/40 bg-brand/10 px-2.5 py-0.5 text-[10px] font-extrabold text-brand hover:bg-brand/20 transition cursor-pointer"
+            >
+              🧠 Full Analysis
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void send("What core concept and common exam trap is tested in this question?")
+              }
+              className="rounded-full border border-border bg-card px-2.5 py-0.5 text-[10px] font-bold text-muted-foreground hover:text-foreground transition cursor-pointer"
+            >
+              ⚠️ Exam Trap
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Messages Scroll Area */}
       <div className="flex-1 space-y-3.5 overflow-y-auto p-3.5 text-sm">

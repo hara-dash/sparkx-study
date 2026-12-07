@@ -33,6 +33,8 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Lock, Crown } from "lucide-react";
+import { publishExamMimoContext } from "@/lib/exam-mimo-context";
+import { openChat } from "@/components/SparkAI";
 import { useIsPremium } from "@/components/PremiumGate";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
@@ -873,6 +875,7 @@ export function SparkPrepEngine({
   const [testTitle, setTestTitle] = useState("");
   const [timeLeft, setTimeLeft] = useState(180 * 60);
   const [testStartTime, setTestStartTime] = useState(Date.now());
+  const [mimoExamAiEnabled, setMimoExamAiEnabled] = useState(false);
   const [selectedSection, setSelectedSection] = useState<string>("Physics");
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
@@ -1251,6 +1254,26 @@ export function SparkPrepEngine({
 
   const activeQ = activeQuestions[currentQIndex];
 
+  useEffect(() => {
+    if (!isTestActive || !mimoExamAiEnabled || !activeQ) {
+      publishExamMimoContext(null);
+      return;
+    }
+    publishExamMimoContext({
+      enabled: true,
+      source: "SparkPrep CBT",
+      examName: activeExamKey.toUpperCase(),
+      paperTitle: testTitle,
+      questionNumber: currentQIndex + 1,
+      totalQuestions: activeQuestions.length,
+      subject: activeQ.subject,
+      chapter: activeQ.chapter,
+      questionText: activeQ.question,
+      options: activeQ.options,
+    });
+    return () => publishExamMimoContext(null);
+  }, [isTestActive, mimoExamAiEnabled, activeQ, currentQIndex, activeQuestions.length, activeExamKey, testTitle]);
+
   // Distinct subjects in active test
   const testSections = useMemo(() => {
     return Array.from(new Set(activeQuestions.map((q) => q.subject)));
@@ -1366,6 +1389,32 @@ export function SparkPrepEngine({
                   {String(timeLeft % 60).padStart(2, "0")}
                 </span>
               </div>
+
+              <button
+                type="button"
+                onClick={() => setMimoExamAiEnabled((v) => !v)}
+                title="Toggle Mimo AI inside exam (reads current question only when ON)"
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+                  mimoExamAiEnabled
+                    ? "border-brand/50 bg-brand/15 text-brand shadow-xs"
+                    : "border-border bg-card text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <span>🐾</span>
+                <span className="hidden md:inline">Mimo AI:</span>
+                <span>{mimoExamAiEnabled ? "ON" : "OFF"}</span>
+              </button>
+
+              {mimoExamAiEnabled && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={openChat}
+                  className="rounded-xl border-brand/40 text-xs font-extrabold text-brand hover:bg-brand/10"
+                >
+                  Ask Mimo
+                </Button>
+              )}
 
               <Button
                 size="sm"

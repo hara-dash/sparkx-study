@@ -40,6 +40,19 @@ export const sparkRequestSchema = z.object({
     .max(2_800_000)
     .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/)
     .optional(),
+  examContext: z
+    .object({
+      source: z.string().max(60),
+      examName: z.string().max(80).optional(),
+      paperTitle: z.string().max(160).optional(),
+      questionNumber: z.number().int().min(1).max(1000),
+      totalQuestions: z.number().int().min(1).max(1000).optional(),
+      subject: z.string().max(80).optional(),
+      chapter: z.string().max(120).optional(),
+      questionText: z.string().max(4000),
+      options: z.array(z.string().max(800)).max(8).optional(),
+    })
+    .optional(),
 });
 export type SparkRequest = z.infer<typeof sparkRequestSchema>;
 
@@ -223,5 +236,30 @@ export function buildSparkInstructions(o: {
     parts.push(
       "You are talking to the owner and creator of Study SparkX! Greet them warmly as Boss/Creator (e.g. '🐾 Welcome back, Boss!') and help with both study and app architecture decisions.",
     );
+  if (data.examContext) {
+    const ec = data.examContext;
+    const opts = ec.options?.length
+      ? ec.options.map((opt, idx) => `(${String.fromCharCode(65 + idx)}) ${opt}`).join("\n")
+      : "(Numerical / subjective question — no MCQ options)";
+    parts.push(
+      `══════════════════════════════════════════════════════════════════
+ACTIVE EXAM QUESTION CONTEXT (USER ENABLED MIMO AI IN EXAM MODE)
+══════════════════════════════════════════════════════════════════
+Source: ${ec.source}${ec.paperTitle ? ` — ${ec.paperTitle}` : ""}${ec.examName ? ` (${ec.examName})` : ""}
+Question #${ec.questionNumber}${ec.totalQuestions ? ` of ${ec.totalQuestions}` : ""}${ec.subject ? ` | Subject: ${ec.subject}` : ""}${ec.chapter ? ` | Chapter: ${ec.chapter}` : ""}
+
+Question:
+${ec.questionText}
+
+Options:
+${opts}
+
+INSTRUCTIONS FOR THIS EXAM QUESTION:
+• The student enabled Mimo AI because they want help on THIS exact question without having to retype it.
+• Even if the student writes something short like "help", "stuck", "explain", or "how to do this", immediately analyze THIS question above.
+• If they ask for a "hint" or "nudge" (without spoilers), give ONLY the key concept/first step without revealing the final answer.
+• Otherwise, provide a DETAILED FULL ANALYSIS: (1) Core concept & formula, (2) Step-by-step solution, (3) Option-by-option check / trap to avoid, and (4) Clear final answer.`,
+    );
+  }
   return parts.join("\n");
 }
