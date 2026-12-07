@@ -24,7 +24,6 @@ import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescript
 import { ExamCountdown } from "@/components/ExamCountdown";
 import { FocusRoom } from "@/components/FocusRoom";
 import { DailyGoal, StudyInsights } from "@/components/StudyInsights";
-import { SleepingMimo } from "@/components/SleepingMimo";
 import { TodayPlan, useTodayTasks } from "@/components/TodayPlan";
 import { GhostStudyRival } from "@/components/pro/GhostStudyRival";
 import { AISmartDebrief } from "@/components/pro/AISmartDebrief";
@@ -1082,11 +1081,8 @@ function FocusPage() {
           document.body,
         )}
 
-      <div className="flex items-end justify-between gap-3 pt-4">
-        <div className="relative inline-flex items-end">
-          <SleepingMimo className="absolute -top-7 left-2 sm:-top-8 sm:left-3" />
-          <h1 className="font-display text-2xl relative"><T k="focus.title">Time to focus.</T></h1>
-        </div>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="font-display text-2xl"><T k="focus.title">Time to focus.</T></h1>
         <Button asChild variant="ghost" size="sm"><Link to="/settings"><Settings2 /> <T k="focus.customize">Customize</T></Link></Button>
       </div>
       <CustomCards place="focus" />
@@ -1095,18 +1091,33 @@ function FocusPage() {
       <div className={`grid items-start gap-3.5 ${sideSections.length ? "lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]" : "lg:grid-cols-1"}`}>
         {/* Left Column: Timer, Switcher, Daily Goal, Pomodoro Settings */}
         <div className="min-w-0 space-y-3">
-          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-card border border-border/60 p-1 shadow-xs">
-            {(["pomodoro", "normal"] as const).map((t) => (
-              <button
-                key={t}
-                onClick={() => switchType(t)}
-                className={`rounded-xl py-2.5 text-sm font-extrabold transition active:scale-95 ${
-                  timerType === t ? "bg-ink text-cream shadow-xs" : "text-ink/60 hover:text-ink"
-                }`}
-              >
-                {t === "pomodoro" ? "Pomodoro" : "Normal timer"}
-              </button>
-            ))}
+          <div className="flex items-center gap-2">
+            <div className="flex-1 grid grid-cols-2 gap-1 rounded-2xl bg-card border border-border/60 p-1 shadow-xs">
+              {(["pomodoro", "normal"] as const).map((t) => (
+                <button
+                  key={t}
+                  onClick={() => switchType(t)}
+                  className={`rounded-xl py-2.5 text-sm font-extrabold transition active:scale-95 ${
+                    timerType === t ? "bg-ink text-cream shadow-xs" : "text-ink/60 hover:text-ink"
+                  }`}
+                >
+                  {t === "pomodoro" ? "Pomodoro" : "Normal timer"}
+                </button>
+              ))}
+            </div>
+            <div
+              title="Mimo is snoozing beside your study desk 🐾"
+              className="relative size-11 shrink-0 rounded-2xl overflow-hidden border-2 border-brand/35 bg-cream shadow-xs"
+            >
+              <img
+                src="/assets/mascot/mimo_sleeping.jpg"
+                alt="Sleeping Mimo"
+                className="h-full w-full object-cover"
+              />
+              <span className="absolute bottom-0.5 right-0.5 rounded-full bg-ink/75 px-1 text-[8px] font-black text-cream leading-tight">
+                zzZ
+              </span>
+            </div>
           </div>
 
           <div data-tour="focus-timer" className="w-full">
