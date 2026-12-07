@@ -1091,8 +1091,13 @@ function FocusPage() {
       <div className={`grid items-start gap-3.5 ${sideSections.length ? "lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]" : "lg:grid-cols-1"}`}>
         {/* Left Column: Timer, Switcher, Daily Goal, Pomodoro Settings */}
         <div className="min-w-0 space-y-3">
-          <div className="flex items-center gap-2">
-            <div className="flex-1 grid grid-cols-2 gap-1 rounded-2xl bg-card border border-border/60 p-1 shadow-xs">
+          <div className="relative">
+            <img
+              src="/assets/mascot/mimo_sleeping_sticker.png"
+              alt="Sleeping Mimo"
+              className="pointer-events-none select-none absolute bottom-full -mb-0.5 left-[172px] sm:left-[192px] h-9 sm:h-11 w-auto z-10 drop-shadow-sm"
+            />
+            <div className="grid grid-cols-2 gap-1 rounded-2xl bg-card border border-border/60 p-1 shadow-xs">
               {(["pomodoro", "normal"] as const).map((t) => (
                 <button
                   key={t}
@@ -1104,19 +1109,6 @@ function FocusPage() {
                   {t === "pomodoro" ? "Pomodoro" : "Normal timer"}
                 </button>
               ))}
-            </div>
-            <div
-              title="Mimo is snoozing beside your study desk 🐾"
-              className="relative size-11 shrink-0 rounded-2xl overflow-hidden border-2 border-brand/35 bg-cream shadow-xs"
-            >
-              <img
-                src="/assets/mascot/mimo_sleeping.jpg"
-                alt="Sleeping Mimo"
-                className="h-full w-full object-cover"
-              />
-              <span className="absolute bottom-0.5 right-0.5 rounded-full bg-ink/75 px-1 text-[8px] font-black text-cream leading-tight">
-                zzZ
-              </span>
             </div>
           </div>
 
