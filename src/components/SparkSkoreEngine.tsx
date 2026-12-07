@@ -22,7 +22,7 @@ import {
 } from "@/lib/skore-data";
 import { MathView } from "@/components/MathView";
 import { useCommercialPricing, getEarlyBirdPrice } from "@/lib/razorpay";
-import { publishExamMimoContext } from "@/lib/exam-mimo-context";
+import { publishExamMimoContext, useExamMimoEnabled } from "@/lib/exam-mimo-context";
 import { openChat } from "@/components/SparkAI";
 
 // ─── LATEX RENDERER ───────────────────────────────────────────────────────────
@@ -93,7 +93,7 @@ export function SparkSkoreEngine() {
   const [revealedAnswers, setRevealedAnswers] = useState<Record<string, boolean>>({});
   const [revealedSolutions, setRevealedSolutions] = useState<Record<string, boolean>>({});
   const [confettiActive, setConfettiActive] = useState(false);
-  const [mimoExamAiEnabled, setMimoExamAiEnabled] = useState(false);
+  const mimoExamAiEnabled = useExamMimoEnabled();
 
   // ── Bookmarks ──
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>([]);
@@ -899,28 +899,20 @@ export function SparkSkoreEngine() {
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setMimoExamAiEnabled((v) => !v)}
-                    title="Toggle Mimo AI for PYQs (reads current question only when ON)"
-                    className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2.5 text-xs font-extrabold transition cursor-pointer ${
-                      mimoExamAiEnabled
-                        ? "border-brand/50 bg-brand/15 text-brand shadow-xs"
-                        : "border-border bg-card text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    <span>🐾 Mimo AI:</span>
-                    <span>{mimoExamAiEnabled ? "ON" : "OFF"}</span>
-                  </button>
                   {mimoExamAiEnabled && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={openChat}
-                      className="h-7 rounded-lg border-brand/40 px-2.5 text-xs font-extrabold text-brand hover:bg-brand/10"
-                    >
-                      Ask Mimo
-                    </Button>
+                    <>
+                      <span className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-[10px] font-extrabold text-amber-700 dark:text-amber-300">
+                        🐾 Learning Mode
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={openChat}
+                        className="h-7 rounded-lg border-brand/40 px-2.5 text-xs font-extrabold text-brand hover:bg-brand/10"
+                      >
+                        🐾 Ask Mimo
+                      </Button>
+                    </>
                   )}
                   <Button
                     size="sm"

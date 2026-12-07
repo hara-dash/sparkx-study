@@ -33,7 +33,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Lock, Crown } from "lucide-react";
-import { publishExamMimoContext } from "@/lib/exam-mimo-context";
+import { publishExamMimoContext, useExamMimoEnabled } from "@/lib/exam-mimo-context";
 import { openChat } from "@/components/SparkAI";
 import { useIsPremium } from "@/components/PremiumGate";
 import { supabase } from "@/integrations/supabase/client";
@@ -875,7 +875,7 @@ export function SparkPrepEngine({
   const [testTitle, setTestTitle] = useState("");
   const [timeLeft, setTimeLeft] = useState(180 * 60);
   const [testStartTime, setTestStartTime] = useState(Date.now());
-  const [mimoExamAiEnabled, setMimoExamAiEnabled] = useState(false);
+  const mimoExamAiEnabled = useExamMimoEnabled();
   const [selectedSection, setSelectedSection] = useState<string>("Physics");
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
@@ -1212,9 +1212,13 @@ export function SparkPrepEngine({
       questions: activeQuestions,
     };
 
-    const updatedHistory = [summary, ...testHistory].slice(0, 30);
-    setTestHistory(updatedHistory);
-    localStorage.setItem("sparkprep-history", JSON.stringify(updatedHistory));
+    if (!mimoExamAiEnabled) {
+      const updatedHistory = [summary, ...testHistory].slice(0, 30);
+      setTestHistory(updatedHistory);
+      localStorage.setItem("sparkprep-history", JSON.stringify(updatedHistory));
+    } else {
+      toast.info("🐾 Learning Mode session finished — score not recorded as your achieved score.");
+    }
 
     if (newMistakes.length > 0) {
       const updatedMistakes = [...newMistakes, ...mistakes].slice(0, 60);
@@ -1274,8 +1278,8 @@ export function SparkPrepEngine({
       correctAnswer:
         activeQ.type === "numerical"
           ? activeQ.numericalAnswer
-          : typeof activeQ.correctIndex === "number"
-          ? `Option ${String.fromCharCode(65 + activeQ.correctIndex)}`
+          : typeof activeQ.answer === "number"
+          ? `Option ${String.fromCharCode(65 + activeQ.answer)}`
           : undefined,
       officialSolution: activeQ.explanation,
     });
@@ -1398,30 +1402,20 @@ export function SparkPrepEngine({
                 </span>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setMimoExamAiEnabled((v) => !v)}
-                title="Toggle Mimo AI inside exam (reads current question only when ON)"
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${
-                  mimoExamAiEnabled
-                    ? "border-brand/50 bg-brand/15 text-brand shadow-xs"
-                    : "border-border bg-card text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <span>🐾</span>
-                <span className="hidden md:inline">Mimo AI:</span>
-                <span>{mimoExamAiEnabled ? "ON" : "OFF"}</span>
-              </button>
-
               {mimoExamAiEnabled && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={openChat}
-                  className="rounded-xl border-brand/40 text-xs font-extrabold text-brand hover:bg-brand/10"
-                >
-                  Ask Mimo
-                </Button>
+                <>
+                  <span className="hidden md:inline-flex items-center gap-1 rounded-xl border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-extrabold text-amber-700 dark:text-amber-300">
+                    🐾 Learning Mode (Unrecorded)
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={openChat}
+                    className="rounded-xl border-brand/40 text-xs font-extrabold text-brand hover:bg-brand/10"
+                  >
+                    🐾 Ask Mimo
+                  </Button>
+                </>
               )}
 
               <Button

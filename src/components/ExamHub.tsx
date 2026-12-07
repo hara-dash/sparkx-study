@@ -1,5 +1,6 @@
 import { PremiumGate, useIsPremium } from "@/components/PremiumGate";
 import { SparkPrepEngine, PAST_PAPERS } from "@/components/SparkPrepEngine";
+import { useExamMimoEnabled, setExamMimoEnabled } from "@/lib/exam-mimo-context";
 import { SparkSkoreEngine } from "@/components/SparkSkoreEngine";
 import { Block, BlockGroup, T } from "@/lib/studio";
 import { FormulaQuickDrawer } from "@/components/FormulaQuickDrawer";
@@ -46,6 +47,7 @@ function useSyllabusData(userId: string | undefined, exam: string | null) {
 
 export function ExamHub() {
   const [viewMode, setViewMode] = useState<"syllabus" | "practice" | "skore">("syllabus");
+  const mimoExamEnabled = useExamMimoEnabled();
   const isPremium = Boolean(useIsPremium().data);
   const confirmAction = useConfirmAction();
   const { user } = useUser();
@@ -192,12 +194,51 @@ export function ExamHub() {
           <h2 className="font-display text-2xl font-bold"><T k="hub.title">Exam Hub</T></h2>
           <p className="text-sm text-muted-foreground"><T k="hub.sub">Rate every chapter, spot weak ones, shape your own syllabus.</T></p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const next = !mimoExamEnabled;
+              setExamMimoEnabled(next);
+              if (next) {
+                toast.info(
+                  "🐾 Mimo AI Learning Mode ON — Great for learning & doubts, but scores won't be recorded as your achieved score.",
+                  { duration: 5000 },
+                );
+              } else {
+                toast.success("Exam Mode restored — Mimo AI OFF & scores will be recorded normally.");
+              }
+            }}
+            title="Enable Mimo AI inside tests & PYQs for learning (scores won't be recorded)"
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-extrabold transition cursor-pointer ${
+              mimoExamEnabled
+                ? "border-brand/50 bg-brand/15 text-brand shadow-xs"
+                : "border-border bg-card text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <span>🐾</span>
+            <span>Mimo AI: {mimoExamEnabled ? "ON (Learning)" : "OFF"}</span>
+          </button>
           <FormulaQuickDrawer />
           <span className="rounded-full bg-brand px-4 py-1.5 text-sm font-extrabold text-brand-foreground">{examName}</span>
           <Button size="sm" variant="secondary" className="rounded-full" onClick={() => setChanging(true)}>Change exam</Button>
         </div>
       </div>
+
+      {mimoExamEnabled && (
+        <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs font-bold text-amber-800 dark:text-amber-300 flex items-center justify-between gap-3">
+          <span>
+            🐾 <strong>Mimo AI Learning Mode is ON:</strong> Mimo can read your live mock/PYQ question when you ask for help. Because this is for learning, test scores won&apos;t be recorded as your achieved score.
+          </span>
+          <button
+            type="button"
+            onClick={() => setExamMimoEnabled(false)}
+            className="shrink-0 rounded-lg bg-amber-500/20 px-2.5 py-1 text-[11px] font-black hover:bg-amber-500/30 transition cursor-pointer"
+          >
+            Turn OFF
+          </button>
+        </div>
+      )}
 
       {/* Dynamic Tabs: Only show tabs relevant to the chosen exam */}
       {(hasPapers || hasSkoreEngine) && (

@@ -159,24 +159,26 @@ function SparkChat({ onClose }: { onClose: () => void }) {
         },
         body: JSON.stringify({
           messages: next,
-          subject: examCtx?.enabled && examCtx.subject ? examCtx.subject : subject,
+          subject: (examCtx?.enabled && examCtx.subject ? examCtx.subject : subject).trim().slice(0, 40) || "Any",
           mode,
           lang,
           ...(examCtx?.enabled
             ? {
                 examContext: {
-                  source: examCtx.source,
-                  examName: examCtx.examName,
-                  paperTitle: examCtx.paperTitle,
-                  questionNumber: examCtx.questionNumber,
-                  totalQuestions: examCtx.totalQuestions,
-                  subject: examCtx.subject,
-                  chapter: examCtx.chapter,
-                  questionType: examCtx.questionType,
-                  questionText: examCtx.questionText.slice(0, 3900),
-                  options: examCtx.options?.slice(0, 8).map((o) => o.slice(0, 750)),
-                  correctAnswer: examCtx.correctAnswer?.slice(0, 180),
-                  officialSolution: examCtx.officialSolution?.slice(0, 3800),
+                  source: String(examCtx.source || "Exam").slice(0, 60),
+                  ...(examCtx.examName ? { examName: String(examCtx.examName).slice(0, 80) } : {}),
+                  ...(examCtx.paperTitle ? { paperTitle: String(examCtx.paperTitle).slice(0, 160) } : {}),
+                  questionNumber: Math.max(1, Number(examCtx.questionNumber) || 1),
+                  ...(examCtx.totalQuestions ? { totalQuestions: Math.max(1, Number(examCtx.totalQuestions)) } : {}),
+                  ...(examCtx.subject ? { subject: String(examCtx.subject).slice(0, 80) } : {}),
+                  ...(examCtx.chapter ? { chapter: String(examCtx.chapter).slice(0, 120) } : {}),
+                  ...(examCtx.questionType ? { questionType: String(examCtx.questionType).slice(0, 40) } : {}),
+                  questionText: String(examCtx.questionText || "").slice(0, 3900),
+                  ...(Array.isArray(examCtx.options) && examCtx.options.length
+                    ? { options: examCtx.options.slice(0, 8).map((o) => String(o ?? "").slice(0, 750)) }
+                    : {}),
+                  ...(examCtx.correctAnswer ? { correctAnswer: String(examCtx.correctAnswer).slice(0, 180) } : {}),
+                  ...(examCtx.officialSolution ? { officialSolution: String(examCtx.officialSolution).slice(0, 3800) } : {}),
                 },
               }
             : {}),
@@ -212,7 +214,7 @@ function SparkChat({ onClose }: { onClose: () => void }) {
     <div
       role="dialog"
       aria-label="Mimo AI"
-      className={`fixed z-[120] flex flex-col overflow-hidden bg-card shadow-2xl ring-1 ring-border ${
+      className={`fixed ${examCtx?.enabled ? "z-[10050]" : "z-[120]"} flex flex-col overflow-hidden bg-card shadow-2xl ring-1 ring-border ${
         expanded
           ? "inset-0 md:inset-6 md:mx-auto md:max-w-4xl md:rounded-3xl"
           : "inset-x-3 bottom-24 max-h-[75dvh] rounded-3xl md:inset-x-auto md:bottom-6 md:right-6 md:w-[420px]"
@@ -682,7 +684,7 @@ export function SparkAIFloating() {
       {!hidden && (
         <button
           aria-label="Open Mimo AI (drag to move)"
-          className={`fixed z-[90] size-14 touch-none rounded-full bg-cream shadow-[0_0_24px_rgba(252,108,54,0.55)] ring-4 ring-card border-2 border-[#FC6C36] transition-transform cursor-pointer ${dragging ? "scale-110" : "hover:scale-105 active:scale-95"} ${pos ? "" : "bottom-24 right-4 md:bottom-8 md:right-8"}`}
+          className={`fixed ${examCtx?.enabled ? "z-[10040]" : "z-[90]"} size-14 touch-none rounded-full bg-cream shadow-[0_0_24px_rgba(252,108,54,0.55)] ring-4 ring-card border-2 border-[#FC6C36] transition-transform cursor-pointer ${dragging ? "scale-110" : "hover:scale-105 active:scale-95"} ${pos ? "" : "bottom-24 right-4 md:bottom-8 md:right-8"}`}
           style={pos ? { left: pos.x, top: pos.y } : undefined}
           onPointerDown={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
