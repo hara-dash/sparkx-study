@@ -1105,8 +1105,9 @@ function FocusPage() {
             ))}
           </div>
 
-          <TimerDispatcher
-            clockText={clockText}
+          <div data-tour="focus-timer" className="w-full flex flex-col items-center">
+            <TimerDispatcher
+              clockText={clockText}
             modeLabel={modeLabel}
             mode={mode}
             timerType={timerType}
@@ -1141,6 +1142,7 @@ function FocusPage() {
             }}
             hint={hint}
           />
+          </div>
 
           {user && (
             <div>

@@ -35,6 +35,7 @@ function ProPassPill({ onClick, compact = false }: { onClick?: () => void; compa
       <Link
         to="/premium"
         onClick={onClick}
+        data-tour="pro-pill"
         className={`${compact ? "inline-flex" : "hidden xl:inline-flex"} items-center gap-1 rounded-full border border-emerald-500/35 bg-gradient-to-r from-amber-500/15 to-emerald-500/15 px-2.5 py-1 text-xs font-black text-amber-600 shadow-xs transition-all hover:brightness-105 active:scale-95 dark:text-amber-300 shrink-0`}
         title="Pro VIP Active"
       >
@@ -47,6 +48,7 @@ function ProPassPill({ onClick, compact = false }: { onClick?: () => void; compa
     <Link
       to="/premium"
       onClick={onClick}
+      data-tour="pro-pill"
       className={`${compact ? "inline-flex" : "hidden xl:inline-flex"} items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-black text-amber-600 transition-all hover:bg-amber-500/20 active:scale-95 dark:text-amber-400 shrink-0`}
       title="Unlock Pro Pass"
     >
@@ -142,6 +144,7 @@ function StreakChip() {
   return (
     <Link
       to="/you"
+      data-tour="streak-chip"
       aria-label={`${streak.data ?? 0} day streak`}
       title={
         isSavedYesterday
@@ -392,6 +395,7 @@ function TopNavBar({
                 key={tab.to}
                 to={tab.to as NonNullable<LinkProps["to"]>}
                 title={tab.label}
+                data-tour={`nav-${tab.to.replace(/^\//, "") || "home"}`}
                 className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs lg:px-3 lg:text-sm font-bold text-muted-foreground transition-all duration-150 hover:bg-muted/70 hover:text-foreground active:scale-95 shrink-0"
                 activeProps={{
                   className:
@@ -420,6 +424,7 @@ function TopNavBar({
             <button
               type="button"
               onClick={() => openQuickSupport()}
+              data-tour="quick-support"
               title="Quick Help & 2-Tap Bug Report"
               aria-label="Quick Help & 2-Tap Bug Report"
               className="inline-flex size-8 items-center justify-center rounded-full border border-border/70 bg-card/80 text-muted-foreground transition hover:border-brand/40 hover:text-brand active:scale-95 shrink-0"
@@ -927,6 +932,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
               <Link
                 key={tab.to}
                 to={tab.to as NonNullable<LinkProps["to"]>}
+                data-tour={`nav-${tab.to.replace(/^\//, "") || "home"}`}
                 className="group flex min-w-12 sm:min-w-14 flex-col items-center gap-0.5 py-1 text-ink/40"
                 activeProps={{
                   className: "group flex min-w-12 sm:min-w-14 flex-col items-center gap-0.5 py-1 text-brand",
