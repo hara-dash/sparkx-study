@@ -159,7 +159,7 @@ function SparkChat({ onClose }: { onClose: () => void }) {
       });
       if (!res.ok || !res.body) {
         const j = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(j?.error ?? "Spark AI could not answer");
+        throw new Error(j?.error ?? "Mimo AI could not answer");
       }
       setMessages((m) => [...m, { role: "assistant", content: "" }]);
       const reader = res.body.getReader();
@@ -177,7 +177,7 @@ function SparkChat({ onClose }: { onClose: () => void }) {
         });
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Spark AI could not answer");
+      setError(e instanceof Error ? e.message : "Mimo AI could not answer");
     } finally {
       setBusy(false);
     }
@@ -186,7 +186,7 @@ function SparkChat({ onClose }: { onClose: () => void }) {
   return (
     <div
       role="dialog"
-      aria-label="Spark AI"
+      aria-label="Mimo AI"
       className={`fixed z-[120] flex flex-col overflow-hidden bg-card shadow-2xl ring-1 ring-border ${
         expanded
           ? "inset-0 md:inset-6 md:mx-auto md:max-w-4xl md:rounded-3xl"
@@ -196,15 +196,19 @@ function SparkChat({ onClose }: { onClose: () => void }) {
       {/* Header */}
       <div className="flex items-center justify-between bg-gradient-to-r from-[#FC9256] via-[#FC6C36] to-[#E5613A] px-4 py-3 text-white shadow-md">
         <div className="flex items-center gap-2.5">
-          <SparkLogo className="size-6" variant="white" glow />
+          <img
+            src="/assets/mascot/mimo_chai.jpg"
+            alt="Mimo AI"
+            className="size-9 rounded-xl object-cover border-2 border-white/60 shadow-sm shrink-0 bg-cream"
+          />
           <div>
             <p className="flex items-center gap-1.5 font-display font-black text-sm sm:text-base leading-tight">
-              Spark AI
+              Mimo AI
               <span className="rounded-full bg-white/20 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider backdrop-blur-xs">
-                AI Assistant
+                Study Buddy 🐾
               </span>
             </p>
-            <p className="text-[10px] text-white/80 font-medium">Whole-App Manager & Academic Brain</p>
+            <p className="text-[10px] text-white/85 font-medium">Your Study SparkX Cat & Academic Brain</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -283,18 +287,25 @@ function SparkChat({ onClose }: { onClose: () => void }) {
       {/* Messages Scroll Area */}
       <div className="flex-1 space-y-3.5 overflow-y-auto p-3.5 text-sm">
         {messages.length === 0 && (
-          <div className="py-6 px-2 text-center space-y-4">
-            <div className="space-y-1.5">
-              <div className="flex justify-center pb-1">
-                <span className="grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-[#FC9256] via-[#FC6C36] to-[#E5613A] text-white shadow-md">
-                  <SparkLogo className="size-6" variant="white" glow />
-                </span>
+          <div className="py-5 px-2 text-center space-y-4">
+            <div className="space-y-2">
+              <div className="flex justify-center">
+                <div className="relative">
+                  <img
+                    src="/assets/mascot/mimo_excited.jpg"
+                    alt="Mimo AI"
+                    className="size-20 rounded-3xl object-cover border-4 border-card ring-2 ring-[#FC6C36]/40 shadow-lg bg-cream"
+                  />
+                  <span className="absolute -bottom-1.5 -right-2 rounded-full bg-gradient-to-r from-[#FC9256] to-[#E5613A] px-2 py-0.5 text-[9px] font-black text-white shadow">
+                    AI 🐾
+                  </span>
+                </div>
               </div>
               <h3 className="font-display font-black text-sm sm:text-base text-foreground">
-                Spark AI · Universal Study Assistant
+                Hey! I'm Mimo AI 🐾
               </h3>
               <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
-                Ask any question across college, school, tech, or competitive exams — or tell me to organize your daily study routine.
+                Your cute study companion across school, college, tech & competitive exams — ask doubts or let me organize your daily routine!
               </p>
             </div>
 
@@ -335,9 +346,11 @@ function SparkChat({ onClose }: { onClose: () => void }) {
           return (
             <div key={i} className="mr-2 flex flex-col gap-2">
               <div className="flex gap-2">
-                <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#FC9256] via-[#FC6C36] to-[#E5613A] text-white shadow-xs">
-                  <SparkLogo className="size-4" variant="white" />
-                </span>
+                <img
+                  src="/assets/mascot/mimo_chai.jpg"
+                  alt="Mimo AI"
+                  className="mt-0.5 size-7 shrink-0 rounded-full object-cover border border-[#FC6C36]/40 shadow-xs bg-cream"
+                />
                 <div className="prose prose-sm min-w-0 max-w-none text-foreground dark:prose-invert">
                   <MessageResponse>{cleanText || m.content}</MessageResponse>
                 </div>
@@ -499,9 +512,14 @@ function SparkChat({ onClose }: { onClose: () => void }) {
         })}
 
         {busy && messages[messages.length - 1]?.role !== "assistant" && (
-          <p className="mr-8 animate-pulse rounded-2xl bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-            Thinking & managing…
-          </p>
+          <div className="mr-8 flex items-center gap-2 rounded-2xl bg-muted/40 px-3 py-2 text-xs text-muted-foreground animate-pulse">
+            <img
+              src="/assets/mascot/mimo_welcome.jpg"
+              alt="Mimo"
+              className="size-5 rounded-full object-cover shrink-0"
+            />
+            <span>Mimo is thinking &amp; checking your study plan…</span>
+          </div>
         )}
         {error && (
           <p role="alert" className="text-xs font-bold text-destructive">
@@ -575,8 +593,8 @@ export function SparkAIFloating() {
       {open && <SparkChat onClose={() => setOpen(false)} />}
       {!hidden && (
         <button
-          aria-label="Open Spark AI (drag to move)"
-          className={`fixed z-[90] grid size-14 touch-none place-items-center rounded-full bg-gradient-to-br from-[#FFA463] via-[#FC6C36] to-[#E5613A] text-white shadow-[0_0_22px_rgba(252,108,54,0.6)] ring-4 ring-card transition-transform cursor-pointer ${dragging ? "scale-110" : "hover:scale-105 active:scale-95"} ${pos ? "" : "bottom-24 right-4 md:bottom-8 md:right-8"}`}
+          aria-label="Open Mimo AI (drag to move)"
+          className={`fixed z-[90] size-14 touch-none rounded-full bg-cream shadow-[0_0_24px_rgba(252,108,54,0.55)] ring-4 ring-card border-2 border-[#FC6C36] transition-transform cursor-pointer ${dragging ? "scale-110" : "hover:scale-105 active:scale-95"} ${pos ? "" : "bottom-24 right-4 md:bottom-8 md:right-8"}`}
           style={pos ? { left: pos.x, top: pos.y } : undefined}
           onPointerDown={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
@@ -608,7 +626,15 @@ export function SparkAIFloating() {
             if (pos) localStorage.setItem(POS_KEY, JSON.stringify(pos));
           }}
         >
-          <SparkLogo className="size-8" variant="white" glow />
+          <img
+            src="/assets/mascot/mimo_welcome.jpg"
+            alt="Mimo AI"
+            draggable={false}
+            className="h-full w-full rounded-full object-cover pointer-events-none select-none"
+          />
+          <span className="pointer-events-none absolute -bottom-1 -right-1 rounded-full bg-gradient-to-r from-[#FC9256] to-[#E5613A] px-1.5 py-0.5 text-[9px] font-black text-white shadow ring-2 ring-card">
+            AI 🐾
+          </span>
         </button>
       )}
       {dragging && (
@@ -629,19 +655,21 @@ export function SparkAIRestore() {
   return (
     <section className="flex items-center justify-between gap-3 rounded-3xl bg-gradient-to-r from-brand/15 to-accent/20 p-4 ring-1 ring-border/60">
       <div className="flex items-center gap-3">
-        <span className="grid size-11 place-items-center rounded-full bg-gradient-to-br from-[#FC9256] via-[#FC6C36] to-[#E5613A] text-white shadow-xs">
-          <SparkLogo className="size-6" variant="white" glow />
-        </span>
+        <img
+          src="/assets/mascot/mimo_chai.jpg"
+          alt="Mimo AI"
+          className="size-12 rounded-2xl object-cover border-2 border-brand/40 shadow-xs bg-cream shrink-0"
+        />
         <div>
-          <p className="font-display text-base">Spark AI</p>
+          <p className="font-display text-base font-bold">Mimo AI 🐾</p>
           <p className="text-xs text-muted-foreground">
-            {hidden ? "Tucked away here. Bring it back anytime." : "Drag the floating button here to tuck it away."}
+            {hidden ? "Tucked away here. Bring Mimo back anytime." : "Drag the floating Mimo button here to tuck it away."}
           </p>
         </div>
       </div>
       <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
         <Button size="sm" onClick={openChat}>
-          Ask AI
+          Ask Mimo
         </Button>
         {hidden && (
           <Button size="sm" variant="secondary" onClick={() => setHidden(false)}>
