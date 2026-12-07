@@ -140,11 +140,55 @@ const TOUR_STEPS: TourStep[] = [
   },
 ];
 
+interface ShiftState {
+  label: string;
+  img: string;
+  ts: number;
+}
+
+const SHIFT_KEY = "sparkx_tour_shifting";
+
+function readShiftState(): ShiftState | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(SHIFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as ShiftState;
+    if (!parsed || typeof parsed.ts !== "number" || Date.now() - parsed.ts > 3500) {
+      sessionStorage.removeItem(SHIFT_KEY);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeShiftState(label: string, img: string): ShiftState {
+  const payload: ShiftState = { label, img, ts: Date.now() };
+  try {
+    sessionStorage.setItem(SHIFT_KEY, JSON.stringify(payload));
+  } catch {}
+  return payload;
+}
+
+function clearShiftState() {
+  try {
+    sessionStorage.removeItem(SHIFT_KEY);
+  } catch {}
+}
+
 export function startMimoWalkthrough() {
   if (typeof window !== "undefined") {
     try {
       sessionStorage.setItem("sparkx_tour_active", "true");
       sessionStorage.setItem("sparkx_tour_step", "0");
+      const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
+      if (currentPath !== TOUR_STEPS[0].route) {
+        writeShiftState(TOUR_STEPS[0].routeLabel, TOUR_STEPS[0].mimoImg);
+      } else {
+        clearShiftState();
+      }
     } catch {}
     window.dispatchEvent(new CustomEvent("sparkx:start-walkthrough"));
   }
@@ -193,7 +237,7 @@ export function AppWalkthrough() {
     }
   });
   const [targetRect, setTargetRect] = useState<Rect | null>(null);
-  const [shiftingTo, setShiftingTo] = useState<{ label: string; img: string } | null>(null);
+  const [shiftingTo, setShiftingTo] = useState<ShiftState | null>(() => readShiftState());
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [cardHeight, setCardHeight] = useState(250);
   const autoCheckedRef = useRef<string | null>(null);
@@ -299,8 +343,10 @@ export function AppWalkthrough() {
       if (user?.id) {
         void markWalkthroughSeen(user.id);
       }
-      if (window.location.pathname !== TOUR_STEPS[0].route) {
-        setShiftingTo({ label: TOUR_STEPS[0].routeLabel, img: TOUR_STEPS[0].mimoImg });
+      const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
+      if (currentPath !== TOUR_STEPS[0].route) {
+        const s = writeShiftState(TOUR_STEPS[0].routeLabel, TOUR_STEPS[0].mimoImg);
+        setShiftingTo(s);
         void navigate({ to: TOUR_STEPS[0].route as any });
       }
     };
@@ -314,14 +360,19 @@ export function AppWalkthrough() {
     const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
     const targetPath = step.route.replace(/\/+$/, "") || "/";
     const needsRouteShift = currentPath !== targetPath;
-    const shiftStart = Date.now();
-    const minShiftMs = needsRouteShift ? 950 : 0;
 
+    let activeShift = readShiftState();
     if (needsRouteShift) {
+      activeShift = writeShiftState(step.routeLabel, step.mimoImg);
       setTargetRect(null);
-      setShiftingTo({ label: step.routeLabel, img: step.mimoImg });
+      setShiftingTo(activeShift);
       void navigate({ to: step.route as any });
+    } else if (activeShift) {
+      setShiftingTo(activeShift);
     }
+
+    const shiftStart = activeShift ? activeShift.ts : Date.now();
+    const minShiftMs = activeShift ? 950 : 0;
 
     let cancelled = false;
     let rafId = 0;
@@ -349,10 +400,12 @@ export function AppWalkthrough() {
           el.scrollIntoView({ behavior: "smooth", block: "center" });
           settleTimer = setTimeout(() => {
             if (cancelled) return;
+            clearShiftState();
             measureTarget();
             setShiftingTo(null);
-          }, 240);
+          }, 220);
         } else {
+          clearShiftState();
           measureTarget();
           setShiftingTo(null);
         }
@@ -363,12 +416,13 @@ export function AppWalkthrough() {
         rafId = requestAnimationFrame(locateAndReveal);
       } else {
         revealStep();
+        clearShiftState();
         setTargetRect(null);
         setShiftingTo(null);
       }
     };
 
-    const startTimer = setTimeout(locateAndReveal, needsRouteShift ? 120 : 60);
+    const startTimer = setTimeout(locateAndReveal, activeShift ? 100 : 60);
     window.addEventListener("resize", measureTarget);
     window.addEventListener("scroll", measureTarget, true);
 
@@ -386,6 +440,7 @@ export function AppWalkthrough() {
     setOpen(false);
     setTargetRect(null);
     setShiftingTo(null);
+    clearShiftState();
     try {
       sessionStorage.removeItem("sparkx_tour_active");
       sessionStorage.removeItem("sparkx_tour_step");
@@ -398,8 +453,9 @@ export function AppWalkthrough() {
   const goToStep = (next: number) => {
     const nextStep = TOUR_STEPS[next];
     if (nextStep && step && nextStep.route !== step.route) {
+      const s = writeShiftState(nextStep.routeLabel, nextStep.mimoImg);
       setTargetRect(null);
-      setShiftingTo({ label: nextStep.routeLabel, img: nextStep.mimoImg });
+      setShiftingTo(s);
     }
     setStepIdx(next);
     try {
