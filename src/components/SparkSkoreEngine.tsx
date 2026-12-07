@@ -344,11 +344,11 @@ export function SparkSkoreEngine() {
     publishExamMimoContext({
       enabled: true,
       source: "Spark Engine PYQ",
-      examName: q.exam || selectedExam,
+      examName: q.exam || examFilter,
       paperTitle: q.topic || q.subject || "PYQ Practice",
       questionNumber: activeIndex + 1,
       totalQuestions: questions.length,
-      subject: q.subject || selectedSubject,
+      subject: q.subject || (subjectFilter !== "all" ? subjectFilter : undefined),
       chapter: q.topic,
       questionType: q.type || "MCQ",
       questionText: q.text || "",
@@ -357,7 +357,7 @@ export function SparkSkoreEngine() {
       officialSolution: q.solution_text || undefined,
     });
     return () => publishExamMimoContext(null);
-  }, [mimoExamAiEnabled, activeQuestion, activeIndex, questions.length, selectedExam, selectedSubject]);
+  }, [mimoExamAiEnabled, activeQuestion, activeIndex, questions.length, examFilter, subjectFilter]);
   const currentTierData = SKORE_TIERS[selectedTier];
 
   const processedTierTopics = useMemo(() => {

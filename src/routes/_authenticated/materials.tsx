@@ -19,6 +19,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/materials")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "All materials — Study SparkX" },
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/_authenticated/materials")({
       { property: "og:title", content: "All materials — Study SparkX" },
       { property: "og:description", content: "Notes, PDFs and study materials for your exam." },
       { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),

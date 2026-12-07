@@ -4,11 +4,16 @@ import { ArrowLeft, Lock, ShieldCheck, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/privacy")({
+  staticData: { sitemap: true },
   head: () => ({
     links: [{ rel: "canonical", href: "https://sparkx-study.pages.dev/privacy" }],
     meta: [
       { title: "Privacy Policy — Study SparkX" },
       { name: "description", content: "Official Privacy Policy and data protection standards for Study SparkX." },
+      { property: "og:title", content: "Privacy Policy — Study SparkX" },
+      { property: "og:description", content: "Official Privacy Policy and data protection standards for Study SparkX." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: PrivacyPage,

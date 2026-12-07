@@ -52,6 +52,7 @@ export interface SkoreQuestionPayload {
   year?: number;
   type?: string;
   text: string;
+  html?: string;
   options?: {
     A?: SkoreQuestionOption;
     B?: SkoreQuestionOption;

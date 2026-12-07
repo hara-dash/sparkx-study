@@ -229,6 +229,7 @@ function CompleteProfileCard({
 }
 
 export const Route = createFileRoute("/_authenticated/you")({
+  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>): { settings?: boolean } =>
     search["settings"] === true || search["settings"] === "true" ? { settings: true } : {},
   head: () => ({
@@ -238,6 +239,10 @@ export const Route = createFileRoute("/_authenticated/you")({
         name: "description",
         content: "Your sparks, study streak, level, study targets and profile.",
       },
+      { property: "og:title", content: "Your profile, sparks & streak — Study SparkX" },
+      { property: "og:description", content: "Your sparks, study streak, level, study targets and profile." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: YouPage,

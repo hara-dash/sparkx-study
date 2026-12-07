@@ -24,6 +24,7 @@ import {
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/circles/")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Study circles — Study SparkX" },

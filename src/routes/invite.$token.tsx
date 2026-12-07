@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { CircleMembership } from "@/components/CircleMembership";
 
 export const Route = createFileRoute("/invite/$token")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Circle invitation — Study SparkX" },
     { name: "description", content: "Join your friends in a private Study Spark circle." },

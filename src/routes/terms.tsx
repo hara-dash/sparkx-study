@@ -4,11 +4,16 @@ import { ArrowLeft, ShieldCheck, AlertCircle, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/terms")({
+  staticData: { sitemap: true },
   head: () => ({
     links: [{ rel: "canonical", href: "https://sparkx-study.pages.dev/terms" }],
     meta: [
       { title: "Terms of Service — Study SparkX" },
       { name: "description", content: "Official Terms of Service and End-User License Agreement for Study SparkX." },
+      { property: "og:title", content: "Terms of Service — Study SparkX" },
+      { property: "og:description", content: "Official Terms of Service and End-User License Agreement for Study SparkX." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: TermsPage,

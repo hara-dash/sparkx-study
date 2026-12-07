@@ -74,6 +74,7 @@ const IDLE: TimerState = {
 };
 
 export const Route = createFileRoute("/_authenticated/focus")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Focus timer — Study SparkX" },

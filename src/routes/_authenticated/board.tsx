@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { CommunityFeed } from "@/components/CommunityFeed";
 export const Route = createFileRoute("/_authenticated/board")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Community — Study SparkX study wins" },

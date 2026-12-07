@@ -203,6 +203,7 @@ Regarding your query **"${userMessage.slice(0, 100)}"**:
 
 /** Signed-in students chat with Spark AI. Verifies token, streams Gemini intelligence. */
 export const Route = createFileRoute("/api/spark-ai")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

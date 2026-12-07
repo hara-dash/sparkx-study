@@ -36,10 +36,15 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 
 export const Route = createFileRoute("/_authenticated/owner")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Owner dashboard — Study SparkX" },
       { name: "description", content: "Manage circles, Spark AI knowledge, student stats and rewards." },
+      { property: "og:title", content: "Owner dashboard — Study SparkX" },
+      { property: "og:description", content: "Manage circles, Spark AI knowledge, student stats and rewards." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: OwnerDashboard,

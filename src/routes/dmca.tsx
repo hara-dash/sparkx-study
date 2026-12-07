@@ -4,11 +4,16 @@ import { ArrowLeft, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/dmca")({
+  staticData: { sitemap: true },
   head: () => ({
     links: [{ rel: "canonical", href: "https://sparkx-study.pages.dev/dmca" }],
     meta: [
       { title: "DMCA & Copyright Notice — Study SparkX" },
       { name: "description", content: "Copyright information and DMCA takedown procedures for Study SparkX." },
+      { property: "og:title", content: "DMCA & Copyright Notice — Study SparkX" },
+      { property: "og:description", content: "Copyright information and DMCA takedown procedures for Study SparkX." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: DmcaPage,

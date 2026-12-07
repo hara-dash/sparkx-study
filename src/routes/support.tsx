@@ -38,6 +38,7 @@ type SupportSearchParams = {
 };
 
 export const Route = createFileRoute("/support")({
+  staticData: { sitemap: true },
   validateSearch: (search: Record<string, unknown>): SupportSearchParams => ({
     tab: search.tab === "help" ? "help" : search.tab === "donate" ? "donate" : undefined,
     category: typeof search.category === "string" ? search.category : undefined,
@@ -52,6 +53,13 @@ export const Route = createFileRoute("/support")({
         name: "description",
         content: "Support Study SparkX with a donation, or contact our support team for help.",
       },
+      { property: "og:title", content: "Support & Donate — Study SparkX" },
+      {
+        property: "og:description",
+        content: "Support Study SparkX with a donation, or contact our support team for help.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SupportPage,

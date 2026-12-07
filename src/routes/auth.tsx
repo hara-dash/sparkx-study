@@ -32,6 +32,7 @@ declare global {
 const GOOGLE_CLIENT_ID = "23262588702-7lh3n9bh2k6oiam316uf24m7beujd6uo.apps.googleusercontent.com";
 
 export const Route = createFileRoute("/auth")({
+  staticData: { sitemap: false },
   head: () => ({
     links: [{ rel: "canonical", href: "https://sparkx-study.pages.dev/auth" }],
     meta: [

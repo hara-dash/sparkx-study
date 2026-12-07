@@ -34,10 +34,15 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/settings")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Settings & Preferences — Study SparkX" },
       { name: "description", content: "Customize your profile, timer, notifications, and privacy." },
+      { property: "og:title", content: "Settings & Preferences — Study SparkX" },
+      { property: "og:description", content: "Customize your profile, timer, notifications, and privacy." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SettingsPage,

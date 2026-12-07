@@ -128,6 +128,7 @@ async function resolveLivePlanPricePaise(rawPlanId: string, requestedAmount?: nu
 }
 
 export const Route = createFileRoute("/api/create-order")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       OPTIONS: async () => {

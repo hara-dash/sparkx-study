@@ -13,6 +13,7 @@ const jsonResponse = (status: number, data: unknown) =>
   });
 
 export const Route = createFileRoute("/api/redeem-key")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       OPTIONS: async () => {

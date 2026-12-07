@@ -60,6 +60,7 @@ export interface StoredActivationKey {
 }
 
 export const Route = createFileRoute("/premium")({
+  staticData: { sitemap: true },
   head: () => ({
     links: [{ rel: "canonical", href: "https://sparkx-study.pages.dev/premium" }],
     meta: [
@@ -68,6 +69,13 @@ export const Route = createFileRoute("/premium")({
         name: "description",
         content: "Get your official SparkX activation key with instant delivery. Early bird offer starting at ₹49 for the first 49 students.",
       },
+      { property: "og:title", content: "SparkX PRO — Official VIP Activation & Pricing" },
+      {
+        property: "og:description",
+        content: "Get your official SparkX activation key with instant delivery. Early bird offer starting at ₹49 for the first 49 students.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: PremiumPage,
