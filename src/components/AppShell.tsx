@@ -807,8 +807,9 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
               <button
                 type="button"
                 onClick={() => openQuickSupport()}
-                title="Quick Help & 2-Tap Bug Report"
-                aria-label="Quick Help & 2-Tap Bug Report"
+                data-tour="quick-support"
+                title="1-Tap Bug Report & AI Help"
+                aria-label="1-Tap Bug Report & AI Help"
                 className="inline-flex size-7 items-center justify-center rounded-full bg-muted/70 text-muted-foreground hover:text-brand transition active:scale-90 shrink-0"
               >
                 <LifeBuoy className="size-3.5" />

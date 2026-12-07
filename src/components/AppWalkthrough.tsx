@@ -15,6 +15,7 @@ interface TourStep {
   title: string;
   description: string;
   mimoImg: string;
+  preferAbove?: boolean;
 }
 
 const TOUR_STEPS: TourStep[] = [
@@ -103,8 +104,9 @@ const TOUR_STEPS: TourStep[] = [
     badge: "Peek Inside",
     title: "Sparks, Streak & Level Badges",
     description:
-      "There's way more tucked inside each card! Tap the buttons below one by one to peek inside Sparks, Streak Vault, and Level Badges:",
+      "There's more tucked inside each card! Tap these buttons one by one to peek inside Sparks, Streak Vault, and Level Badges below:",
     mimoImg: "/assets/mascot/mimo_chai.jpg",
+    preferAbove: true,
   },
 ];
 
@@ -166,6 +168,8 @@ export function AppWalkthrough() {
   const [shiftingTo, setShiftingTo] = useState<{ label: string; img: string } | null>(null);
   const [activeYouPeek, setActiveYouPeek] = useState<YouPanel | null>(null);
   const [peekedPanels, setPeekedPanels] = useState<YouPanel[]>([]);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const [cardHeight, setCardHeight] = useState(260);
   const autoCheckedRef = useRef<string | null>(null);
 
   const step = TOUR_STEPS[stepIdx];
@@ -244,7 +248,7 @@ export function AppWalkthrough() {
       return;
     }
     const r = el.getBoundingClientRect();
-    const pad = 8;
+    const pad = 6;
     setTargetRect({
       top: Math.max(4, r.top - pad),
       left: Math.max(4, r.left - pad),
@@ -252,6 +256,15 @@ export function AppWalkthrough() {
       height: r.height + pad * 2,
     });
   }, [open, step]);
+
+  // Measure actual card height so placement never overlaps spotlight
+  useEffect(() => {
+    if (!open || shiftingTo) return;
+    const el = cardRef.current;
+    if (!el) return;
+    const h = el.getBoundingClientRect().height;
+    if (h > 0) setCardHeight(h);
+  }, [open, shiftingTo, stepIdx, activeYouPeek]);
 
   useEffect(() => {
     const handler = () => {
@@ -275,48 +288,59 @@ export function AppWalkthrough() {
     if (!open || !step) return;
 
     const needsRouteShift = window.location.pathname !== step.route;
-    let shiftTimer: ReturnType<typeof setTimeout> | undefined;
+    const shiftStart = Date.now();
+    const minShiftMs = needsRouteShift ? 480 : 0;
 
     if (needsRouteShift) {
       setTargetRect(null);
       setShiftingTo({ label: step.routeLabel, img: step.mimoImg });
       void navigate({ to: step.route as any });
-      shiftTimer = setTimeout(() => setShiftingTo(null), 580);
     } else {
       setShiftingTo(null);
     }
 
-    let attempts = 0;
+    let cancelled = false;
     let rafId = 0;
-    let postScrollTimer: ReturnType<typeof setTimeout> | undefined;
+    let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
-    const locateAndScroll = () => {
+    const locateAndReveal = () => {
+      if (cancelled) return;
+      const elapsed = Date.now() - shiftStart;
       const el = findVisibleElement(step.selector);
-      if (el) {
+
+      if (el && elapsed >= minShiftMs) {
         const r = el.getBoundingClientRect();
-        if (r.top < 76 || r.bottom > window.innerHeight - 240) {
+        const isHeaderOrSticky = r.top < 72 && r.height < 64;
+        if (!isHeaderOrSticky && (r.top < 80 || r.bottom > window.innerHeight - 200)) {
           el.scrollIntoView({ behavior: "smooth", block: "center" });
-          postScrollTimer = setTimeout(measureTarget, 240);
+          settleTimer = setTimeout(() => {
+            if (cancelled) return;
+            measureTarget();
+            setShiftingTo(null);
+          }, 260);
+        } else {
+          measureTarget();
+          setShiftingTo(null);
         }
-        measureTarget();
         return;
       }
-      attempts++;
-      if (attempts < 60) {
-        rafId = requestAnimationFrame(locateAndScroll);
+
+      if (elapsed < 2200) {
+        rafId = requestAnimationFrame(locateAndReveal);
       } else {
         setTargetRect(null);
+        setShiftingTo(null);
       }
     };
 
-    const timer = setTimeout(locateAndScroll, needsRouteShift ? 560 : 140);
+    const startTimer = setTimeout(locateAndReveal, needsRouteShift ? 120 : 60);
     window.addEventListener("resize", measureTarget);
     window.addEventListener("scroll", measureTarget, true);
 
     return () => {
-      clearTimeout(timer);
-      if (shiftTimer) clearTimeout(shiftTimer);
-      if (postScrollTimer) clearTimeout(postScrollTimer);
+      cancelled = true;
+      clearTimeout(startTimer);
+      if (settleTimer) clearTimeout(settleTimer);
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", measureTarget);
       window.removeEventListener("scroll", measureTarget, true);
@@ -365,14 +389,14 @@ export function AppWalkthrough() {
   // Smooth animated transition banner when shifting between pages
   if (shiftingTo) {
     return (
-      <div className="fixed inset-0 z-[140] flex items-center justify-center bg-[#070e26]/80 backdrop-blur-sm animate-in fade-in duration-200">
-        <div className="flex flex-col items-center gap-3 rounded-3xl border border-brand/35 bg-card/95 px-7 py-6 shadow-2xl animate-in zoom-in-95 slide-in-from-bottom-4 duration-300 max-w-xs text-center">
+      <div className="fixed inset-0 z-[140] flex items-center justify-center bg-[#070e26]/80 backdrop-blur-sm animate-in fade-in duration-150">
+        <div className="flex flex-col items-center gap-3 rounded-3xl border border-brand/35 bg-card/95 px-7 py-6 shadow-2xl animate-in zoom-in-95 duration-200 max-w-xs text-center">
           <div className="size-24 rounded-3xl overflow-hidden border-4 border-card ring-2 ring-brand/50 shadow-xl bg-cream animate-bounce">
             <img src={shiftingTo.img} alt="Mimo" className="h-full w-full object-cover" />
           </div>
           <div className="space-y-1">
             <p className="text-[10px] font-black uppercase tracking-widest text-brand">
-              🐾 Mimo is warping you to
+              🐾 Mimo is taking you to
             </p>
             <h4 className="font-display text-lg font-black text-foreground">
               {shiftingTo.label}
@@ -386,25 +410,38 @@ export function AppWalkthrough() {
     );
   }
 
-  // Smart tooltip positioning leaving generous room for Mimo's pop-out portrait
-  const cardWidth = Math.min(380, vw - 24);
-  const estimatedCardHeight = isLast ? 300 : 250;
-  let cardTop = Math.round(vh / 2 - 120);
+  // Smart non-overlapping card placement
+  const cardWidth = Math.min(392, vw - 24);
+  const gap = 14;
+  let cardTop = Math.round((vh - cardHeight) / 2);
   let cardLeft = Math.round((vw - cardWidth) / 2);
 
   if (targetRect) {
-    const spaceBelow = vh - (targetRect.top + targetRect.height);
-    if (spaceBelow >= estimatedCardHeight + 20) {
-      cardTop = targetRect.top + targetRect.height + 28;
-    } else if (targetRect.top >= estimatedCardHeight + 56) {
-      cardTop = Math.max(58, targetRect.top - estimatedCardHeight - 16);
+    const targetBottom = targetRect.top + targetRect.height;
+    const spaceBelow = vh - targetBottom;
+    const spaceAbove = targetRect.top;
+
+    if (step.preferAbove && spaceAbove >= cardHeight + gap + 12) {
+      // Keep below area clear so opened /you panels are completely visible!
+      cardTop = Math.max(12, targetRect.top - cardHeight - gap);
+    } else if (spaceBelow >= cardHeight + gap + 12) {
+      cardTop = targetBottom + gap;
+    } else if (spaceAbove >= cardHeight + gap + 12) {
+      cardTop = Math.max(12, targetRect.top - cardHeight - gap);
     } else {
-      cardTop = Math.max(58, Math.min(vh - estimatedCardHeight - 16, targetRect.top + targetRect.height + 16));
+      // Tall target (e.g. Focus Timer): dock cleanly at bottom-right or bottom-center without hiding top controls
+      cardTop = Math.max(12, vh - cardHeight - 14);
+      if (vw >= 900) {
+        cardLeft = vw - cardWidth - 20;
+      }
     }
-    const centerX = targetRect.left + targetRect.width / 2;
-    cardLeft = Math.max(12, Math.min(vw - cardWidth - 12, Math.round(centerX - cardWidth / 2)));
+
+    if (!(spaceBelow < cardHeight + gap + 12 && spaceAbove < cardHeight + gap + 12 && vw >= 900)) {
+      const centerX = targetRect.left + targetRect.width / 2;
+      cardLeft = Math.max(12, Math.min(vw - cardWidth - 12, Math.round(centerX - cardWidth / 2)));
+    }
   } else {
-    cardTop = Math.max(64, cardTop);
+    cardTop = Math.max(16, cardTop);
   }
 
   return (
@@ -436,31 +473,32 @@ export function AppWalkthrough() {
         />
       )}
 
-      {/* Anchored Mimo Coachmark Card with Big Pop-Out Mascot */}
+      {/* Anchored Mimo Coachmark Card (cleanly bounded — zero negative-margin overlap) */}
       <div
-        className="fixed z-[145] rounded-3xl border border-brand/30 bg-card/95 backdrop-blur-md p-4 pt-5 shadow-2xl space-y-3 transition-all duration-300 ease-out animate-in fade-in zoom-in-95"
+        ref={cardRef}
+        className="fixed z-[145] rounded-3xl border border-brand/35 bg-card/95 backdrop-blur-md p-4 shadow-2xl space-y-3 transition-all duration-300 ease-out animate-in fade-in zoom-in-95"
         style={{
           top: cardTop,
           left: cardLeft,
           width: cardWidth,
         }}
       >
-        <div className="flex items-start justify-between gap-3">
-          {/* Big Expressive Mimo Portrait */}
-          <div className="relative -mt-12 shrink-0">
-            <div className="size-24 sm:size-26 rounded-3xl overflow-hidden border-4 border-card ring-2 ring-brand/45 shadow-xl bg-cream">
+        <div className="flex items-start gap-3">
+          {/* Big Expressive Mimo Portrait cleanly framed inside card */}
+          <div className="relative shrink-0">
+            <div className="size-20 sm:size-24 rounded-2xl overflow-hidden border-2 border-brand/40 shadow-md bg-cream">
               <img
                 src={step.mimoImg}
                 alt="Mimo Cat Guide"
                 className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
               />
             </div>
-            <span className="absolute -bottom-1.5 -right-1.5 rounded-full bg-brand px-2 py-0.5 text-[10px] font-black text-white shadow-md">
+            <span className="absolute -bottom-1.5 -right-1.5 rounded-full bg-brand px-2 py-0.5 text-[10px] font-black text-white shadow">
               Mimo 🐾
             </span>
           </div>
 
-          <div className="flex-1 min-w-0 pt-0.5">
+          <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1 rounded-full bg-brand/12 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-brand">
                 <Sparkles className="size-2.5" />
@@ -475,19 +513,18 @@ export function AppWalkthrough() {
                 <X className="size-4" />
               </button>
             </div>
-            <h4 className="mt-1.5 font-display text-base font-black text-foreground leading-snug">
+            <h4 className="mt-1.5 font-display text-sm sm:text-base font-black text-foreground leading-snug">
               {step.title}
             </h4>
+            <p className="mt-1 text-xs font-medium text-muted-foreground leading-relaxed">
+              {step.description}
+            </p>
           </div>
         </div>
 
-        <p className="text-xs sm:text-[13px] font-medium text-muted-foreground leading-relaxed">
-          {step.description}
-        </p>
-
         {/* Interactive 3-Card Peek on Step 8 (/you) */}
         {step.id === "you-stats-trio" && (
-          <div className="grid grid-cols-3 gap-1.5 pt-0.5">
+          <div className="grid grid-cols-3 gap-1.5">
             {(
               [
                 { id: "sparks", label: "Sparks", icon: Sparkles },
@@ -524,7 +561,7 @@ export function AppWalkthrough() {
         )}
 
         {/* Interactive Step Dots */}
-        <div className="flex items-center justify-center gap-1.5 pt-0.5">
+        <div className="flex items-center justify-center gap-1.5">
           {TOUR_STEPS.map((s, idx) => (
             <button
               key={s.id}
