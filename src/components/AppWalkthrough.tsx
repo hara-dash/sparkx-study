@@ -41,7 +41,7 @@ const TOUR_STEPS: TourStep[] = [
     badge: "1-Tap Help",
     title: "1-Tap Bug Report & AI Fix",
     description:
-      "Hit a snag? Tap Help anytime—Mimo auto-detects your current page, gives an instant AI troubleshooting fix, and raises a support ticket with update alerts!",
+      "Hit a snag? Open the side menu and tap 1-Tap Help anytime—Mimo auto-detects your current page, gives an instant AI troubleshooting fix, and raises a support ticket!",
     mimoImg: "/assets/mascot/mimo_welcome.jpg",
   },
   {

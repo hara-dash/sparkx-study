@@ -421,16 +421,6 @@ function TopNavBar({
           <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 lg:gap-2">
             {action}
             <ProPassPill />
-            <button
-              type="button"
-              onClick={() => openQuickSupport()}
-              data-tour="quick-support"
-              title="Quick Help & 2-Tap Bug Report"
-              aria-label="Quick Help & 2-Tap Bug Report"
-              className="inline-flex size-8 items-center justify-center rounded-full border border-border/70 bg-card/80 text-muted-foreground transition hover:border-brand/40 hover:text-brand active:scale-95 shrink-0"
-            >
-              <LifeBuoy className="size-4" />
-            </button>
             <StreakChip />
             <NotificationBell />
             <ThemeToggle />
@@ -593,6 +583,15 @@ function Sidebar({ action }: { action?: ReactNode }) {
         <div className={`flex items-center gap-2 ${collapsed ? "flex-col" : ""}`}>
           {!collapsed && <StreakChip />}
           {!collapsed && <OwnerEditPill />}
+          <button
+            type="button"
+            onClick={() => openQuickSupport()}
+            title="1-Tap Bug Report & AI Help"
+            aria-label="1-Tap Bug Report & AI Help"
+            className="inline-flex size-8 items-center justify-center rounded-full border border-border/70 bg-card/80 text-muted-foreground transition hover:border-brand/40 hover:text-brand active:scale-95 shrink-0"
+          >
+            <LifeBuoy className="size-4" />
+          </button>
           <NotificationBell />
           <ThemeToggle />
         </div>
@@ -804,16 +803,6 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
 
             <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
               {action}
-              <button
-                type="button"
-                onClick={() => openQuickSupport()}
-                data-tour="quick-support"
-                title="1-Tap Bug Report & AI Help"
-                aria-label="1-Tap Bug Report & AI Help"
-                className="inline-flex size-7 items-center justify-center rounded-full bg-muted/70 text-muted-foreground hover:text-brand transition active:scale-90 shrink-0"
-              >
-                <LifeBuoy className="size-3.5" />
-              </button>
               <StreakChip />
               <NotificationBell />
               <ThemeToggle />
@@ -905,13 +894,14 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
                   <ProPassPill compact onClick={() => setMobileDrawerOpen(false)} />
                   <button
                     type="button"
+                    data-tour="quick-support"
                     onClick={() => {
                       setMobileDrawerOpen(false);
                       openQuickSupport();
                     }}
                     className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1 text-xs font-bold text-foreground hover:border-brand/50 hover:text-brand transition active:scale-95"
                   >
-                    <LifeBuoy className="size-3.5" /> 2-Tap Help
+                    <LifeBuoy className="size-3.5" /> 1-Tap Help
                   </button>
                 </div>
                 <div className="flex items-center justify-between px-1">
