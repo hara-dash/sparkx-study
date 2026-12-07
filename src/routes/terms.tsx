@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/terms")({
   head: () => ({
+    links: [{ rel: "canonical", href: "https://sparkx-study.pages.dev/terms" }],
     meta: [
       { title: "Terms of Service — Study SparkX" },
-      { name: "description", content: "Official Terms of Service and End-User License Agreement for Study Spark." },
+      { name: "description", content: "Official Terms of Service and End-User License Agreement for Study SparkX." },
     ],
   }),
   component: TermsPage,

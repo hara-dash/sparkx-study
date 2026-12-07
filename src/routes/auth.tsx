@@ -33,6 +33,7 @@ const GOOGLE_CLIENT_ID = "23262588702-7lh3n9bh2k6oiam316uf24m7beujd6uo.apps.goog
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
+    links: [{ rel: "canonical", href: "https://sparkx-study.pages.dev/auth" }],
     meta: [
       { title: "Sign in — Study SparkX Study Timer" },
       {

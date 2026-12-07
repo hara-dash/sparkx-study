@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/dmca")({
   head: () => ({
+    links: [{ rel: "canonical", href: "https://sparkx-study.pages.dev/dmca" }],
     meta: [
       { title: "DMCA & Copyright Notice — Study SparkX" },
-      { name: "description", content: "Copyright information and DMCA takedown procedures for Study Spark." },
+      { name: "description", content: "Copyright information and DMCA takedown procedures for Study SparkX." },
     ],
   }),
   component: DmcaPage,

@@ -2,9 +2,9 @@ import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { playMentionChime, type MentionData } from "@/lib/mentions";
-import { useEffect, useState, type ReactNode, type ComponentProps } from "react";
+import { Component, useEffect, useState, type ReactNode, type ComponentProps, type ErrorInfo } from "react";
 import { Link, type LinkProps } from "@tanstack/react-router";
-import { PanelLeftClose, PanelLeftOpen, Pencil, X, Menu } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Pencil, X, Menu, LifeBuoy, RotateCcw } from "lucide-react";
 import { useTheme } from "@/lib/theme";
 import { Brand, StudySparkIcon, BrandText } from "@/components/Brand";
 import { useBranding } from "@/lib/branding";
@@ -17,6 +17,9 @@ import { SparkAIFloating } from "@/components/SparkAI";
 import { SparkLogo } from "@/components/SparkLogo";
 import { AvatarMigration, useMediaUrl } from "@/lib/media";
 import { Onboarding } from "@/components/Onboarding";
+import { AppWalkthrough } from "@/components/AppWalkthrough";
+import { QuickSupportDrawer, openQuickSupport } from "@/components/QuickSupportDrawer";
+import { useIsPremium } from "@/components/PremiumGate";
 import { LegalFooter } from "@/components/LegalFooter";
 
 import { useConfig, useNav, useFlag, useDesktopNavMode, useMobileNavMode } from "@/lib/app-config";
@@ -25,6 +28,89 @@ import { GlobalLiveStudyTracker } from "@/lib/live-study-presence";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { IncognitoAvatarIcon, DefaultUserAvatarIcon } from "@/components/avatar/IncognitoAvatarIcon";
 import { isIncognitoLabel } from "@/lib/privacy-identities";
+function ProPassPill({ onClick, compact = false }: { onClick?: () => void; compact?: boolean }) {
+  const isPremium = !!useIsPremium().data;
+  if (isPremium) {
+    return (
+      <Link
+        to="/premium"
+        onClick={onClick}
+        className={`${compact ? "inline-flex" : "hidden xl:inline-flex"} items-center gap-1 rounded-full border border-emerald-500/35 bg-gradient-to-r from-amber-500/15 to-emerald-500/15 px-2.5 py-1 text-xs font-black text-amber-600 shadow-xs transition-all hover:brightness-105 active:scale-95 dark:text-amber-300 shrink-0`}
+        title="Pro VIP Active"
+      >
+        <span>👑</span>
+        <span>Pro VIP</span>
+      </Link>
+    );
+  }
+  return (
+    <Link
+      to="/premium"
+      onClick={onClick}
+      className={`${compact ? "inline-flex" : "hidden xl:inline-flex"} items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-black text-amber-600 transition-all hover:bg-amber-500/20 active:scale-95 dark:text-amber-400 shrink-0`}
+      title="Unlock Pro Pass"
+    >
+      <span>👑</span>
+      <span>Pro Pass</span>
+    </Link>
+  );
+}
+
+class ShellErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("[ShellErrorBoundary]", error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="mx-auto my-12 max-w-md rounded-3xl border border-border/80 bg-card p-6 text-center shadow-lg space-y-4">
+          <img
+            src="/assets/mascot/mimo_chai.jpg"
+            alt="Mimo Recovery"
+            className="mx-auto size-20 rounded-2xl object-cover border border-brand/30 shadow-sm"
+          />
+          <div className="space-y-1">
+            <h2 className="font-display text-lg font-black text-foreground">
+              Oops! Mimo caught a quick hiccup
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              This view ran into an unexpected snag. Reload it cleanly or let us know in 2 taps.
+            </p>
+          </div>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button
+              size="sm"
+              onClick={() => {
+                this.setState({ hasError: false });
+                window.location.reload();
+              }}
+              className="rounded-xl bg-brand text-white text-xs font-bold gap-1.5"
+            >
+              <RotateCcw className="size-3.5" /> Reload View
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => openQuickSupport()}
+              className="rounded-xl text-xs font-bold gap-1.5"
+            >
+              <LifeBuoy className="size-3.5" /> 2-Tap Report
+            </Button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 function Banner() {
  const {banner}=useConfig(); const [gone,setGone]=useState(true);
  useEffect(()=>{setGone(localStorage.getItem('study-spark-banner')===banner.text);},[banner.text]);
@@ -330,14 +416,16 @@ function TopNavBar({
           {/* Right: Actions */}
           <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 lg:gap-2">
             {action}
-            <Link
-              to="/premium"
-              className="hidden xl:inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-black text-amber-600 transition-all hover:bg-amber-500/20 active:scale-95 dark:text-amber-400 shrink-0"
-              title="Unlock Pro Pass"
+            <ProPassPill />
+            <button
+              type="button"
+              onClick={() => openQuickSupport()}
+              title="Quick Help & 2-Tap Bug Report"
+              aria-label="Quick Help & 2-Tap Bug Report"
+              className="inline-flex size-8 items-center justify-center rounded-full border border-border/70 bg-card/80 text-muted-foreground transition hover:border-brand/40 hover:text-brand active:scale-95 shrink-0"
             >
-              <span>👑</span>
-              <span>Pro Pass</span>
-            </Link>
+              <LifeBuoy className="size-4" />
+            </button>
             <StreakChip />
             <NotificationBell />
             <ThemeToggle />
@@ -407,13 +495,7 @@ function TopNavBar({
                   <span className="font-display text-sm font-black text-foreground">Quick Navigation</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Link
-                    to="/premium"
-                    onClick={() => setDropdownOpen(false)}
-                    className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-black text-amber-600 dark:text-amber-400"
-                  >
-                    <span>👑</span> Pro Pass
-                  </Link>
+                  <ProPassPill compact onClick={() => setDropdownOpen(false)} />
                   <button
                     onClick={() => setDropdownOpen(false)}
                     aria-label="Close menu"
@@ -680,6 +762,8 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
       )}
       <div className={`flex-1 ${desktopNavMode !== "sidebar" ? "md:block" : "md:flex"}`}>
         <Onboarding />
+        <AppWalkthrough />
+        <QuickSupportDrawer />
         <AvatarMigration />
         <MentionListener />
         <GlobalLiveStudyTracker />
@@ -715,6 +799,15 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
 
             <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
               {action}
+              <button
+                type="button"
+                onClick={() => openQuickSupport()}
+                title="Quick Help & 2-Tap Bug Report"
+                aria-label="Quick Help & 2-Tap Bug Report"
+                className="inline-flex size-7 items-center justify-center rounded-full bg-muted/70 text-muted-foreground hover:text-brand transition active:scale-90 shrink-0"
+              >
+                <LifeBuoy className="size-3.5" />
+              </button>
               <StreakChip />
               <NotificationBell />
               <ThemeToggle />
@@ -745,7 +838,9 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
           </div>
         )}
 
-        <main className="flex-1 space-y-3 px-3 pb-24 md:space-y-6 md:px-0 md:pb-4 md:py-8">{children}</main>
+        <main className="flex-1 space-y-3 px-3 pb-24 md:space-y-6 md:px-0 md:pb-4 md:py-8">
+          <ShellErrorBoundary>{children}</ShellErrorBoundary>
+        </main>
         <SparkAIFloating />
 
         {/* Mobile Slidebar Drawer (opens when side menu button is clicked) */}
@@ -799,15 +894,20 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
                 </nav>
               </div>
 
-              <div className="border-t border-border/60 pt-4 space-y-3">
-                <Link
-                  to="/premium"
-                  onClick={() => setMobileDrawerOpen(false)}
-                  className="flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs font-black text-amber-600 transition hover:bg-amber-500/20 active:scale-95 dark:text-amber-400"
-                >
-                  <span>👑</span>
-                  <span>Pro Pass Benefits</span>
-                </Link>
+              <div className="border-t border-border/60 pt-4 space-y-2.5">
+                <div className="flex items-center justify-center gap-2">
+                  <ProPassPill compact onClick={() => setMobileDrawerOpen(false)} />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileDrawerOpen(false);
+                      openQuickSupport();
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1 text-xs font-bold text-foreground hover:border-brand/50 hover:text-brand transition active:scale-95"
+                  >
+                    <LifeBuoy className="size-3.5" /> 2-Tap Help
+                  </button>
+                </div>
                 <div className="flex items-center justify-between px-1">
                   <StreakChip />
                   <div className="flex items-center gap-2">

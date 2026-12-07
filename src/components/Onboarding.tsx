@@ -203,6 +203,11 @@ export function Onboarding() {
     setDismissed(true);
     for (const k of ["onboarded", "exam-profile", "account-subjects", "exam-subjects", "profile"])
       void qc.invalidateQueries({ queryKey: [k] });
+    if (!skip && typeof window !== "undefined") {
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent("sparkx:start-walkthrough"));
+      }, 350);
+    }
   }
 
   const days = daysUntil(isoDate);
@@ -210,17 +215,22 @@ export function Onboarding() {
   /* ── Slide 0: Welcome ──────────────────────────────────────────────── */
   const slide0 = (
     <div className="flex h-full flex-col items-center justify-center gap-6 px-8 text-center">
-      <div className="text-6xl" style={{ animation: "bounce 2s infinite" }}>
-        ⚡
+      <div className="relative">
+        <div className="absolute -inset-2 rounded-3xl bg-gradient-to-tr from-brand/30 via-amber-400/20 to-brand/10 blur-lg animate-pulse" />
+        <img
+          src="/assets/mascot/mimo_welcome.jpg"
+          alt="Mimo the Study SparkX Cat"
+          className="relative size-28 rounded-3xl object-cover border-2 border-brand/40 shadow-xl"
+        />
       </div>
       <div>
         <h1 className="font-display text-4xl font-black leading-tight text-ink">
           Welcome to
           <br />
-          Study Spark
+          Study SparkX
         </h1>
-        <p className="mt-3 text-lg font-semibold text-ink/55">
-          Make every hour count.
+        <p className="mt-2 text-base font-semibold text-ink/60">
+          Mimo & your focused study sanctuary await.
         </p>
       </div>
       <div className="mt-2 w-full max-w-xs space-y-3">
@@ -526,6 +536,17 @@ export function Onboarding() {
               )}
             </div>
           )}
+        </div>
+
+        <div className="flex items-center gap-3 rounded-2xl bg-brand/10 border border-brand/20 p-3 text-left">
+          <img
+            src="/assets/mascot/mimo_excited.jpg"
+            alt="Mimo Excited"
+            className="size-11 rounded-xl object-cover shrink-0 border border-brand/30"
+          />
+          <p className="text-xs font-semibold text-ink/80 leading-snug">
+            Mimo's excited! Next up: a quick 20-second tour of Focus, Exam Hub & 2-tap Help (skippable anytime).
+          </p>
         </div>
 
         <button

@@ -45,11 +45,12 @@ export const Route = createFileRoute("/support")({
     message: typeof search.message === "string" ? search.message : undefined,
   }),
   head: () => ({
+    links: [{ rel: "canonical", href: "https://sparkx-study.pages.dev/support" }],
     meta: [
       { title: "Support & Donate — Study SparkX" },
       {
         name: "description",
-        content: "Support Study Spark with a donation, or contact our support team for help.",
+        content: "Support Study SparkX with a donation, or contact our support team for help.",
       },
     ],
   }),

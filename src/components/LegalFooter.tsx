@@ -46,7 +46,7 @@ export function LegalFooter() {
         </a>
       </div>
       <p className="mt-0.5 text-[9px] text-ink/25 leading-tight">
-        Study Spark is a study productivity platform. We never sell your data.
+        Study SparkX is a study productivity platform. We never sell your data.
       </p>
     </div>
   );

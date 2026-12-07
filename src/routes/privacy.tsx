@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/privacy")({
   head: () => ({
+    links: [{ rel: "canonical", href: "https://sparkx-study.pages.dev/privacy" }],
     meta: [
       { title: "Privacy Policy — Study SparkX" },
-      { name: "description", content: "Official Privacy Policy and data protection standards for Study Spark." },
+      { name: "description", content: "Official Privacy Policy and data protection standards for Study SparkX." },
     ],
   }),
   component: PrivacyPage,
