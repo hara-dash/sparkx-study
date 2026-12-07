@@ -73,6 +73,51 @@ export function SupportPage() {
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [activeTicket, setActiveTicket] = useState<GeneratedTicket | null>(null);
+  const [notifyUpdates, setNotifyUpdates] = useState(true);
+  const [quickCat, setQuickCat] = useState<string | null>(null);
+
+  const QUICK_CATEGORIES: { id: string; emoji: string; symptoms: string[] }[] = [
+    {
+      id: "Exam Hub & Questions",
+      emoji: "📚",
+      symptoms: [
+        "Formula or math looks broken",
+        "Wrong chapter questions shown",
+        "Test won't launch or submit",
+        "Answer or explanation mismatch",
+      ],
+    },
+    {
+      id: "Activation Key / Premium",
+      emoji: "👑",
+      symptoms: [
+        "Key activated but still locked",
+        "VIP grant not showing yet",
+        "Payment completed, not unlocked",
+        "Need help activating Pro Pass",
+      ],
+    },
+    {
+      id: "Bug / Error Report",
+      emoji: "⏱️",
+      symptoms: [
+        "Timer stopped or didn't save",
+        "Streak count looks wrong",
+        "Circle chat or join issue",
+        "Google sign-in / account issue",
+      ],
+    },
+    {
+      id: "Suggestion & Feedback",
+      emoji: "✨",
+      symptoms: [
+        "Request a new exam or paper",
+        "Suggest a UI improvement",
+        "General support question",
+        "Other feedback",
+      ],
+    },
+  ];
   const [copiedTicketId, setCopiedTicketId] = useState(false);
 
   useEffect(() => {
@@ -156,7 +201,7 @@ export function SupportPage() {
     try {
       await supabase.from("feedback").insert({
         user_id: user?.id,
-        body: `[TICKET #${ticket.ticketId}] [${subject}] Contact: ${email}\n\n${message}`,
+        body: `[TICKET #${ticket.ticketId}] [${subject}] [${notifyUpdates ? "UPDATES_REQUESTED" : "NO_UPDATES"}] Contact: ${email}\n\n${message}`,
         kind: "support",
         page: "/support",
       });
@@ -557,7 +602,52 @@ export function SupportPage() {
               >
                 <div className="space-y-1 pb-1">
                   <h2 className="font-display text-lg font-black text-ink">Submit Support Ticket</h2>
-                  <p className="text-xs text-ink/60">Have a question or facing an issue? Send us a ticket.</p>
+                  <p className="text-xs text-ink/60">Pick a quick category below or describe your issue.</p>
+                </div>
+
+                {/* 2-Tap Quick Category & Symptom Picker */}
+                <div className="rounded-2xl border border-border/70 bg-muted/30 p-3.5 space-y-2.5">
+                  <p className="text-[11px] font-black uppercase tracking-wider text-brand">
+                    ⚡ 2-Tap Quick Select (Auto-fills ticket)
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {QUICK_CATEGORIES.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => {
+                          setQuickCat(quickCat === c.id ? null : c.id);
+                          setSubject(c.id);
+                        }}
+                        className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold transition ${
+                          quickCat === c.id
+                            ? "border-brand bg-brand/10 text-brand"
+                            : "border-border/70 bg-background/80 text-foreground hover:border-brand/40"
+                        }`}
+                      >
+                        <span>{c.emoji}</span>
+                        <span className="truncate">{c.id}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {quickCat && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {QUICK_CATEGORIES.find((c) => c.id === quickCat)?.symptoms.map((sym) => (
+                        <button
+                          key={sym}
+                          type="button"
+                          onClick={() => {
+                            setSubject(quickCat);
+                            setMessage(`Issue: ${sym}\nDetails: `);
+                            toast.info(`Selected "${sym}" — click Submit Ticket below!`);
+                          }}
+                          className="rounded-full border border-brand/30 bg-brand/5 px-3 py-1 text-[11px] font-bold text-foreground hover:bg-brand hover:text-white transition"
+                        >
+                          {sym}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">
@@ -598,6 +688,18 @@ export function SupportPage() {
                     className="w-full rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 text-sm font-semibold outline-none focus:border-brand resize-none"
                   />
                 </div>
+
+                <label className="flex items-center gap-2.5 rounded-2xl border border-ink/10 bg-ink/5 px-4 py-3 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={notifyUpdates}
+                    onChange={(e) => setNotifyUpdates(e.target.checked)}
+                    className="size-4 rounded accent-brand"
+                  />
+                  <span className="text-xs font-semibold text-ink/80">
+                    Get future updates on this issue when it is reviewed or resolved
+                  </span>
+                </label>
 
                 <Button
                   type="submit"
