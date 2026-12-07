@@ -37,11 +37,11 @@ const TOUR_STEPS: TourStep[] = [
     id: "quick-support",
     route: "/focus",
     routeLabel: "Focus Timer",
-    selector: '[data-tour="quick-support-sidebar"], [data-tour="menu-trigger"]',
+    selector: '[data-tour="quick-support"], [data-tour="quick-support-sidebar"]',
     badge: "1-Tap Help",
     title: "1-Tap Bug Report & AI Fix",
     description:
-      "Hit a snag? Open the side menu and tap 1-Tap Help anytime—Mimo auto-detects your current page, gives an instant AI troubleshooting fix, and raises a support ticket!",
+      "Hit a snag? Tap 1-Tap Help right here inside the slide menu anytime—Mimo auto-detects your current page, gives an instant AI fix, and raises a ticket!",
     mimoImg: "/assets/mascot/mimo_welcome.jpg",
   },
   {
@@ -372,7 +372,9 @@ export function AppWalkthrough() {
     }
 
     const shiftStart = activeShift ? activeShift.ts : Date.now();
-    const minShiftMs = activeShift ? 950 : 0;
+    const needsDrawerOpen = step.id === "quick-support";
+    window.dispatchEvent(new CustomEvent("sparkx:tour-drawer", { detail: needsDrawerOpen }));
+    const minShiftMs = activeShift ? 950 : needsDrawerOpen ? 240 : 0;
 
     let cancelled = false;
     let rafId = 0;
@@ -437,6 +439,7 @@ export function AppWalkthrough() {
   }, [open, step, navigate, measureTarget]);
 
   const close = () => {
+    window.dispatchEvent(new CustomEvent("sparkx:tour-drawer", { detail: false }));
     setOpen(false);
     setTargetRect(null);
     setShiftingTo(null);

@@ -736,6 +736,14 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
   const desktopNavMode = useDesktopNavMode();
   const mobileNavMode = useMobileNavMode();
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      setMobileDrawerOpen(Boolean((e as CustomEvent<boolean>).detail));
+    };
+    window.addEventListener("sparkx:tour-drawer", handler);
+    return () => window.removeEventListener("sparkx:tour-drawer", handler);
+  }, []);
   const [mobileScrolled, setMobileScrolled] = useState(false);
 
   useEffect(() => {
