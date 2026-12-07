@@ -27,12 +27,22 @@ if (fs.existsSync(workerWranglerPath)) {
   console.log("No dist/_worker.js/wrangler.json found, skipping sanitization.");
 }
 
-// Also ensure public app icon exists in dist
+// Also ensure public app icon & mascot images exist in dist
 const publicIcon = path.resolve("public", "app-launcher-icon.png");
 const distIcon = path.join(distDir, "app-launcher-icon.png");
 if (fs.existsSync(publicIcon) && !fs.existsSync(distIcon)) {
   fs.copyFileSync(publicIcon, distIcon);
   console.log("Copied app-launcher-icon.png to dist/");
+}
+
+const publicMascotDir = path.resolve("public", "assets", "mascot");
+const distMascotDir = path.join(distDir, "assets", "mascot");
+if (fs.existsSync(publicMascotDir)) {
+  fs.mkdirSync(distMascotDir, { recursive: true });
+  for (const file of fs.readdirSync(publicMascotDir)) {
+    fs.copyFileSync(path.join(publicMascotDir, file), path.join(distMascotDir, file));
+  }
+  console.log("Copied public/assets/mascot/ to dist/assets/mascot/");
 }
 
 // Optimize dist/_routes.json so /assets/* uses a wildcard and /sitemap.xml is served directly as static CDN
