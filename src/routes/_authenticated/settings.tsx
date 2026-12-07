@@ -15,6 +15,7 @@ import { AmbientSettings } from "@/components/AmbientSettings";
 import { FocusLayoutSettings } from "@/components/FocusLayoutSettings";
 import { PrivacySettings } from "@/components/PrivacySettings";
 import { CustomFields } from "@/components/CustomFields";
+import { startMimoWalkthrough } from "@/components/AppWalkthrough";
 import {
   ArrowLeft,
   User,
@@ -29,13 +30,13 @@ import {
   Lock,
   Mail,
   Sparkles,
+  Compass,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
-      { title: "Settings & Preferences — Study Spark" },
+      { title: "Settings & Preferences — Study SparkX" },
       { name: "description", content: "Customize your profile, timer, notifications, and privacy." },
     ],
   }),
@@ -325,6 +326,31 @@ export function SettingsPage() {
                 className="w-full rounded-2xl py-5 font-display font-black text-xs"
               >
                 Update Study Targets
+              </Button>
+            </div>
+
+            {/* Interactive App Walkthrough Replay */}
+            <div className="rounded-3xl bg-card p-6 shadow-sm ring-1 ring-border/60 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <img
+                  src="/assets/mascot/mimo_welcome.jpg"
+                  alt="Mimo App Tour"
+                  className="size-12 rounded-2xl object-cover border border-brand/30 shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="font-display font-black text-ink text-base">🐾 Mimo App Walkthrough</p>
+                  <p className="mt-0.5 text-xs text-ink/55">
+                    Want a quick refresher on Focus Timer, Exam Hub, Circles & 2-Tap Help?
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => startMimoWalkthrough()}
+                className="rounded-2xl font-bold text-xs gap-1.5 border-brand/40 text-brand hover:bg-brand/10 shrink-0"
+              >
+                <Compass className="size-3.5" /> Replay App Tour
               </Button>
             </div>
 

@@ -1,7 +1,9 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { X, ArrowRight, ArrowLeft, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
 
 interface TourStep {
@@ -117,8 +119,78 @@ export function AppWalkthrough() {
     }
   });
   const [targetRect, setTargetRect] = useState<Rect | null>(null);
+  const autoCheckedRef = useRef<string | null>(null);
 
   const step = TOUR_STEPS[stepIdx];
+
+  const markWalkthroughSeen = useCallback(
+    async (userId: string) => {
+      try {
+        localStorage.setItem(`sparkx_walkthrough_v1_done_${userId}`, "true");
+      } catch {}
+      try {
+        const { data } = await supabase
+          .from("profiles")
+          .select("focus_layout")
+          .eq("id", userId)
+          .maybeSingle();
+        const curFl =
+          data?.focus_layout && typeof data.focus_layout === "object"
+            ? { ...(data.focus_layout as Record<string, unknown>) }
+            : {};
+        if (!curFl.walkthrough_v1_done) {
+          curFl.walkthrough_v1_done = true;
+          await supabase
+            .from("profiles")
+            .update({ focus_layout: curFl as any })
+            .eq("id", userId);
+        }
+      } catch {}
+    },
+    []
+  );
+
+  // Check once per signed-in user so both new and existing users see the walkthrough strictly once
+  const tourStatusQuery = useQuery({
+    queryKey: ["walkthrough-v1-status", user?.id],
+    enabled: !!user?.id,
+    staleTime: Infinity,
+    queryFn: async () => {
+      if (!user?.id) return { shouldShow: false };
+      try {
+        if (localStorage.getItem(`sparkx_walkthrough_v1_done_${user.id}`) === "true") {
+          return { shouldShow: false };
+        }
+      } catch {}
+      const { data } = await supabase
+        .from("profiles")
+        .select("onboarded_at, focus_layout")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (!data || !data.onboarded_at) {
+        // Onboarding is still active; Onboarding will trigger walkthrough upon completion
+        return { shouldShow: false };
+      }
+      const fl = (data.focus_layout && typeof data.focus_layout === "object" ? data.focus_layout : {}) as Record<string, unknown>;
+      if (fl.walkthrough_v1_done === true) {
+        try {
+          localStorage.setItem(`sparkx_walkthrough_v1_done_${user.id}`, "true");
+        } catch {}
+        return { shouldShow: false };
+      }
+      return { shouldShow: true };
+    },
+  });
+
+  useEffect(() => {
+    if (!user?.id || !tourStatusQuery.data?.shouldShow) return;
+    if (autoCheckedRef.current === user.id) return;
+    autoCheckedRef.current = user.id;
+
+    // Mark seen immediately so it never pops up a second time even if user closes tab mid-tour
+    void markWalkthroughSeen(user.id);
+    startMimoWalkthrough();
+  }, [user?.id, tourStatusQuery.data, markWalkthroughSeen]);
 
   const measureTarget = useCallback(() => {
     if (!open || !step) return;
@@ -141,11 +213,16 @@ export function AppWalkthrough() {
     const handler = () => {
       setStepIdx(0);
       setOpen(true);
-      void navigate({ to: TOUR_STEPS[0].route as any });
+      if (user?.id) {
+        void markWalkthroughSeen(user.id);
+      }
+      if (window.location.pathname !== TOUR_STEPS[0].route) {
+        void navigate({ to: TOUR_STEPS[0].route as any });
+      }
     };
     window.addEventListener("sparkx:start-walkthrough", handler);
     return () => window.removeEventListener("sparkx:start-walkthrough", handler);
-  }, [navigate]);
+  }, [navigate, user?.id, markWalkthroughSeen]);
 
   useEffect(() => {
     if (!open || !step) return;
@@ -194,9 +271,7 @@ export function AppWalkthrough() {
       sessionStorage.removeItem("sparkx_tour_step");
     } catch {}
     if (user?.id) {
-      try {
-        localStorage.setItem(`sparkx_walkthrough_done_${user.id}`, "true");
-      } catch {}
+      void markWalkthroughSeen(user.id);
     }
   };
 
