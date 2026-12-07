@@ -1,10 +1,12 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { X, ArrowRight, ArrowLeft, Sparkles, Flame, Award, Check } from "lucide-react";
+import { X, ArrowRight, ArrowLeft, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/lib/auth";
+
+type YouPanel = "sparks" | "streak" | "badges";
 
 interface TourStep {
   id: string;
@@ -16,6 +18,7 @@ interface TourStep {
   description: string;
   mimoImg: string;
   preferAbove?: boolean;
+  openYouPanel?: YouPanel;
 }
 
 const TOUR_STEPS: TourStep[] = [
@@ -97,20 +100,45 @@ const TOUR_STEPS: TourStep[] = [
     mimoImg: "/assets/mascot/mimo_excited.jpg",
   },
   {
-    id: "you-stats-trio",
+    id: "you-card-sparks",
     route: "/you",
     routeLabel: "Your Profile & Vault",
-    selector: '[data-tour="you-stats-trio"]',
-    badge: "Peek Inside",
-    title: "Sparks, Streak & Level Badges",
+    selector: '[data-tour="you-card-sparks"]',
+    badge: "Tap to Open · 1/3",
+    title: "Sparks Card Slides Open!",
     description:
-      "There's more tucked inside each card! Tap these buttons one by one to peek inside Sparks, Streak Vault, and Level Badges below:",
+      "Look below—tapping Sparks slides open your Sparks Vault & daily study target! Hit Next to see what's inside Streak.",
     mimoImg: "/assets/mascot/mimo_chai.jpg",
     preferAbove: true,
+    openYouPanel: "sparks",
+  },
+  {
+    id: "you-card-streak",
+    route: "/you",
+    routeLabel: "Your Profile & Vault",
+    selector: '[data-tour="you-card-streak"]',
+    badge: "Tap to Open · 2/3",
+    title: "Streak Vault Slides Open!",
+    description:
+      "Tapping Streak slides open your Streak Vault, Streak Shields & milestones below! Hit Next to check out Level & Badges.",
+    mimoImg: "/assets/mascot/mimo_excited.jpg",
+    preferAbove: true,
+    openYouPanel: "streak",
+  },
+  {
+    id: "you-card-badges",
+    route: "/you",
+    routeLabel: "Your Profile & Vault",
+    selector: '[data-tour="you-card-badges"]',
+    badge: "Tap to Open · 3/3",
+    title: "Level & Badges Slides Open!",
+    description:
+      "Tapping Level & Badges slides open your Rank & earned study badges! There's plenty more to explore inside every card.",
+    mimoImg: "/assets/mascot/mimo_welcome.jpg",
+    preferAbove: true,
+    openYouPanel: "badges",
   },
 ];
-
-type YouPanel = "sparks" | "streak" | "badges";
 
 export function startMimoWalkthrough() {
   if (typeof window !== "undefined") {
@@ -166,10 +194,8 @@ export function AppWalkthrough() {
   });
   const [targetRect, setTargetRect] = useState<Rect | null>(null);
   const [shiftingTo, setShiftingTo] = useState<{ label: string; img: string } | null>(null);
-  const [activeYouPeek, setActiveYouPeek] = useState<YouPanel | null>(null);
-  const [peekedPanels, setPeekedPanels] = useState<YouPanel[]>([]);
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const [cardHeight, setCardHeight] = useState(260);
+  const [cardHeight, setCardHeight] = useState(250);
   const autoCheckedRef = useRef<string | null>(null);
 
   const step = TOUR_STEPS[stepIdx];
@@ -264,13 +290,11 @@ export function AppWalkthrough() {
     if (!el) return;
     const h = el.getBoundingClientRect().height;
     if (h > 0) setCardHeight(h);
-  }, [open, shiftingTo, stepIdx, activeYouPeek]);
+  }, [open, shiftingTo, stepIdx]);
 
   useEffect(() => {
     const handler = () => {
       setStepIdx(0);
-      setActiveYouPeek(null);
-      setPeekedPanels([]);
       setOpen(true);
       if (user?.id) {
         void markWalkthroughSeen(user.id);
@@ -287,21 +311,30 @@ export function AppWalkthrough() {
   useEffect(() => {
     if (!open || !step) return;
 
-    const needsRouteShift = window.location.pathname !== step.route;
+    const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
+    const targetPath = step.route.replace(/\/+$/, "") || "/";
+    const needsRouteShift = currentPath !== targetPath;
     const shiftStart = Date.now();
-    const minShiftMs = needsRouteShift ? 480 : 0;
+    const minShiftMs = needsRouteShift ? 950 : 0;
 
     if (needsRouteShift) {
       setTargetRect(null);
       setShiftingTo({ label: step.routeLabel, img: step.mimoImg });
       void navigate({ to: step.route as any });
-    } else {
-      setShiftingTo(null);
     }
 
     let cancelled = false;
     let rafId = 0;
     let settleTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const revealStep = () => {
+      if (cancelled) return;
+      if (step.openYouPanel) {
+        window.dispatchEvent(new CustomEvent("sparkx:tour-open-you-panel", { detail: step.openYouPanel }));
+      } else if (step.route === "/you") {
+        window.dispatchEvent(new CustomEvent("sparkx:tour-open-you-panel", { detail: null }));
+      }
+    };
 
     const locateAndReveal = () => {
       if (cancelled) return;
@@ -309,6 +342,7 @@ export function AppWalkthrough() {
       const el = findVisibleElement(step.selector);
 
       if (el && elapsed >= minShiftMs) {
+        revealStep();
         const r = el.getBoundingClientRect();
         const isHeaderOrSticky = r.top < 72 && r.height < 64;
         if (!isHeaderOrSticky && (r.top < 80 || r.bottom > window.innerHeight - 200)) {
@@ -317,7 +351,7 @@ export function AppWalkthrough() {
             if (cancelled) return;
             measureTarget();
             setShiftingTo(null);
-          }, 260);
+          }, 240);
         } else {
           measureTarget();
           setShiftingTo(null);
@@ -325,9 +359,10 @@ export function AppWalkthrough() {
         return;
       }
 
-      if (elapsed < 2200) {
+      if (elapsed < 2600) {
         rafId = requestAnimationFrame(locateAndReveal);
       } else {
+        revealStep();
         setTargetRect(null);
         setShiftingTo(null);
       }
@@ -361,23 +396,15 @@ export function AppWalkthrough() {
   };
 
   const goToStep = (next: number) => {
-    setStepIdx(next);
-    if (TOUR_STEPS[next]?.id !== "you-stats-trio") {
-      setActiveYouPeek(null);
+    const nextStep = TOUR_STEPS[next];
+    if (nextStep && step && nextStep.route !== step.route) {
+      setTargetRect(null);
+      setShiftingTo({ label: nextStep.routeLabel, img: nextStep.mimoImg });
     }
+    setStepIdx(next);
     try {
       sessionStorage.setItem("sparkx_tour_step", String(next));
     } catch {}
-  };
-
-  const handlePeekYouPanel = (panel: YouPanel) => {
-    const next = activeYouPeek === panel ? null : panel;
-    setActiveYouPeek(next);
-    if (next && !peekedPanels.includes(next)) {
-      setPeekedPanels((prev) => [...prev, next]);
-    }
-    window.dispatchEvent(new CustomEvent("sparkx:tour-open-you-panel", { detail: next }));
-    setTimeout(measureTarget, 180);
   };
 
   if (!open || !step) return null;
@@ -402,7 +429,7 @@ export function AppWalkthrough() {
               {shiftingTo.label}
             </h4>
           </div>
-          <div className="h-1.5 w-36 overflow-hidden rounded-full bg-muted">
+          <div className="h-1.5 w-40 overflow-hidden rounded-full bg-muted">
             <div className="h-full w-full origin-left animate-pulse rounded-full bg-brand" />
           </div>
         </div>
@@ -422,14 +449,12 @@ export function AppWalkthrough() {
     const spaceAbove = targetRect.top;
 
     if (step.preferAbove && spaceAbove >= cardHeight + gap + 12) {
-      // Keep below area clear so opened /you panels are completely visible!
       cardTop = Math.max(12, targetRect.top - cardHeight - gap);
     } else if (spaceBelow >= cardHeight + gap + 12) {
       cardTop = targetBottom + gap;
     } else if (spaceAbove >= cardHeight + gap + 12) {
       cardTop = Math.max(12, targetRect.top - cardHeight - gap);
     } else {
-      // Tall target (e.g. Focus Timer): dock cleanly at bottom-right or bottom-center without hiding top controls
       cardTop = Math.max(12, vh - cardHeight - 14);
       if (vw >= 900) {
         cardLeft = vw - cardWidth - 20;
@@ -473,7 +498,7 @@ export function AppWalkthrough() {
         />
       )}
 
-      {/* Anchored Mimo Coachmark Card (cleanly bounded — zero negative-margin overlap) */}
+      {/* Anchored Mimo Coachmark Card */}
       <div
         ref={cardRef}
         className="fixed z-[145] rounded-3xl border border-brand/35 bg-card/95 backdrop-blur-md p-4 shadow-2xl space-y-3 transition-all duration-300 ease-out animate-in fade-in zoom-in-95"
@@ -521,44 +546,6 @@ export function AppWalkthrough() {
             </p>
           </div>
         </div>
-
-        {/* Interactive 3-Card Peek on Step 8 (/you) */}
-        {step.id === "you-stats-trio" && (
-          <div className="grid grid-cols-3 gap-1.5">
-            {(
-              [
-                { id: "sparks", label: "Sparks", icon: Sparkles },
-                { id: "streak", label: "Streak", icon: Flame },
-                { id: "badges", label: "Badges", icon: Award },
-              ] as const
-            ).map((item) => {
-              const Icon = item.icon;
-              const isActive = activeYouPeek === item.id;
-              const isPeeked = peekedPanels.includes(item.id);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handlePeekYouPanel(item.id)}
-                  className={`flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-extrabold transition cursor-pointer ${
-                    isActive
-                      ? "border-brand bg-brand text-white shadow-sm"
-                      : isPeeked
-                      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                      : "border-border bg-muted/40 text-foreground hover:border-brand/50 hover:bg-brand/5"
-                  }`}
-                >
-                  {isPeeked && !isActive ? (
-                    <Check className="size-3 shrink-0" />
-                  ) : (
-                    <Icon className="size-3 shrink-0" />
-                  )}
-                  <span className="truncate">{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
 
         {/* Interactive Step Dots */}
         <div className="flex items-center justify-center gap-1.5">

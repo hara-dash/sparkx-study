@@ -689,6 +689,7 @@ function YouPage() {
       {/* The 3 Iconic Action Buttons (Refined, Tactile & Aesthetic) */}
       <div data-tour="you-stats-trio" className="grid grid-cols-3 gap-3 md:gap-4" role="group" aria-label="Profile sections">
         <ProfileAction
+          dataTour="you-card-sparks"
           icon={<Sparkles className="size-5" />}
           label="Sparks"
           value={`${sparks.toLocaleString()} ✦`}
@@ -696,6 +697,7 @@ function YouPage() {
           onClick={() => setPanel(panel === "sparks" ? null : "sparks")}
         />
         <ProfileAction
+          dataTour="you-card-streak"
           icon={<Flame className="size-5" />}
           label="Streak"
           value={`${streak} days`}
@@ -703,6 +705,7 @@ function YouPage() {
           onClick={() => setPanel(panel === "streak" ? null : "streak")}
         />
         <ProfileAction
+          dataTour="you-card-badges"
           icon={<Award className="size-5" />}
           label="Level & Badges"
           value={`Rank ${lvl.index + 1} · ${lvl.current.name}`}
@@ -901,12 +904,14 @@ function YouPage() {
 }
 
 function ProfileAction({
+  dataTour,
   icon,
   label,
   value,
   active,
   onClick,
 }: {
+  dataTour?: string;
   icon: React.ReactNode;
   label: string;
   value: string;
@@ -916,6 +921,7 @@ function ProfileAction({
   return (
     <Button
       type="button"
+      data-tour={dataTour}
       variant={active ? "default" : "outline"}
       aria-pressed={active}
       onClick={onClick}
