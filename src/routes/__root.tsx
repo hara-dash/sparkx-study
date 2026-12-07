@@ -143,6 +143,36 @@ const jsonLdData = JSON.stringify({
       url: "https://sparkx-study.pages.dev/",
       description: "Creators and developers of Study SparkX educational productivity platform.",
     },
+    {
+      "@type": "FAQPage",
+      "@id": "https://sparkx-study.pages.dev/#faq",
+      mainEntity: [
+        {
+          "@type": "Question",
+          name: "What is Study SparkX?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Study SparkX is a free, ad-free Pomodoro study timer, virtual study hall, and exam preparation platform for JEE, NEET, GATE, UPSC, and Boards featuring Mimo AI and 21,300+ PYQs.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Does Study SparkX have JEE and NEET mock tests and PYQs?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Yes! Study SparkX includes NTA-style CBT mock tests, 21,300+ chapter-wise PYQs in Spark Engine, NCERT-ordered syllabus tracking, and formula sheets.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "What is Mimo AI on Study SparkX?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Mimo AI is Study SparkX's built-in study-buddy cat assistant that explains concepts, solves doubts, builds study schedules, and manages tasks in real time.",
+          },
+        },
+      ],
+    },
   ],
 });
 
@@ -161,7 +191,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "keywords",
         content:
-          "study sparkx, studysparkx, study spark, sparkx study, pomodoro timer, study circles, focus timer, online study room, study with me, study buddy",
+          "study sparkx, studysparkx, sparkx study, pomodoro timer, study circles, focus timer, online study room, JEE PYQ, NEET mock test, GATE prep, UPSC study tracker, YPT alternative, Mimo AI study buddy",
       },
       { name: "author", content: "Study SparkX Team" },
       { name: "creator", content: "Study SparkX Team" },

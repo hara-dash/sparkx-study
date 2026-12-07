@@ -566,7 +566,13 @@ function PremiumPage() {
               )}
 
               {/* VIP Member Pass Card */}
-              <div className="rounded-3xl bg-gradient-to-br from-[#1E1C24] via-[#2D2A38] to-[#1E1C24] p-6 text-white text-left relative overflow-hidden shadow-2xl max-w-md mx-auto border border-amber-400/40">
+              <div className="relative mt-8 max-w-md mx-auto">
+                <img
+                  src="/assets/mascot/mimo_sitting_sticker.png"
+                  alt="Sitting Mimo"
+                  className="pointer-events-none select-none absolute -top-11 right-5 h-12 sm:h-14 w-auto z-10 drop-shadow-md"
+                />
+                <div className="rounded-3xl bg-gradient-to-br from-[#1E1C24] via-[#2D2A38] to-[#1E1C24] p-6 text-white text-left relative overflow-hidden shadow-2xl border border-amber-400/40">
                 <div className="absolute top-0 right-0 p-8 opacity-10">
                   <Crown className="size-40" />
                 </div>
@@ -600,6 +606,7 @@ function PremiumPage() {
                     </span>
                   </div>
                 </div>
+              </div>
               </div>
 
               {/* Action Buttons */}
@@ -651,7 +658,13 @@ function PremiumPage() {
             </div>
 
             {/* ── URGENT PSYCHOLOGICAL SCARCITY BANNER (HUMAN PSYCHOLOGY) ── */}
-            <div className="rounded-3xl p-1 bg-gradient-to-r from-rose-500 via-amber-500 to-brand shadow-xl shadow-brand/15 animate-pulse">
+            <div className="relative mt-6 sm:mt-8">
+              <img
+                src="/assets/mascot/mimo_sitting_sticker.png"
+                alt="Sitting Mimo"
+                className="pointer-events-none select-none absolute -top-11 right-4 sm:-top-14 sm:right-8 h-12 sm:h-16 w-auto z-10 drop-shadow-md"
+              />
+              <div className="rounded-3xl p-1 bg-gradient-to-r from-rose-500 via-amber-500 to-brand shadow-xl shadow-brand/15 animate-pulse">
               <div className="rounded-[22px] bg-card p-5 sm:p-6 text-center space-y-3">
                 <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-black text-brand uppercase tracking-wider">
                   <Flame className="size-4 fill-brand text-brand animate-bounce" />
@@ -679,6 +692,7 @@ function PremiumPage() {
                 <p className="text-[11px] text-muted-foreground font-semibold">
                   Once the first {commercialConfig.earlyBirdSpotsTotal} keys are claimed, prices automatically adjust back to the standard ₹{earlyBirdAnchor} tier.
                 </p>
+              </div>
               </div>
             </div>
 

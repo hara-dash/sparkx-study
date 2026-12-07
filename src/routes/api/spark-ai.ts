@@ -47,9 +47,9 @@ function generateCleanFallback(userMessage: string, examName: string | null): st
     q.includes("who is your ai") ||
     q.includes("what llm")
   ) {
-    return `I am **Spark AI** — the proprietary native intelligence, autonomous manager, and study assistant built specifically for the **Study Spark** ecosystem.
+    return `I'm **Mimo AI 🐾** — the native study-buddy cat, autonomous manager, and academic brain built specifically for **Study SparkX**!
 
-I am engineered specifically to understand the high-stakes demands of competitive Indian examinations (JEE, NEET, Boards) and to directly control and configure your Study Spark workspace.`;
+I'm curled up right beside your desk to help you pounce on competitive exams (JEE, NEET, Boards, UPSC, GATE) and organize your Study SparkX workspace.`;
   }
 
   // 3. Task Management Commands
