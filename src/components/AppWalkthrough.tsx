@@ -72,6 +72,10 @@ const TOUR_STEPS: TourStep[] = [
 
 export function startMimoWalkthrough() {
   if (typeof window !== "undefined") {
+    try {
+      sessionStorage.setItem("sparkx_tour_active", "true");
+      sessionStorage.setItem("sparkx_tour_step", "0");
+    } catch {}
     window.dispatchEvent(new CustomEvent("sparkx:start-walkthrough"));
   }
 }
@@ -95,8 +99,23 @@ function findVisibleElement(selector: string): HTMLElement | null {
 export function AppWalkthrough() {
   const { user } = useUser();
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-  const [stepIdx, setStepIdx] = useState(0);
+  const [open, setOpen] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return sessionStorage.getItem("sparkx_tour_active") === "true";
+    } catch {
+      return false;
+    }
+  });
+  const [stepIdx, setStepIdx] = useState(() => {
+    if (typeof window === "undefined") return 0;
+    try {
+      const saved = Number(sessionStorage.getItem("sparkx_tour_step") || "0");
+      return Number.isFinite(saved) && saved >= 0 && saved < TOUR_STEPS.length ? saved : 0;
+    } catch {
+      return 0;
+    }
+  });
   const [targetRect, setTargetRect] = useState<Rect | null>(null);
 
   const step = TOUR_STEPS[stepIdx];
@@ -170,11 +189,22 @@ export function AppWalkthrough() {
   const close = () => {
     setOpen(false);
     setTargetRect(null);
+    try {
+      sessionStorage.removeItem("sparkx_tour_active");
+      sessionStorage.removeItem("sparkx_tour_step");
+    } catch {}
     if (user?.id) {
       try {
         localStorage.setItem(`sparkx_walkthrough_done_${user.id}`, "true");
       } catch {}
     }
+  };
+
+  const goToStep = (next: number) => {
+    setStepIdx(next);
+    try {
+      sessionStorage.setItem("sparkx_tour_step", String(next));
+    } catch {}
   };
 
   if (!open || !step) return null;
@@ -284,7 +314,7 @@ export function AppWalkthrough() {
                 type="button"
                 size="sm"
                 variant="ghost"
-                onClick={() => setStepIdx((i) => i - 1)}
+                onClick={() => goToStep(stepIdx - 1)}
                 className="h-7 rounded-xl px-2.5 text-xs font-bold"
               >
                 <ArrowLeft className="size-3 mr-1" /> Back
@@ -295,7 +325,7 @@ export function AppWalkthrough() {
               size="sm"
               onClick={() => {
                 if (isLast) close();
-                else setStepIdx((i) => i + 1);
+                else goToStep(stepIdx + 1);
               }}
               className="h-7 rounded-xl bg-brand px-3.5 text-xs font-black text-white hover:bg-brand/90"
             >

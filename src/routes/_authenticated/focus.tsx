@@ -1105,7 +1105,7 @@ function FocusPage() {
             ))}
           </div>
 
-          <div data-tour="focus-timer" className="w-full flex flex-col items-center">
+          <div data-tour="focus-timer" className="w-full">
             <TimerDispatcher
               clockText={clockText}
             modeLabel={modeLabel}
