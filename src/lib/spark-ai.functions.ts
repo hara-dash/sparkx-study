@@ -49,8 +49,11 @@ export const sparkRequestSchema = z.object({
       totalQuestions: z.number().int().min(1).max(1000).optional(),
       subject: z.string().max(80).optional(),
       chapter: z.string().max(120).optional(),
+      questionType: z.string().max(40).optional(),
       questionText: z.string().max(4000),
       options: z.array(z.string().max(800)).max(8).optional(),
+      correctAnswer: z.string().max(200).optional(),
+      officialSolution: z.string().max(4000).optional(),
     })
     .optional(),
 });
@@ -246,19 +249,27 @@ export function buildSparkInstructions(o: {
 ACTIVE EXAM QUESTION CONTEXT (USER ENABLED MIMO AI IN EXAM MODE)
 ══════════════════════════════════════════════════════════════════
 Source: ${ec.source}${ec.paperTitle ? ` — ${ec.paperTitle}` : ""}${ec.examName ? ` (${ec.examName})` : ""}
-Question #${ec.questionNumber}${ec.totalQuestions ? ` of ${ec.totalQuestions}` : ""}${ec.subject ? ` | Subject: ${ec.subject}` : ""}${ec.chapter ? ` | Chapter: ${ec.chapter}` : ""}
+Question #${ec.questionNumber}${ec.totalQuestions ? ` of ${ec.totalQuestions}` : ""}${ec.subject ? ` | Subject: ${ec.subject}` : ""}${ec.chapter ? ` | Chapter: ${ec.chapter}` : ""}${ec.questionType ? ` | Type: ${ec.questionType}` : ""}
 
-Question:
+Raw Question Text (exact as stored):
 ${ec.questionText}
 
 Options:
 ${opts}
+${ec.correctAnswer ? `\nStored Answer Key: ${ec.correctAnswer}` : ""}
+${ec.officialSolution ? `\nStored Official Solution:\n${ec.officialSolution}` : ""}
 
 INSTRUCTIONS FOR THIS EXAM QUESTION:
 • The student enabled Mimo AI because they want help on THIS exact question without having to retype it.
-• Even if the student writes something short like "help", "stuck", "explain", or "how to do this", immediately analyze THIS question above.
+• Even if the student writes something short like "help", "stuck", "explain", "check answer", or "broken latex", immediately analyze THIS question above.
 • If they ask for a "hint" or "nudge" (without spoilers), give ONLY the key concept/first step without revealing the final answer.
-• Otherwise, provide a DETAILED FULL ANALYSIS: (1) Core concept & formula, (2) Step-by-step solution, (3) Option-by-option check / trap to avoid, and (4) Clear final answer.`,
+• INDEPENDENT QUALITY & LATEX AUDIT (ALWAYS CHECK THIS):
+  1. Broken LaTeX / Unreadable Formatting: If the raw question, options, or solution has broken LaTeX, raw symbols, HTML tags, or mangled math, FIRST rewrite the clean, properly formatted question & options using clean Markdown + $...$ / $$...$$ so the student can read it effortlessly!
+  2. Answer Key / Option / Question Bugs: Solve the problem independently from first principles! Do NOT blindly trust the Stored Answer Key. If you detect:
+     - Wrong Answer Key: Explicitly warn "⚠️ **Answer Key Issue:** The stored key says X, but the mathematically/conceptually correct answer is Y because..."
+     - Broken / Missing / Duplicate Options: Explicitly warn "⚠️ **Option Issue:** ..." and show the true calculated answer.
+     - Ambiguous / Missing Data in Question: Explicitly point out what data is missing or typographical error is in the statement, and show how it would be solved under the intended interpretation.
+• Otherwise, provide a DETAILED FULL ANALYSIS: (1) Clean problem statement (if needed), (2) Core concept & formula, (3) Complete step-by-step solution, (4) Option check & common exam trap, and (5) Verified final answer.`,
     );
   }
   return parts.join("\n");

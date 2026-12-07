@@ -338,18 +338,23 @@ export function SparkSkoreEngine() {
       ? q.options.map((o: any) =>
           typeof o === "string" ? o : o?.text || o?.content || o?.label || String(o ?? ""),
         )
+      : q.options && typeof q.options === "object"
+      ? Object.entries(q.options).map(([k, v]: [string, any]) => `${k}: ${v?.text ?? String(v ?? "")}`)
       : undefined;
     publishExamMimoContext({
       enabled: true,
       source: "Spark Engine PYQ",
-      examName: selectedExam,
-      paperTitle: q.chapter_name || q.subject_name || "PYQ Practice",
+      examName: q.exam || selectedExam,
+      paperTitle: q.topic || q.subject || "PYQ Practice",
       questionNumber: activeIndex + 1,
       totalQuestions: questions.length,
-      subject: q.subject_name || selectedSubject,
-      chapter: q.chapter_name,
-      questionText: q.question_text || q.content || "",
+      subject: q.subject || selectedSubject,
+      chapter: q.topic,
+      questionType: q.type || "MCQ",
+      questionText: q.text || "",
       options: rawOpts,
+      correctAnswer: q.correct_answer ? String(q.correct_answer) : undefined,
+      officialSolution: q.solution_text || undefined,
     });
     return () => publishExamMimoContext(null);
   }, [mimoExamAiEnabled, activeQuestion, activeIndex, questions.length, selectedExam, selectedSubject]);

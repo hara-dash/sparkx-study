@@ -172,8 +172,11 @@ function SparkChat({ onClose }: { onClose: () => void }) {
                   totalQuestions: examCtx.totalQuestions,
                   subject: examCtx.subject,
                   chapter: examCtx.chapter,
+                  questionType: examCtx.questionType,
                   questionText: examCtx.questionText.slice(0, 3900),
                   options: examCtx.options?.slice(0, 8).map((o) => o.slice(0, 750)),
+                  correctAnswer: examCtx.correctAnswer?.slice(0, 180),
+                  officialSolution: examCtx.officialSolution?.slice(0, 3800),
                 },
               }
             : {}),
@@ -352,6 +355,18 @@ function SparkChat({ onClose }: { onClose: () => void }) {
               className="rounded-full border border-border bg-card px-2.5 py-0.5 text-[10px] font-bold text-muted-foreground hover:text-foreground transition cursor-pointer"
             >
               ⚠️ Exam Trap
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                void send(
+                  "Audit this question: fix any broken LaTeX/formatting so it's easy to read, verify if the question/options/answer key have any errors, and give the verified solution.",
+                )
+              }
+              className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition cursor-pointer"
+            >
+              🔍 Audit Qn / Fix LaTeX
             </button>
           </div>
         </div>

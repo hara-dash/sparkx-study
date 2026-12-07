@@ -9,8 +9,11 @@ export interface ExamMimoContext {
   totalQuestions: number;
   subject?: string;
   chapter?: string;
+  questionType?: string;
   questionText: string;
   options?: string[];
+  correctAnswer?: string;
+  officialSolution?: string;
 }
 
 const EVENT_NAME = "sparkx:exam-mimo-context";

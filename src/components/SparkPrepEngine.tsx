@@ -1268,8 +1268,16 @@ export function SparkPrepEngine({
       totalQuestions: activeQuestions.length,
       subject: activeQ.subject,
       chapter: activeQ.chapter,
+      questionType: activeQ.type || (activeQ.options?.length ? "MCQ" : "Numerical"),
       questionText: activeQ.question,
       options: activeQ.options,
+      correctAnswer:
+        activeQ.type === "numerical"
+          ? activeQ.numericalAnswer
+          : typeof activeQ.correctIndex === "number"
+          ? `Option ${String.fromCharCode(65 + activeQ.correctIndex)}`
+          : undefined,
+      officialSolution: activeQ.explanation,
     });
     return () => publishExamMimoContext(null);
   }, [isTestActive, mimoExamAiEnabled, activeQ, currentQIndex, activeQuestions.length, activeExamKey, testTitle]);
