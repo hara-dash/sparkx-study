@@ -249,7 +249,7 @@ export function BroadcastStudio() {
           <label className="block text-xs font-bold text-muted-foreground mb-2">Synthesizer Workflow</label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {[
-              { id: "changelog_scan", label: "✨ New App Crux", desc: "71 Mocks, 113 Drills, Timers" },
+              { id: "changelog_scan", label: "✨ New App Crux", desc: "Latest releases, Mimo AI, Push, Timers" },
               { id: "exam_radar", label: "🔴 Exam Radar", desc: "Official dates, admit cards" },
               { id: "onboarding", label: "🌱 New User Guide", desc: "Day 1-7 walkthrough tips" },
               { id: "custom", label: "✍️ Custom Prompt", desc: "Custom instructions for AI" },
