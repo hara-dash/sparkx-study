@@ -90,7 +90,6 @@ export const Route = createFileRoute("/_authenticated/focus")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  staticData: { sitemap: false },
   component: FocusPage,
 });
 
@@ -221,12 +220,15 @@ function FocusPage() {
     void Promise.resolve(supabase.rpc("active_study_session")).then(({ data, error }) => {
       if (error) return;
       const active = data?.[0];
-      let needsFreshSession = false;
+      const needsFresh =
+        !active &&
+        local.running &&
+        (local.timerType === "normal" || local.mode === "focus");
+
       setTimer((cur) => {
         if (active) {
           if (cur.sessionId === active.id) return cur;
           if (!cur.running && cur.acc === 0) {
-            // Local state lost (new device / cleared storage): resume from the server start time.
             return {
               ...cur,
               mode: "focus",
@@ -238,14 +240,9 @@ function FocusPage() {
           }
           return { ...cur, sessionId: active.id };
         }
-        // If local timer is actively running in focus phase, re-register a server session instead of dropping live presence
-        if (cur.running && (cur.timerType === "normal" || cur.mode === "focus")) {
-          needsFreshSession = true;
-          return cur.sessionId ? { ...cur, sessionId: null } : cur;
-        }
         return cur.sessionId ? { ...cur, sessionId: null } : cur;
       });
-      if (needsFreshSession) {
+      if (needsFresh) {
         startSession();
       }
     });
@@ -275,10 +272,12 @@ function FocusPage() {
     const onVis = () => setNow(Date.now());
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("focus", onVis);
+    window.addEventListener("pageshow", onVis);
     return () => {
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("focus", onVis);
+      window.removeEventListener("pageshow", onVis);
     };
   }, [running, isPomo, subject, timer]);
 
@@ -371,39 +370,50 @@ function FocusPage() {
     }) => {
       const id = await takeSessionId(v.id);
       savedSessionRef.current = id;
-      if (!id || isOffline()) {
-        if (v.seconds >= MIN_LOG_SECONDS) {
-          queueOfflineSession(v.subject, v.seconds);
-          toast("Session saved offline — will sync when you reconnect");
+
+      if (v.seconds < MIN_LOG_SECONDS) {
+        if (id && !isOffline()) {
+          try {
+            await supabase.rpc("discard_study_session", { _timer_id: id });
+          } catch {}
         }
         return 0;
       }
-      if (v.seconds < MIN_LOG_SECONDS) {
-        await supabase.rpc("discard_study_session", { _timer_id: id });
+
+      if (isOffline()) {
+        queueOfflineSession(v.subject, v.seconds);
+        toast("Session saved offline — will sync when you reconnect");
         return 0;
       }
-      const taskId = focusTaskRef.current;
-      if (taskId) {
-        await supabase.rpc("link_session_task", { _timer_id: id, _task_id: taskId });
-      }
-      let loggedSecs = 0;
-      const { data, error } = await supabase.rpc("log_study_session", {
-        _timer_id: id,
-        _subject: v.subject.trim() || "Study",
-        _mode: v.mode,
-        _seconds: v.seconds,
-      });
 
-      if (!error && typeof data === "number" && data > 0) {
-        loggedSecs = data;
-      } else {
-        // Resilient fallback for long multi-hour sessions or backgrounded timeouts
-        console.warn("[Focus] log_study_session RPC returned error or 0, falling back to direct save:", error);
+      let loggedSecs = 0;
+      if (id) {
+        const taskId = focusTaskRef.current;
+        if (taskId) {
+          try {
+            await supabase.rpc("link_session_task", { _timer_id: id, _task_id: taskId });
+          } catch {}
+        }
+        const { data, error } = await supabase.rpc("log_study_session", {
+          _timer_id: id,
+          _subject: v.subject.trim() || "Study",
+          _mode: v.mode,
+          _seconds: v.seconds,
+        });
+        if (!error && typeof data === "number" && data > 0) {
+          loggedSecs = data;
+        } else {
+          console.warn("[Focus] log_study_session RPC returned error or 0, falling back to direct save:", error);
+        }
+      }
+
+      // Direct DB insert fallback whenever sessionId was missing OR RPC rejected/capped long session
+      if (loggedSecs <= 0) {
         if (user?.id) {
           try {
             const nowIso = new Date().toISOString();
             const startedIso = new Date(Date.now() - v.seconds * 1000).toISOString();
-            const { error: directError } = await supabase
+            const { data: insertedRow, error: directError } = await supabase
               .from("study_sessions")
               .insert({
                 user_id: user.id,
@@ -413,10 +423,13 @@ function FocusPage() {
                 started_at: startedIso,
                 ended_at: nowIso,
                 is_active: false,
-              });
+              })
+              .select("id")
+              .single();
 
             if (!directError) {
               loggedSecs = v.seconds;
+              if (insertedRow?.id) savedSessionRef.current = insertedRow.id;
               try {
                 await supabase.rpc("award_study_rewards", {
                   _user: user.id,
@@ -428,22 +441,26 @@ function FocusPage() {
             } else {
               console.error("[Focus] Direct study_sessions fallback failed:", directError);
               queueOfflineSession(v.subject, v.seconds);
-              loggedSecs = v.seconds;
+              toast("Session queued locally — will sync shortly.");
+              return 0;
             }
           } catch (fbErr) {
             console.error("[Focus] Fallback insert exception:", fbErr);
             queueOfflineSession(v.subject, v.seconds);
-            loggedSecs = v.seconds;
+            toast("Session queued locally — will sync shortly.");
+            return 0;
           }
         } else {
           queueOfflineSession(v.subject, v.seconds);
-          loggedSecs = v.seconds;
+          return 0;
         }
       }
       return loggedSecs;
     },
     onSuccess: (secs, v) => {
       if (!secs) { distractRef.current = 0; return; }
+      // Optimistically update Today's studied seconds immediately so UI never flashes 0m
+      queryClient.setQueryData<number>(["today", user?.id, dayKey], (prev) => (prev ?? 0) + secs);
       const id = savedSessionRef.current;
       if (summaryEnabled && id && shouldShowSummary(id, secs, autoStart, v.mode)) setSummary({ id, seconds: secs, subject: v.subject, distractions: distractRef.current });
       distractRef.current = 0;
@@ -554,13 +571,16 @@ function FocusPage() {
     resetTimerIntervalNotifications();
     const id = timer.sessionId;
     const secs = override ?? done;
-    if (id || pendingSession.current) {
+    if (secs >= MIN_LOG_SECONDS) {
       saveSession.mutate({ id, seconds: secs, subject, mode: timerType });
+    } else {
+      if (id || pendingSession.current) {
+        saveSession.mutate({ id, seconds: secs, subject, mode: timerType });
+      }
+      if (secs > 0 && secs < MIN_LOG_SECONDS) {
+        toast(`Under ${MIN_LOG_SECONDS} seconds — not logged.`);
+      }
     }
-    if (secs >= MIN_LOG_SECONDS && !id && !pendingSession.current) {
-      queueOfflineSession(subject, secs);
-      toast("Session saved offline — will sync when you reconnect");
-    } else if (secs > 0 && secs < MIN_LOG_SECONDS) toast(`Under ${MIN_LOG_SECONDS} seconds — not logged.`);
     clearTimer();
   }
 

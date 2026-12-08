@@ -1,11 +1,18 @@
 import { useEffect, useRef } from "react";
 
+const LAST_ACTIVE_KEY = "spark-idle-last-active";
+const WARNED_AT_KEY = "spark-idle-warned-at";
+const IDLE_WARN_MS = 60 * 60_000; // 60 minutes of zero interaction
+const GRACE_MS = 5 * 60_000; // 5 minutes to respond before auto-pause
+
 /**
  * Plays a pleasant two-tone chime to alert the user even if they are in another tab.
  */
 function playNotificationSound() {
   try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     void ctx.resume().catch(() => {});
@@ -60,20 +67,22 @@ export function dispatchDesktopNotification(title: string, body: string, icon = 
           notif.close();
         };
       } else if (Notification.permission === "default") {
-        void Notification.requestPermission().then((perm) => {
-          if (perm === "granted") {
-            const notif = new Notification(title, {
-              body,
-              icon,
-              badge: icon,
-              tag: "study-spark-idle-guard",
-            });
-            notif.onclick = () => {
-              window.focus();
-              notif.close();
-            };
-          }
-        }).catch(() => {});
+        void Notification.requestPermission()
+          .then((perm) => {
+            if (perm === "granted") {
+              const notif = new Notification(title, {
+                body,
+                icon,
+                badge: icon,
+                tag: "study-spark-idle-guard",
+              });
+              notif.onclick = () => {
+                window.focus();
+                notif.close();
+              };
+            }
+          })
+          .catch(() => {});
       }
     }
   } catch {
@@ -81,10 +90,30 @@ export function dispatchDesktopNotification(title: string, body: string, icon = 
   }
 }
 
+function readNum(key: string): number | null {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeNum(key: string, val: number | null) {
+  try {
+    if (val === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, String(val));
+  } catch {}
+}
+
 /**
- * While running, asks "Are you still studying?" via desktop notification + audio alert
- * after 90 idle minutes. If no reply is given within 5 minutes, PAUSES the timer
- * (preserving all accumulated study time) instead of ending the session.
+ * Wall-clock idle guard:
+ * Tracks last interaction timestamp in localStorage so backgrounded tabs, mobile screen locks,
+ * and route changes never reset or miss the "Are you still studying?" check.
+ * After 60 idle minutes, triggers warning + sound + desktop notification.
+ * If no response within 5 minutes, safely pauses the timer (preserving studied time).
  */
 export function useIdleGuard(
   running: boolean,
@@ -98,52 +127,76 @@ export function useIdleGuard(
   pauseRef.current = onAutoPause;
 
   useEffect(() => {
-    if (!running) return;
+    if (!running) {
+      writeNum(LAST_ACTIVE_KEY, null);
+      writeNum(WARNED_AT_KEY, null);
+      return;
+    }
 
-    // Pre-request notification permission when the timer starts running
     if ("Notification" in window && Notification.permission === "default") {
       void Notification.requestPermission().catch(() => {});
     }
 
-    let warnT = 0;
-    let pauseT = 0;
-    let warned = false;
+    // Initialize or refresh on explicit start/resume/confirm (resetKey change)
+    if (!readNum(LAST_ACTIVE_KEY) || resetKey > 0) {
+      writeNum(LAST_ACTIVE_KEY, Date.now());
+      writeNum(WARNED_AT_KEY, null);
+    }
 
-    const reset = () => {
-      if (warned) return; // User must explicitly respond once warned
-      clearTimeout(warnT);
-      warnT = window.setTimeout(() => {
+    let warned = readNum(WARNED_AT_KEY) !== null;
+    let paused = false;
+
+    const markActive = () => {
+      if (warned || paused) return;
+      writeNum(LAST_ACTIVE_KEY, Date.now());
+    };
+
+    const checkIdle = () => {
+      if (paused) return;
+      const now = Date.now();
+      const warnedAt = readNum(WARNED_AT_KEY);
+      if (warnedAt !== null) {
         warned = true;
-        const warnedAt = Date.now();
-
-        // 1. Dispatch real browser / system desktop notification
-        dispatchDesktopNotification(
-          "Study Spark — Are you still studying? ⏱️",
-          "You've reached 1 hour 30 mins of focus! Tap to confirm you're still studying.",
-        );
-
-        // 2. Trigger in-app warning callback
-        warnRef.current();
-
-        // 3. Grace period (5 mins): If no response, PAUSE timer safely (DO NOT destroy/end session)
-        pauseT = window.setTimeout(() => {
+        if (now - warnedAt >= GRACE_MS) {
+          paused = true;
+          writeNum(LAST_ACTIVE_KEY, null);
+          writeNum(WARNED_AT_KEY, null);
           dispatchDesktopNotification(
-            "Study Spark — Timer Paused ⏸️",
-            "We paused your timer at 1h 30m because you were away. Your study time is safe! Tap to resume.",
+            "Study SparkX — Timer Paused ⏸️",
+            "We paused your timer because you stepped away. Your studied time is safe! Tap to resume.",
           );
           pauseRef.current(warnedAt);
-        }, 5 * 60_000);
-      }, 90 * 60_000);
+        }
+        return;
+      }
+
+      const lastActive = readNum(LAST_ACTIVE_KEY) ?? now;
+      if (now - lastActive >= IDLE_WARN_MS) {
+        warned = true;
+        writeNum(WARNED_AT_KEY, now);
+        dispatchDesktopNotification(
+          "Study SparkX — Are you still studying? ⏱️",
+          "No activity detected for 60 minutes. Tap to confirm you're still studying!",
+        );
+        warnRef.current();
+      }
     };
 
     const evs = ["pointerdown", "keydown", "touchstart"] as const;
-    evs.forEach((e) => window.addEventListener(e, reset, { passive: true }));
-    reset();
+    evs.forEach((e) => window.addEventListener(e, markActive, { passive: true }));
+    window.addEventListener("focus", checkIdle);
+    window.addEventListener("pageshow", checkIdle);
+    document.addEventListener("visibilitychange", checkIdle);
+
+    const interval = window.setInterval(checkIdle, 10_000);
+    checkIdle();
 
     return () => {
-      clearTimeout(warnT);
-      clearTimeout(pauseT);
-      evs.forEach((e) => window.removeEventListener(e, reset));
+      window.clearInterval(interval);
+      evs.forEach((e) => window.removeEventListener(e, markActive));
+      window.removeEventListener("focus", checkIdle);
+      window.removeEventListener("pageshow", checkIdle);
+      document.removeEventListener("visibilitychange", checkIdle);
     };
   }, [running, resetKey]);
 }
