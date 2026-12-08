@@ -74,7 +74,6 @@ const IDLE: TimerState = {
 };
 
 export const Route = createFileRoute("/_authenticated/focus")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Focus timer — Study SparkX" },
@@ -1084,7 +1083,9 @@ function FocusPage() {
 
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-display text-2xl"><T k="focus.title">Time to focus.</T></h1>
-        <Button asChild variant="ghost" size="sm"><Link to="/settings"><Settings2 /> <T k="focus.customize">Customize</T></Link></Button>
+        <Button asChild variant="ghost" size="icon" className="size-9 rounded-full" title="Customize" aria-label="Customize">
+          <Link to="/settings"><Settings2 className="size-4" /></Link>
+        </Button>
       </div>
       <CustomCards place="focus" />
 

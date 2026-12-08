@@ -875,7 +875,27 @@ export function SparkPrepEngine({
   const [testTitle, setTestTitle] = useState("");
   const [timeLeft, setTimeLeft] = useState(180 * 60);
   const [testStartTime, setTestStartTime] = useState(Date.now());
+  const [showRotatePrompt, setShowRotatePrompt] = useState(false);
   const mimoExamAiEnabled = useExamMimoEnabled();
+
+  useEffect(() => {
+    if (!isTestActive) {
+      setShowRotatePrompt(false);
+      return;
+    }
+    const checkOrientation = () => {
+      if (typeof window === "undefined") return;
+      const isMobilePortrait = window.innerWidth < 768 && window.innerHeight > window.innerWidth;
+      if (!isMobilePortrait) {
+        setShowRotatePrompt(false);
+      }
+    };
+    if (typeof window !== "undefined" && window.innerWidth < 768 && window.innerHeight > window.innerWidth) {
+      setShowRotatePrompt(true);
+    }
+    window.addEventListener("resize", checkOrientation);
+    return () => window.removeEventListener("resize", checkOrientation);
+  }, [isTestActive]);
   const [selectedSection, setSelectedSection] = useState<string>("Physics");
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
@@ -1370,31 +1390,57 @@ export function SparkPrepEngine({
       {/* =================================================================== */}
       {isTestActive && activeQ && (
         <div className="fixed inset-0 z-[9999] bg-background text-foreground flex flex-col w-screen h-screen overflow-hidden select-none">
+          {/* Rotate Screen Suggestion Modal (Mobile Portrait Only) */}
+          {showRotatePrompt && (
+            <div className="fixed inset-0 z-[10020] flex items-center justify-center bg-black/65 backdrop-blur-xs p-4 sm:hidden">
+              <div className="w-full max-w-xs rounded-3xl border border-brand/35 bg-card p-5 text-center shadow-2xl space-y-3 animate-in zoom-in-95 duration-200">
+                <div className="mx-auto size-12 rounded-2xl bg-brand/15 text-brand grid place-items-center text-2xl">
+                  📱
+                </div>
+                <h3 className="font-display text-base font-black text-foreground">
+                  Rotate for Best Exam View
+                </h3>
+                <p className="text-xs font-medium text-muted-foreground leading-relaxed">
+                  Landscape mode gives you extra room for equations &amp; options—or continue right here in Portrait (everything is tuned to fit!).
+                </p>
+                <div className="flex flex-col gap-2 pt-1">
+                  <Button
+                    size="sm"
+                    onClick={() => setShowRotatePrompt(false)}
+                    className="w-full rounded-xl bg-brand text-xs font-black text-white"
+                  >
+                    Continue in Portrait
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Top CBT Header */}
-          <header className="flex items-center justify-between border-b border-border bg-card px-2.5 sm:px-4 py-2 sm:py-3 shrink-0 shadow-sm gap-2">
-            <div className="flex items-center gap-3 min-w-0">
+          <header className="flex flex-wrap items-center justify-between border-b border-border bg-card px-2.5 sm:px-4 py-2 sm:py-3 shrink-0 shadow-sm gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0 max-w-[55%] sm:max-w-none">
               <span className="hidden sm:inline-block rounded-xl bg-brand/10 px-2.5 py-1 text-xs font-black uppercase text-brand tracking-wider">
                 {activeExamKey.toUpperCase()} CBT MOCK
               </span>
               <div className="min-w-0">
-                <h2 className="font-display text-sm font-bold truncate text-foreground">{testTitle}</h2>
-                <span className="text-[11px] font-semibold text-muted-foreground">
-                  Q {currentQIndex + 1} of {activeQuestions.length}
+                <h2 className="font-display text-xs sm:text-sm font-bold truncate text-foreground">{testTitle}</h2>
+                <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground">
+                  Q {currentQIndex + 1}/{activeQuestions.length}
                 </span>
               </div>
             </div>
 
-            {/* Countdown Timer */}
-            <div className="flex items-center gap-2">
+            {/* Countdown Timer & Actions */}
+            <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
               <div
-                className={`flex items-center gap-1.5 sm:gap-2 rounded-xl sm:rounded-2xl px-2.5 sm:px-4 py-1 sm:py-1.5 font-mono text-xs sm:text-sm font-black shadow-inner ${
+                className={`flex items-center gap-1 sm:gap-2 rounded-lg sm:rounded-2xl px-2 sm:px-3.5 py-1 sm:py-1.5 font-mono text-[11px] sm:text-sm font-black shadow-inner ${
 
                   timeLeft < 300
                     ? "bg-rose-500/20 text-rose-500 border border-rose-500/40 animate-pulse"
                     : "bg-ink/5 dark:bg-white/10 text-foreground"
                 }`}
               >
-                <Clock className="size-4 text-accent" />
+                <Clock className="size-3.5 sm:size-4 text-accent" />
                 <span>
                   {Math.floor(timeLeft / 3600) > 0 && `${Math.floor(timeLeft / 3600)}:`}
                   {String(Math.floor((timeLeft % 3600) / 60)).padStart(2, "0")}:
@@ -1411,9 +1457,9 @@ export function SparkPrepEngine({
                     size="sm"
                     variant="outline"
                     onClick={openChat}
-                    className="rounded-xl border-brand/40 text-xs font-extrabold text-brand hover:bg-brand/10"
+                    className="h-7 sm:h-8 rounded-lg sm:rounded-xl border-brand/40 px-2 sm:px-2.5 text-[11px] sm:text-xs font-extrabold text-brand hover:bg-brand/10"
                   >
-                    🐾 Ask Mimo
+                    🐾 <span className="hidden xs:inline ml-1">Ask Mimo</span>
                   </Button>
                 </>
               )}
@@ -1422,11 +1468,11 @@ export function SparkPrepEngine({
                 size="sm"
                 variant="outline"
                 onClick={() => setShowQuestionPaletteModal(true)}
-                className="rounded-xl text-xs font-bold gap-1.5 border-brand/40 bg-brand/5 text-foreground hover:bg-brand/10 shadow-xs"
+                className="h-7 sm:h-8 rounded-lg sm:rounded-xl px-2 sm:px-2.5 text-[11px] sm:text-xs font-bold gap-1 border-brand/40 bg-brand/5 text-foreground hover:bg-brand/10 shadow-xs"
               >
                 <LayoutGrid className="size-3.5 text-brand" />
                 <span className="hidden sm:inline">Question Palette</span>
-                <span className="rounded-full bg-brand text-white px-1.5 py-0.2 text-[10px] font-black">
+                <span className="rounded-full bg-brand text-white px-1.5 py-0.2 text-[9px] sm:text-[10px] font-black">
                   {Object.keys(userAnswers).length + Object.keys(userNumericalAnswers).filter(k => (userNumericalAnswers[Number(k)] || "").trim()).length}/{activeQuestions.length}
                 </span>
               </Button>
@@ -1435,7 +1481,7 @@ export function SparkPrepEngine({
                 size="icon"
                 variant="ghost"
                 onClick={toggleFullscreen}
-                className="size-9 rounded-xl hidden sm:flex"
+                className="size-8 rounded-xl hidden sm:flex"
                 title={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
               >
                 {isFullscreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -1445,17 +1491,17 @@ export function SparkPrepEngine({
                 size="sm"
                 variant="outline"
                 onClick={() => setShowExitConfirm(true)}
-                className="rounded-xl text-xs font-bold text-destructive hover:bg-destructive/10"
+                className="h-7 sm:h-8 rounded-lg sm:rounded-xl px-2 sm:px-2.5 text-[11px] sm:text-xs font-bold text-destructive hover:bg-destructive/10"
               >
-                <LogOut className="size-3.5 mr-1" /> Exit
+                <LogOut className="size-3.5 sm:mr-1" /> <span className="hidden sm:inline">Exit</span>
               </Button>
 
               <Button
                 size="sm"
                 onClick={() => setShowSubmitConfirm(true)}
-                className="rounded-xl bg-brand text-xs font-black text-white hover:bg-brand/90 shadow-sm"
+                className="h-7 sm:h-8 rounded-lg sm:rounded-xl bg-brand px-2.5 sm:px-3 text-[11px] sm:text-xs font-black text-white hover:bg-brand/90 shadow-sm"
               >
-                <Check className="size-3.5 mr-1" /> Submit Exam
+                <Check className="size-3.5 mr-1" /> <span className="sm:hidden">Submit</span><span className="hidden sm:inline">Submit Exam</span>
               </Button>
             </div>
           </header>
@@ -1614,15 +1660,15 @@ export function SparkPrepEngine({
                           setUserAnswers((prev) => ({ ...prev, [currentQIndex]: optIdx }));
                           setVisitedQuestions((prev) => ({ ...prev, [currentQIndex]: true }));
                         }}
-                        className={`w-full text-left p-4 rounded-2xl border transition-all flex items-center justify-between text-sm cursor-pointer ${
+                        className={`w-full text-left p-3 sm:p-4 rounded-xl sm:rounded-2xl border transition-all flex items-center justify-between text-xs sm:text-sm cursor-pointer ${
                           isSelected
                             ? "border-brand bg-brand/10 ring-2 ring-brand/40 shadow-sm"
                             : "border-border bg-card hover:border-brand/40"
                         }`}
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                           <span
-                            className={`size-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
+                            className={`size-6 sm:size-7 rounded-full flex items-center justify-center font-bold text-[11px] sm:text-xs shrink-0 ${
                               isSelected
                                 ? "bg-brand text-white"
                                 : "border border-border text-muted-foreground"

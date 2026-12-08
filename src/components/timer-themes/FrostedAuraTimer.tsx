@@ -87,23 +87,23 @@ export function FrostedAuraTimer(props: TimerThemeProps) {
           {togglePip && (
             <button
               onClick={togglePip}
-              title="Pop out floating mini timer"
-              className={`rounded-full px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] font-extrabold transition active:scale-95 flex items-center gap-1.5 shrink-0 ${
+              title={isPipActive ? "Mini Timer On" : "Pop out floating mini timer"}
+              aria-label={isPipActive ? "Mini Timer On" : "Pop out floating mini timer"}
+              className={`size-8 rounded-full grid place-items-center text-[11px] font-extrabold transition active:scale-95 shrink-0 ${
                 isPipActive ? "bg-accent text-ink" : "bg-cream/10 text-cream hover:bg-cream/20"
               }`}
             >
-              <ExternalLink className="size-3 shrink-0" />
-              <span className="hidden sm:inline">{isPipActive ? "Mini Timer On" : "Pop-Out PiP"}</span>
+              <ExternalLink className="size-3.5 shrink-0" />
             </button>
           )}
           {enterFocus && (
             <button
               onClick={enterFocus}
               title="Focus mode (fullscreen)"
-              className="rounded-full bg-cream/10 px-2.5 py-1 sm:px-3 sm:py-1.5 text-[11px] font-extrabold transition active:scale-95 flex items-center gap-1 shrink-0"
+              aria-label="Focus mode (fullscreen)"
+              className="size-8 rounded-full bg-cream/10 hover:bg-cream/20 grid place-items-center text-xs font-extrabold transition active:scale-95 shrink-0"
             >
               <span>⛶</span>
-              <span className="hidden sm:inline">Focus mode</span>
             </button>
           )}
         </div>

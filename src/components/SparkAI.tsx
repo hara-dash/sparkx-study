@@ -36,9 +36,18 @@ import { createSupportTicket } from "@/lib/support-ticket";
 import { useExamMimoContext } from "@/lib/exam-mimo-context";
 
 const CHAT_KEY = "study-spark-ai-chat";
-const HIDDEN_KEY = "spark-ai-hidden";
+const HIDDEN_KEY = "mimo-ai-hidden-v1";
 const POS_KEY = "spark-ai-pos";
 const EVT = "spark-ai-change";
+
+function normalizeAiText(raw: string): string {
+  if (!raw) return "";
+  return raw
+    .replace(/\\\[([\s\S]*?)\\\]/g, (_, inner) => `$$${inner}$$`)
+    .replace(/\\\(([\s\S]*?)\\\)/g, (_, inner) => `$${inner}$`)
+    .replace(/(\d)\\%/g, "$1%")
+    .replace(/(^|\s)\\%/g, "$1%");
+}
 
 function readHidden() {
   return typeof window !== "undefined" && localStorage.getItem(HIDDEN_KEY) === "1";
@@ -442,7 +451,7 @@ function SparkChat({ onClose }: { onClose: () => void }) {
                   className="mt-0.5 size-7 shrink-0 rounded-full object-cover border border-[#FC6C36]/40 shadow-xs bg-cream"
                 />
                 <div className="prose prose-sm min-w-0 max-w-none text-foreground dark:prose-invert">
-                  <MessageResponse>{cleanText || m.content}</MessageResponse>
+                  <MessageResponse>{normalizeAiText(cleanText || m.content)}</MessageResponse>
                 </div>
               </div>
 
@@ -651,7 +660,6 @@ function SparkChat({ onClose }: { onClose: () => void }) {
 /** Movable floating button with drag-to-remove bottom zone */
 export function SparkAIFloating() {
   const hidden = useHidden();
-  const examCtx = useExamMimoContext();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -667,7 +675,14 @@ export function SparkAIFloating() {
     } catch {
       /* ignore */
     }
-    return () => window.removeEventListener("spark-ai-open", onOpen);
+    const onResize = () => {
+      setPos((prev) => (prev ? clamp(prev) : null));
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("spark-ai-open", onOpen);
+      window.removeEventListener("resize", onResize);
+    };
   }, []);
 
   function clamp(p: { x: number; y: number }) {
