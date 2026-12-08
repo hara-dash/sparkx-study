@@ -26,7 +26,10 @@ export function isWebPushSupported(): boolean {
 export async function getCurrentPushSubscription(): Promise<PushSubscription | null> {
   if (!isWebPushSupported()) return null;
   try {
-    const reg = await navigator.serviceWorker.ready;
+    const reg =
+      (await navigator.serviceWorker.getRegistration("/sw-push.js")) ||
+      (await navigator.serviceWorker.getRegistration());
+    if (!reg) return null;
     return await reg.pushManager.getSubscription();
   } catch {
     return null;
@@ -43,10 +46,7 @@ export async function subscribeToWebPush(userId: string): Promise<{ ok: boolean;
       return { ok: false, error: "Notification permission was denied." };
     }
 
-    let reg = await navigator.serviceWorker.getRegistration();
-    if (!reg) {
-      reg = await navigator.serviceWorker.register("/sw.js");
-    }
+    const reg = await navigator.serviceWorker.register("/sw-push.js", { scope: "/" });
     await navigator.serviceWorker.ready;
 
     let sub = await reg.pushManager.getSubscription();

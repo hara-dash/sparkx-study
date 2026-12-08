@@ -51,7 +51,7 @@ if (fs.existsSync(routesPath)) {
   try {
     const routes = JSON.parse(fs.readFileSync(routesPath, "utf8"));
     const nonAssetExcludes = (routes.exclude || []).filter((p) => !p.startsWith("/assets/"));
-    const requiredStatic = ["/assets/*", "/sitemap.xml", "/robots.txt", "/manifest.json", "/favicon.ico", "/favicon.png", "/llms.txt"];
+    const requiredStatic = ["/assets/*", "/sw-push.js", "/sitemap.xml", "/robots.txt", "/manifest.json", "/favicon.ico", "/favicon.png", "/llms.txt"];
     const merged = Array.from(new Set([...requiredStatic, ...nonAssetExcludes])).slice(0, 95);
     routes.exclude = merged;
     fs.writeFileSync(routesPath, JSON.stringify(routes, null, 2), "utf8");
