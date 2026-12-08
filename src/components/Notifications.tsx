@@ -26,6 +26,23 @@ import {
 } from "@/lib/notification-intelligence";
 
 const DISMISSED_STORAGE_KEY = "study_spark_dismissed_smart_notifs";
+const READ_EXPIRY_MS = 36 * 60 * 60 * 1000; // Auto-remove read notifications after 36h (1.5 days)
+
+function loadReadMap(storageKey: string): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, number>;
+    const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const pruned: Record<string, number> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (typeof v === "number" && v > cutoff) pruned[k] = v;
+    }
+    return pruned;
+  } catch {
+    return {};
+  }
+}
 
 function getDismissedIds(): string[] {
   try {
@@ -49,6 +66,7 @@ function useNotifications(userId: string | undefined) {
   const qc = useQueryClient();
   const [dismissedIds, setDismissedIds] = useState<string[]>([]);
   const LOCAL_SEEN_KEY = userId ? `study_spark_notif_seen_${userId}` : "study_spark_notif_seen";
+  const LOCAL_READ_MAP_KEY = userId ? `study_spark_notif_read_at_${userId}` : "study_spark_notif_read_at";
 
   const [localSeenAt, setLocalSeenAt] = useState<number>(() => {
     try {
@@ -58,6 +76,10 @@ function useNotifications(userId: string | undefined) {
       return 0;
     }
   });
+
+  const [readAtById, setReadAtById] = useState<Record<string, number>>(() =>
+    loadReadMap(LOCAL_READ_MAP_KEY)
+  );
 
   useEffect(() => {
     setDismissedIds(getDismissedIds());
@@ -131,31 +153,64 @@ function useNotifications(userId: string | undefined) {
     },
   });
 
+  const isExpiredAfterRead = (id: string, createdAtIso: string, explicitReadAtIso?: string | null) => {
+    const createdAtMs = Date.parse(createdAtIso) || 0;
+    const explicitMs = explicitReadAtIso ? Date.parse(explicitReadAtIso) || 0 : 0;
+    const mapMs = readAtById[id] || 0;
+    const fallbackSeenMs = effectiveSeenAt > 0 && createdAtMs <= effectiveSeenAt ? effectiveSeenAt : 0;
+    const readAt = explicitMs || mapMs || fallbackSeenMs;
+    return readAt > 0 && Date.now() - readAt >= READ_EXPIRY_MS;
+  };
+
   const smartFeed = useMemo(() => {
     return buildPersonalizedNotifications({
       userProfile: profileQuery.data,
       rawSystemNotifications: list.data,
       dismissedIds,
-    });
-  }, [profileQuery.data, list.data, dismissedIds]);
+    }).filter((item) => !isExpiredAfterRead(item.id, item.createdAt));
+  }, [profileQuery.data, list.data, dismissedIds, readAtById, effectiveSeenAt]);
 
-  const unreadMentions = (mentions.data ?? []).filter((m) => {
-    if (m.read_at) return false;
+  const visibleMentions = useMemo(() => {
+    return (mentions.data ?? []).filter(
+      (m) => !isExpiredAfterRead(m.id, m.created_at, m.read_at)
+    );
+  }, [mentions.data, readAtById, effectiveSeenAt]);
+
+  const visibleBroadcasts = useMemo(() => {
+    return (list.data ?? []).filter((n) => !isExpiredAfterRead(n.id, n.created_at));
+  }, [list.data, readAtById, effectiveSeenAt]);
+
+  const unreadMentions = visibleMentions.filter((m) => {
+    if (m.read_at || readAtById[m.id]) return false;
     const time = Date.parse(m.created_at) || 0;
     return time > effectiveSeenAt;
   }).length;
 
-  const unreadSystem = (list.data ?? []).filter((n) => {
+  const unreadSystem = visibleBroadcasts.filter((n) => {
+    if (readAtById[n.id]) return false;
     const time = Date.parse(n.created_at) || 0;
     return time > effectiveSeenAt;
   }).length;
 
   const unreadSmart = smartFeed.filter((s) => {
+    if (readAtById[s.id]) return false;
     const time = Date.parse(s.createdAt) || 0;
     return time > effectiveSeenAt;
   }).length;
 
   const unread = unreadMentions + Math.max(unreadSystem, unreadSmart);
+
+  const markItemRead = (id: string) => {
+    const nowMs = Date.now();
+    setReadAtById((prev) => {
+      if (prev[id]) return prev;
+      const next = { ...prev, [id]: nowMs };
+      try {
+        localStorage.setItem(LOCAL_READ_MAP_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
 
   const markAllRead = async () => {
     const nowMs = Date.now();
@@ -165,6 +220,23 @@ function useNotifications(userId: string | undefined) {
     try {
       localStorage.setItem(LOCAL_SEEN_KEY, String(nowMs));
     } catch {}
+
+    setReadAtById((prev) => {
+      const next = { ...prev };
+      for (const item of smartFeed) {
+        if (!next[item.id]) next[item.id] = nowMs;
+      }
+      for (const n of visibleBroadcasts) {
+        if (!next[n.id]) next[n.id] = nowMs;
+      }
+      for (const m of visibleMentions) {
+        if (!next[m.id]) next[m.id] = m.read_at ? Date.parse(m.read_at) || nowMs : nowMs;
+      }
+      try {
+        localStorage.setItem(LOCAL_READ_MAP_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
 
     if (userId) {
       qc.setQueryData(["notifications-user-profile", userId], (prev: any) => ({
@@ -195,8 +267,8 @@ function useNotifications(userId: string | undefined) {
   };
 
   return { 
-    list, 
-    mentions, 
+    list: { ...list, data: visibleBroadcasts }, 
+    mentions: { ...mentions, data: visibleMentions }, 
     smartFeed, 
     unread, 
     unreadMentions, 
@@ -204,6 +276,7 @@ function useNotifications(userId: string | undefined) {
     seenAt: effectiveSeenAt, 
     userProfile: profileQuery.data,
     dismiss,
+    markItemRead,
     markAllRead
   };
 }
@@ -212,7 +285,7 @@ export function NotificationBell() {
   const { user } = useUser();
   const qc = useQueryClient();
   const isAdmin = useIsAdmin();
-  const { list, mentions, smartFeed, unread, unreadMentions, unreadSystem, seenAt, dismiss, markAllRead } = useNotifications(user?.id);
+  const { list, mentions, smartFeed, unread, unreadMentions, unreadSystem, seenAt, dismiss, markItemRead, markAllRead } = useNotifications(user?.id);
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"smart" | "mentions" | "broadcasts">("smart");
   const ref = useRef<HTMLDivElement>(null);
@@ -460,7 +533,10 @@ export function NotificationBell() {
                             <div className="mt-2.5 flex items-center gap-2">
                               <Link
                                 to={item.actionUrl}
-                                onClick={() => setOpen(false)}
+                                onClick={() => {
+                                  markItemRead(item.id);
+                                  setOpen(false);
+                                }}
                                 className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.2 text-[11px] font-black transition ${
                                   isUrgent
                                     ? "bg-rose-500 text-white hover:bg-rose-600 shadow-sm"
@@ -600,6 +676,7 @@ export function NotificationBell() {
                               href={n.link_url}
                               target="_blank"
                               rel="noreferrer"
+                              onClick={() => markItemRead(n.id)}
                               className="mt-2 inline-flex items-center gap-1 text-xs font-black text-brand hover:underline"
                             >
                               Open link <ExternalLink className="size-3" />
