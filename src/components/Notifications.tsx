@@ -12,6 +12,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin, useUser, timeAgo } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { writeUpdateSummary, generateSmartNotification } from "@/lib/ai-summary.functions";
+import {
+  isWebPushSupported,
+  getCurrentPushSubscription,
+  subscribeToWebPush,
+} from "@/lib/web-push-client";
+import { dispatchDesktopNotification } from "@/hooks/use-idle-guard";
 import { IMAGE_ACCEPT, uploadImage, useMediaUrl } from "@/lib/media";
 import { 
   buildPersonalizedNotifications, 
@@ -94,9 +100,15 @@ function useNotifications(userId: string | undefined) {
     if (!userId) return;
     const ch = supabase
       .channel(`notifications-feed-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "notifications" }, () =>
-        qc.invalidateQueries({ queryKey: ["notifications"] }),
-      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications" }, (payload) => {
+        qc.invalidateQueries({ queryKey: ["notifications"] });
+        if (payload.eventType === "INSERT" && payload.new) {
+          const n = payload.new as { title?: string; body?: string };
+          if (typeof Notification !== "undefined" && Notification.permission === "granted" && n.title) {
+            dispatchDesktopNotification(n.title, n.body || "New update on Study SparkX 🐾");
+          }
+        }
+      })
       .subscribe();
     return () => {
       void supabase.removeChannel(ch);
@@ -229,6 +241,30 @@ export function NotificationBell() {
     }
   }
 
+  const [pushSupported] = useState(() => isWebPushSupported());
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [subscribingPush, setSubscribingPush] = useState(false);
+
+  useEffect(() => {
+    if (!user?.id || !pushSupported) return;
+    void getCurrentPushSubscription().then((sub) => {
+      setPushSubscribed(!!sub);
+    });
+  }, [user?.id, pushSupported, open]);
+
+  async function enablePush() {
+    if (!user?.id || subscribingPush) return;
+    setSubscribingPush(true);
+    const res = await subscribeToWebPush(user.id);
+    setSubscribingPush(false);
+    if (res.ok) {
+      setPushSubscribed(true);
+      toast.success("🔔 Background browser alerts enabled! You'll get updates even when the tab is closed.");
+    } else {
+      toast.error(res.error || "Could not enable browser alerts");
+    }
+  }
+
   async function remove(id: string) {
     const { error } = await supabase.from("notifications").delete().eq("id", id);
     if (error) toast.error("Could not delete");
@@ -318,6 +354,26 @@ export function NotificationBell() {
               <CheckCheck className="size-3.5" /> Mark all read
             </button>
           </div>
+
+          {/* Background Browser Push Opt-In Banner */}
+          {pushSupported && !pushSubscribed && (
+            <div className="mt-2 flex items-center justify-between gap-2 rounded-2xl border border-brand/30 bg-brand/10 px-3 py-2 text-xs">
+              <div className="min-w-0">
+                <p className="font-extrabold text-foreground truncate">🔔 Background Browser Alerts</p>
+                <p className="text-[10px] text-muted-foreground truncate">
+                  Get exam alerts &amp; owner updates even when closed
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={subscribingPush}
+                onClick={() => void enablePush()}
+                className="shrink-0 rounded-xl bg-brand px-2.5 py-1 text-[10px] font-black text-white hover:bg-brand/90 transition cursor-pointer disabled:opacity-60"
+              >
+                {subscribingPush ? "Enabling..." : "Enable"}
+              </button>
+            </div>
+          )}
 
           {/* Tab 1: Smart Feed (Personalized, Exam-Aware, Onboarding & Crux) */}
           {activeTab === "smart" && (

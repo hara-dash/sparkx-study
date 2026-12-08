@@ -1,0 +1,98 @@
+import { supabase } from "@/integrations/supabase/client";
+
+export const VAPID_PUBLIC_KEY =
+  "BBTKGaShSz5B_mu03e3_bqgvelmZ8aX186lGC8hN98V-HJr1dux_hPOMXxweYoKbZThQYhzOpzz5mqQ6iK_ghvk";
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+export function isWebPushSupported(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    "serviceWorker" in navigator &&
+    "PushManager" in window &&
+    "Notification" in window
+  );
+}
+
+export async function getCurrentPushSubscription(): Promise<PushSubscription | null> {
+  if (!isWebPushSupported()) return null;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    return await reg.pushManager.getSubscription();
+  } catch {
+    return null;
+  }
+}
+
+export async function subscribeToWebPush(userId: string): Promise<{ ok: boolean; error?: string }> {
+  if (!isWebPushSupported()) {
+    return { ok: false, error: "Browser does not support background push notifications." };
+  }
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") {
+      return { ok: false, error: "Notification permission was denied." };
+    }
+
+    let reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) {
+      reg = await navigator.serviceWorker.register("/sw.js");
+    }
+    await navigator.serviceWorker.ready;
+
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) as BufferSource,
+      });
+    }
+
+    const json = sub.toJSON();
+    if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
+      return { ok: false, error: "Incomplete push subscription keys." };
+    }
+
+    const { data: prof } = await supabase
+      .from("profiles")
+      .select("focus_layout")
+      .eq("id", userId)
+      .maybeSingle();
+
+    const curFl =
+      prof?.focus_layout && typeof prof.focus_layout === "object"
+        ? { ...(prof.focus_layout as Record<string, unknown>) }
+        : {};
+
+    curFl.web_push_sub = {
+      endpoint: json.endpoint,
+      keys: {
+        p256dh: json.keys.p256dh,
+        auth: json.keys.auth,
+      },
+      updated_at: new Date().toISOString(),
+    };
+
+    const { error } = await supabase
+      .from("profiles")
+      .update({ focus_layout: curFl as any })
+      .eq("id", userId);
+
+    if (error) return { ok: false, error: error.message };
+    try {
+      localStorage.setItem(`sparkx_web_push_on_${userId}`, "true");
+    } catch {}
+    return { ok: true };
+  } catch (e: any) {
+    return { ok: false, error: e instanceof Error ? e.message : "Failed to enable push" };
+  }
+}

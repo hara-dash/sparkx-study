@@ -39,6 +39,8 @@ export function BroadcastStudio() {
   const [broadcastText, setBroadcastText] = useState("");
   const [broadcastLink, setBroadcastLink] = useState("");
   const [customPrompt, setCustomPrompt] = useState("");
+  const [alsoSendPush, setAlsoSendPush] = useState(true);
+  const [pushSending, setPushSending] = useState(false);
 
   const aiSmartGen = useServerFn(generateSmartNotification);
 
@@ -148,10 +150,39 @@ export function BroadcastStudio() {
       }).select();
 
       if (error) throw error;
-      return data;
+
+      let pushInfo: { sent?: number; total?: number } | null = null;
+      if (alsoSendPush) {
+        try {
+          const { data: sess } = await supabase.auth.getSession();
+          const res = await fetch("/api/web-push", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${sess.session?.access_token ?? ""}`,
+            },
+            body: JSON.stringify({
+              title: broadcastTitle.trim().slice(0, 60),
+              body: finalBody.slice(0, 200),
+              url: broadcastLink.trim() || "/focus",
+            }),
+          });
+          if (res.ok) {
+            pushInfo = (await res.json()) as { sent?: number; total?: number };
+          }
+        } catch {}
+      }
+
+      return { data, pushInfo };
     },
-    onSuccess: () => {
-      toast.success(`🚀 Notification dispatched to targeted students!`);
+    onSuccess: (res) => {
+      const sentCount = res?.pushInfo?.sent ?? 0;
+      const totalCount = res?.pushInfo?.total ?? 0;
+      if (alsoSendPush && totalCount > 0) {
+        toast.success(`🚀 Broadcast sent in-app + pushed to ${sentCount}/${totalCount} browser devices!`);
+      } else {
+        toast.success(`🚀 Notification dispatched to targeted students!`);
+      }
       setBroadcastTitle("");
       setBroadcastText("");
       setBroadcastLink("");
@@ -385,6 +416,53 @@ export function BroadcastStudio() {
             </div>
           </div>
         )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border/70 bg-muted/30 px-3.5 py-2.5">
+          <label className="flex items-center gap-2 text-xs font-bold text-foreground cursor-pointer">
+            <input
+              type="checkbox"
+              checked={alsoSendPush}
+              onChange={(e) => setAlsoSendPush(e.target.checked)}
+              className="size-4 accent-[var(--color-brand)]"
+            />
+            <span>🚀 Also send Background Browser Push (delivers even when app is closed)</span>
+          </label>
+          <button
+            type="button"
+            disabled={pushSending}
+            onClick={async () => {
+              setPushSending(true);
+              try {
+                const { data: sess } = await supabase.auth.getSession();
+                const userId = sess.session?.user?.id;
+                const res = await fetch("/api/web-push", {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${sess.session?.access_token ?? ""}`,
+                  },
+                  body: JSON.stringify({
+                    title: broadcastTitle.trim() || "Study SparkX Test Push 🐾",
+                    body: broadcastText.trim() || "Background Web Push is working cleanly!",
+                    url: broadcastLink.trim() || "/focus",
+                    targetUserId: userId,
+                  }),
+                });
+                const j = (await res.json().catch(() => null)) as any;
+                if (res.ok) {
+                  toast.success(`Test push sent: ${j?.sent ?? 0}/${j?.total ?? 0} device(s)`);
+                } else {
+                  toast.error(j?.error || "Test push failed");
+                }
+              } finally {
+                setPushSending(false);
+              }
+            }}
+            className="rounded-xl border border-border bg-card px-2.5 py-1 text-[11px] font-extrabold text-foreground hover:bg-muted transition cursor-pointer"
+          >
+            {pushSending ? "Sending..." : "Test Push to Me"}
+          </button>
+        </div>
 
         <Button
           onClick={() => dispatchMutation.mutate()}

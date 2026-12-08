@@ -15,7 +15,6 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DmcaRouteImport } from './routes/dmca'
 import { Route as PremiumRouteImport } from './routes/premium'
 import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SupportRouteImport } from './routes/support'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedBoardRouteImport } from './routes/_authenticated/board'
@@ -34,6 +33,7 @@ import { Route as ApiRedeemKeyRouteImport } from './routes/api/redeem-key'
 import { Route as ApiReferralsRouteImport } from './routes/api/referrals'
 import { Route as ApiSparkAiRouteImport } from './routes/api/spark-ai'
 import { Route as ApiVerifyPaymentRouteImport } from './routes/api/verify-payment'
+import { Route as ApiWebPushRouteImport } from './routes/api/web-push'
 import { Route as IndexBackupRouteImport } from './routes/index.backup'
 import { Route as IndexBackupVideoRouteImport } from './routes/index.backup-video'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
@@ -72,11 +72,6 @@ const PremiumRoute = PremiumRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
-  id: '/sitemap.xml',
-  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SupportRoute = SupportRouteImport.update({
@@ -169,6 +164,11 @@ const ApiVerifyPaymentRoute = ApiVerifyPaymentRouteImport.update({
   path: '/api/verify-payment',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWebPushRoute = ApiWebPushRouteImport.update({
+  id: '/api/web-push',
+  path: '/api/web-push',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexBackupRoute = IndexBackupRouteImport.update({
   id: '/index/backup',
   path: '/index/backup',
@@ -229,7 +229,6 @@ export interface FileRoutesByFullPath {
   '/dmca': typeof DmcaRoute
   '/premium': typeof PremiumRoute
   '/privacy': typeof PrivacyRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/board': typeof AuthenticatedBoardRoute
@@ -248,6 +247,7 @@ export interface FileRoutesByFullPath {
   '/api/referrals': typeof ApiReferralsRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/api/verify-payment': typeof ApiVerifyPaymentRoute
+  '/api/web-push': typeof ApiWebPushRoute
   '/index/backup': typeof IndexBackupRoute
   '/index/backup-video': typeof IndexBackupVideoRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -265,7 +265,6 @@ export interface FileRoutesByTo {
   '/dmca': typeof DmcaRoute
   '/premium': typeof PremiumRoute
   '/privacy': typeof PrivacyRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/board': typeof AuthenticatedBoardRoute
@@ -284,6 +283,7 @@ export interface FileRoutesByTo {
   '/api/referrals': typeof ApiReferralsRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/api/verify-payment': typeof ApiVerifyPaymentRoute
+  '/api/web-push': typeof ApiWebPushRoute
   '/index/backup': typeof IndexBackupRoute
   '/index/backup-video': typeof IndexBackupVideoRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -303,7 +303,6 @@ export interface FileRoutesById {
   '/dmca': typeof DmcaRoute
   '/premium': typeof PremiumRoute
   '/privacy': typeof PrivacyRoute
-  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/_authenticated/board': typeof AuthenticatedBoardRoute
@@ -322,6 +321,7 @@ export interface FileRoutesById {
   '/api/referrals': typeof ApiReferralsRoute
   '/api/spark-ai': typeof ApiSparkAiRoute
   '/api/verify-payment': typeof ApiVerifyPaymentRoute
+  '/api/web-push': typeof ApiWebPushRoute
   '/index/backup': typeof IndexBackupRoute
   '/index/backup-video': typeof IndexBackupVideoRoute
   '/invite/$token': typeof InviteTokenRoute
@@ -341,7 +341,6 @@ export interface FileRouteTypes {
     | '/dmca'
     | '/premium'
     | '/privacy'
-    | '/sitemap.xml'
     | '/support'
     | '/terms'
     | '/board'
@@ -360,6 +359,7 @@ export interface FileRouteTypes {
     | '/api/referrals'
     | '/api/spark-ai'
     | '/api/verify-payment'
+    | '/api/web-push'
     | '/index/backup'
     | '/index/backup-video'
     | '/invite/$token'
@@ -377,7 +377,6 @@ export interface FileRouteTypes {
     | '/dmca'
     | '/premium'
     | '/privacy'
-    | '/sitemap.xml'
     | '/support'
     | '/terms'
     | '/board'
@@ -396,6 +395,7 @@ export interface FileRouteTypes {
     | '/api/referrals'
     | '/api/spark-ai'
     | '/api/verify-payment'
+    | '/api/web-push'
     | '/index/backup'
     | '/index/backup-video'
     | '/invite/$token'
@@ -414,7 +414,6 @@ export interface FileRouteTypes {
     | '/dmca'
     | '/premium'
     | '/privacy'
-    | '/sitemap.xml'
     | '/support'
     | '/terms'
     | '/_authenticated/board'
@@ -433,6 +432,7 @@ export interface FileRouteTypes {
     | '/api/referrals'
     | '/api/spark-ai'
     | '/api/verify-payment'
+    | '/api/web-push'
     | '/index/backup'
     | '/index/backup-video'
     | '/invite/$token'
@@ -452,7 +452,6 @@ export interface RootRouteChildren {
   DmcaRoute: typeof DmcaRoute
   PremiumRoute: typeof PremiumRoute
   PrivacyRoute: typeof PrivacyRoute
-  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
   ApiAdminUsersRoute: typeof ApiAdminUsersRoute
@@ -462,6 +461,7 @@ export interface RootRouteChildren {
   ApiReferralsRoute: typeof ApiReferralsRoute
   ApiSparkAiRoute: typeof ApiSparkAiRoute
   ApiVerifyPaymentRoute: typeof ApiVerifyPaymentRoute
+  ApiWebPushRoute: typeof ApiWebPushRoute
   IndexBackupRoute: typeof IndexBackupRoute
   IndexBackupVideoRoute: typeof IndexBackupVideoRoute
   InviteTokenRoute: typeof InviteTokenRoute
@@ -510,13 +510,6 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/sitemap.xml': {
-      id: '/sitemap.xml'
-      path: '/sitemap.xml'
-      fullPath: '/sitemap.xml'
-      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/support': {
@@ -643,6 +636,13 @@ declare module '@tanstack/react-router' {
       path: '/api/verify-payment'
       fullPath: '/api/verify-payment'
       preLoaderRoute: typeof ApiVerifyPaymentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/web-push': {
+      id: '/api/web-push'
+      path: '/api/web-push'
+      fullPath: '/api/web-push'
+      preLoaderRoute: typeof ApiWebPushRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/index/backup': {
@@ -785,7 +785,6 @@ const rootRouteChildren: RootRouteChildren = {
   DmcaRoute: DmcaRoute,
   PremiumRoute: PremiumRoute,
   PrivacyRoute: PrivacyRoute,
-  SitemapDotxmlRoute: SitemapDotxmlRoute,
   SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
   ApiAdminUsersRoute: ApiAdminUsersRoute,
@@ -795,6 +794,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiReferralsRoute: ApiReferralsRoute,
   ApiSparkAiRoute: ApiSparkAiRoute,
   ApiVerifyPaymentRoute: ApiVerifyPaymentRoute,
+  ApiWebPushRoute: ApiWebPushRoute,
   IndexBackupRoute: IndexBackupRoute,
   IndexBackupVideoRoute: IndexBackupVideoRoute,
   InviteTokenRoute: InviteTokenRoute,
