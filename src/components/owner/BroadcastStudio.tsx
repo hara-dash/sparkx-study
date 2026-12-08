@@ -15,6 +15,7 @@ import {
   OFFICIAL_EXAM_RADAR 
 } from "@/lib/notification-intelligence";
 import { timeAgo } from "@/lib/auth";
+import { subscribeToWebPush } from "@/lib/web-push-client";
 
 const box = "space-y-4 rounded-3xl bg-card p-5 shadow-sm ring-1 ring-border/60";
 const field = "min-w-0 rounded-xl border border-border bg-background p-2.5 text-xs font-bold";
@@ -43,6 +44,23 @@ export function BroadcastStudio() {
   const [pushSending, setPushSending] = useState(false);
 
   const aiSmartGen = useServerFn(generateSmartNotification);
+
+  // Fetch live connected Web Push devices per account
+  const pushDevicesQuery = useQuery({
+    queryKey: ["admin-web-push-devices"],
+    queryFn: async () => {
+      const { data: sess } = await supabase.auth.getSession();
+      const res = await fetch("/api/web-push", {
+        headers: { Authorization: `Bearer ${sess.session?.access_token ?? ""}` },
+      });
+      if (!res.ok) return { totalDevices: 0, totalAccounts: 0, devices: [] };
+      return (await res.json()) as {
+        totalDevices: number;
+        totalAccounts: number;
+        devices: { userId: string; displayName: string; deviceLabel: string; updatedAt?: string }[];
+      };
+    },
+  });
 
   // Fetch active system notifications for telemetry audit
   const notificationsQuery = useQuery({
@@ -435,6 +453,11 @@ export function BroadcastStudio() {
               try {
                 const { data: sess } = await supabase.auth.getSession();
                 const userId = sess.session?.user?.id;
+                // Auto-subscribe this owner device if not yet registered
+                if (userId) {
+                  await subscribeToWebPush(userId);
+                  void qc.invalidateQueries({ queryKey: ["admin-web-push-devices"] });
+                }
                 const res = await fetch("/api/web-push", {
                   method: "POST",
                   headers: {
@@ -462,6 +485,38 @@ export function BroadcastStudio() {
           >
             {pushSending ? "Sending..." : "Test Push to Me"}
           </button>
+        </div>
+
+        {/* Connected Push Devices Per Account */}
+        <div className="rounded-2xl border border-border/60 bg-background/60 px-3.5 py-2.5 space-y-2">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-extrabold text-foreground flex items-center gap-1.5">
+              <Bell className="size-3.5 text-brand" />
+              Connected Push Devices: {pushDevicesQuery.data?.totalDevices ?? 0} across{" "}
+              {pushDevicesQuery.data?.totalAccounts ?? 0} account(s)
+            </span>
+            <button
+              type="button"
+              onClick={() => void qc.invalidateQueries({ queryKey: ["admin-web-push-devices"] })}
+              className="text-[10px] font-bold text-brand hover:underline cursor-pointer"
+            >
+              Refresh
+            </button>
+          </div>
+          {(pushDevicesQuery.data?.devices ?? []).length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {pushDevicesQuery.data!.devices.slice(0, 12).map((d, idx) => (
+                <span
+                  key={`${d.userId}-${idx}`}
+                  className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-bold text-muted-foreground"
+                >
+                  <span className="text-foreground">{d.displayName}</span>
+                  <span>·</span>
+                  <span>{d.deviceLabel}</span>
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         <Button

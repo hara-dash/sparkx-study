@@ -249,6 +249,12 @@ export function NotificationBell() {
     if (!user?.id || !pushSupported) return;
     void getCurrentPushSubscription().then((sub) => {
       setPushSubscribed(!!sub);
+      // If user already granted browser notification permission, silently register/sync this device too
+      if (typeof Notification !== "undefined" && Notification.permission === "granted" && !sub) {
+        void subscribeToWebPush(user.id).then((r) => {
+          if (r.ok) setPushSubscribed(true);
+        });
+      }
     });
   }, [user?.id, pushSupported, open]);
 

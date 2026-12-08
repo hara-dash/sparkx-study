@@ -3,6 +3,42 @@ import { supabase } from "@/integrations/supabase/client";
 export const VAPID_PUBLIC_KEY =
   "BBTKGaShSz5B_mu03e3_bqgvelmZ8aX186lGC8hN98V-HJr1dux_hPOMXxweYoKbZThQYhzOpzz5mqQ6iK_ghvk";
 
+export interface StoredDeviceSub {
+  endpoint: string;
+  keys: {
+    p256dh: string;
+    auth: string;
+  };
+  deviceLabel?: string;
+  updated_at?: string;
+}
+
+function detectDeviceLabel(): string {
+  if (typeof navigator === "undefined") return "Browser";
+  const ua = navigator.userAgent || "";
+  const os = /Android/i.test(ua)
+    ? "Android"
+    : /iPhone|iPad|iPod/i.test(ua)
+    ? "iOS"
+    : /Windows/i.test(ua)
+    ? "Windows"
+    : /Mac/i.test(ua)
+    ? "Mac"
+    : /Linux/i.test(ua)
+    ? "Linux"
+    : "Device";
+  const browser = /Edg/i.test(ua)
+    ? "Edge"
+    : /Chrome/i.test(ua)
+    ? "Chrome"
+    : /Firefox/i.test(ua)
+    ? "Firefox"
+    : /Safari/i.test(ua)
+    ? "Safari"
+    : "Browser";
+  return `${os} · ${browser}`;
+}
+
 function urlBase64ToUint8Array(base64String: string): Uint8Array {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
   const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
@@ -41,9 +77,11 @@ export async function subscribeToWebPush(userId: string): Promise<{ ok: boolean;
     return { ok: false, error: "Browser does not support background push notifications." };
   }
   try {
-    const perm = await Notification.requestPermission();
-    if (perm !== "granted") {
-      return { ok: false, error: "Notification permission was denied." };
+    if (Notification.permission !== "granted") {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") {
+        return { ok: false, error: "Notification permission was denied." };
+      }
     }
 
     const reg = await navigator.serviceWorker.register("/sw-push.js", { scope: "/" });
@@ -62,25 +100,40 @@ export async function subscribeToWebPush(userId: string): Promise<{ ok: boolean;
       return { ok: false, error: "Incomplete push subscription keys." };
     }
 
-    const { data: prof } = await supabase
+    const deviceSub: StoredDeviceSub = {
+      endpoint: json.endpoint,
+      keys: {
+        p256dh: json.keys.p256dh,
+        auth: json.keys.auth,
+      },
+      deviceLabel: detectDeviceLabel(),
+      updated_at: new Date().toISOString(),
+    };
+
+    const { data: prof, error: readErr } = await supabase
       .from("profiles")
       .select("focus_layout")
       .eq("id", userId)
       .maybeSingle();
+
+    if (readErr) return { ok: false, error: readErr.message };
 
     const curFl =
       prof?.focus_layout && typeof prof.focus_layout === "object"
         ? { ...(prof.focus_layout as Record<string, unknown>) }
         : {};
 
-    curFl.web_push_sub = {
-      endpoint: json.endpoint,
-      keys: {
-        p256dh: json.keys.p256dh,
-        auth: json.keys.auth,
-      },
-      updated_at: new Date().toISOString(),
-    };
+    const prevSubs = Array.isArray((curFl as any).web_push_subs)
+      ? ((curFl as any).web_push_subs as StoredDeviceSub[])
+      : [];
+
+    const mergedSubs = [
+      deviceSub,
+      ...prevSubs.filter((s) => s && s.endpoint && s.endpoint !== deviceSub.endpoint),
+    ].slice(0, 6);
+
+    curFl.web_push_sub = deviceSub;
+    curFl.web_push_subs = mergedSubs;
 
     const { error } = await supabase
       .from("profiles")
