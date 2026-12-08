@@ -18,6 +18,7 @@ import { SparkLogo } from "@/components/SparkLogo";
 import { AvatarMigration, useMediaUrl } from "@/lib/media";
 import { Onboarding } from "@/components/Onboarding";
 import { AppWalkthrough } from "@/components/AppWalkthrough";
+import { PushOptInPrompt } from "@/components/PushOptInPrompt";
 import { QuickSupportDrawer, openQuickSupport } from "@/components/QuickSupportDrawer";
 import { useIsPremium } from "@/components/PremiumGate";
 import { LegalFooter } from "@/components/LegalFooter";
@@ -59,17 +60,17 @@ function ProPassPill({ onClick, compact = false }: { onClick?: () => void; compa
 }
 
 class ShellErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
-  override state = { hasError: false };
+  state = { hasError: false };
 
   static getDerivedStateFromError(): { hasError: boolean } {
     return { hasError: true };
   }
 
-  override componentDidCatch(error: Error, info: ErrorInfo) {
+  componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("[ShellErrorBoundary]", error, info);
   }
 
-  override render() {
+  render() {
     if (this.state.hasError) {
       return (
         <div className="mx-auto my-12 max-w-md rounded-3xl border border-border/80 bg-card p-6 text-center shadow-lg space-y-4">
@@ -776,6 +777,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
       <div className={`flex-1 ${desktopNavMode !== "sidebar" ? "md:block" : "md:flex"}`}>
         <Onboarding />
         <AppWalkthrough />
+        <PushOptInPrompt />
         <QuickSupportDrawer />
         <AvatarMigration />
         <MentionListener />
