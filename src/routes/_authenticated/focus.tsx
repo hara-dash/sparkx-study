@@ -90,6 +90,7 @@ export const Route = createFileRoute("/_authenticated/focus")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
+  staticData: { sitemap: false },
   component: FocusPage,
 });
 

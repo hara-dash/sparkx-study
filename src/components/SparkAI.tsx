@@ -660,6 +660,7 @@ function SparkChat({ onClose }: { onClose: () => void }) {
 /** Movable floating button with drag-to-remove bottom zone */
 export function SparkAIFloating() {
   const hidden = useHidden();
+  const examCtx = useExamMimoContext();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [dragging, setDragging] = useState(false);
