@@ -2,8 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  Camera,
   Check,
   CheckCheck,
+  ChevronLeft,
+  ChevronRight,
   Download,
   Eye,
   Flame,
@@ -20,9 +23,11 @@ import {
   Smile,
   Square,
   SquarePen,
+  Star,
   Sticker,
   Trash2,
   Upload,
+  User,
   X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -50,6 +55,21 @@ import {
 import { toast } from "sonner";
 
 export type Mention = { id: string; name: string };
+
+interface DmStoryPayload {
+  id: string;
+  mediaUrl: string;
+  caption?: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
+interface PeerDmProfile {
+  display_name: string;
+  dm_handle: string | null;
+  dm_photos: string[];
+  dm_story: DmStoryPayload | null;
+}
 
 const DM_PRIVACY_SEEN_PREFIX = "sparkx_dm_privacy_notice_v1_";
 const QUICK_REACTIONS = ["❤️", "😂", "😮", "😢", "🙏", "🔥", "👍"];
@@ -118,6 +138,37 @@ async function fileToDataUrl(file: Blob): Promise<string> {
   });
 }
 
+function DmAvatar({
+  photoPath,
+  name,
+  sizeClass = "size-10",
+  textClass = "text-xs",
+}: {
+  photoPath?: string;
+  name: string;
+  sizeClass?: string;
+  textClass?: string;
+}) {
+  const { data: resolved } = useMediaUrl(photoPath);
+  const src = resolved || (photoPath && /^(https?:|data:|\/)/.test(photoPath) ? photoPath : undefined);
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt={name}
+        className={`${sizeClass} shrink-0 rounded-full object-cover border border-border/50`}
+      />
+    );
+  }
+  return (
+    <div
+      className={`grid ${sizeClass} shrink-0 place-items-center rounded-full bg-[#2C6BED]/15 ${textClass} font-black text-[#2C6BED]`}
+    >
+      {initials(name)}
+    </div>
+  );
+}
+
 function DmTick({ status }: { status?: LocalDmMessage["status"] }) {
   if (status === "read") {
     return <CheckCheck className="size-3.5 text-sky-200" aria-label="Read" />;
@@ -164,6 +215,30 @@ export function PrivateInbox({ userId }: { userId: string }) {
   const [backupMeta, setBackupMeta] = useState(() => getDmBackupMeta(userId));
   const [recording, setRecording] = useState(false);
   const [recordSecs, setRecordSecs] = useState(0);
+  const [profileModal, setProfileModal] = useState<{
+    peerId: string;
+    name: string;
+    handle: string | null;
+    photos: string[];
+    isSelf: boolean;
+  } | null>(null);
+  const [photoSlideIdx, setPhotoSlideIdx] = useState(0);
+  const [uploadingDmPhoto, setUploadingDmPhoto] = useState(false);
+  const [storyViewer, setStoryViewer] = useState<{
+    ownerId: string;
+    name: string;
+    photo?: string;
+    story: DmStoryPayload;
+    isSelf: boolean;
+  } | null>(null);
+  const [storyComposerOpen, setStoryComposerOpen] = useState(false);
+  const [storyCaption, setStoryCaption] = useState("");
+  const [storyFile, setStoryFile] = useState<File | null>(null);
+  const [storyPreview, setStoryPreview] = useState<string | null>(null);
+  const [postingStory, setPostingStory] = useState(false);
+  const [storyReplyText, setStoryReplyText] = useState("");
+  const dmPhotoInputRef = useRef<HTMLInputElement | null>(null);
+  const storyFileInputRef = useRef<HTMLInputElement | null>(null);
   const [privacyModalOpen, setPrivacyModalOpen] = useState(() => {
     if (typeof window === "undefined") return false;
     try {
@@ -202,6 +277,149 @@ export function PrivateInbox({ userId }: { userId: string }) {
     },
   });
   void syncQuery;
+
+  const peerIdsKey = useMemo(
+    () => threads.map((t) => t.peerId).sort().join(","),
+    [threads],
+  );
+
+  const peerProfilesQuery = useQuery({
+    queryKey: ["dm-peer-profiles", userId, peerIdsKey],
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess.session?.access_token;
+      if (!token) return {} as Record<string, PeerDmProfile>;
+      const res = await fetch(
+        `/api/dm-handle?action=peer_profiles&ids=${encodeURIComponent(peerIdsKey)}`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      if (!res.ok) return {} as Record<string, PeerDmProfile>;
+      const json = (await res.json()) as { profiles?: Record<string, PeerDmProfile> };
+      return json.profiles || {};
+    },
+  });
+
+  const peerProfiles = peerProfilesQuery.data || {};
+  const myDmProfile = peerProfiles[userId];
+  const myDmPhotos = myDmProfile?.dm_photos || [];
+  const myDmStory = myDmProfile?.dm_story || null;
+
+  const activeStoriesList = useMemo(() => {
+    const list: Array<{ ownerId: string; name: string; photo?: string; story: DmStoryPayload }> = [];
+    for (const t of threads) {
+      const prof = peerProfiles[t.peerId];
+      if (prof?.dm_story) {
+        list.push({
+          ownerId: t.peerId,
+          name: prof.display_name || t.peerName,
+          photo: prof.dm_photos?.[0],
+          story: prof.dm_story,
+        });
+      }
+    }
+    return list;
+  }, [threads, peerProfiles]);
+
+  const saveMyDmPhotos = async (nextPhotos: string[]) => {
+    const limited = nextPhotos.slice(0, 3);
+    const { data: sess } = await supabase.auth.getSession();
+    const token = sess.session?.access_token;
+    const res = await fetch("/api/dm-handle", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ action: "set_photos", photos: limited }),
+    });
+    const json = (await res.json()) as { dm_photos?: string[]; error?: string };
+    if (!res.ok) throw new Error(json.error || "Could not save photos");
+    if (profileModal?.isSelf) {
+      setProfileModal({ ...profileModal, photos: json.dm_photos || limited });
+    }
+    void qc.invalidateQueries({ queryKey: ["dm-peer-profiles", userId] });
+  };
+
+  const handleAddDmPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    if (myDmPhotos.length >= 3) {
+      toast.error("You can set up to 3 DM photos");
+      return;
+    }
+    setUploadingDmPhoto(true);
+    try {
+      let path = "";
+      try {
+        path = await uploadImage(file, userId, "dm-profile");
+      } catch {
+        path = await fileToDataUrl(file);
+      }
+      await saveMyDmPhotos([...myDmPhotos, path]);
+      toast.success("DM photo added!");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not upload photo");
+    } finally {
+      setUploadingDmPhoto(false);
+    }
+  };
+
+  const handlePostStory = async () => {
+    if (!storyFile) return;
+    setPostingStory(true);
+    try {
+      let mediaPath = "";
+      try {
+        mediaPath = await uploadImage(storyFile, userId, "dm-story");
+      } catch {
+        mediaPath = await fileToDataUrl(storyFile);
+      }
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess.session?.access_token;
+      const res = await fetch("/api/dm-handle", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          action: "set_story",
+          story: { mediaUrl: mediaPath, caption: storyCaption.trim() },
+        }),
+      });
+      if (!res.ok) throw new Error("Could not post story");
+      setStoryComposerOpen(false);
+      setStoryFile(null);
+      setStoryPreview(null);
+      setStoryCaption("");
+      void qc.invalidateQueries({ queryKey: ["dm-peer-profiles", userId] });
+      toast.success("Story shared for 24h!");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not post story");
+    } finally {
+      setPostingStory(false);
+    }
+  };
+
+  const handleDeleteMyStory = async () => {
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess.session?.access_token;
+      await fetch("/api/dm-handle", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ action: "set_story", story: null }),
+      });
+      setStoryViewer(null);
+      void qc.invalidateQueries({ queryKey: ["dm-peer-profiles", userId] });
+      toast.success("Story removed");
+    } catch {
+      toast.error("Could not remove story");
+    }
+  };
 
   const myHandleQuery = useQuery({
     queryKey: ["my-dm-handle", userId],
@@ -551,7 +769,25 @@ export function PrivateInbox({ userId }: { userId: string }) {
               </button>
 
               {sidebarMenuOpen && (
-                <div className="absolute right-0 top-10 z-30 w-48 rounded-2xl border border-border/70 bg-card p-1.5 shadow-xl space-y-0.5">
+                <div className="absolute right-0 top-10 z-30 w-52 rounded-2xl border border-border/70 bg-card p-1.5 shadow-xl space-y-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSidebarMenuOpen(false);
+                      setPhotoSlideIdx(0);
+                      setProfileModal({
+                        peerId: userId,
+                        name: senderName,
+                        handle: myHandle,
+                        photos: myDmPhotos,
+                        isSelf: true,
+                      });
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold hover:bg-muted transition"
+                  >
+                    <User className="size-3.5 text-muted-foreground" />
+                    DM Profile &amp; Photos ({myDmPhotos.length}/3)
+                  </button>
                   <button
                     type="button"
                     onClick={handleDownloadBackup}
@@ -590,7 +826,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
           </div>
 
           {/* Search Pill */}
-          <div className="px-3 pb-2.5">
+          <div className="px-3 pb-2">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
               <input
@@ -601,6 +837,71 @@ export function PrivateInbox({ userId }: { userId: string }) {
                 className="w-full rounded-full bg-muted/60 pl-8 pr-3 py-1.5 text-xs outline-none placeholder:text-muted-foreground/70 focus:bg-muted focus:ring-1 focus:ring-border"
               />
             </div>
+          </div>
+
+          {/* Telegram-style Compact Stories Strip */}
+          <div className="flex items-center gap-2.5 overflow-x-auto px-3 pb-2.5 scrollbar-none">
+            <button
+              type="button"
+              onClick={() => {
+                if (myDmStory) {
+                  setStoryViewer({
+                    ownerId: userId,
+                    name: "My Story",
+                    photo: myDmPhotos[0],
+                    story: myDmStory,
+                    isSelf: true,
+                  });
+                } else {
+                  setStoryComposerOpen(true);
+                }
+              }}
+              className="flex flex-col items-center gap-1 shrink-0 group"
+            >
+              <div
+                className={`relative rounded-full p-[2px] ${
+                  myDmStory
+                    ? "bg-gradient-to-tr from-[#2C6BED] via-sky-400 to-indigo-500"
+                    : "border border-dashed border-border"
+                }`}
+              >
+                <DmAvatar photoPath={myDmPhotos[0]} name={senderName} sizeClass="size-9" textClass="text-[11px]" />
+                {!myDmStory && (
+                  <span className="absolute -bottom-0.5 -right-0.5 grid size-4 place-items-center rounded-full bg-[#2C6BED] text-white ring-2 ring-card">
+                    <Plus className="size-2.5" />
+                  </span>
+                )}
+              </div>
+              <span className="max-w-12 truncate text-[10px] font-medium text-muted-foreground group-hover:text-foreground">
+                {myDmStory ? "My story" : "Add story"}
+              </span>
+            </button>
+
+            {activeStoriesList.map((st) => (
+              <button
+                key={st.ownerId}
+                type="button"
+                onClick={() =>
+                  setStoryViewer({
+                    ownerId: st.ownerId,
+                    name: st.name,
+                    photo: st.photo,
+                    story: st.story,
+                    isSelf: false,
+                  })
+                }
+                className="flex flex-col items-center gap-1 shrink-0 group"
+              >
+                <div className="rounded-full bg-gradient-to-tr from-[#2C6BED] via-sky-400 to-purple-500 p-[2px]">
+                  <div className="rounded-full bg-card p-[1px]">
+                    <DmAvatar photoPath={st.photo} name={st.name} sizeClass="size-9" textClass="text-[11px]" />
+                  </div>
+                </div>
+                <span className="max-w-12 truncate text-[10px] font-medium text-foreground/80">
+                  {st.name.split(" ")[0]}
+                </span>
+              </button>
+            ))}
           </div>
 
           {/* Inline @username Tag Editor */}
@@ -707,9 +1008,12 @@ export function PrivateInbox({ userId }: { userId: string }) {
                       isSelected ? "bg-muted/80" : "hover:bg-muted/40"
                     }`}
                   >
-                    <div className="grid size-10 shrink-0 place-items-center rounded-full bg-[#2C6BED]/15 text-xs font-black text-[#2C6BED]">
-                      {initials(t.peerName)}
-                    </div>
+                    <DmAvatar
+                      photoPath={peerProfiles[t.peerId]?.dm_photos?.[0]}
+                      name={t.peerName}
+                      sizeClass="size-10"
+                      textClass="text-xs"
+                    />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate text-[13px] font-bold text-foreground">
@@ -759,17 +1063,36 @@ export function PrivateInbox({ userId }: { userId: string }) {
                   >
                     <ArrowLeft className="size-4" />
                   </button>
-                  <div className="grid size-8 shrink-0 place-items-center rounded-full bg-[#2C6BED]/15 text-xs font-black text-[#2C6BED]">
-                    {initials(activeThread.peerName)}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-foreground leading-tight">
-                      {activeThread.peerName}
-                    </p>
-                    <p className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
-                      <Lock className="size-2.5" /> End-to-device private
-                    </p>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const prof = peerProfiles[activeThread.peerId];
+                      setPhotoSlideIdx(0);
+                      setProfileModal({
+                        peerId: activeThread.peerId,
+                        name: activeThread.peerName,
+                        handle: prof?.dm_handle || null,
+                        photos: prof?.dm_photos || [],
+                        isSelf: false,
+                      });
+                    }}
+                    className="flex items-center gap-2.5 min-w-0 text-left hover:opacity-85 transition"
+                  >
+                    <DmAvatar
+                      photoPath={peerProfiles[activeThread.peerId]?.dm_photos?.[0]}
+                      name={activeThread.peerName}
+                      sizeClass="size-8"
+                      textClass="text-xs"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-foreground leading-tight">
+                        {activeThread.peerName}
+                      </p>
+                      <p className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                        <Lock className="size-2.5" /> End-to-device private
+                      </p>
+                    </div>
+                  </button>
                 </div>
 
                 <div className="relative">
@@ -1301,6 +1624,317 @@ export function PrivateInbox({ userId }: { userId: string }) {
             >
               Got it
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Telegram-style DM Profile & Multi-Photo Carousel (up to 3 photos) */}
+      {profileModal && (
+        <div
+          className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-sm rounded-3xl border border-border/70 bg-card overflow-hidden shadow-2xl">
+            <div className="relative aspect-[4/3] bg-muted/60 flex items-center justify-center">
+              {profileModal.photos.length > 0 ? (
+                <>
+                  <DmMediaImage
+                    path={profileModal.photos[photoSlideIdx] || profileModal.photos[0]}
+                    alt={profileModal.name}
+                    className="h-full w-full object-cover"
+                  />
+                  {profileModal.photos.length > 1 && (
+                    <>
+                      <div className="absolute top-2.5 left-3 right-12 flex gap-1">
+                        {profileModal.photos.map((_, idx) => (
+                          <div
+                            key={idx}
+                            className={`h-1 flex-1 rounded-full transition ${
+                              idx === photoSlideIdx ? "bg-white" : "bg-white/35"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPhotoSlideIdx((i) => (i - 1 + profileModal.photos.length) % profileModal.photos.length)
+                        }
+                        className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-1.5 text-white hover:bg-black/65"
+                      >
+                        <ChevronLeft className="size-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPhotoSlideIdx((i) => (i + 1) % profileModal.photos.length)}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/45 p-1.5 text-white hover:bg-black/65"
+                      >
+                        <ChevronRight className="size-4" />
+                      </button>
+                    </>
+                  )}
+                </>
+              ) : (
+                <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                  <div className="grid size-16 place-items-center rounded-full bg-[#2C6BED]/15 text-xl font-black text-[#2C6BED]">
+                    {initials(profileModal.name)}
+                  </div>
+                  <span className="text-xs">No DM photos yet</span>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setProfileModal(null)}
+                className="absolute right-3 top-3 rounded-full bg-black/45 p-1.5 text-white hover:bg-black/70"
+                aria-label="Close profile"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-3">
+              <div>
+                <h3 className="font-display text-base font-black text-foreground">{profileModal.name}</h3>
+                {profileModal.handle && (
+                  <p className="text-xs font-semibold text-[#2C6BED]">@{profileModal.handle}</p>
+                )}
+              </div>
+
+              {profileModal.isSelf && (
+                <div className="space-y-2.5 border-t border-border/50 pt-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-foreground">
+                      DM Photos ({profileModal.photos.length}/3)
+                    </span>
+                    {profileModal.photos.length < 3 && (
+                      <button
+                        type="button"
+                        disabled={uploadingDmPhoto}
+                        onClick={() => dmPhotoInputRef.current?.click()}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#2C6BED] px-3 py-1 text-[11px] font-bold text-white disabled:opacity-50"
+                      >
+                        <Camera className="size-3" />
+                        {uploadingDmPhoto ? "Adding..." : "Add photo"}
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    ref={dmPhotoInputRef}
+                    type="file"
+                    accept={IMAGE_ACCEPT}
+                    className="hidden"
+                    onChange={(e) => {
+                      void handleAddDmPhoto(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                  {profileModal.photos.length > 0 && (
+                    <div className="grid grid-cols-3 gap-2">
+                      {profileModal.photos.map((p, idx) => (
+                        <div key={p + idx} className="relative rounded-xl overflow-hidden border border-border/60 aspect-square">
+                          <DmMediaImage path={p} alt={`Photo ${idx + 1}`} className="h-full w-full object-cover" />
+                          <div className="absolute inset-x-1 bottom-1 flex justify-between gap-1">
+                            {idx !== 0 && (
+                              <button
+                                type="button"
+                                title="Set as main photo"
+                                onClick={() => {
+                                  const reordered = [p, ...profileModal.photos.filter((_, i) => i !== idx)];
+                                  void saveMyDmPhotos(reordered);
+                                  setPhotoSlideIdx(0);
+                                }}
+                                className="rounded-full bg-black/60 p-1 text-amber-300 hover:bg-black/80"
+                              >
+                                <Star className="size-2.5 fill-current" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              title="Remove photo"
+                              onClick={() => {
+                                const filtered = profileModal.photos.filter((_, i) => i !== idx);
+                                void saveMyDmPhotos(filtered);
+                                setPhotoSlideIdx(0);
+                              }}
+                              className="ml-auto rounded-full bg-black/60 p-1 text-white hover:bg-rose-600"
+                            >
+                              <X className="size-2.5" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add 24h Story Modal */}
+      {storyComposerOpen && (
+        <div
+          className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-sm rounded-3xl border border-border/70 bg-card p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-base font-black text-foreground">Share a Story</h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setStoryComposerOpen(false);
+                  setStoryFile(null);
+                  setStoryPreview(null);
+                }}
+                className="rounded-full p-1 text-muted-foreground hover:bg-muted"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <input
+              ref={storyFileInputRef}
+              type="file"
+              accept={IMAGE_ACCEPT}
+              className="hidden"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                setStoryFile(f);
+                setStoryPreview(await fileToDataUrl(f));
+              }}
+            />
+
+            {storyPreview ? (
+              <div className="relative overflow-hidden rounded-2xl border border-border/60">
+                <img src={storyPreview} alt="Story preview" className="max-h-60 w-full object-cover" />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => storyFileInputRef.current?.click()}
+                className="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-muted/30 text-xs font-semibold text-muted-foreground hover:bg-muted/50 transition"
+              >
+                <Camera className="size-6 text-[#2C6BED]" />
+                <span>Pick a photo (visible for 24h to your DM contacts)</span>
+              </button>
+            )}
+
+            <input
+              type="text"
+              value={storyCaption}
+              onChange={(e) => setStoryCaption(e.target.value)}
+              placeholder="Add a caption (optional)..."
+              maxLength={140}
+              className="w-full rounded-2xl border border-border/70 bg-background px-3.5 py-2 text-xs outline-none focus:border-[#2C6BED]"
+            />
+
+            <button
+              type="button"
+              disabled={!storyFile || postingStory}
+              onClick={() => void handlePostStory()}
+              className="w-full rounded-2xl bg-[#2C6BED] py-2.5 text-xs font-bold text-white disabled:opacity-50"
+            >
+              {postingStory ? "Sharing..." : "Post Story"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Telegram-style Story Viewer */}
+      {storyViewer && (
+        <div
+          className="fixed inset-0 z-[125] flex flex-col items-center justify-center bg-black/95 p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-md space-y-3">
+            <div className="h-1 w-full overflow-hidden rounded-full bg-white/20">
+              <div className="h-full w-full bg-white rounded-full" />
+            </div>
+            <div className="flex items-center justify-between text-white">
+              <div className="flex items-center gap-2.5">
+                <DmAvatar photoPath={storyViewer.photo} name={storyViewer.name} sizeClass="size-8" textClass="text-xs" />
+                <div>
+                  <p className="text-xs font-bold">{storyViewer.name}</p>
+                  <p className="text-[10px] text-white/60">{timeAgo(storyViewer.story.createdAt)}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {storyViewer.isSelf && (
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteMyStory()}
+                    className="rounded-full bg-white/10 p-2 text-rose-400 hover:bg-white/20"
+                    aria-label="Delete story"
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setStoryViewer(null)}
+                  className="rounded-full bg-white/10 p-2 text-white hover:bg-white/20"
+                  aria-label="Close story"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="relative overflow-hidden rounded-3xl bg-zinc-900">
+              <DmMediaImage
+                path={storyViewer.story.mediaUrl}
+                alt="Story"
+                className="max-h-[65dvh] w-full object-contain"
+              />
+              {storyViewer.story.caption && (
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-4 text-center text-xs font-medium text-white">
+                  {storyViewer.story.caption}
+                </div>
+              )}
+            </div>
+
+            {!storyViewer.isSelf && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!storyReplyText.trim()) return;
+                  await sendDirectMessage({
+                    senderId: userId,
+                    senderName,
+                    recipientId: storyViewer.ownerId,
+                    recipientName: storyViewer.name,
+                    body: `Replied to story: ${storyReplyText.trim()}`,
+                  });
+                  setStoryReplyText("");
+                  setStoryViewer(null);
+                  setSelectedPeerId(storyViewer.ownerId);
+                  toast.success("Reply sent!");
+                }}
+                className="flex items-center gap-2"
+              >
+                <input
+                  type="text"
+                  value={storyReplyText}
+                  onChange={(e) => setStoryReplyText(e.target.value)}
+                  placeholder={`Reply to ${storyViewer.name}...`}
+                  className="flex-1 rounded-full bg-white/10 px-4 py-2 text-xs text-white placeholder:text-white/50 outline-none focus:bg-white/15"
+                />
+                <button
+                  type="submit"
+                  disabled={!storyReplyText.trim()}
+                  className="grid size-9 place-items-center rounded-full bg-[#2C6BED] text-white disabled:opacity-50"
+                >
+                  <Send className="size-4" />
+                </button>
+              </form>
+            )}
           </div>
         </div>
       )}
