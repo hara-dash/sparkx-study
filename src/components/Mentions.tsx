@@ -159,11 +159,13 @@ function DmAvatar({
   name,
   sizeClass = "size-10",
   textClass = "text-xs",
+  accentHex = "#7C3AED",
 }: {
   photoPath?: string;
   name: string;
   sizeClass?: string;
   textClass?: string;
+  accentHex?: string;
 }) {
   const { data: resolved } = useMediaUrl(photoPath);
   const src = resolved || (photoPath && /^(https?:|data:|\/)/.test(photoPath) ? photoPath : undefined);
@@ -178,7 +180,8 @@ function DmAvatar({
   }
   return (
     <div
-      className={`grid ${sizeClass} shrink-0 place-items-center rounded-full bg-brand/15 ${textClass} font-black text-brand`}
+      style={{ backgroundColor: `${accentHex}22`, color: accentHex }}
+      className={`grid ${sizeClass} shrink-0 place-items-center rounded-full ${textClass} font-black`}
     >
       {initials(name)}
     </div>
@@ -836,7 +839,8 @@ export function PrivateInbox({ userId }: { userId: string }) {
               <button
                 type="button"
                 onClick={() => setShowHandleEditor((v) => !v)}
-                className="truncate rounded-full bg-muted/80 hover:bg-muted px-2 py-0.5 text-[10px] font-bold text-brand transition"
+                style={{ color: dmTheme.accentHex }}
+                className="truncate rounded-full bg-muted/80 hover:bg-muted px-2 py-0.5 text-[10px] font-bold transition"
                 title="Set or change your @username tag"
               >
                 {myHandle ? `@${myHandle}` : "Set @tag"}
@@ -969,9 +973,12 @@ export function PrivateInbox({ userId }: { userId: string }) {
                     : "border border-dashed border-border"
                 }`}
               >
-                <DmAvatar photoPath={myDmPhotos[0]} name={senderName} sizeClass="size-9" textClass="text-[11px]" />
+                <DmAvatar photoPath={myDmPhotos[0]} name={senderName} sizeClass="size-9" textClass="text-[11px]" accentHex={dmTheme.accentHex} />
                 {!myDmStory && (
-                  <span className="absolute -bottom-0.5 -right-0.5 grid size-4 place-items-center rounded-full bg-brand text-white ring-2 ring-card">
+                  <span
+                    style={{ backgroundColor: dmTheme.accentHex }}
+                    className="absolute -bottom-0.5 -right-0.5 grid size-4 place-items-center rounded-full text-white ring-2 ring-card"
+                  >
                     <Plus className="size-2.5" />
                   </span>
                 )}
@@ -1134,6 +1141,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                       name={shownName}
                       sizeClass="size-10"
                       textClass="text-xs"
+                      accentHex={dmTheme.accentHex}
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
@@ -1217,6 +1225,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                       name={activeThread.peerName}
                       sizeClass="size-8"
                       textClass="text-xs"
+                      accentHex={dmTheme.accentHex}
                     />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold text-foreground leading-tight flex items-center gap-1.5">
