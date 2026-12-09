@@ -7,7 +7,6 @@ import {
   Download,
   Eye,
   Flame,
-  HardDrive,
   Image as ImageIcon,
   Lock,
   MessageSquare,
@@ -17,8 +16,10 @@ import {
   Reply,
   Search,
   Send,
+  ShieldCheck,
   Smile,
   Square,
+  SquarePen,
   Sticker,
   Trash2,
   Upload,
@@ -50,11 +51,12 @@ import { toast } from "sonner";
 
 export type Mention = { id: string; name: string };
 
+const DM_PRIVACY_SEEN_PREFIX = "sparkx_dm_privacy_notice_v1_";
 const QUICK_REACTIONS = ["❤️", "😂", "😮", "😢", "🙏", "🔥", "👍"];
 const QUICK_EMOJIS = ["😀", "😂", "🥹", "🔥", "💯", "🎉", "❤️", "🙏", "👏", "📚", "⚡", "🐾"];
 const MIMO_STICKERS = [
-  { id: "excited", label: "Hyped Mimo", url: "/assets/mascot/mimo_excited.jpg" },
-  { id: "chai", label: "Chai Break", url: "/assets/mascot/mimo_chai.jpg" },
+  { id: "excited", label: "Hyped", url: "/assets/mascot/mimo_excited.jpg" },
+  { id: "chai", label: "Chai", url: "/assets/mascot/mimo_chai.jpg" },
   { id: "welcome", label: "Hi!", url: "/assets/mascot/mimo_welcome.jpg" },
   { id: "sleep", label: "Sleepy", url: "/assets/mascot/mimo_sleeping_sticker.png" },
 ];
@@ -102,9 +104,9 @@ function DmMediaImage({ path, alt, className }: { path?: string; alt: string; cl
   const { data: resolved } = useMediaUrl(path);
   const src = resolved || (path && /^(https?:|data:|\/)/.test(path) ? path : undefined);
   if (!src) {
-    return <div className="h-36 w-48 animate-pulse rounded-xl bg-muted/60" />;
+    return <div className="h-36 w-48 animate-pulse rounded-2xl bg-muted/60" />;
   }
-  return <img src={src} alt={alt} className={className || "max-h-60 w-auto rounded-xl object-cover"} />;
+  return <img src={src} alt={alt} className={className || "max-h-64 w-auto rounded-2xl object-cover"} />;
 }
 
 async function fileToDataUrl(file: Blob): Promise<string> {
@@ -118,14 +120,17 @@ async function fileToDataUrl(file: Blob): Promise<string> {
 
 function DmTick({ status }: { status?: LocalDmMessage["status"] }) {
   if (status === "read") {
-    return <CheckCheck className="size-3.5 text-sky-400" aria-label="Read" />;
+    return <CheckCheck className="size-3.5 text-sky-200" aria-label="Read" />;
   }
   if (status === "delivered") {
-    return <CheckCheck className="size-3.5 opacity-75" aria-label="Delivered" />;
+    return <CheckCheck className="size-3.5 opacity-80" aria-label="Delivered" />;
   }
-  return <Check className="size-3.5 opacity-70" aria-label="Sent" />;
+  return <Check className="size-3.5 opacity-75" aria-label="Sent" />;
 }
 
+/**
+ * Signal-inspired minimalist 2-pane Direct Messenger.
+ */
 export function PrivateInbox({ userId }: { userId: string }) {
   const { user } = useUser();
   const qc = useQueryClient();
@@ -141,10 +146,19 @@ export function PrivateInbox({ userId }: { userId: string }) {
   const [attachOpen, setAttachOpen] = useState(false);
   const [gifUrlInput, setGifUrlInput] = useState("");
   const [viewOnceModal, setViewOnceModal] = useState<{ msgId: string; mediaUrl: string; senderName: string } | null>(null);
-  const [showBackupPanel, setShowBackupPanel] = useState(false);
+  const [sidebarMenuOpen, setSidebarMenuOpen] = useState(false);
+  const [chatMenuOpen, setChatMenuOpen] = useState(false);
   const [backupMeta, setBackupMeta] = useState(() => getDmBackupMeta(userId));
   const [recording, setRecording] = useState(false);
   const [recordSecs, setRecordSecs] = useState(0);
+  const [privacyModalOpen, setPrivacyModalOpen] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return window.localStorage.getItem(`${DM_PRIVACY_SEEN_PREFIX}${userId}`) !== "1";
+    } catch {
+      return false;
+    }
+  });
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
@@ -219,6 +233,13 @@ export function PrivateInbox({ userId }: { userId: string }) {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [activeThread?.messages.length]);
+
+  const dismissPrivacyNotice = () => {
+    try {
+      window.localStorage.setItem(`${DM_PRIVACY_SEEN_PREFIX}${userId}`, "1");
+    } catch {}
+    setPrivacyModalOpen(false);
+  };
 
   const senderName = (user?.user_metadata?.display_name as string | undefined) || "Community Student";
 
@@ -316,9 +337,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
 
   const stopRecording = (cancel = false) => {
     if (!recorderRef.current) return;
-    if (cancel) {
-      audioChunksRef.current = [];
-    }
+    if (cancel) audioChunksRef.current = [];
     try {
       recorderRef.current.stop();
     } catch {
@@ -346,19 +365,21 @@ export function PrivateInbox({ userId }: { userId: string }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `sparkx-dm-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `sparkx-chats-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success("Chat backup downloaded!");
+    setSidebarMenuOpen(false);
+    toast.success("Chat backup saved!");
   };
 
   const handleRestoreFile = async (file: File | undefined) => {
     if (!file) return;
+    setSidebarMenuOpen(false);
     try {
       const text = await file.text();
       const count = importDmBackupJson(userId, text);
       setThreads(getLocalDmThreads(userId));
-      toast.success(`Restored ${count} message${count === 1 ? "" : "s"}!`);
+      toast.success(`Restored ${count} message${count === 1 ? "" : "s"}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not restore backup");
     }
@@ -381,143 +402,149 @@ export function PrivateInbox({ userId }: { userId: string }) {
   };
 
   return (
-    <div className="rounded-3xl border border-border/80 bg-card shadow-sm overflow-hidden">
-      {/* Top Messenger Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 bg-muted/30 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <div className="grid size-8 place-items-center rounded-xl bg-brand/15 text-brand">
-            <Lock className="size-4" />
-          </div>
-          <div>
-            <h2 className="font-display text-sm sm:text-base font-black text-foreground leading-tight">
-              Messages
-            </h2>
-            <p className="text-[10px] text-muted-foreground font-medium">
-              Private 1-on-1 study chats
-            </p>
-          </div>
-        </div>
+    <div className="rounded-3xl border border-border/60 bg-card/95 shadow-sm overflow-hidden">
+      {/* Hidden backup file input */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json,application/json"
+        className="hidden"
+        onChange={(e) => void handleRestoreFile(e.target.files?.[0])}
+      />
 
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setShowBackupPanel((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition ${
-              showBackupPanel
-                ? "border-brand bg-brand/10 text-brand"
-                : "border-border bg-background/70 text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <HardDrive className="size-3.5" />
-            <span>Backup</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowNewChat((v) => !v)}
-            className="inline-flex items-center gap-1 rounded-xl bg-brand px-3 py-1.5 text-[11px] font-black text-cream hover:opacity-90 transition"
-          >
-            <Plus className="size-3.5" /> New Chat
-          </button>
-        </div>
-      </div>
-
-      {/* Optional Backup Drawer */}
-      {showBackupPanel && (
-        <div className="border-b border-border/70 bg-brand/5 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-xs font-extrabold text-foreground">Chat Backup</p>
-            <p className="text-[11px] text-muted-foreground">
-              Save a copy of your chats or restore them anytime.
-              {backupMeta.lastBackupAt && ` Last backup: ${timeAgo(backupMeta.lastBackupAt)}.`}
-            </p>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleDownloadBackup}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-ink px-3 py-1.5 text-[11px] font-bold text-cream hover:opacity-90 transition"
-            >
-              <Download className="size-3.5" /> Export
-            </button>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3 py-1.5 text-[11px] font-bold text-foreground hover:bg-muted transition"
-            >
-              <Upload className="size-3.5" /> Restore
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".json,application/json"
-              className="hidden"
-              onChange={(e) => void handleRestoreFile(e.target.files?.[0])}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* New Chat Picker */}
-      {showNewChat && (
-        <div className="border-b border-border/70 bg-muted/20 p-3 space-y-2">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-            <input
-              type="text"
-              value={peopleSearch}
-              onChange={(e) => setPeopleSearch(e.target.value)}
-              placeholder="Search a student by name to start a chat..."
-              autoFocus
-              className="w-full rounded-xl border border-border bg-background pl-8 pr-3 py-2 text-xs font-medium outline-none focus:border-brand"
-            />
-          </div>
-          {peopleQuery.data && peopleQuery.data.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {peopleQuery.data.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => startChatWith(p)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-bold hover:border-brand hover:text-brand transition"
-                >
-                  <span className="grid size-5 place-items-center rounded-full bg-brand/15 text-[10px] font-black text-brand">
-                    {initials(p.display_name)}
-                  </span>
-                  {p.display_name}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* 2-Pane Messenger Layout */}
-      <div className="grid md:grid-cols-[260px_minmax(0,1fr)] min-h-[440px] max-h-[68dvh]">
-        {/* Left Pane: Conversation List */}
+      {/* Signal-style Clean 2-Pane Messenger */}
+      <div className="grid md:grid-cols-[290px_minmax(0,1fr)] min-h-[500px] h-[72dvh] max-h-[760px]">
+        {/* Left Sidebar: Chats List */}
         <aside
-          className={`border-r border-border/70 flex flex-col bg-muted/15 ${
+          className={`flex flex-col border-r border-border/50 bg-background/40 ${
             activeThread ? "hidden md:flex" : "flex"
           }`}
         >
-          <div className="p-2.5 border-b border-border/60">
+          {/* Signal Sidebar Header */}
+          <div className="flex items-center justify-between px-4 pt-4 pb-2.5">
+            <h2 className="font-display text-lg font-black tracking-tight text-foreground">
+              Chats
+            </h2>
+            <div className="relative flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setShowNewChat((v) => !v)}
+                aria-label="New message"
+                title="New message"
+                className="grid size-8 place-items-center rounded-full text-foreground/80 hover:bg-muted transition"
+              >
+                <SquarePen className="size-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setSidebarMenuOpen((v) => !v)}
+                aria-label="Chat options"
+                className="grid size-8 place-items-center rounded-full text-foreground/80 hover:bg-muted transition"
+              >
+                <MoreVertical className="size-4" />
+              </button>
+
+              {sidebarMenuOpen && (
+                <div className="absolute right-0 top-10 z-30 w-48 rounded-2xl border border-border/70 bg-card p-1.5 shadow-xl space-y-0.5">
+                  <button
+                    type="button"
+                    onClick={handleDownloadBackup}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold hover:bg-muted transition"
+                  >
+                    <Download className="size-3.5 text-muted-foreground" />
+                    Export chat backup
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold hover:bg-muted transition"
+                  >
+                    <Upload className="size-3.5 text-muted-foreground" />
+                    Restore from backup
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSidebarMenuOpen(false);
+                      setPrivacyModalOpen(true);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold hover:bg-muted transition"
+                  >
+                    <ShieldCheck className="size-3.5 text-muted-foreground" />
+                    Privacy info
+                  </button>
+                  {backupMeta.lastBackupAt && (
+                    <p className="px-3 py-1 text-[10px] text-muted-foreground">
+                      Saved {timeAgo(backupMeta.lastBackupAt)}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Search Pill */}
+          <div className="px-3 pb-2.5">
             <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search chats..."
-                className="w-full rounded-xl bg-background/80 border border-border/70 pl-8 pr-2.5 py-1.5 text-xs outline-none focus:border-brand"
+                placeholder="Search"
+                className="w-full rounded-full bg-muted/60 pl-8 pr-3 py-1.5 text-xs outline-none placeholder:text-muted-foreground/70 focus:bg-muted focus:ring-1 focus:ring-border"
               />
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y divide-border/40">
+          {/* Inline New Chat Picker */}
+          {showNewChat && (
+            <div className="mx-3 mb-2 rounded-2xl border border-border/60 bg-card p-2.5 space-y-2 shadow-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-muted-foreground">New message</span>
+                <button
+                  type="button"
+                  onClick={() => setShowNewChat(false)}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
+              <input
+                type="text"
+                value={peopleSearch}
+                onChange={(e) => setPeopleSearch(e.target.value)}
+                placeholder="Type a student's name..."
+                autoFocus
+                className="w-full rounded-xl bg-muted/50 px-3 py-1.5 text-xs outline-none focus:ring-1 focus:ring-brand/50"
+              />
+              {peopleQuery.data && peopleQuery.data.length > 0 && (
+                <div className="max-h-36 overflow-y-auto space-y-1">
+                  {peopleQuery.data.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => startChatWith(p)}
+                      className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-xs font-semibold hover:bg-muted transition"
+                    >
+                      <span className="grid size-6 place-items-center rounded-full bg-[#2C6BED]/15 text-[10px] font-black text-[#2C6BED]">
+                        {initials(p.display_name)}
+                      </span>
+                      <span className="truncate">{p.display_name}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Thread Rows */}
+          <div className="flex-1 overflow-y-auto px-2 pb-2 space-y-0.5">
             {filteredThreads.length === 0 ? (
-              <div className="p-6 text-center text-xs text-muted-foreground space-y-2">
-                <MessageSquare className="size-6 mx-auto text-brand/40" />
-                <p className="font-bold text-foreground">No chats yet</p>
-                <p className="text-[11px]">Tap New Chat above to message someone privately.</p>
+              <div className="flex flex-col items-center justify-center py-14 px-4 text-center text-muted-foreground">
+                <MessageSquare className="size-6 opacity-35 mb-2" />
+                <p className="text-xs font-semibold text-foreground/80">No conversations</p>
+                <p className="mt-0.5 text-[11px]">Tap the compose icon above to start chatting.</p>
               </div>
             ) : (
               filteredThreads.map((t) => {
@@ -528,16 +555,16 @@ export function PrivateInbox({ userId }: { userId: string }) {
                     key={t.peerId}
                     type="button"
                     onClick={() => setSelectedPeerId(t.peerId)}
-                    className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-left transition ${
-                      isSelected ? "bg-brand/12 border-l-2 border-l-brand" : "hover:bg-muted/50"
+                    className={`w-full flex items-center gap-3 rounded-2xl px-2.5 py-2.5 text-left transition ${
+                      isSelected ? "bg-muted/80" : "hover:bg-muted/40"
                     }`}
                   >
-                    <div className="grid size-9 shrink-0 place-items-center rounded-full bg-brand/15 text-xs font-black text-brand">
+                    <div className="grid size-10 shrink-0 place-items-center rounded-full bg-[#2C6BED]/15 text-xs font-black text-[#2C6BED]">
                       {initials(t.peerName)}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="truncate text-xs font-extrabold text-foreground">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-[13px] font-bold text-foreground">
                           {t.peerName}
                         </span>
                         {last && (
@@ -549,7 +576,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                       <p className="truncate text-[11px] text-muted-foreground mt-0.5">
                         {last
                           ? `${last.senderId === userId ? "You: " : ""}${getDmPreviewText(last)}`
-                          : "Start a conversation..."}
+                          : "Start a chat"}
                       </p>
                     </div>
                   </button>
@@ -559,63 +586,85 @@ export function PrivateInbox({ userId }: { userId: string }) {
           </div>
         </aside>
 
-        {/* Right Pane: Active Chat Box */}
-        <section className={`flex flex-col min-h-0 relative ${activeThread ? "flex" : "hidden md:flex"}`}>
+        {/* Right Pane: Signal Conversation Canvas */}
+        <section className={`flex flex-col min-h-0 relative bg-background/20 ${activeThread ? "flex" : "hidden md:flex"}`}>
           {!activeThread ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-muted-foreground">
-              <div className="grid size-12 place-items-center rounded-2xl bg-brand/10 text-brand mb-3">
-                <MessageSquare className="size-6" />
+              <div className="grid size-14 place-items-center rounded-full bg-muted/60 text-foreground/60 mb-3">
+                <Lock className="size-6" />
               </div>
-              <p className="text-sm font-black text-foreground">Your Private Chats</p>
-              <p className="mt-1 max-w-xs text-xs">
-                Select a conversation on the left or click <strong>New Chat</strong> to message someone.
+              <p className="text-sm font-bold text-foreground">No chat selected</p>
+              <p className="mt-1 max-w-xs text-xs text-muted-foreground">
+                Pick a conversation or start a new private message.
               </p>
             </div>
           ) : (
             <>
-              {/* Active Chat Header */}
-              <div className="flex items-center justify-between gap-2 border-b border-border/70 px-3.5 py-2.5 bg-card">
+              {/* Signal Chat Header */}
+              <div className="flex items-center justify-between gap-2 border-b border-border/50 px-4 py-2.5 bg-card/90 backdrop-blur-sm">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <button
                     type="button"
                     onClick={() => setSelectedPeerId(null)}
-                    className="md:hidden rounded-lg p-1 text-muted-foreground hover:bg-muted"
+                    className="md:hidden rounded-full p-1.5 text-muted-foreground hover:bg-muted"
                     aria-label="Back to chats"
                   >
                     <ArrowLeft className="size-4" />
                   </button>
-                  <div className="grid size-8 shrink-0 place-items-center rounded-full bg-brand/15 text-xs font-black text-brand">
+                  <div className="grid size-8 shrink-0 place-items-center rounded-full bg-[#2C6BED]/15 text-xs font-black text-[#2C6BED]">
                     {initials(activeThread.peerName)}
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-black text-foreground">
+                    <p className="truncate text-sm font-bold text-foreground leading-tight">
                       {activeThread.peerName}
                     </p>
-                    <p className="text-[10px] text-emerald-500 font-semibold">
-                      Private chat
+                    <p className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+                      <Lock className="size-2.5" /> End-to-device private
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  title="Clear this chat"
-                  onClick={() => {
-                    deleteLocalDmThread(userId, activeThread.peerId);
-                    setSelectedPeerId(null);
-                    setThreads(getLocalDmThreads(userId));
-                    toast.success("Chat cleared");
-                  }}
-                  className="rounded-lg p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition"
-                >
-                  <Trash2 className="size-3.5" />
-                </button>
+
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setChatMenuOpen((v) => !v)}
+                    aria-label="Conversation menu"
+                    className="grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted transition"
+                  >
+                    <MoreVertical className="size-4" />
+                  </button>
+                  {chatMenuOpen && (
+                    <div className="absolute right-0 top-9 z-30 w-44 rounded-2xl border border-border/70 bg-card p-1.5 shadow-xl">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setChatMenuOpen(false);
+                          deleteLocalDmThread(userId, activeThread.peerId);
+                          setSelectedPeerId(null);
+                          setThreads(getLocalDmThreads(userId));
+                          toast.success("Chat cleared");
+                        }}
+                        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-destructive hover:bg-destructive/10 transition"
+                      >
+                        <Trash2 className="size-3.5" /> Clear conversation
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
 
-              {/* Chat Bubbles */}
-              <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-muted/10">
+              {/* Signal Message Stream */}
+              <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
+                {/* Subtle Signal-style privacy pill */}
+                <div className="flex justify-center pb-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-muted/60 px-3 py-1 text-[10px] font-medium text-muted-foreground">
+                    <Lock className="size-2.5" /> Messages are private &amp; kept on your device
+                  </span>
+                </div>
+
                 {activeThread.messages.length === 0 ? (
                   <p className="py-10 text-center text-xs text-muted-foreground">
-                    Say hi to {activeThread.peerName}! 👋
+                    Say hello to {activeThread.peerName} 👋
                   </p>
                 ) : (
                   activeThread.messages.map((m) => {
@@ -626,17 +675,17 @@ export function PrivateInbox({ userId }: { userId: string }) {
 
                     return (
                       <div key={m.id} className={`group flex flex-col ${isMine ? "items-end" : "items-start"}`}>
-                        <div className={`relative flex items-end gap-1.5 max-w-[85%] ${isMine ? "flex-row-reverse" : "flex-row"}`}>
-                          {/* Bubble */}
+                        <div className={`relative flex items-end gap-1 max-w-[82%] ${isMine ? "flex-row-reverse" : "flex-row"}`}>
+                          {/* Signal Bubble */}
                           <div
-                            className={`rounded-2xl px-3.5 py-2 text-xs shadow-xs ${
+                            className={`px-3.5 py-2 text-[13px] ${
                               m.deletedForEveryone
-                                ? "bg-muted/60 border border-border/50 text-muted-foreground italic"
+                                ? "rounded-2xl bg-muted/50 border border-border/50 text-muted-foreground italic text-xs"
                                 : kind === "sticker"
-                                  ? "bg-transparent shadow-none p-1"
+                                  ? "bg-transparent p-0.5"
                                   : isMine
-                                    ? "bg-brand text-cream rounded-br-sm"
-                                    : "bg-card border border-border/70 text-foreground rounded-bl-sm"
+                                    ? "rounded-[18px] rounded-br-[4px] bg-[#2C6BED] text-white shadow-xs"
+                                    : "rounded-[18px] rounded-bl-[4px] bg-muted/85 text-foreground"
                             }`}
                           >
                             {/* Quoted Reply */}
@@ -644,8 +693,8 @@ export function PrivateInbox({ userId }: { userId: string }) {
                               <div
                                 className={`mb-1.5 rounded-xl border-l-2 px-2.5 py-1 text-[11px] ${
                                   isMine
-                                    ? "border-cream/70 bg-black/15 text-cream/90"
-                                    : "border-brand bg-muted/60 text-muted-foreground"
+                                    ? "border-white/75 bg-black/15 text-white/90"
+                                    : "border-[#2C6BED] bg-background/60 text-muted-foreground"
                                 }`}
                               >
                                 <p className="font-bold text-[10px]">{m.replyTo.senderName}</p>
@@ -675,40 +724,40 @@ export function PrivateInbox({ userId }: { userId: string }) {
                               </div>
                             ) : kind === "view_once_image" ? (
                               m.viewedOnce ? (
-                                <span className="inline-flex items-center gap-1.5 opacity-75 italic">
-                                  <Eye className="size-3.5" /> Photo opened
+                                <span className="inline-flex items-center gap-1.5 opacity-75 italic text-xs">
+                                  <Eye className="size-3.5" /> Opened
                                 </span>
                               ) : isMine ? (
-                                <span className="inline-flex items-center gap-1.5 font-semibold">
+                                <span className="inline-flex items-center gap-1.5 font-medium text-xs">
                                   <Flame className="size-3.5" /> Photo (View once)
                                 </span>
                               ) : (
                                 <button
                                   type="button"
                                   onClick={() => openViewOnce(m)}
-                                  className="inline-flex items-center gap-1.5 rounded-full bg-brand/15 px-2.5 py-1 text-xs font-bold text-brand hover:bg-brand/25 transition"
+                                  className="inline-flex items-center gap-1.5 rounded-full bg-[#2C6BED]/15 px-2.5 py-1 text-xs font-bold text-[#2C6BED] hover:bg-[#2C6BED]/25 transition"
                                 >
-                                  <Flame className="size-3.5" /> View once photo
+                                  <Flame className="size-3.5" /> View photo
                                 </button>
                               )
                             ) : kind === "audio" ? (
                               <div className="flex items-center gap-2">
                                 <audio controls src={m.mediaUrl} className="h-8 max-w-[200px]" />
                                 {m.audioDurationSec ? (
-                                  <span className="text-[10px] opacity-75">{m.audioDurationSec}s</span>
+                                  <span className="text-[10px] opacity-80">{m.audioDurationSec}s</span>
                                 ) : null}
                               </div>
                             ) : (
-                              <p className="break-words whitespace-pre-wrap leading-relaxed">{m.body}</p>
+                              <p className="break-words whitespace-pre-wrap leading-snug">{m.body}</p>
                             )}
 
-                            {/* Timestamp & WhatsApp Ticks */}
+                            {/* Timestamp & Ticks */}
                             <div
                               className={`mt-1 flex items-center justify-end gap-1 text-[9px] ${
                                 kind === "sticker"
                                   ? "text-muted-foreground"
                                   : isMine
-                                    ? "text-cream/80"
+                                    ? "text-white/75"
                                     : "text-muted-foreground"
                               }`}
                             >
@@ -717,12 +766,12 @@ export function PrivateInbox({ userId }: { userId: string }) {
                             </div>
                           </div>
 
-                          {/* Hover/Tap Action Trigger */}
+                          {/* Subtle hover action button */}
                           {!m.deletedForEveryone && (
                             <button
                               type="button"
                               onClick={() => setActiveMenuMsgId(menuOpen ? null : m.id)}
-                              className="opacity-60 sm:opacity-0 group-hover:opacity-100 rounded-full p-1 text-muted-foreground hover:bg-muted transition shrink-0"
+                              className="opacity-50 sm:opacity-0 group-hover:opacity-100 rounded-full p-1 text-muted-foreground hover:bg-muted transition shrink-0"
                               aria-label="Message actions"
                             >
                               <MoreVertical className="size-3.5" />
@@ -730,7 +779,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                           )}
                         </div>
 
-                        {/* Emoji Reaction Chips */}
+                        {/* Emoji Reactions */}
                         {reactionEntries.length > 0 && (
                           <div className="mt-0.5 flex flex-wrap gap-1 px-1">
                             {reactionEntries.map(([uid, emoji]) => (
@@ -738,7 +787,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                                 key={uid}
                                 type="button"
                                 onClick={() => void toggleDmReaction(userId, activeThread.peerId, m.id, emoji)}
-                                className="rounded-full border border-border/70 bg-card px-1.5 py-0.5 text-[11px] shadow-xs hover:scale-110 transition"
+                                className="rounded-full border border-border/60 bg-card px-1.5 py-0.5 text-[11px] shadow-xs hover:scale-110 transition"
                               >
                                 {emoji}
                               </button>
@@ -746,10 +795,10 @@ export function PrivateInbox({ userId }: { userId: string }) {
                           </div>
                         )}
 
-                        {/* Quick Action Menu (React, Reply, Delete for me / everyone) */}
+                        {/* Quick Action Menu */}
                         {menuOpen && (
-                          <div className="mt-1 z-20 rounded-2xl border border-border bg-card p-2 shadow-lg space-y-1.5">
-                            <div className="flex items-center gap-1 border-b border-border/60 pb-1.5">
+                          <div className="mt-1 z-20 rounded-2xl border border-border/70 bg-card p-2 shadow-xl space-y-1.5">
+                            <div className="flex items-center gap-1 border-b border-border/50 pb-1.5">
                               {QUICK_REACTIONS.map((emoji) => (
                                 <button
                                   key={emoji}
@@ -776,7 +825,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                                   });
                                   setActiveMenuMsgId(null);
                                 }}
-                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold hover:bg-muted"
+                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold hover:bg-muted"
                               >
                                 <Reply className="size-3" /> Reply
                               </button>
@@ -786,7 +835,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                                   deleteMessageForMe(userId, activeThread.peerId, m.id);
                                   setActiveMenuMsgId(null);
                                 }}
-                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-muted-foreground hover:bg-muted"
+                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-muted-foreground hover:bg-muted"
                               >
                                 <Trash2 className="size-3" /> Delete for me
                               </button>
@@ -797,7 +846,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                                     void deleteMessageForEveryone(userId, activeThread.peerId, m.id);
                                     setActiveMenuMsgId(null);
                                   }}
-                                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-destructive hover:bg-destructive/10"
+                                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-destructive hover:bg-destructive/10"
                                 >
                                   <Trash2 className="size-3" /> Delete for everyone
                                 </button>
@@ -814,9 +863,9 @@ export function PrivateInbox({ userId }: { userId: string }) {
 
               {/* Reply Preview Bar */}
               {replyingTo && (
-                <div className="flex items-center justify-between gap-2 border-t border-border/60 bg-muted/40 px-3 py-1.5 text-xs">
-                  <div className="min-w-0 border-l-2 border-brand pl-2">
-                    <p className="text-[10px] font-extrabold text-brand">Replying to {replyingTo.senderName}</p>
+                <div className="flex items-center justify-between gap-2 border-t border-border/50 bg-muted/30 px-4 py-1.5 text-xs">
+                  <div className="min-w-0 border-l-2 border-[#2C6BED] pl-2.5">
+                    <p className="text-[10px] font-bold text-[#2C6BED]">Replying to {replyingTo.senderName}</p>
                     <p className="truncate text-[11px] text-muted-foreground">{replyingTo.preview}</p>
                   </div>
                   <button
@@ -829,9 +878,9 @@ export function PrivateInbox({ userId }: { userId: string }) {
                 </div>
               )}
 
-              {/* Emoji / Sticker / GIF Picker Drawer */}
+              {/* Emoji / Sticker / GIF Picker */}
               {pickerTab !== "closed" && (
-                <div className="border-t border-border/70 bg-card p-2.5 space-y-2">
+                <div className="border-t border-border/50 bg-card p-3 space-y-2">
                   <div className="flex items-center justify-between">
                     <div className="flex gap-1">
                       {(["emoji", "sticker", "gif"] as const).map((t) => (
@@ -839,8 +888,8 @@ export function PrivateInbox({ userId }: { userId: string }) {
                           key={t}
                           type="button"
                           onClick={() => setPickerTab(t)}
-                          className={`rounded-lg px-2.5 py-1 text-[11px] font-bold capitalize transition ${
-                            pickerTab === t ? "bg-brand text-cream" : "text-muted-foreground hover:bg-muted"
+                          className={`rounded-full px-3 py-1 text-[11px] font-bold capitalize transition ${
+                            pickerTab === t ? "bg-[#2C6BED] text-white" : "text-muted-foreground hover:bg-muted"
                           }`}
                         >
                           {t === "gif" ? "GIF" : `${t}s`}
@@ -878,10 +927,10 @@ export function PrivateInbox({ userId }: { userId: string }) {
                           key={st.id}
                           type="button"
                           onClick={() => void sendMut.mutateAsync({ kind: "sticker", body: st.label, mediaUrl: st.url })}
-                          className="flex flex-col items-center gap-1 rounded-xl border border-border/60 p-1.5 hover:border-brand transition"
+                          className="flex flex-col items-center gap-1 rounded-2xl border border-border/50 p-1.5 hover:border-[#2C6BED] transition"
                         >
                           <img src={st.url} alt={st.label} className="size-12 rounded-xl object-cover" />
-                          <span className="text-[9px] font-bold text-muted-foreground truncate w-full text-center">{st.label}</span>
+                          <span className="text-[9px] font-semibold text-muted-foreground truncate w-full text-center">{st.label}</span>
                         </button>
                       ))}
                     </div>
@@ -895,7 +944,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                             key={g.url}
                             type="button"
                             onClick={() => void sendMut.mutateAsync({ kind: "gif", body: g.label, mediaUrl: g.url })}
-                            className="overflow-hidden rounded-xl border border-border/60 hover:border-brand transition"
+                            className="overflow-hidden rounded-xl border border-border/50 hover:border-[#2C6BED] transition"
                           >
                             <img src={g.url} alt={g.label} className="h-16 w-full object-cover" />
                           </button>
@@ -907,7 +956,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                           value={gifUrlInput}
                           onChange={(e) => setGifUrlInput(e.target.value)}
                           placeholder="Or paste GIF image URL..."
-                          className="flex-1 rounded-lg border border-border bg-background px-2.5 py-1 text-[11px] outline-none focus:border-brand"
+                          className="flex-1 rounded-full border border-border bg-background px-3 py-1 text-[11px] outline-none focus:border-[#2C6BED]"
                         />
                         <button
                           type="button"
@@ -916,7 +965,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                             void sendMut.mutateAsync({ kind: "gif", body: "GIF", mediaUrl: gifUrlInput.trim() });
                             setGifUrlInput("");
                           }}
-                          className="rounded-lg bg-brand px-2.5 py-1 text-[11px] font-bold text-cream disabled:opacity-50"
+                          className="rounded-full bg-[#2C6BED] px-3 py-1 text-[11px] font-bold text-white disabled:opacity-50"
                         >
                           Send
                         </button>
@@ -926,22 +975,22 @@ export function PrivateInbox({ userId }: { userId: string }) {
                 </div>
               )}
 
-              {/* Attach Menu Popover */}
+              {/* Attach Menu */}
               {attachOpen && (
-                <div className="border-t border-border/70 bg-card px-3 py-2 flex flex-wrap items-center gap-2">
+                <div className="border-t border-border/50 bg-card px-4 py-2 flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => photoInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-muted/60 px-3 py-1.5 text-xs font-bold hover:bg-muted transition"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-muted/70 px-3 py-1.5 text-xs font-semibold hover:bg-muted transition"
                   >
-                    <ImageIcon className="size-3.5 text-brand" /> Photo
+                    <ImageIcon className="size-3.5 text-[#2C6BED]" /> Photo
                   </button>
                   <button
                     type="button"
                     onClick={() => viewOnceInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-muted/60 px-3 py-1.5 text-xs font-bold hover:bg-muted transition"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-muted/70 px-3 py-1.5 text-xs font-semibold hover:bg-muted transition"
                   >
-                    <Flame className="size-3.5 text-amber-500" /> 1-Time View Photo
+                    <Flame className="size-3.5 text-amber-500" /> 1-Time View
                   </button>
                   <button
                     type="button"
@@ -949,7 +998,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                       setAttachOpen(false);
                       setPickerTab("sticker");
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-muted/60 px-3 py-1.5 text-xs font-bold hover:bg-muted transition"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-muted/70 px-3 py-1.5 text-xs font-semibold hover:bg-muted transition"
                   >
                     <Sticker className="size-3.5 text-emerald-500" /> Sticker
                   </button>
@@ -977,25 +1026,25 @@ export function PrivateInbox({ userId }: { userId: string }) {
                 }}
               />
 
-              {/* Minimalistic WhatsApp-style Composer */}
+              {/* Signal Floating Pill Composer */}
               {recording ? (
-                <div className="flex items-center justify-between gap-2 border-t border-border/70 px-3 py-2.5 bg-card">
+                <div className="flex items-center justify-between gap-2 px-4 py-3 bg-card/80">
                   <div className="flex items-center gap-2 text-xs font-bold text-rose-500">
                     <span className="size-2.5 rounded-full bg-rose-500 animate-pulse" />
-                    Recording voice note… {recordSecs}s
+                    Recording… {recordSecs}s
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => stopRecording(true)}
-                      className="rounded-full border border-border px-3 py-1.5 text-xs font-bold text-muted-foreground hover:bg-muted"
+                      className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted"
                     >
                       Cancel
                     </button>
                     <button
                       type="button"
                       onClick={() => stopRecording(false)}
-                      className="inline-flex items-center gap-1 rounded-full bg-brand px-3.5 py-1.5 text-xs font-black text-cream"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#2C6BED] px-3.5 py-1.5 text-xs font-bold text-white"
                     >
                       <Square className="size-3 fill-current" /> Send
                     </button>
@@ -1007,35 +1056,35 @@ export function PrivateInbox({ userId }: { userId: string }) {
                     e.preventDefault();
                     if (draft.trim() && !sendMut.isPending) void sendMut.mutateAsync(undefined);
                   }}
-                  className="flex items-center gap-1.5 border-t border-border/70 p-2 bg-card"
+                  className="flex items-center gap-2 px-3 py-2.5 bg-card/80"
                 >
                   <button
                     type="button"
                     onClick={() => setAttachOpen((v) => !v)}
-                    aria-label="Attach photo or sticker"
+                    aria-label="Attach"
                     className={`grid size-9 shrink-0 place-items-center rounded-full transition ${
-                      attachOpen ? "bg-brand/15 text-brand" : "text-muted-foreground hover:bg-muted"
+                      attachOpen ? "bg-[#2C6BED]/15 text-[#2C6BED]" : "text-muted-foreground hover:bg-muted"
                     }`}
                   >
                     <Plus className="size-4" />
                   </button>
 
-                  <div className="flex flex-1 items-center rounded-full border border-border/80 bg-background px-3 py-1.5 focus-within:border-brand">
-                    <button
-                      type="button"
-                      onClick={() => setPickerTab((p) => (p === "closed" ? "emoji" : "closed"))}
-                      aria-label="Emoji, Stickers & GIFs"
-                      className="mr-2 text-muted-foreground hover:text-brand transition shrink-0"
-                    >
-                      <Smile className="size-4" />
-                    </button>
+                  <div className="flex flex-1 items-center rounded-full bg-muted/65 px-3.5 py-2 focus-within:bg-muted focus-within:ring-1 focus-within:ring-border">
                     <input
                       type="text"
                       value={draft}
                       onChange={(e) => setDraft(e.target.value)}
-                      placeholder={`Message ${activeThread.peerName}...`}
-                      className="w-full bg-transparent text-xs outline-none"
+                      placeholder="Message"
+                      className="w-full bg-transparent text-xs sm:text-[13px] outline-none placeholder:text-muted-foreground/70"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setPickerTab((p) => (p === "closed" ? "emoji" : "closed"))}
+                      aria-label="Emoji, Stickers & GIFs"
+                      className="ml-2 text-muted-foreground hover:text-foreground transition shrink-0"
+                    >
+                      <Smile className="size-4" />
+                    </button>
                   </div>
 
                   {draft.trim() ? (
@@ -1043,7 +1092,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                       type="submit"
                       disabled={sendMut.isPending}
                       aria-label="Send message"
-                      className="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-cream hover:opacity-90 disabled:opacity-50 transition"
+                      className="grid size-9 shrink-0 place-items-center rounded-full bg-[#2C6BED] text-white hover:opacity-90 disabled:opacity-50 transition"
                     >
                       <Send className="size-4" />
                     </button>
@@ -1052,8 +1101,8 @@ export function PrivateInbox({ userId }: { userId: string }) {
                       type="button"
                       onClick={() => void startRecording()}
                       aria-label="Record voice message"
-                      title="Record voice note"
-                      className="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-cream hover:opacity-90 transition"
+                      title="Voice message"
+                      className="grid size-9 shrink-0 place-items-center rounded-full bg-[#2C6BED] text-white hover:opacity-90 transition"
                     >
                       <Mic className="size-4" />
                     </button>
@@ -1064,6 +1113,49 @@ export function PrivateInbox({ userId }: { userId: string }) {
           )}
         </section>
       </div>
+
+      {/* One-Time Private & On-Device Messaging Popup */}
+      {privacyModalOpen && (
+        <div
+          className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="dm-privacy-title"
+        >
+          <div className="w-full max-w-sm rounded-3xl border border-border/70 bg-card p-5 shadow-2xl space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#2C6BED]/15 text-[#2C6BED]">
+                <ShieldCheck className="size-5" />
+              </div>
+              <div>
+                <h3 id="dm-privacy-title" className="font-display text-base font-black text-foreground">
+                  Private &amp; On-Device Chats
+                </h3>
+                <p className="text-[11px] text-muted-foreground">
+                  Built for your privacy
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2 text-xs leading-relaxed text-muted-foreground">
+              <p>
+                Your direct messages, photos, and voice notes are kept privately on your device — not stored in cloud chat logs.
+              </p>
+              <p>
+                Want to keep a copy when switching devices? Open the <strong className="text-foreground">⋮</strong> menu in Chats to export or restore a backup anytime.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={dismissPrivacyNotice}
+              className="w-full rounded-2xl bg-[#2C6BED] py-2.5 text-xs font-bold text-white hover:opacity-90 transition"
+            >
+              Got it
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 1-Time View Photo Fullscreen Modal */}
       {viewOnceModal && (
