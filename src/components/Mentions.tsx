@@ -208,10 +208,10 @@ export function PrivateInbox({ userId }: { userId: string }) {
           </div>
           <div>
             <h2 className="font-display text-sm sm:text-base font-black text-foreground leading-tight">
-              Direct Messages
+              Messages
             </h2>
             <p className="text-[10px] text-muted-foreground font-medium">
-              Stored privately on this device • Zero DB clutter
+              Private 1-on-1 study chats
             </p>
           </div>
         </div>
@@ -227,8 +227,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
             }`}
           >
             <HardDrive className="size-3.5" />
-            <span className="hidden sm:inline">Device &amp; Drive Backup</span>
-            <span className="sm:hidden">Backup</span>
+            <span>Backup</span>
           </button>
           <button
             type="button"
@@ -245,10 +244,10 @@ export function PrivateInbox({ userId }: { userId: string }) {
         <div className="border-b border-border/70 bg-brand/5 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-extrabold text-foreground">
-              Local-First Chat Storage &amp; Drive Backup
+              Chat Backup
             </p>
             <p className="text-[11px] text-muted-foreground">
-              Chats stay on your browser/device. Export a <code>.json</code> backup anytime to save in Google Drive or restore on another device.
+              Save a copy of your chats or restore them anytime.
               {backupMeta.lastBackupAt && ` Last backup: ${timeAgo(backupMeta.lastBackupAt)}.`}
             </p>
           </div>
@@ -413,7 +412,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                       {activeThread.peerName}
                     </p>
                     <p className="text-[10px] text-emerald-500 font-semibold">
-                      Local Device Chat
+                      Private chat
                     </p>
                   </div>
                 </div>
@@ -436,7 +435,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
               <div className="flex-1 overflow-y-auto p-3.5 space-y-2 bg-muted/10">
                 {activeThread.messages.length === 0 ? (
                   <p className="py-10 text-center text-xs text-muted-foreground">
-                    Say hi to {activeThread.peerName}! Messages are saved on your device.
+                    Say hi to {activeThread.peerName}! 👋
                   </p>
                 ) : (
                   activeThread.messages.map((m) => {
