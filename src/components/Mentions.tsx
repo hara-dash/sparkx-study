@@ -112,12 +112,21 @@ const MIMO_STICKERS = [
   { id: "sleep", label: "Sleepy", url: "/assets/mascot/mimo_sleeping_sticker.png" },
 ];
 const CURATED_GIFS = [
-  { label: "Study Hard", url: "https://media.giphy.com/media/13HgwGsXF0aiGY/giphy.gif" },
-  { label: "You Got This", url: "https://media.giphy.com/media/3o7abKhOpu0NwenH3O/giphy.gif" },
-  { label: "High Five", url: "https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif" },
-  { label: "Mind Blown", url: "https://media.giphy.com/media/26ufdipQqU2lhNA4g/giphy.gif" },
-  { label: "Coffee Time", url: "https://media.giphy.com/media/3oriO04qxVReM5rJEm/giphy.gif" },
-  { label: "Celebrate", url: "https://media.giphy.com/media/g9582DNuQppxC/giphy.gif" },
+  { label: "Study Hard", tags: "study work focus books reading", url: "https://media.giphy.com/media/13HgwGsXF0aiGY/giphy.gif" },
+  { label: "You Got This", tags: "motivate yes win good luck", url: "https://media.giphy.com/media/3o7abKhOpu0NwenH3O/giphy.gif" },
+  { label: "High Five", tags: "high five clap dance happy", url: "https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif" },
+  { label: "Mind Blown", tags: "mind blown wow shocked crazy", url: "https://media.giphy.com/media/26ufdipQqU2lhNA4g/giphy.gif" },
+  { label: "Coffee Time", tags: "coffee tired morning study late night", url: "https://media.giphy.com/media/3oriO04qxVReM5rJEm/giphy.gif" },
+  { label: "Celebrate", tags: "happy party congrats celebration win", url: "https://media.giphy.com/media/g9582DNuQppxC/giphy.gif" },
+  { label: "Clap", tags: "clap bravo applause nice well done", url: "https://media.giphy.com/media/l3q2XhfQ8oCkm1Ts4/giphy.gif" },
+  { label: "Fire", tags: "fire lit hot awesome amazing", url: "https://media.giphy.com/media/3o7TKr3nzbh5WgCFxe/giphy.gif" },
+  { label: "Laugh", tags: "laugh lol haha funny", url: "https://media.giphy.com/media/10JhviFuU2gWD6/giphy.gif" },
+  { label: "Thumbs Up", tags: "thumbs up ok yes good agree", url: "https://media.giphy.com/media/111ebonMs90YLu/giphy.gif" },
+  { label: "Cry", tags: "cry sad tears emotional", url: "https://media.giphy.com/media/L95W4wv8nnb9K/giphy.gif" },
+  { label: "No", tags: "no nope shake head", url: "https://media.giphy.com/media/3o7btT1T9qpQZWhNlK/giphy.gif" },
+  { label: "Thinking", tags: "think hmm confused math", url: "https://media.giphy.com/media/3o7buirYcmV5nSwIRW/giphy.gif" },
+  { label: "Hi", tags: "hi hello wave hey", url: "https://media.giphy.com/media/ASd0Ukj0y3qMM/giphy.gif" },
+  { label: "Love", tags: "love heart cute", url: "https://media.giphy.com/media/3o7TKoWXm3okO1kgHC/giphy.gif" },
 ];
 
 /** Returns the "@partial" being typed at the end of the text, if any. */
@@ -248,45 +257,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
   const [pickerTab, setPickerTab] = useState<"closed" | "emoji" | "sticker" | "gif">("closed");
   const [attachOpen, setAttachOpen] = useState(false);
   const [gifQuery, setGifQuery] = useState("");
-  const [tenorGifs, setTenorGifs] = useState<Array<{ label: string; url: string }>>([]);
-  const [gifLoading, setGifLoading] = useState(false);
-
-  useEffect(() => {
-    if (pickerTab !== "gif") return;
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      setGifLoading(true);
-      try {
-        const q = gifQuery.trim();
-        const endpoint = q
-          ? `https://g.tenor.com/v1/search?q=${encodeURIComponent(q)}&key=LIVDSRZULELA&limit=12&media_filter=minimal`
-          : `https://g.tenor.com/v1/trending?key=LIVDSRZULELA&limit=12&media_filter=minimal`;
-        const res = await fetch(endpoint);
-        if (!res.ok) throw new Error("Tenor error");
-        const data = (await res.json()) as {
-          results?: Array<{
-            content_description?: string;
-            media?: Array<{ tinygif?: { url?: string }; gif?: { url?: string } }>;
-          }>;
-        };
-        const items = (data.results ?? [])
-          .map((r) => ({
-            label: r.content_description || "GIF",
-            url: r.media?.[0]?.tinygif?.url || r.media?.[0]?.gif?.url || "",
-          }))
-          .filter((r) => Boolean(r.url));
-        if (!cancelled) setTenorGifs(items);
-      } catch {
-        if (!cancelled) setTenorGifs([]);
-      } finally {
-        if (!cancelled) setGifLoading(false);
-      }
-    }, 300);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [pickerTab, gifQuery]);
+  const [gifUrlInput, setGifUrlInput] = useState("");
   const [viewOnceModal, setViewOnceModal] = useState<{ msgId: string; mediaUrl: string; senderName: string } | null>(null);
   const [sidebarMenuOpen, setSidebarMenuOpen] = useState(false);
   const [chatMenuOpen, setChatMenuOpen] = useState(false);
@@ -1755,27 +1726,45 @@ export function PrivateInbox({ userId }: { userId: string }) {
                         type="search"
                         value={gifQuery}
                         onChange={(e) => setGifQuery(e.target.value)}
-                        placeholder="Search Tenor GIFs..."
+                        placeholder="Search GIFs (e.g. celebrate, study, laugh, fire)..."
                         className="w-full rounded-full border border-border bg-background px-3 py-1.5 text-xs outline-none focus:border-brand"
                       />
-                      {gifLoading ? (
-                        <div className="flex h-28 items-center justify-center text-xs text-muted-foreground">
-                          Searching Tenor...
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-3 gap-1.5 max-h-40 overflow-y-auto">
-                          {(tenorGifs.length > 0 ? tenorGifs : CURATED_GIFS).map((g) => (
-                            <button
-                              key={g.url}
-                              type="button"
-                              onClick={() => void sendMut.mutateAsync({ kind: "gif", body: g.label, mediaUrl: g.url })}
-                              className="overflow-hidden rounded-xl border border-border/50 hover:border-brand transition"
-                            >
-                              <img src={g.url} alt={g.label} className="h-16 w-full object-cover" loading="lazy" />
-                            </button>
-                          ))}
-                        </div>
-                      )}
+                      <div className="grid grid-cols-3 gap-1.5 max-h-40 overflow-y-auto">
+                        {CURATED_GIFS.filter((g) => {
+                          const q = gifQuery.trim().toLowerCase();
+                          return !q || g.label.toLowerCase().includes(q) || g.tags.toLowerCase().includes(q);
+                        }).map((g) => (
+                          <button
+                            key={g.url}
+                            type="button"
+                            onClick={() => void sendMut.mutateAsync({ kind: "gif", body: g.label, mediaUrl: g.url })}
+                            className="overflow-hidden rounded-xl border border-border/50 hover:border-brand transition"
+                            title={g.label}
+                          >
+                            <img src={g.url} alt={g.label} className="h-16 w-full object-cover" loading="lazy" />
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex gap-1.5">
+                        <input
+                          type="url"
+                          value={gifUrlInput}
+                          onChange={(e) => setGifUrlInput(e.target.value)}
+                          placeholder="Or paste GIF image URL..."
+                          className="flex-1 rounded-full border border-border bg-background px-3 py-1 text-[11px] outline-none focus:border-brand"
+                        />
+                        <button
+                          type="button"
+                          disabled={!gifUrlInput.trim()}
+                          onClick={() => {
+                            void sendMut.mutateAsync({ kind: "gif", body: "GIF", mediaUrl: gifUrlInput.trim() });
+                            setGifUrlInput("");
+                          }}
+                          className="rounded-full bg-brand px-3 py-1 text-[11px] font-bold text-white disabled:opacity-50"
+                        >
+                          Send
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
