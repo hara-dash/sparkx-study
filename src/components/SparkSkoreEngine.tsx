@@ -344,7 +344,7 @@ export function SparkSkoreEngine() {
     publishExamMimoContext({
       enabled: true,
       source: "Spark Engine PYQ",
-      examName: q.exam || examFilter,
+      examName: q.exam || (examFilter !== "all" ? examFilter : undefined),
       paperTitle: q.topic || q.subject || "PYQ Practice",
       questionNumber: activeIndex + 1,
       totalQuestions: questions.length,
@@ -1047,12 +1047,12 @@ export function SparkSkoreEngine() {
                   </span>
                   <div className="text-sm md:text-base font-medium text-foreground leading-relaxed flex-1">
                     <MathText
-                      text={
-                        activeQuestion.question.html &&
-                        (activeQuestion.question.html.includes("<mjx-container") || activeQuestion.question.html.includes("<img"))
-                          ? activeQuestion.question.html
-                          : activeQuestion.question.text
-                      }
+                      text={(() => {
+                        const qHtml = (activeQuestion.question as { html?: string }).html;
+                        return qHtml && (qHtml.includes("<mjx-container") || qHtml.includes("<img"))
+                          ? qHtml
+                          : activeQuestion.question.text;
+                      })()}
                     />
                   </div>
                 </div>

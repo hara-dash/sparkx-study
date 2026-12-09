@@ -350,7 +350,7 @@ function TopNavBar({
       return;
     }
     const handleScroll = () => {
-      const isPast = window.scrollY > 80;
+      const isPast = window.scrollY > 24;
       setScrolled(isPast);
       if (!isPast) {
         setDropdownOpen(false);
@@ -765,7 +765,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
 
   useEffect(() => {
     const handleScroll = () => {
-      const isPast = window.scrollY > 80;
+      const isPast = window.scrollY > 24;
       setMobileScrolled(isPast);
     };
     handleScroll();
@@ -908,7 +908,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
           </>
         )}
 
-        <main className="flex-1 space-y-3 px-3 pb-24 md:space-y-6 md:px-0 md:pb-4 md:py-8">
+        <main className="flex-1 space-y-3 px-3 pt-4 pb-24 sm:pt-5 md:space-y-6 md:px-0 md:pb-6 md:py-8">
           <ShellErrorBoundary>{children}</ShellErrorBoundary>
         </main>
         <SparkAIFloating />
