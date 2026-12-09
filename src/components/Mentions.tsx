@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  Award,
+  BarChart3,
   Bell,
   BellOff,
   Camera,
@@ -37,6 +39,8 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin, useUser, timeAgo, initials } from "@/lib/auth";
+import { useMyStats } from "@/lib/stats";
+import { getLevelInfo, useUserLevel } from "@/lib/gamification";
 import { IMAGE_ACCEPT, uploadImage, useMediaUrl } from "@/lib/media";
 import {
   DM_ACCENT_OPTIONS,
@@ -198,6 +202,10 @@ export function PrivateInbox({ userId }: { userId: string }) {
   const { user } = useUser();
   const isOwner = useIsAdmin();
   const qc = useQueryClient();
+  const { data: myStats } = useMyStats(userId);
+  const { data: myLevel } = useUserLevel(userId);
+  const [studyCardMenuOpen, setStudyCardMenuOpen] = useState(false);
+  const [storyMode, setStoryMode] = useState<"photo" | "study_card">("photo");
   const [threads, setThreads] = useState<LocalDmThread[]>(() => getLocalDmThreads(userId));
   const [selectedPeerId, setSelectedPeerId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -505,6 +513,64 @@ export function PrivateInbox({ userId }: { userId: string }) {
   };
 
   const senderName = (user?.user_metadata?.display_name as string | undefined) || "Community Student";
+
+  const totalSparks = myLevel?.sparks ?? 0;
+  const currentStreak = myStats?.current ?? 0;
+  const studyDays = myStats?.studyDays ?? 0;
+  const levelInfo = getLevelInfo(totalSparks);
+
+  const studyCards = [
+    {
+      id: "today",
+      title: "Study Consistency",
+      value: `${studyDays} Study Days`,
+      subtitle: myStats?.studiedToday ? "Studied today ✅" : "Ready for today's sprint",
+      emoji: "⏱️",
+    },
+    {
+      id: "streak",
+      title: "Streak & Sparks",
+      value: `${currentStreak}d Streak`,
+      subtitle: `${totalSparks.toLocaleString()} Sparks earned`,
+      emoji: "🔥",
+    },
+    {
+      id: "level",
+      title: `Level ${levelInfo.level} · ${levelInfo.current.name}`,
+      value: `${levelInfo.current.icon} ${Math.round(levelInfo.progress)}%`,
+      subtitle: "SparkX Progression Rank",
+      emoji: "🏆",
+    },
+  ];
+
+  const handlePostStudyCardStory = async (card: (typeof studyCards)[number]) => {
+    setPostingStory(true);
+    try {
+      const encoded = `study_card:${JSON.stringify(card)}`;
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess.session?.access_token;
+      const res = await fetch("/api/dm-handle", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          action: "set_story",
+          story: { mediaUrl: encoded, caption: storyCaption.trim() || `${card.emoji} ${card.title}: ${card.value}` },
+        }),
+      });
+      if (!res.ok) throw new Error("Could not post story");
+      setStoryComposerOpen(false);
+      setStoryCaption("");
+      void qc.invalidateQueries({ queryKey: ["dm-peer-profiles", userId] });
+      toast.success("Study card shared to your 24h Story!");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not post story");
+    } finally {
+      setPostingStory(false);
+    }
+  };
 
   const sendMut = useMutation({
     mutationFn: async (opts?: {
@@ -1345,6 +1411,25 @@ export function PrivateInbox({ userId }: { userId: string }) {
                                   <span className="text-[10px] opacity-80">{m.audioDurationSec}s</span>
                                 ) : null}
                               </div>
+                            ) : kind === "study_card" ? (
+                              (() => {
+                                let card = { emoji: "📊", title: "Study Update", value: m.body, subtitle: "Study SparkX" };
+                                try {
+                                  if (m.mediaUrl?.startsWith("study_card:")) {
+                                    card = JSON.parse(m.mediaUrl.slice("study_card:".length));
+                                  }
+                                } catch {}
+                                return (
+                                  <div className="min-w-[180px] rounded-xl bg-black/15 p-2.5 space-y-1">
+                                    <div className="flex items-center gap-1.5 text-[11px] font-bold opacity-90">
+                                      <span>{card.emoji}</span>
+                                      <span>{card.title}</span>
+                                    </div>
+                                    <p className="font-display text-base font-black">{card.value}</p>
+                                    <p className="text-[10px] opacity-80">{card.subtitle}</p>
+                                  </div>
+                                );
+                              })()
                             ) : (
                               <p className="break-words whitespace-pre-wrap leading-snug">{m.body}</p>
                             )}
@@ -1601,6 +1686,52 @@ export function PrivateInbox({ userId }: { userId: string }) {
                   >
                     <Sticker className="size-3.5 text-emerald-500" /> Sticker
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAttachOpen(false);
+                      setStudyCardMenuOpen((v) => !v);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-muted/70 px-3 py-1.5 text-xs font-semibold hover:bg-muted transition"
+                  >
+                    <BarChart3 className="size-3.5 text-brand" /> Study Card
+                  </button>
+                </div>
+              )}
+
+              {studyCardMenuOpen && (
+                <div className="border-t border-border/50 bg-card px-4 py-2.5 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold text-foreground">Share SparkX Progress</span>
+                    <button
+                      type="button"
+                      onClick={() => setStudyCardMenuOpen(false)}
+                      className="text-muted-foreground hover:text-foreground"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {studyCards.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => {
+                          setStudyCardMenuOpen(false);
+                          void sendMut.mutateAsync({
+                            kind: "study_card",
+                            body: `${c.emoji} ${c.title}: ${c.value}`,
+                            mediaUrl: `study_card:${JSON.stringify(c)}`,
+                          });
+                        }}
+                        className="rounded-2xl border border-border/60 bg-muted/30 p-2 text-left hover:border-brand transition"
+                      >
+                        <p className="text-sm">{c.emoji}</p>
+                        <p className="mt-0.5 text-[10px] font-bold text-foreground truncate">{c.title}</p>
+                        <p className="text-[11px] font-black text-brand truncate">{c.value}</p>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
 
@@ -2127,51 +2258,100 @@ export function PrivateInbox({ userId }: { userId: string }) {
               </button>
             </div>
 
-            <input
-              ref={storyFileInputRef}
-              type="file"
-              accept={IMAGE_ACCEPT}
-              className="hidden"
-              onChange={async (e) => {
-                const f = e.target.files?.[0];
-                if (!f) return;
-                setStoryFile(f);
-                setStoryPreview(await fileToDataUrl(f));
-              }}
-            />
-
-            {storyPreview ? (
-              <div className="relative overflow-hidden rounded-2xl border border-border/60">
-                <img src={storyPreview} alt="Story preview" className="max-h-60 w-full object-cover" />
-              </div>
-            ) : (
+            <div className="flex gap-1.5 rounded-2xl bg-muted/40 p-1">
               <button
                 type="button"
-                onClick={() => storyFileInputRef.current?.click()}
-                className="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-muted/30 text-xs font-semibold text-muted-foreground hover:bg-muted/50 transition"
+                onClick={() => setStoryMode("photo")}
+                className={`flex-1 rounded-xl py-1.5 text-xs font-bold transition ${
+                  storyMode === "photo" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground"
+                }`}
               >
-                <Camera className="size-6 text-brand" />
-                <span>Pick a photo (visible for 24h to your DM contacts)</span>
+                📷 Photo
               </button>
+              <button
+                type="button"
+                onClick={() => setStoryMode("study_card")}
+                className={`flex-1 rounded-xl py-1.5 text-xs font-bold transition ${
+                  storyMode === "study_card" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground"
+                }`}
+              >
+                🏆 Study Card
+              </button>
+            </div>
+
+            {storyMode === "photo" ? (
+              <>
+                <input
+                  ref={storyFileInputRef}
+                  type="file"
+                  accept={IMAGE_ACCEPT}
+                  className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    setStoryFile(f);
+                    setStoryPreview(await fileToDataUrl(f));
+                  }}
+                />
+
+                {storyPreview ? (
+                  <div className="relative overflow-hidden rounded-2xl border border-border/60">
+                    <img src={storyPreview} alt="Story preview" className="max-h-60 w-full object-cover" />
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => storyFileInputRef.current?.click()}
+                    className="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-muted/30 text-xs font-semibold text-muted-foreground hover:bg-muted/50 transition"
+                  >
+                    <Camera className="size-6 text-brand" />
+                    <span>Pick a photo (visible for 24h to your DM contacts)</span>
+                  </button>
+                )}
+
+                <input
+                  type="text"
+                  value={storyCaption}
+                  onChange={(e) => setStoryCaption(e.target.value)}
+                  placeholder="Add a caption (optional)..."
+                  maxLength={140}
+                  className="w-full rounded-2xl border border-border/70 bg-background px-3.5 py-2 text-xs outline-none focus:border-brand"
+                />
+
+                <button
+                  type="button"
+                  disabled={!storyFile || postingStory}
+                  onClick={() => void handlePostStory()}
+                  className="w-full rounded-2xl bg-brand py-2.5 text-xs font-bold text-white disabled:opacity-50"
+                >
+                  {postingStory ? "Sharing..." : "Post Story"}
+                </button>
+              </>
+            ) : (
+              <div className="space-y-2.5">
+                <p className="text-[11px] text-muted-foreground">
+                  Tap any live SparkX card to share it as your 24h Story:
+                </p>
+                {studyCards.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    disabled={postingStory}
+                    onClick={() => void handlePostStudyCardStory(c)}
+                    className="w-full flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-muted/30 p-3 text-left hover:border-brand transition"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-xl">{c.emoji}</span>
+                      <div>
+                        <p className="text-xs font-bold text-foreground">{c.title}</p>
+                        <p className="text-[10px] text-muted-foreground">{c.subtitle}</p>
+                      </div>
+                    </div>
+                    <span className="text-xs font-black text-brand">{c.value}</span>
+                  </button>
+                ))}
+              </div>
             )}
-
-            <input
-              type="text"
-              value={storyCaption}
-              onChange={(e) => setStoryCaption(e.target.value)}
-              placeholder="Add a caption (optional)..."
-              maxLength={140}
-              className="w-full rounded-2xl border border-border/70 bg-background px-3.5 py-2 text-xs outline-none focus:border-brand"
-            />
-
-            <button
-              type="button"
-              disabled={!storyFile || postingStory}
-              onClick={() => void handlePostStory()}
-              className="w-full rounded-2xl bg-brand py-2.5 text-xs font-bold text-white disabled:opacity-50"
-            >
-              {postingStory ? "Sharing..." : "Post Story"}
-            </button>
           </div>
         </div>
       )}
@@ -2218,11 +2398,28 @@ export function PrivateInbox({ userId }: { userId: string }) {
             </div>
 
             <div className="relative overflow-hidden rounded-3xl bg-zinc-900">
-              <DmMediaImage
-                path={storyViewer.story.mediaUrl}
-                alt="Story"
-                className="max-h-[65dvh] w-full object-contain"
-              />
+              {storyViewer.story.mediaUrl.startsWith("study_card:") ? (
+                (() => {
+                  let card = { emoji: "🏆", title: "Study SparkX", value: "", subtitle: "" };
+                  try {
+                    card = JSON.parse(storyViewer.story.mediaUrl.slice("study_card:".length));
+                  } catch {}
+                  return (
+                    <div className="flex h-72 flex-col items-center justify-center bg-gradient-to-br from-brand/90 via-accent/80 to-amber-500/90 p-6 text-center text-white">
+                      <span className="text-5xl mb-3">{card.emoji}</span>
+                      <p className="text-xs font-bold uppercase tracking-wider opacity-85">{card.title}</p>
+                      <p className="mt-1 font-display text-3xl font-black">{card.value}</p>
+                      <p className="mt-1 text-xs opacity-85">{card.subtitle}</p>
+                    </div>
+                  );
+                })()
+              ) : (
+                <DmMediaImage
+                  path={storyViewer.story.mediaUrl}
+                  alt="Story"
+                  className="max-h-[65dvh] w-full object-contain"
+                />
+              )}
               {storyViewer.story.caption && (
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-4 text-center text-xs font-medium text-white">
                   {storyViewer.story.caption}

@@ -12,7 +12,7 @@ const DM_EVENT = "sparkx-dm-updated";
 const DM_MSG_PREFIX = "__SPARKX_DM__:";
 const DM_SIG_PREFIX = "__SPARKX_DM_SIG__:";
 
-export type DmKind = "text" | "image" | "view_once_image" | "audio" | "gif" | "sticker";
+export type DmKind = "text" | "image" | "view_once_image" | "audio" | "gif" | "sticker" | "study_card";
 export type DmStatus = "sent" | "delivered" | "read";
 
 export interface DmReplyRef {
@@ -159,6 +159,8 @@ export function getDmPreviewText(msg: Pick<LocalDmMessage, "kind" | "body" | "de
       return "GIF";
     case "sticker":
       return "Sticker";
+    case "study_card":
+      return msg.body || "📊 Study Card";
     default:
       return msg.body || "";
   }
@@ -577,7 +579,7 @@ export async function sendDirectMessage({
 }) {
   const cleanBody = body.trim().slice(0, 2000);
   if (kind === "text" && !cleanBody) throw new Error("Write a message first");
-  if (kind !== "text" && !mediaUrl) throw new Error("Attachment is missing");
+  if (kind !== "text" && kind !== "study_card" && !mediaUrl) throw new Error("Attachment is missing");
 
   const clientMsgId = crypto.randomUUID();
   const nowIso = new Date().toISOString();
@@ -643,6 +645,28 @@ export async function sendDirectMessage({
         void supabase.removeChannel(ch);
       }
     });
+  } catch {}
+
+  // Trigger background Web Push notification to recipient's subscribed devices
+  try {
+    const { data: sess } = await supabase.auth.getSession();
+    const token = sess.session?.access_token;
+    if (token) {
+      void fetch("/api/web-push", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          action: "send_dm_push",
+          targetUserId: recipientId,
+          title: senderName,
+          body: snippet,
+          url: "/feed?tab=dm",
+        }),
+      }).catch(() => {});
+    }
   } catch {}
 }
 

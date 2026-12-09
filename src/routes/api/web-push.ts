@@ -127,7 +127,6 @@ async function collectDevices(readerClient: any, targetUserId?: string): Promise
 }
 
 export const Route = createFileRoute("/api/web-push")({
-  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ request }) => {
@@ -151,15 +150,63 @@ export const Route = createFileRoute("/api/web-push")({
         }
       },
       POST: async ({ request }) => {
-        const auth = await authenticateAdmin(request);
-        if (auth.errorRes) return auth.errorRes;
-
-        let payload: { title?: string; body?: string; url?: string; targetUserId?: string };
+        let payload: { action?: string; title?: string; body?: string; url?: string; targetUserId?: string };
         try {
           payload = (await request.json()) as any;
         } catch {
           return jsonRes(400, { error: "Invalid JSON body" });
         }
+
+        // Allow any authenticated user to trigger a background Web Push for a 1-on-1 DM
+        if (payload.action === "send_dm_push" && payload.targetUserId) {
+          const url = process.env["SUPABASE_URL"] || DEFAULT_SUPABASE_URL;
+          const anon = process.env["SUPABASE_PUBLISHABLE_KEY"] || DEFAULT_SUPABASE_KEY;
+          const token = request.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
+          if (!token || token.split(".").length !== 3) {
+            return jsonRes(401, { error: "Unauthorized" });
+          }
+
+          const userClient = createClient<Database>(url, anon, {
+            global: {
+              headers: { Authorization: `Bearer ${token}` },
+              fetch: (input, init) => {
+                const h = new Headers(init?.headers);
+                if (h.get("Authorization") === `Bearer ${anon}`) h.delete("Authorization");
+                h.set("apikey", anon);
+                return fetch(input, { ...init, headers: h });
+              },
+            },
+            auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+          });
+
+          const { data: claims, error: claimsError } = await userClient.auth.getClaims(token);
+          const senderId = claims?.claims?.sub;
+          if (claimsError || !senderId) {
+            return jsonRes(401, { error: "Invalid session" });
+          }
+
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const reader = process.env["SUPABASE_SERVICE_ROLE_KEY"] ? supabaseAdmin : userClient;
+          const allDevices = await collectDevices(reader);
+          const targetDevices = allDevices.filter((d) => d.userId === payload.targetUserId);
+
+          let sent = 0;
+          for (const d of targetDevices) {
+            try {
+              const ok = await sendWebPush(d.sub, {
+                title: (payload.title || "New Message").slice(0, 60),
+                body: (payload.body || "Sent you a message").slice(0, 140),
+                url: payload.url || "/feed?tab=dm",
+                tag: `sparkx-dm-${senderId}`,
+              });
+              if (ok) sent++;
+            } catch {}
+          }
+          return jsonRes(200, { ok: true, sent, total: targetDevices.length });
+        }
+
+        const auth = await authenticateAdmin(request);
+        if (auth.errorRes) return auth.errorRes;
 
         const title = String(payload.title || "Study SparkX 🐾").trim().slice(0, 80);
         const bodyText = String(payload.body || "New update on Study SparkX!").trim().slice(0, 240);
