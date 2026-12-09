@@ -1644,9 +1644,9 @@ export function PrivateInbox({ userId }: { userId: string }) {
                 </div>
               )}
 
-              {/* Emoji / Sticker / GIF Picker */}
+              {/* Emoji / Sticker / GIF Picker (PC only for Emoji & GIF; mobile uses native keyboard) */}
               {pickerTab !== "closed" && (
-                <div className="border-t border-border/50 bg-card p-3 space-y-2">
+                <div className="hidden md:block border-t border-border/50 bg-card p-3 space-y-2.5">
                   <div className="flex items-center justify-between">
                     <div className="flex gap-1">
                       {(["emoji", "sticker", "gif"] as const).map((t) => (
@@ -1672,13 +1672,13 @@ export function PrivateInbox({ userId }: { userId: string }) {
                   </div>
 
                   {pickerTab === "emoji" && (
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="grid grid-cols-8 gap-1 max-h-40 overflow-y-auto pr-1">
                       {QUICK_EMOJIS.map((em) => (
                         <button
                           key={em}
                           type="button"
                           onClick={() => setDraft((d) => d + em)}
-                          className="rounded-lg p-1.5 text-lg hover:bg-muted transition"
+                          className="grid place-items-center rounded-lg p-1.5 text-lg hover:bg-muted transition"
                         >
                           {em}
                         </button>
@@ -1893,7 +1893,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                       type="button"
                       onClick={() => setPickerTab((p) => (p === "closed" ? "emoji" : "closed"))}
                       aria-label="Emoji, Stickers & GIFs"
-                      className="ml-2 text-muted-foreground hover:text-foreground transition shrink-0"
+                      className="hidden md:inline-flex ml-2 text-muted-foreground hover:text-foreground transition shrink-0"
                     >
                       <Smile className="size-4" />
                     </button>
