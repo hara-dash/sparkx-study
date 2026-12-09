@@ -96,7 +96,15 @@ const DM_PRIVACY_SEEN_PREFIX = "sparkx_dm_privacy_notice_v1_";
 const CONTACT_TAG_PRESETS = ["Study Buddy", "Exam Partner", "Friend", "Important"];
 const DM_DOODLE_SVG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180' fill='none' stroke='%237C3AED' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 28l6-10 4 7 7-3-7 12z'/%3E%3Ccircle cx='88' cy='26' r='8'/%3E%3Cpath d='M84 26h8M88 22v8'/%3E%3Crect x='132' y='18' width='22' height='16' rx='3'/%3E%3Cpath d='M132 24h22'/%3E%3Cpath d='M20 82c0-7 6-12 14-12s14 5 14 12c0 6-5 11-12 12l-6 5v-5c-6-1-10-6-10-12z'/%3E%3Cpath d='M92 78l4 8 9 1-6 6 2 9-9-4-9 4 2-9-6-6 9-1z'/%3E%3Cpath d='M140 76h18v12a9 9 0 0 1-18 0V76zM158 79h4a3 3 0 0 1 0 6h-4'/%3E%3Cpath d='M28 134l16-16 6 6-16 16-8 2z'/%3E%3Ccircle cx='96' cy='140' r='10'/%3E%3Cellipse cx='96' cy='140' rx='16' ry='5' transform='rotate(-25 96 140)'/%3E%3Cpath d='M138 148v-10a10 10 0 0 1 20 0v10M138 144h-3v6h3M158 144h3v6h-3'/%3E%3C/svg%3E")`;
 const QUICK_REACTIONS = ["❤️", "😂", "😮", "😢", "🙏", "🔥", "👍"];
-const QUICK_EMOJIS = ["😀", "😂", "🥹", "🔥", "💯", "🎉", "❤️", "🙏", "👏", "📚", "⚡", "🐾"];
+const QUICK_EMOJIS = [
+  "😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣",
+  "😊", "😇", "🙂", "😉", "😍", "🥰", "😘", "😋",
+  "😜", "🤪", "🤨", "🧐", "🤓", "😎", "🥳", "🥹",
+  "😭", "😤", "😠", "🤯", "😳", "🥺", "😴", "🤔",
+  "🤗", "🫡", "🤫", "🫠", "👍", "👎", "👏", "🙌",
+  "🙏", "🤝", "💪", "✌️", "🤞", "🫶", "❤️", "🧡",
+  "💜", "💔", "🔥", "💯", "✨", "🎉", "📚", "⚡",
+];
 const MIMO_STICKERS = [
   { id: "excited", label: "Hyped", url: "/assets/mascot/mimo_excited.jpg" },
   { id: "chai", label: "Chai", url: "/assets/mascot/mimo_chai.jpg" },
@@ -239,7 +247,46 @@ export function PrivateInbox({ userId }: { userId: string }) {
   const [activeMenuMsgId, setActiveMenuMsgId] = useState<string | null>(null);
   const [pickerTab, setPickerTab] = useState<"closed" | "emoji" | "sticker" | "gif">("closed");
   const [attachOpen, setAttachOpen] = useState(false);
-  const [gifUrlInput, setGifUrlInput] = useState("");
+  const [gifQuery, setGifQuery] = useState("");
+  const [tenorGifs, setTenorGifs] = useState<Array<{ label: string; url: string }>>([]);
+  const [gifLoading, setGifLoading] = useState(false);
+
+  useEffect(() => {
+    if (pickerTab !== "gif") return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setGifLoading(true);
+      try {
+        const q = gifQuery.trim();
+        const endpoint = q
+          ? `https://g.tenor.com/v1/search?q=${encodeURIComponent(q)}&key=LIVDSRZULELA&limit=12&media_filter=minimal`
+          : `https://g.tenor.com/v1/trending?key=LIVDSRZULELA&limit=12&media_filter=minimal`;
+        const res = await fetch(endpoint);
+        if (!res.ok) throw new Error("Tenor error");
+        const data = (await res.json()) as {
+          results?: Array<{
+            content_description?: string;
+            media?: Array<{ tinygif?: { url?: string }; gif?: { url?: string } }>;
+          }>;
+        };
+        const items = (data.results ?? [])
+          .map((r) => ({
+            label: r.content_description || "GIF",
+            url: r.media?.[0]?.tinygif?.url || r.media?.[0]?.gif?.url || "",
+          }))
+          .filter((r) => Boolean(r.url));
+        if (!cancelled) setTenorGifs(items);
+      } catch {
+        if (!cancelled) setTenorGifs([]);
+      } finally {
+        if (!cancelled) setGifLoading(false);
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [pickerTab, gifQuery]);
   const [viewOnceModal, setViewOnceModal] = useState<{ msgId: string; mediaUrl: string; senderName: string } | null>(null);
   const [sidebarMenuOpen, setSidebarMenuOpen] = useState(false);
   const [chatMenuOpen, setChatMenuOpen] = useState(false);
@@ -1704,38 +1751,31 @@ export function PrivateInbox({ userId }: { userId: string }) {
 
                   {pickerTab === "gif" && (
                     <div className="space-y-2">
-                      <div className="grid grid-cols-3 gap-1.5 max-h-36 overflow-y-auto">
-                        {CURATED_GIFS.map((g) => (
-                          <button
-                            key={g.url}
-                            type="button"
-                            onClick={() => void sendMut.mutateAsync({ kind: "gif", body: g.label, mediaUrl: g.url })}
-                            className="overflow-hidden rounded-xl border border-border/50 hover:border-brand transition"
-                          >
-                            <img src={g.url} alt={g.label} className="h-16 w-full object-cover" />
-                          </button>
-                        ))}
-                      </div>
-                      <div className="flex gap-1.5">
-                        <input
-                          type="url"
-                          value={gifUrlInput}
-                          onChange={(e) => setGifUrlInput(e.target.value)}
-                          placeholder="Or paste GIF image URL..."
-                          className="flex-1 rounded-full border border-border bg-background px-3 py-1 text-[11px] outline-none focus:border-brand"
-                        />
-                        <button
-                          type="button"
-                          disabled={!gifUrlInput.trim()}
-                          onClick={() => {
-                            void sendMut.mutateAsync({ kind: "gif", body: "GIF", mediaUrl: gifUrlInput.trim() });
-                            setGifUrlInput("");
-                          }}
-                          className="rounded-full bg-brand px-3 py-1 text-[11px] font-bold text-white disabled:opacity-50"
-                        >
-                          Send
-                        </button>
-                      </div>
+                      <input
+                        type="search"
+                        value={gifQuery}
+                        onChange={(e) => setGifQuery(e.target.value)}
+                        placeholder="Search Tenor GIFs..."
+                        className="w-full rounded-full border border-border bg-background px-3 py-1.5 text-xs outline-none focus:border-brand"
+                      />
+                      {gifLoading ? (
+                        <div className="flex h-28 items-center justify-center text-xs text-muted-foreground">
+                          Searching Tenor...
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-3 gap-1.5 max-h-40 overflow-y-auto">
+                          {(tenorGifs.length > 0 ? tenorGifs : CURATED_GIFS).map((g) => (
+                            <button
+                              key={g.url}
+                              type="button"
+                              onClick={() => void sendMut.mutateAsync({ kind: "gif", body: g.label, mediaUrl: g.url })}
+                              className="overflow-hidden rounded-xl border border-border/50 hover:border-brand transition"
+                            >
+                              <img src={g.url} alt={g.label} className="h-16 w-full object-cover" loading="lazy" />
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1764,7 +1804,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                       setAttachOpen(false);
                       setPickerTab("sticker");
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-muted/70 px-3 py-1.5 text-xs font-semibold hover:bg-muted transition"
+                    className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-muted/70 px-3 py-1.5 text-xs font-semibold hover:bg-muted transition"
                   >
                     <Sticker className="size-3.5 text-emerald-500" /> Sticker
                   </button>
