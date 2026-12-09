@@ -14,12 +14,16 @@ import {
 } from "@/lib/app-config";
 import { useTimerTheme, type TimerThemeId } from "@/lib/timer-themes";
 import {
+  APP_ACCENTS,
+  applyAppAccentColor,
   applyUiPreset,
+  getStoredAppAccent,
   getStoredUiPreset,
   setUserDesktopNavMode,
   setUserMobileNavMode,
   setUserStreakUiVersion,
   setUserTimerTheme,
+  type AppAccentId,
 } from "@/lib/ui-preferences";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -70,6 +74,7 @@ export function SettingsPage() {
   const streakUiVersion = useStreakUiVersion();
   const { activeThemeId, allThemes } = useTimerTheme();
   const activePreset = getStoredUiPreset();
+  const [appAccent, setAppAccent] = useState<AppAccentId>(() => getStoredAppAccent());
 
   const [tab, setTab] = useState<SettingsTab>("account");
 
@@ -710,7 +715,7 @@ export function SettingsPage() {
               </div>
             </div>
 
-            {/* Theme switcher */}
+            {/* Theme switcher + App Accent Color */}
             <div className="rounded-3xl bg-card p-6 shadow-sm ring-1 ring-border/60 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
@@ -726,6 +731,39 @@ export function SettingsPage() {
                 >
                   Switch to {dark ? "Light Mode ☀️" : "Dark Mode 🌙"}
                 </Button>
+              </div>
+
+              <div className="border-t border-ink/5 pt-4 space-y-2.5">
+                <div>
+                  <p className="text-xs font-black text-ink">🎨 App Accent Color</p>
+                  <p className="text-[11px] text-ink/55">
+                    Customize the primary color theme across Study SparkX.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {Object.values(APP_ACCENTS).map((acc) => (
+                    <button
+                      key={acc.id}
+                      type="button"
+                      onClick={() => {
+                        applyAppAccentColor(acc.id);
+                        setAppAccent(acc.id);
+                        toast.success(`App color changed to ${acc.label}`);
+                      }}
+                      className={`inline-flex items-center gap-2 rounded-2xl border px-3 py-2 text-xs font-bold transition ${
+                        appAccent === acc.id
+                          ? "border-brand bg-brand/10 ring-1 ring-brand/40 text-ink"
+                          : "border-border bg-background/60 text-ink/75 hover:bg-muted"
+                      }`}
+                    >
+                      <span
+                        className="size-3.5 rounded-full shrink-0"
+                        style={{ backgroundColor: acc.hex }}
+                      />
+                      <span>{acc.label}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 

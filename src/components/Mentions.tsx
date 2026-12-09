@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  Bell,
+  BellOff,
   Camera,
   Check,
   CheckCheck,
@@ -15,6 +17,8 @@ import {
   MessageSquare,
   Mic,
   MoreVertical,
+  Palette,
+  Pencil,
   Plus,
   Reply,
   Search,
@@ -25,6 +29,7 @@ import {
   SquarePen,
   Star,
   Sticker,
+  Tag,
   Trash2,
   Upload,
   User,
@@ -34,20 +39,25 @@ import { supabase } from "@/integrations/supabase/client";
 import { useIsAdmin, useUser, timeAgo, initials } from "@/lib/auth";
 import { IMAGE_ACCEPT, uploadImage, useMediaUrl } from "@/lib/media";
 import {
+  DM_ACCENT_OPTIONS,
   deleteLocalDmThread,
   deleteMessageForEveryone,
   deleteMessageForMe,
   exportDmBackupJson,
   getDmBackupMeta,
+  getDmContactMetaMap,
   getDmPreviewText,
+  getDmThemePrefs,
   getLocalDmThreads,
   importDmBackupJson,
   markDmsSeen,
   markThreadRead,
   markViewOnceOpened,
+  saveDmThemePrefs,
   sendDirectMessage,
   syncRelayedDmsToLocal,
   toggleDmReaction,
+  updateDmContactMeta,
   type DmReplyRef,
   type LocalDmMessage,
   type LocalDmThread,
@@ -72,6 +82,8 @@ interface PeerDmProfile {
 }
 
 const DM_PRIVACY_SEEN_PREFIX = "sparkx_dm_privacy_notice_v1_";
+const CONTACT_TAG_PRESETS = ["Study Buddy", "Exam Partner", "Friend", "Important"];
+const DM_DOODLE_SVG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180' fill='none' stroke='%237C3AED' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 28l6-10 4 7 7-3-7 12z'/%3E%3Ccircle cx='88' cy='26' r='8'/%3E%3Cpath d='M84 26h8M88 22v8'/%3E%3Crect x='132' y='18' width='22' height='16' rx='3'/%3E%3Cpath d='M132 24h22'/%3E%3Cpath d='M20 82c0-7 6-12 14-12s14 5 14 12c0 6-5 11-12 12l-6 5v-5c-6-1-10-6-10-12z'/%3E%3Cpath d='M92 78l4 8 9 1-6 6 2 9-9-4-9 4 2-9-6-6 9-1z'/%3E%3Cpath d='M140 76h18v12a9 9 0 0 1-18 0V76zM158 79h4a3 3 0 0 1 0 6h-4'/%3E%3Cpath d='M28 134l16-16 6 6-16 16-8 2z'/%3E%3Ccircle cx='96' cy='140' r='10'/%3E%3Cellipse cx='96' cy='140' rx='16' ry='5' transform='rotate(-25 96 140)'/%3E%3Cpath d='M138 148v-10a10 10 0 0 1 20 0v10M138 144h-3v6h3M158 144h3v6h-3'/%3E%3C/svg%3E")`;
 const QUICK_REACTIONS = ["❤️", "😂", "😮", "😢", "🙏", "🔥", "👍"];
 const QUICK_EMOJIS = ["😀", "😂", "🥹", "🔥", "💯", "🎉", "❤️", "🙏", "👏", "📚", "⚡", "🐾"];
 const MIMO_STICKERS = [
@@ -238,8 +250,20 @@ export function PrivateInbox({ userId }: { userId: string }) {
   const [storyPreview, setStoryPreview] = useState<string | null>(null);
   const [postingStory, setPostingStory] = useState(false);
   const [storyReplyText, setStoryReplyText] = useState("");
+  const [contactMeta, setContactMeta] = useState(() => getDmContactMetaMap(userId));
+  const [dmTheme, setDmTheme] = useState(() => getDmThemePrefs(userId));
+  const [themeModalOpen, setThemeModalOpen] = useState(false);
+  const [renameModal, setRenameModal] = useState<{
+    peerId: string;
+    originalName: string;
+    nickname: string;
+    tag: string;
+  } | null>(null);
   const dmPhotoInputRef = useRef<HTMLInputElement | null>(null);
   const storyFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const displayNameOf = (peerId: string, fallback: string) =>
+    contactMeta[peerId]?.nickname || fallback;
   const [privacyModalOpen, setPrivacyModalOpen] = useState(() => {
     if (typeof window === "undefined") return false;
     try {
@@ -262,6 +286,8 @@ export function PrivateInbox({ userId }: { userId: string }) {
     const refreshLocal = () => {
       setThreads(getLocalDmThreads(userId));
       setBackupMeta(getDmBackupMeta(userId));
+      setContactMeta(getDmContactMetaMap(userId));
+      setDmTheme(getDmThemePrefs(userId));
     };
     window.addEventListener("sparkx-dm-updated", refreshLocal);
     return () => window.removeEventListener("sparkx-dm-updated", refreshLocal);
@@ -791,6 +817,17 @@ export function PrivateInbox({ userId }: { userId: string }) {
                   </button>
                   <button
                     type="button"
+                    onClick={() => {
+                      setSidebarMenuOpen(false);
+                      setThemeModalOpen(true);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold hover:bg-muted transition"
+                  >
+                    <Palette className="size-3.5 text-muted-foreground" />
+                    Chat theme &amp; doodles
+                  </button>
+                  <button
+                    type="button"
                     onClick={handleDownloadBackup}
                     className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold hover:bg-muted transition"
                   >
@@ -1000,6 +1037,8 @@ export function PrivateInbox({ userId }: { userId: string }) {
               filteredThreads.map((t) => {
                 const last = t.messages[t.messages.length - 1];
                 const isSelected = t.peerId === selectedPeerId;
+                const meta = contactMeta[t.peerId];
+                const shownName = displayNameOf(t.peerId, t.peerName);
                 return (
                   <button
                     key={t.peerId}
@@ -1011,15 +1050,28 @@ export function PrivateInbox({ userId }: { userId: string }) {
                   >
                     <DmAvatar
                       photoPath={peerProfiles[t.peerId]?.dm_photos?.[0]}
-                      name={t.peerName}
+                      name={shownName}
                       sizeClass="size-10"
                       textClass="text-xs"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-[13px] font-bold text-foreground">
-                          {t.peerName}
-                        </span>
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="truncate text-[13px] font-bold text-foreground">
+                            {shownName}
+                          </span>
+                          {meta?.tag && (
+                            <span
+                              className="shrink-0 rounded-full px-1.5 py-0.2 text-[9px] font-bold text-white"
+                              style={{ backgroundColor: dmTheme.accentHex }}
+                            >
+                              {meta.tag}
+                            </span>
+                          )}
+                          {meta?.muted && (
+                            <BellOff className="size-3 shrink-0 text-muted-foreground" aria-label="Muted" />
+                          )}
+                        </div>
                         {last && (
                           <span className="shrink-0 text-[10px] text-muted-foreground">
                             {timeAgo(last.createdAt)}
@@ -1086,8 +1138,19 @@ export function PrivateInbox({ userId }: { userId: string }) {
                       textClass="text-xs"
                     />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-foreground leading-tight">
-                        {activeThread.peerName}
+                      <p className="truncate text-sm font-bold text-foreground leading-tight flex items-center gap-1.5">
+                        <span>{displayNameOf(activeThread.peerId, activeThread.peerName)}</span>
+                        {contactMeta[activeThread.peerId]?.tag && (
+                          <span
+                            className="rounded-full px-1.5 py-0.5 text-[9px] font-bold text-white"
+                            style={{ backgroundColor: dmTheme.accentHex }}
+                          >
+                            {contactMeta[activeThread.peerId]?.tag}
+                          </span>
+                        )}
+                        {contactMeta[activeThread.peerId]?.muted && (
+                          <BellOff className="size-3 text-muted-foreground shrink-0" />
+                        )}
                       </p>
                       <p className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
                         <Lock className="size-2.5" /> End-to-device private
@@ -1106,7 +1169,53 @@ export function PrivateInbox({ userId }: { userId: string }) {
                     <MoreVertical className="size-4" />
                   </button>
                   {chatMenuOpen && (
-                    <div className="absolute right-0 top-9 z-30 w-44 rounded-2xl border border-border/70 bg-card p-1.5 shadow-xl">
+                    <div className="absolute right-0 top-9 z-30 w-52 rounded-2xl border border-border/70 bg-card p-1.5 shadow-xl space-y-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setChatMenuOpen(false);
+                          const m = contactMeta[activeThread.peerId];
+                          setRenameModal({
+                            peerId: activeThread.peerId,
+                            originalName: activeThread.peerName,
+                            nickname: m?.nickname || "",
+                            tag: m?.tag || "",
+                          });
+                        }}
+                        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold hover:bg-muted transition"
+                      >
+                        <Pencil className="size-3.5 text-muted-foreground" /> Rename &amp; give tag
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextMuted = !contactMeta[activeThread.peerId]?.muted;
+                          updateDmContactMeta(userId, activeThread.peerId, { muted: nextMuted });
+                          setChatMenuOpen(false);
+                          toast.success(nextMuted ? "Notifications muted for this chat" : "Notifications unmuted");
+                        }}
+                        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold hover:bg-muted transition"
+                      >
+                        {contactMeta[activeThread.peerId]?.muted ? (
+                          <>
+                            <Bell className="size-3.5 text-muted-foreground" /> Unmute notifications
+                          </>
+                        ) : (
+                          <>
+                            <BellOff className="size-3.5 text-muted-foreground" /> Mute notifications
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setChatMenuOpen(false);
+                          setThemeModalOpen(true);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold hover:bg-muted transition"
+                      >
+                        <Palette className="size-3.5 text-muted-foreground" /> Chat theme &amp; doodles
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
@@ -1125,8 +1234,20 @@ export function PrivateInbox({ userId }: { userId: string }) {
                 </div>
               </div>
 
-              {/* Signal Message Stream */}
-              <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2">
+              {/* Message Stream with Optional Study Doodle Wallpaper */}
+              <div className="relative flex-1 overflow-y-auto px-4 py-3 space-y-2">
+                {dmTheme.wallpaper === "doodles" && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 opacity-[0.065] dark:opacity-[0.09]"
+                    style={{
+                      backgroundImage: DM_DOODLE_SVG,
+                      backgroundRepeat: "repeat",
+                      backgroundSize: "180px 180px",
+                    }}
+                  />
+                )}
+                <div className="relative z-10 space-y-2">
                 {/* Subtle Signal-style privacy pill */}
                 <div className="flex justify-center pb-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-muted/60 px-3 py-1 text-[10px] font-medium text-muted-foreground">
@@ -1148,16 +1269,21 @@ export function PrivateInbox({ userId }: { userId: string }) {
                     return (
                       <div key={m.id} className={`group flex flex-col ${isMine ? "items-end" : "items-start"}`}>
                         <div className={`relative flex items-end gap-1 max-w-[82%] ${isMine ? "flex-row-reverse" : "flex-row"}`}>
-                          {/* Signal Bubble */}
+                          {/* Bubble */}
                           <div
+                            style={
+                              isMine && !m.deletedForEveryone && kind !== "sticker"
+                                ? { backgroundColor: dmTheme.accentHex }
+                                : undefined
+                            }
                             className={`px-3.5 py-2 text-[13px] ${
                               m.deletedForEveryone
                                 ? "rounded-2xl bg-muted/50 border border-border/50 text-muted-foreground italic text-xs"
                                 : kind === "sticker"
                                   ? "bg-transparent p-0.5"
                                   : isMine
-                                    ? "rounded-[18px] rounded-br-[4px] bg-brand text-white shadow-xs"
-                                    : "rounded-[18px] rounded-bl-[4px] bg-muted/85 text-foreground"
+                                    ? "rounded-[18px] rounded-br-[4px] text-white shadow-xs"
+                                    : "rounded-[18px] rounded-bl-[4px] bg-card/95 border border-border/50 text-foreground shadow-2xs"
                             }`}
                           >
                             {/* Quoted Reply */}
@@ -1331,6 +1457,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                   })
                 )}
                 <div ref={messagesEndRef} />
+                </div>
               </div>
 
               {/* Reply Preview Bar */}
@@ -1564,7 +1691,8 @@ export function PrivateInbox({ userId }: { userId: string }) {
                       type="submit"
                       disabled={sendMut.isPending}
                       aria-label="Send message"
-                      className="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-white hover:opacity-90 disabled:opacity-50 transition"
+                      style={{ backgroundColor: dmTheme.accentHex }}
+                      className="grid size-9 shrink-0 place-items-center rounded-full text-white hover:opacity-90 disabled:opacity-50 transition"
                     >
                       <Send className="size-4" />
                     </button>
@@ -1574,7 +1702,8 @@ export function PrivateInbox({ userId }: { userId: string }) {
                       onClick={() => void startRecording()}
                       aria-label="Record voice message"
                       title="Voice message"
-                      className="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-white hover:opacity-90 transition"
+                      style={{ backgroundColor: dmTheme.accentHex }}
+                      className="grid size-9 shrink-0 place-items-center rounded-full text-white hover:opacity-90 transition"
                     >
                       <Mic className="size-4" />
                     </button>
@@ -1585,6 +1714,206 @@ export function PrivateInbox({ userId }: { userId: string }) {
           )}
         </section>
       </div>
+
+      {/* Contact Rename & Tag Modal */}
+      {renameModal && (
+        <div
+          className="fixed inset-0 z-[125] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              updateDmContactMeta(userId, renameModal.peerId, {
+                nickname: renameModal.nickname.trim(),
+                tag: renameModal.tag.trim(),
+              });
+              setRenameModal(null);
+              toast.success("Contact updated!");
+            }}
+            className="w-full max-w-sm rounded-3xl border border-border/70 bg-card p-5 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-base font-black text-foreground">
+                Rename &amp; Tag Contact
+              </h3>
+              <button
+                type="button"
+                onClick={() => setRenameModal(null)}
+                className="rounded-full p-1 text-muted-foreground hover:bg-muted"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-bold text-muted-foreground block">
+                Nickname (original: {renameModal.originalName})
+              </label>
+              <input
+                type="text"
+                value={renameModal.nickname}
+                onChange={(e) => setRenameModal({ ...renameModal, nickname: e.target.value })}
+                placeholder="Enter custom name..."
+                maxLength={32}
+                className="w-full rounded-2xl border border-border/70 bg-background px-3.5 py-2 text-xs font-semibold outline-none focus:border-brand"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[11px] font-bold text-muted-foreground flex items-center gap-1">
+                <Tag className="size-3" /> Label / Tag
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {CONTACT_TAG_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() =>
+                      setRenameModal({
+                        ...renameModal,
+                        tag: renameModal.tag === preset ? "" : preset,
+                      })
+                    }
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${
+                      renameModal.tag === preset
+                        ? "border-transparent text-white"
+                        : "border-border bg-background text-muted-foreground hover:bg-muted"
+                    }`}
+                    style={
+                      renameModal.tag === preset
+                        ? { backgroundColor: dmTheme.accentHex }
+                        : undefined
+                    }
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text"
+                value={renameModal.tag}
+                onChange={(e) => setRenameModal({ ...renameModal, tag: e.target.value })}
+                placeholder="Or type a custom tag..."
+                maxLength={18}
+                className="w-full rounded-2xl border border-border/70 bg-background px-3.5 py-2 text-xs font-semibold outline-none focus:border-brand"
+              />
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  updateDmContactMeta(userId, renameModal.peerId, { nickname: "", tag: "" });
+                  setRenameModal(null);
+                  toast.success("Reset to default name");
+                }}
+                className="rounded-2xl border border-border px-4 py-2 text-xs font-bold text-muted-foreground hover:bg-muted"
+              >
+                Reset
+              </button>
+              <button
+                type="submit"
+                style={{ backgroundColor: dmTheme.accentHex }}
+                className="flex-1 rounded-2xl py-2 text-xs font-bold text-white hover:opacity-90 transition"
+              >
+                Save
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Chat Theme Color & Doodle Wallpaper Modal */}
+      {themeModalOpen && (
+        <div
+          className="fixed inset-0 z-[125] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="w-full max-w-sm rounded-3xl border border-border/70 bg-card p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-base font-black text-foreground">
+                Chat Theme &amp; Wallpaper
+              </h3>
+              <button
+                type="button"
+                onClick={() => setThemeModalOpen(false)}
+                className="rounded-full p-1 text-muted-foreground hover:bg-muted"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-foreground">Bubble &amp; Accent Color</p>
+              <div className="grid grid-cols-3 gap-2">
+                {DM_ACCENT_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      saveDmThemePrefs(userId, { accentHex: opt.hex });
+                      toast.success(`Chat color set to ${opt.label}`);
+                    }}
+                    className={`flex items-center gap-2 rounded-2xl border px-2.5 py-2 text-xs font-bold transition ${
+                      dmTheme.accentHex === opt.hex
+                        ? "border-foreground bg-muted/60"
+                        : "border-border bg-background hover:bg-muted/40"
+                    }`}
+                  >
+                    <span
+                      className="size-3.5 rounded-full shrink-0"
+                      style={{ backgroundColor: opt.hex }}
+                    />
+                    <span className="truncate">{opt.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2 border-t border-border/50 pt-3">
+              <p className="text-xs font-bold text-foreground">Chat Background</p>
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    { id: "doodles", label: "✨ Study Doodles" },
+                    { id: "solid", label: "🧼 Minimal Clean" },
+                  ] as const
+                ).map((w) => (
+                  <button
+                    key={w.id}
+                    type="button"
+                    onClick={() => saveDmThemePrefs(userId, { wallpaper: w.id })}
+                    className={`rounded-2xl border py-2.5 text-xs font-bold transition ${
+                      dmTheme.wallpaper === w.id
+                        ? "border-transparent text-white"
+                        : "border-border bg-background text-muted-foreground hover:bg-muted"
+                    }`}
+                    style={
+                      dmTheme.wallpaper === w.id
+                        ? { backgroundColor: dmTheme.accentHex }
+                        : undefined
+                    }
+                  >
+                    {w.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setThemeModalOpen(false)}
+              style={{ backgroundColor: dmTheme.accentHex }}
+              className="w-full rounded-2xl py-2.5 text-xs font-bold text-white hover:opacity-90 transition"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* One-Time Private & On-Device Messaging Popup */}
       {privacyModalOpen && (

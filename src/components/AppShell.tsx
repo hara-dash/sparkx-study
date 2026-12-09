@@ -25,6 +25,7 @@ import { useIsPremium } from "@/components/PremiumGate";
 import { LegalFooter } from "@/components/LegalFooter";
 
 import { useConfig, useNav, useFlag, useDesktopNavMode, useMobileNavMode } from "@/lib/app-config";
+import { hydrateAppAccentOnBoot } from "@/lib/ui-preferences";
 import { useStudio } from "@/lib/studio";
 import { GlobalLiveStudyTracker } from "@/lib/live-study-presence";
 import { OfflineBanner } from "@/components/OfflineBanner";
@@ -755,6 +756,7 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   useEffect(() => {
+    hydrateAppAccentOnBoot();
     const handler = (e: Event) => {
       setMobileDrawerOpen(Boolean((e as CustomEvent<boolean>).detail));
     };

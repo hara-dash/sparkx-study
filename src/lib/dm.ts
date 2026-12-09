@@ -6,6 +6,8 @@ import { fetchPublicProfiles } from "@/lib/public-profiles";
 const DM_SEEN_PREFIX = "sparkx_dm_seen_at_";
 const DM_THREADS_PREFIX = "sparkx_dm_threads_v1_";
 const DM_BACKUP_META_PREFIX = "sparkx_dm_backup_meta_";
+const DM_CONTACT_META_PREFIX = "sparkx_dm_contact_meta_v1_";
+const DM_THEME_PREFS_PREFIX = "sparkx_dm_theme_v1_";
 const DM_EVENT = "sparkx-dm-updated";
 const DM_MSG_PREFIX = "__SPARKX_DM__:";
 const DM_SIG_PREFIX = "__SPARKX_DM_SIG__:";
@@ -45,6 +47,82 @@ export interface LocalDmThread {
 
 export interface DmBackupMeta {
   lastBackupAt?: string;
+}
+
+export interface DmContactMeta {
+  nickname?: string;
+  tag?: string;
+  muted?: boolean;
+}
+
+export interface DmThemePrefs {
+  accentHex: string;
+  wallpaper: "doodles" | "solid";
+}
+
+export const DM_ACCENT_OPTIONS = [
+  { id: "violet", label: "Violet", hex: "#7C3AED" },
+  { id: "indigo", label: "Indigo", hex: "#4F46E5" },
+  { id: "emerald", label: "Emerald", hex: "#059669" },
+  { id: "rose", label: "Rose", hex: "#E11D48" },
+  { id: "coral", label: "Coral", hex: "#E85A3C" },
+  { id: "slate", label: "Graphite", hex: "#334155" },
+] as const;
+
+export function getDmThemePrefs(userId: string | undefined): DmThemePrefs {
+  const fallback: DmThemePrefs = { accentHex: "#7C3AED", wallpaper: "doodles" };
+  if (!userId || typeof window === "undefined") return fallback;
+  try {
+    const raw = window.localStorage.getItem(`${DM_THEME_PREFS_PREFIX}${userId}`);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<DmThemePrefs>;
+    return {
+      accentHex: typeof parsed.accentHex === "string" && parsed.accentHex ? parsed.accentHex : "#7C3AED",
+      wallpaper: parsed.wallpaper === "solid" ? "solid" : "doodles",
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export function saveDmThemePrefs(userId: string, patch: Partial<DmThemePrefs>) {
+  if (typeof window === "undefined") return;
+  const next = { ...getDmThemePrefs(userId), ...patch };
+  try {
+    window.localStorage.setItem(`${DM_THEME_PREFS_PREFIX}${userId}`, JSON.stringify(next));
+  } catch {}
+  emitDmUpdated();
+}
+
+export function getDmContactMetaMap(userId: string | undefined): Record<string, DmContactMeta> {
+  if (!userId || typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(`${DM_CONTACT_META_PREFIX}${userId}`);
+    return raw ? (JSON.parse(raw) as Record<string, DmContactMeta>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function updateDmContactMeta(
+  userId: string,
+  peerId: string,
+  patch: Partial<DmContactMeta>,
+) {
+  if (typeof window === "undefined") return;
+  const map = getDmContactMetaMap(userId);
+  const current = map[peerId] ?? {};
+  const next: DmContactMeta = {
+    ...current,
+    ...patch,
+  };
+  if (!next.nickname?.trim()) delete next.nickname;
+  if (!next.tag?.trim()) delete next.tag;
+  map[peerId] = next;
+  try {
+    window.localStorage.setItem(`${DM_CONTACT_META_PREFIX}${userId}`, JSON.stringify(map));
+  } catch {}
+  emitDmUpdated();
 }
 
 type DmWireMessage = {
@@ -617,7 +695,7 @@ export function useUnreadDmCount(userId: string | undefined): number {
       if (!userId) return [];
       const { data, error } = await supabase
         .from("private_messages")
-        .select("id, created_at, recipient_id, body")
+        .select("id, created_at, recipient_id, sender_id, body")
         .eq("recipient_id", userId)
         .order("created_at", { ascending: false })
         .limit(30);
@@ -629,11 +707,15 @@ export function useUnreadDmCount(userId: string | undefined): number {
   if (!userId) return 0;
   void localVersion;
 
-  const remoteUnread = (q.data ?? []).filter(
-    (m) => !m.body.startsWith(DM_SIG_PREFIX) && (Date.parse(m.created_at) || 0) > seenAt,
-  ).length;
+  const contactMeta = getDmContactMetaMap(userId);
+  const remoteUnread = (q.data ?? []).filter((m) => {
+    if (m.body.startsWith(DM_SIG_PREFIX)) return false;
+    if ((Date.parse(m.created_at) || 0) <= seenAt) return false;
+    return !contactMeta[(m as { sender_id?: string }).sender_id || ""]?.muted;
+  }).length;
 
   const localUnread = getLocalDmThreads(userId).reduce((acc, t) => {
+    if (contactMeta[t.peerId]?.muted) return acc;
     const count = t.messages.filter(
       (m) =>
         m.recipientId === userId &&
