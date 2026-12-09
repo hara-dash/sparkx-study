@@ -7,12 +7,32 @@ const DM_SEEN_PREFIX = "sparkx_dm_seen_at_";
 const DM_THREADS_PREFIX = "sparkx_dm_threads_v1_";
 const DM_BACKUP_META_PREFIX = "sparkx_dm_backup_meta_";
 const DM_EVENT = "sparkx-dm-updated";
+const DM_MSG_PREFIX = "__SPARKX_DM__:";
+const DM_SIG_PREFIX = "__SPARKX_DM_SIG__:";
+
+export type DmKind = "text" | "image" | "view_once_image" | "audio" | "gif" | "sticker";
+export type DmStatus = "sent" | "delivered" | "read";
+
+export interface DmReplyRef {
+  id: string;
+  senderName: string;
+  preview: string;
+  kind: DmKind;
+}
 
 export interface LocalDmMessage {
   id: string;
   senderId: string;
   recipientId: string;
+  kind?: DmKind;
   body: string;
+  mediaUrl?: string;
+  audioDurationSec?: number;
+  replyTo?: DmReplyRef;
+  reactions?: Record<string, string>;
+  status?: DmStatus;
+  viewedOnce?: boolean;
+  deletedForEveryone?: boolean;
   createdAt: string;
 }
 
@@ -24,13 +44,45 @@ export interface LocalDmThread {
 }
 
 export interface DmBackupMeta {
-  autoPrompted?: boolean;
   lastBackupAt?: string;
 }
+
+type DmWireMessage = {
+  id: string;
+  kind: DmKind;
+  body: string;
+  mediaUrl?: string;
+  audioDurationSec?: number;
+  replyTo?: DmReplyRef;
+};
+
+type DmSignal =
+  | { type: "dm_receipt"; msgIds: string[]; status: "delivered" | "read" }
+  | { type: "dm_react"; msgId: string; emoji: string | null }
+  | { type: "dm_unsend"; msgId: string }
+  | { type: "dm_view_once"; msgId: string };
 
 function emitDmUpdated() {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent(DM_EVENT));
+  }
+}
+
+export function getDmPreviewText(msg: Pick<LocalDmMessage, "kind" | "body" | "deletedForEveryone" | "viewedOnce">): string {
+  if (msg.deletedForEveryone) return "This message was deleted";
+  switch (msg.kind) {
+    case "image":
+      return msg.body ? `📷 ${msg.body}` : "📷 Photo";
+    case "view_once_image":
+      return msg.viewedOnce ? "📷 Opened photo" : "📷 View once photo";
+    case "audio":
+      return "🎤 Voice message";
+    case "gif":
+      return "GIF";
+    case "sticker":
+      return "Sticker";
+    default:
+      return msg.body || "";
   }
 }
 
@@ -119,6 +171,157 @@ export function deleteLocalDmThread(userId: string, peerId: string) {
   }
 }
 
+export function deleteMessageForMe(userId: string, peerId: string, msgId: string) {
+  const map = getLocalDmThreadsMap(userId);
+  const thread = map[peerId];
+  if (!thread) return;
+  thread.messages = thread.messages.filter((m) => m.id !== msgId);
+  map[peerId] = thread;
+  writeLocalDmThreadsMap(userId, map);
+}
+
+function applySignalToLocal(userId: string, peerId: string, sig: DmSignal) {
+  const map = getLocalDmThreadsMap(userId);
+  const thread = map[peerId];
+  if (!thread) return;
+
+  let changed = false;
+  thread.messages = thread.messages.map((m) => {
+    if (sig.type === "dm_receipt" && sig.msgIds.includes(m.id)) {
+      const rank = { sent: 1, delivered: 2, read: 3 };
+      const curRank = rank[m.status || "sent"];
+      const nextRank = rank[sig.status];
+      if (nextRank > curRank) {
+        changed = true;
+        return { ...m, status: sig.status };
+      }
+    } else if (sig.type === "dm_react" && m.id === sig.msgId) {
+      const nextReactions = { ...(m.reactions || {}) };
+      if (sig.emoji) nextReactions[peerId] = sig.emoji;
+      else delete nextReactions[peerId];
+      changed = true;
+      return { ...m, reactions: nextReactions };
+    } else if (sig.type === "dm_unsend" && m.id === sig.msgId) {
+      changed = true;
+      return {
+        ...m,
+        deletedForEveryone: true,
+        body: "",
+        mediaUrl: undefined,
+        reactions: undefined,
+      };
+    } else if (sig.type === "dm_view_once" && m.id === sig.msgId) {
+      changed = true;
+      return { ...m, viewedOnce: true, mediaUrl: undefined };
+    }
+    return m;
+  });
+
+  if (changed) {
+    map[peerId] = thread;
+    writeLocalDmThreadsMap(userId, map);
+  }
+}
+
+async function relaySignal(senderId: string, recipientId: string, sig: DmSignal) {
+  try {
+    await supabase.from("private_messages").insert({
+      sender_id: senderId,
+      recipient_id: recipientId,
+      body: `${DM_SIG_PREFIX}${JSON.stringify(sig)}`,
+    });
+  } catch {}
+}
+
+export async function toggleDmReaction(
+  userId: string,
+  peerId: string,
+  msgId: string,
+  emoji: string,
+) {
+  const map = getLocalDmThreadsMap(userId);
+  const thread = map[peerId];
+  if (!thread) return;
+
+  let nextEmoji: string | null = emoji;
+  thread.messages = thread.messages.map((m) => {
+    if (m.id !== msgId) return m;
+    const nextReactions = { ...(m.reactions || {}) };
+    if (nextReactions[userId] === emoji) {
+      delete nextReactions[userId];
+      nextEmoji = null;
+    } else {
+      nextReactions[userId] = emoji;
+    }
+    return { ...m, reactions: nextReactions };
+  });
+
+  map[peerId] = thread;
+  writeLocalDmThreadsMap(userId, map);
+  await relaySignal(userId, peerId, { type: "dm_react", msgId, emoji: nextEmoji });
+}
+
+export async function deleteMessageForEveryone(
+  userId: string,
+  peerId: string,
+  msgId: string,
+) {
+  const map = getLocalDmThreadsMap(userId);
+  const thread = map[peerId];
+  if (!thread) return;
+
+  thread.messages = thread.messages.map((m) =>
+    m.id === msgId
+      ? { ...m, deletedForEveryone: true, body: "", mediaUrl: undefined, reactions: undefined }
+      : m,
+  );
+  map[peerId] = thread;
+  writeLocalDmThreadsMap(userId, map);
+  await relaySignal(userId, peerId, { type: "dm_unsend", msgId });
+}
+
+export async function markViewOnceOpened(
+  userId: string,
+  peerId: string,
+  msgId: string,
+) {
+  const map = getLocalDmThreadsMap(userId);
+  const thread = map[peerId];
+  if (!thread) return;
+
+  thread.messages = thread.messages.map((m) =>
+    m.id === msgId ? { ...m, viewedOnce: true, mediaUrl: undefined } : m,
+  );
+  map[peerId] = thread;
+  writeLocalDmThreadsMap(userId, map);
+  await relaySignal(userId, peerId, { type: "dm_view_once", msgId });
+}
+
+export async function markThreadRead(userId: string, peerId: string) {
+  const map = getLocalDmThreadsMap(userId);
+  const thread = map[peerId];
+  if (!thread) return;
+
+  const unreadIncomingIds: string[] = [];
+  thread.messages = thread.messages.map((m) => {
+    if (m.senderId === peerId && m.status !== "read") {
+      unreadIncomingIds.push(m.id);
+      return { ...m, status: "read" };
+    }
+    return m;
+  });
+
+  if (unreadIncomingIds.length > 0) {
+    map[peerId] = thread;
+    writeLocalDmThreadsMap(userId, map);
+    await relaySignal(userId, peerId, {
+      type: "dm_receipt",
+      msgIds: unreadIncomingIds,
+      status: "read",
+    });
+  }
+}
+
 export function getDmBackupMeta(userId: string | undefined): DmBackupMeta {
   if (!userId || typeof window === "undefined") return {};
   try {
@@ -155,13 +358,13 @@ export function exportDmBackupJson(userId: string): string {
 export function importDmBackupJson(userId: string, rawJson: string): number {
   const parsed = JSON.parse(rawJson) as { threads?: Record<string, LocalDmThread> };
   if (!parsed?.threads || typeof parsed.threads !== "object") {
-    throw new Error("Invalid DM backup file");
+    throw new Error("Invalid backup file");
   }
   let importedCount = 0;
   for (const thread of Object.values(parsed.threads)) {
     if (!thread?.peerId || !Array.isArray(thread.messages)) continue;
     for (const msg of thread.messages) {
-      if (msg?.id && msg?.body && msg?.senderId && msg?.recipientId) {
+      if (msg?.id && msg?.senderId && msg?.recipientId) {
         saveLocalDmMessage(userId, thread.peerId, thread.peerName || "Student", msg);
         importedCount++;
       }
@@ -170,9 +373,26 @@ export function importDmBackupJson(userId: string, rawJson: string): number {
   return importedCount;
 }
 
+function decodeWireBody(rawBody: string, rowId: string): DmWireMessage {
+  if (rawBody.startsWith(DM_MSG_PREFIX)) {
+    try {
+      const parsed = JSON.parse(rawBody.slice(DM_MSG_PREFIX.length)) as Partial<DmWireMessage>;
+      return {
+        id: parsed.id || rowId,
+        kind: parsed.kind || "text",
+        body: parsed.body || "",
+        mediaUrl: parsed.mediaUrl,
+        audioDurationSec: parsed.audioDurationSec,
+        replyTo: parsed.replyTo,
+      };
+    } catch {}
+  }
+  return { id: rowId, kind: "text", body: rawBody };
+}
+
 /**
- * Pulls relayed DMs from Supabase into localStorage and deletes delivered incoming relay rows
- * so the database stays lightweight.
+ * Syncs relayed messages and control signals (ticks, reactions, unsends, view-once)
+ * into the user's device storage and clears delivered relay rows.
  */
 export async function syncRelayedDmsToLocal(userId: string): Promise<LocalDmThread[]> {
   try {
@@ -181,7 +401,7 @@ export async function syncRelayedDmsToLocal(userId: string): Promise<LocalDmThre
       .select("*")
       .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
       .order("created_at", { ascending: true })
-      .limit(100);
+      .limit(120);
 
     if (!error && Array.isArray(data) && data.length > 0) {
       const peerIds = Array.from(
@@ -189,74 +409,130 @@ export async function syncRelayedDmsToLocal(userId: string): Promise<LocalDmThre
       );
       const names = await fetchPublicProfiles(peerIds);
       const deliveredIncomingIds: string[] = [];
+      const deliveredByPeer: Record<string, string[]> = {};
 
       for (const m of data) {
         const peerId = m.sender_id === userId ? m.recipient_id : m.sender_id;
+
+        if (m.body.startsWith(DM_SIG_PREFIX)) {
+          if (m.recipient_id === userId) {
+            try {
+              const sig = JSON.parse(m.body.slice(DM_SIG_PREFIX.length)) as DmSignal;
+              applySignalToLocal(userId, peerId, sig);
+            } catch {}
+            deliveredIncomingIds.push(m.id);
+          }
+          continue;
+        }
+
+        const wire = decodeWireBody(m.body, m.id);
         const peerName = names.get(peerId)?.display_name ?? "Student";
         saveLocalDmMessage(userId, peerId, peerName, {
-          id: m.id,
+          id: wire.id,
           senderId: m.sender_id,
           recipientId: m.recipient_id,
-          body: m.body,
+          kind: wire.kind,
+          body: wire.body,
+          mediaUrl: wire.mediaUrl,
+          audioDurationSec: wire.audioDurationSec,
+          replyTo: wire.replyTo,
+          status: m.sender_id === userId ? "sent" : "delivered",
           createdAt: m.created_at,
         });
+
         if (m.recipient_id === userId) {
           deliveredIncomingIds.push(m.id);
+          if (!deliveredByPeer[peerId]) deliveredByPeer[peerId] = [];
+          deliveredByPeer[peerId].push(wire.id);
         }
       }
 
-      // Clean up delivered incoming relay rows from DB once safely stored on device
+      for (const [peerId, msgIds] of Object.entries(deliveredByPeer)) {
+        if (msgIds.length > 0) {
+          void relaySignal(userId, peerId, {
+            type: "dm_receipt",
+            msgIds,
+            status: "delivered",
+          });
+        }
+      }
+
       if (deliveredIncomingIds.length > 0) {
         void supabase.from("private_messages").delete().in("id", deliveredIncomingIds);
       }
     }
   } catch {
-    // Offline or relay error — local threads still remain intact
+    // Offline fallback
   }
   return getLocalDmThreads(userId);
 }
 
 /**
- * Sends a private message (DM): stores locally, relays to recipient, and triggers Bell + Feed red dot.
+ * Sends a rich DM (text, image, 1-time view photo, audio, gif, or sticker).
  */
 export async function sendDirectMessage({
   senderId,
   senderName,
   recipientId,
   recipientName,
-  body,
+  kind = "text",
+  body = "",
+  mediaUrl,
+  audioDurationSec,
+  replyTo,
 }: {
   senderId: string;
   senderName: string;
   recipientId: string;
   recipientName?: string;
-  body: string;
+  kind?: DmKind;
+  body?: string;
+  mediaUrl?: string;
+  audioDurationSec?: number;
+  replyTo?: DmReplyRef;
 }) {
   const cleanBody = body.trim().slice(0, 2000);
-  if (!cleanBody) throw new Error("Write a message first");
+  if (kind === "text" && !cleanBody) throw new Error("Write a message first");
+  if (kind !== "text" && !mediaUrl) throw new Error("Attachment is missing");
 
+  const clientMsgId = crypto.randomUUID();
   const nowIso = new Date().toISOString();
+  const wire: DmWireMessage = {
+    id: clientMsgId,
+    kind,
+    body: cleanBody,
+    ...(mediaUrl ? { mediaUrl } : {}),
+    ...(audioDurationSec ? { audioDurationSec } : {}),
+    ...(replyTo ? { replyTo } : {}),
+  };
+
+  const serialized = `${DM_MSG_PREFIX}${JSON.stringify(wire)}`;
   const { data: inserted, error } = await supabase
     .from("private_messages")
     .insert({
       sender_id: senderId,
       recipient_id: recipientId,
-      body: cleanBody,
+      body: serialized,
     })
     .select("id, created_at")
     .maybeSingle();
   if (error) throw error;
 
-  // Immediately persist in sender's local device store
-  saveLocalDmMessage(senderId, recipientId, recipientName || "Student", {
-    id: inserted?.id || `local-${Date.now()}`,
+  const localMsg: LocalDmMessage = {
+    id: clientMsgId,
     senderId,
     recipientId,
+    kind,
     body: cleanBody,
+    mediaUrl,
+    audioDurationSec,
+    replyTo,
+    status: "sent",
     createdAt: inserted?.created_at || nowIso,
-  });
+  };
+  saveLocalDmMessage(senderId, recipientId, recipientName || "Student", localMsg);
 
-  const snippet = cleanBody.length > 90 ? cleanBody.slice(0, 90) + "..." : cleanBody;
+  const snippet = getDmPreviewText(localMsg).slice(0, 90);
   const payload = {
     type: "mention",
     kind: "dm",
@@ -307,7 +583,7 @@ export function useUnreadDmCount(userId: string | undefined): number {
   useEffect(() => {
     if (!userId) return;
     const ch = supabase
-      .channel(`dm-unread-${userId}-${Math.random().toString(36).slice(2)}`)
+      .channel(`dm-unread-${userId}`)
       .on(
         "postgres_changes",
         {
@@ -335,7 +611,7 @@ export function useUnreadDmCount(userId: string | undefined): number {
       if (!userId) return [];
       const { data, error } = await supabase
         .from("private_messages")
-        .select("id, created_at, recipient_id")
+        .select("id, created_at, recipient_id, body")
         .eq("recipient_id", userId)
         .order("created_at", { ascending: false })
         .limit(30);
@@ -347,10 +623,16 @@ export function useUnreadDmCount(userId: string | undefined): number {
   if (!userId) return 0;
   void localVersion;
 
-  const remoteUnread = (q.data ?? []).filter((m) => (Date.parse(m.created_at) || 0) > seenAt).length;
+  const remoteUnread = (q.data ?? []).filter(
+    (m) => !m.body.startsWith(DM_SIG_PREFIX) && (Date.parse(m.created_at) || 0) > seenAt,
+  ).length;
+
   const localUnread = getLocalDmThreads(userId).reduce((acc, t) => {
     const count = t.messages.filter(
-      (m) => m.recipientId === userId && (Date.parse(m.createdAt) || 0) > seenAt,
+      (m) =>
+        m.recipientId === userId &&
+        !m.deletedForEveryone &&
+        (Date.parse(m.createdAt) || 0) > seenAt,
     ).length;
     return acc + count;
   }, 0);
