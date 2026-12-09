@@ -61,17 +61,17 @@ function ProPassPill({ onClick, compact = false }: { onClick?: () => void; compa
 }
 
 class ShellErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
-  state = { hasError: false };
+  override state = { hasError: false };
 
   static getDerivedStateFromError(): { hasError: boolean } {
     return { hasError: true };
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo) {
+  override componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("[ShellErrorBoundary]", error, info);
   }
 
-  render() {
+  override render() {
     if (this.state.hasError) {
       return (
         <div className="mx-auto my-12 max-w-md rounded-3xl border border-border/80 bg-card p-6 text-center shadow-lg space-y-4">

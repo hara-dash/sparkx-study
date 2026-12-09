@@ -286,6 +286,7 @@ async function handleAdminAction(request: Request) {
 }
 
 export const Route = createFileRoute("/api/admin-users")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       OPTIONS: async () => {

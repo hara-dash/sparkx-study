@@ -12,6 +12,7 @@ import { BookOpen, MessageSquare, Lock, Sparkles, Download, Search, Send, ArrowR
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/feed")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Feed & Study Materials — Study SparkX" },
