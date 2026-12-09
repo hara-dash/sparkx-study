@@ -70,12 +70,19 @@ import { toast } from "sonner";
 
 export type Mention = { id: string; name: string };
 
+interface DmStoryViewer {
+  viewerId: string;
+  viewerName: string;
+  viewedAt: string;
+}
+
 interface DmStoryPayload {
   id: string;
   mediaUrl: string;
   caption?: string;
   createdAt: string;
   expiresAt: string;
+  viewers?: DmStoryViewer[];
 }
 
 interface PeerDmProfile {
@@ -261,6 +268,18 @@ export function PrivateInbox({ userId }: { userId: string }) {
   const [storyPreview, setStoryPreview] = useState<string | null>(null);
   const [postingStory, setPostingStory] = useState(false);
   const [storyReplyText, setStoryReplyText] = useState("");
+  const [showViewersList, setShowViewersList] = useState(false);
+  const [localMyStory, setLocalMyStory] = useState<DmStoryPayload | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = window.localStorage.getItem(`sparkx_my_dm_story_${userId}`);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as DmStoryPayload;
+      return Date.parse(parsed.expiresAt) > Date.now() ? parsed : null;
+    } catch {
+      return null;
+    }
+  });
   const [contactMeta, setContactMeta] = useState(() => getDmContactMetaMap(userId));
   const [dmTheme, setDmTheme] = useState(() => getDmThemePrefs(userId));
   const [themeModalOpen, setThemeModalOpen] = useState(false);
@@ -341,7 +360,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
   const peerProfiles = peerProfilesQuery.data || {};
   const myDmProfile = peerProfiles[userId];
   const myDmPhotos = myDmProfile?.dm_photos || [];
-  const myDmStory = myDmProfile?.dm_story || null;
+  const myDmStory = myDmProfile?.dm_story || localMyStory || null;
 
   const activeStoriesList = useMemo(() => {
     const list: Array<{ ownerId: string; name: string; photo?: string; story: DmStoryPayload }> = [];
@@ -426,12 +445,19 @@ export function PrivateInbox({ userId }: { userId: string }) {
         }),
       });
       if (!res.ok) throw new Error("Could not post story");
+      const resData = (await res.json()) as { dm_story?: DmStoryPayload | null };
+      if (resData.dm_story) {
+        setLocalMyStory(resData.dm_story);
+        try {
+          window.localStorage.setItem(`sparkx_my_dm_story_${userId}`, JSON.stringify(resData.dm_story));
+        } catch {}
+      }
       setStoryComposerOpen(false);
       setStoryFile(null);
       setStoryPreview(null);
       setStoryCaption("");
       void qc.invalidateQueries({ queryKey: ["dm-peer-profiles", userId] });
-      toast.success("Story shared for 24h!");
+      toast.success("Post shared for 24h!");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not post story");
     } finally {
@@ -451,9 +477,14 @@ export function PrivateInbox({ userId }: { userId: string }) {
         },
         body: JSON.stringify({ action: "set_story", story: null }),
       });
+      setLocalMyStory(null);
+      try {
+        window.localStorage.removeItem(`sparkx_my_dm_story_${userId}`);
+      } catch {}
       setStoryViewer(null);
+      setShowViewersList(false);
       void qc.invalidateQueries({ queryKey: ["dm-peer-profiles", userId] });
-      toast.success("Story removed");
+      toast.success("Post removed");
     } catch {
       toast.error("Could not remove story");
     }
@@ -564,10 +595,17 @@ export function PrivateInbox({ userId }: { userId: string }) {
         }),
       });
       if (!res.ok) throw new Error("Could not post story");
+      const resData = (await res.json()) as { dm_story?: DmStoryPayload | null };
+      if (resData.dm_story) {
+        setLocalMyStory(resData.dm_story);
+        try {
+          window.localStorage.setItem(`sparkx_my_dm_story_${userId}`, JSON.stringify(resData.dm_story));
+        } catch {}
+      }
       setStoryComposerOpen(false);
       setStoryCaption("");
       void qc.invalidateQueries({ queryKey: ["dm-peer-profiles", userId] });
-      toast.success("Study card shared to your 24h Story!");
+      toast.success("Study card shared to your 24h Post!");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not post story");
     } finally {
@@ -834,7 +872,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
           <div className="flex items-center justify-between px-4 pt-4 pb-2.5 gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <h2 className="font-display text-lg font-black tracking-tight text-foreground">
-                Chats
+                SparkX DM
               </h2>
               <button
                 type="button"
@@ -953,9 +991,10 @@ export function PrivateInbox({ userId }: { userId: string }) {
               type="button"
               onClick={() => {
                 if (myDmStory) {
+                  setShowViewersList(false);
                   setStoryViewer({
                     ownerId: userId,
-                    name: "My Story",
+                    name: "My Post",
                     photo: myDmPhotos[0],
                     story: myDmStory,
                     isSelf: true,
@@ -984,7 +1023,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                 )}
               </div>
               <span className="max-w-12 truncate text-[10px] font-medium text-muted-foreground group-hover:text-foreground">
-                {myDmStory ? "My story" : "Add story"}
+                {myDmStory ? "My post" : "Add post"}
               </span>
             </button>
 
@@ -992,15 +1031,34 @@ export function PrivateInbox({ userId }: { userId: string }) {
               <button
                 key={st.ownerId}
                 type="button"
-                onClick={() =>
+                onClick={async () => {
+                  setShowViewersList(false);
                   setStoryViewer({
                     ownerId: st.ownerId,
                     name: st.name,
                     photo: st.photo,
                     story: st.story,
                     isSelf: false,
-                  })
-                }
+                  });
+                  try {
+                    const { data: sess } = await supabase.auth.getSession();
+                    const token = sess.session?.access_token;
+                    if (token) {
+                      void fetch("/api/dm-handle", {
+                        method: "POST",
+                        headers: {
+                          "Content-Type": "application/json",
+                          Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify({
+                          action: "view_story",
+                          ownerId: st.ownerId,
+                          storyId: st.story.id,
+                        }),
+                      });
+                    }
+                  } catch {}
+                }}
                 className="flex flex-col items-center gap-1 shrink-0 group"
               >
                 <div className="rounded-full bg-gradient-to-tr from-brand via-accent to-amber-400 p-[2px]">
@@ -2268,7 +2326,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
         >
           <div className="w-full max-w-sm rounded-3xl border border-border/70 bg-card p-5 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-base font-black text-foreground">Share a Story</h3>
+              <h3 className="font-display text-base font-black text-foreground">Share a Post</h3>
               <button
                 type="button"
                 onClick={() => {
@@ -2451,7 +2509,45 @@ export function PrivateInbox({ userId }: { userId: string }) {
               )}
             </div>
 
-            {!storyViewer.isSelf && (
+            {storyViewer.isSelf ? (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowViewersList((v) => !v)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/20 transition"
+                  >
+                    <Eye className="size-3.5" />
+                    <span>Viewed by {storyViewer.story.viewers?.length ?? 0}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStoryViewer(null);
+                      setStoryComposerOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full bg-brand px-3.5 py-2 text-xs font-bold text-white hover:opacity-90 transition"
+                  >
+                    <Plus className="size-3.5" /> New Post
+                  </button>
+                </div>
+
+                {showViewersList && (
+                  <div className="max-h-40 overflow-y-auto rounded-2xl bg-white/10 p-3 text-white space-y-1.5">
+                    {!storyViewer.story.viewers?.length ? (
+                      <p className="text-center text-[11px] text-white/60">No views yet</p>
+                    ) : (
+                      storyViewer.story.viewers.map((v) => (
+                        <div key={v.viewerId} className="flex items-center justify-between text-xs">
+                          <span className="font-semibold">{v.viewerName}</span>
+                          <span className="text-[10px] text-white/60">{timeAgo(v.viewedAt)}</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : (
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
@@ -2461,7 +2557,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                     senderName,
                     recipientId: storyViewer.ownerId,
                     recipientName: storyViewer.name,
-                    body: `Replied to story: ${storyReplyText.trim()}`,
+                    body: `Replied to post: ${storyReplyText.trim()}`,
                   });
                   setStoryReplyText("");
                   setStoryViewer(null);

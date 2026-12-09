@@ -37,12 +37,19 @@ function extractToken(request: Request): string {
   return authHeader.replace(/^bearer\s+/i, "").trim();
 }
 
+export interface DmStoryViewer {
+  viewerId: string;
+  viewerName: string;
+  viewedAt: string;
+}
+
 export interface DmStoryPayload {
   id: string;
   mediaUrl: string;
   caption?: string;
   createdAt: string;
   expiresAt: string;
+  viewers?: DmStoryViewer[];
 }
 
 function activeStoryOf(fl: Record<string, any> | null | undefined): DmStoryPayload | null {
@@ -58,7 +65,6 @@ function dmPhotosOf(fl: Record<string, any> | null | undefined): string[] {
 }
 
 export const Route = createFileRoute("/api/dm-handle")({
-  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ request }) => {
@@ -170,6 +176,8 @@ export const Route = createFileRoute("/api/dm-handle")({
           handle?: string;
           photos?: string[];
           story?: { mediaUrl: string; caption?: string } | null;
+          ownerId?: string;
+          storyId?: string;
         } = {};
         try {
           body = await request.json();
@@ -203,6 +211,45 @@ export const Route = createFileRoute("/api/dm-handle")({
           return json(200, { success: true, dm_photos: photos });
         }
 
+        if (action === "view_story" && body.ownerId && body.storyId && body.ownerId !== callerId) {
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const reader = process.env["SUPABASE_SERVICE_ROLE_KEY"] ? supabaseAdmin : userClient;
+          const { data: viewerProf } = await (userClient as any)
+            .from("profiles")
+            .select("display_name")
+            .eq("id", callerId)
+            .maybeSingle();
+          const viewerName = viewerProf?.display_name || "Student";
+
+          const { data: ownerProf } = await (reader as any)
+            .from("profiles")
+            .select("focus_layout")
+            .eq("id", body.ownerId)
+            .maybeSingle();
+
+          const ownerFl =
+            ownerProf?.focus_layout && typeof ownerProf.focus_layout === "object"
+              ? { ...ownerProf.focus_layout }
+              : null;
+          const curStory = activeStoryOf(ownerFl);
+          if (ownerFl && curStory && curStory.id === body.storyId) {
+            const viewers = Array.isArray(curStory.viewers) ? [...curStory.viewers] : [];
+            if (!viewers.some((v) => v.viewerId === callerId)) {
+              viewers.unshift({
+                viewerId: callerId,
+                viewerName,
+                viewedAt: new Date().toISOString(),
+              });
+              ownerFl.dm_story = { ...curStory, viewers: viewers.slice(0, 100) };
+              await (reader as any)
+                .from("profiles")
+                .update({ focus_layout: ownerFl })
+                .eq("id", body.ownerId);
+            }
+          }
+          return json(200, { ok: true });
+        }
+
         if (action === "set_story") {
           if (!body.story) {
             fl.dm_story = null;
@@ -214,6 +261,7 @@ export const Route = createFileRoute("/api/dm-handle")({
               caption: body.story.caption ? String(body.story.caption).slice(0, 140) : "",
               createdAt: new Date(now).toISOString(),
               expiresAt: new Date(now + 24 * 60 * 60 * 1000).toISOString(),
+              viewers: [],
             } satisfies DmStoryPayload;
           }
           const { error: updateErr } = await (userClient as any)
