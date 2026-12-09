@@ -498,10 +498,11 @@ export async function syncRelayedDmsToLocal(userId: string): Promise<LocalDmThre
       const deliveredByPeer: Record<string, string[]> = {};
 
       for (const m of data) {
-        const peerId = m.sender_id === userId ? m.recipient_id : m.sender_id;
+        const isSelfChat = m.sender_id === userId && m.recipient_id === userId;
+        const peerId = isSelfChat ? userId : m.sender_id === userId ? m.recipient_id : m.sender_id;
 
         if (m.body.startsWith(DM_SIG_PREFIX)) {
-          if (m.recipient_id === userId) {
+          if (m.recipient_id === userId && !isSelfChat) {
             try {
               const sig = JSON.parse(m.body.slice(DM_SIG_PREFIX.length)) as DmSignal;
               applySignalToLocal(userId, peerId, sig);
@@ -512,7 +513,7 @@ export async function syncRelayedDmsToLocal(userId: string): Promise<LocalDmThre
         }
 
         const wire = decodeWireBody(m.body, m.id);
-        const peerName = names.get(peerId)?.display_name ?? "Student";
+        const peerName = isSelfChat ? "Saved Messages" : names.get(peerId)?.display_name ?? "Student";
         saveLocalDmMessage(userId, peerId, peerName, {
           id: wire.id,
           senderId: m.sender_id,
@@ -522,11 +523,11 @@ export async function syncRelayedDmsToLocal(userId: string): Promise<LocalDmThre
           mediaUrl: wire.mediaUrl,
           audioDurationSec: wire.audioDurationSec,
           replyTo: wire.replyTo,
-          status: m.sender_id === userId ? "sent" : "delivered",
+          status: m.sender_id === userId ? (isSelfChat ? "read" : "sent") : "delivered",
           createdAt: m.created_at,
         });
 
-        if (m.recipient_id === userId) {
+        if (m.recipient_id === userId && !isSelfChat) {
           deliveredIncomingIds.push(m.id);
           if (!deliveredByPeer[peerId]) deliveredByPeer[peerId] = [];
           deliveredByPeer[peerId].push(wire.id);
@@ -604,6 +605,7 @@ export async function sendDirectMessage({
     .maybeSingle();
   if (error) throw error;
 
+  const isSelfChat = recipientId === senderId;
   const localMsg: LocalDmMessage = {
     id: clientMsgId,
     senderId,
@@ -613,10 +615,17 @@ export async function sendDirectMessage({
     mediaUrl,
     audioDurationSec,
     replyTo,
-    status: "sent",
+    status: isSelfChat ? "read" : "sent",
     createdAt: inserted?.created_at || nowIso,
   };
-  saveLocalDmMessage(senderId, recipientId, recipientName || "Student", localMsg);
+  saveLocalDmMessage(
+    senderId,
+    recipientId,
+    isSelfChat ? "Saved Messages" : recipientName || "Student",
+    localMsg,
+  );
+
+  if (isSelfChat) return;
 
   const snippet = getDmPreviewText(localMsg).slice(0, 90);
   const payload = {

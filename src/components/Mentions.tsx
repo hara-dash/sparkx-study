@@ -1065,6 +1065,21 @@ export function PrivateInbox({ userId }: { userId: string }) {
                   <X className="size-3.5" />
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={() =>
+                  startChatWith({
+                    id: userId,
+                    display_name: "Saved Messages (You)",
+                  })
+                }
+                className="flex w-full items-center gap-2 rounded-xl border border-border/60 bg-muted/40 px-2.5 py-1.5 text-left text-xs font-bold text-foreground hover:border-brand transition"
+              >
+                <span className="grid size-6 place-items-center rounded-full bg-brand/15 text-xs">
+                  🔖
+                </span>
+                <span>Saved Messages (Self Chat)</span>
+              </button>
               <div className="flex gap-1.5">
                 <input
                   type="text"
