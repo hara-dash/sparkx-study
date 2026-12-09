@@ -162,7 +162,7 @@ function DmAvatar({
   }
   return (
     <div
-      className={`grid ${sizeClass} shrink-0 place-items-center rounded-full bg-[#2C6BED]/15 ${textClass} font-black text-[#2C6BED]`}
+      className={`grid ${sizeClass} shrink-0 place-items-center rounded-full bg-brand/15 ${textClass} font-black text-brand`}
     >
       {initials(name)}
     </div>
@@ -171,7 +171,7 @@ function DmAvatar({
 
 function DmTick({ status }: { status?: LocalDmMessage["status"] }) {
   if (status === "read") {
-    return <CheckCheck className="size-3.5 text-sky-200" aria-label="Read" />;
+    return <CheckCheck className="size-3.5 text-emerald-200" aria-label="Read" />;
   }
   if (status === "delivered") {
     return <CheckCheck className="size-3.5 opacity-80" aria-label="Delivered" />;
@@ -743,7 +743,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
               <button
                 type="button"
                 onClick={() => setShowHandleEditor((v) => !v)}
-                className="truncate rounded-full bg-muted/80 hover:bg-muted px-2 py-0.5 text-[10px] font-bold text-[#2C6BED] transition"
+                className="truncate rounded-full bg-muted/80 hover:bg-muted px-2 py-0.5 text-[10px] font-bold text-brand transition"
                 title="Set or change your @username tag"
               >
                 {myHandle ? `@${myHandle}` : "Set @tag"}
@@ -861,13 +861,13 @@ export function PrivateInbox({ userId }: { userId: string }) {
               <div
                 className={`relative rounded-full p-[2px] ${
                   myDmStory
-                    ? "bg-gradient-to-tr from-[#2C6BED] via-sky-400 to-indigo-500"
+                    ? "bg-gradient-to-tr from-brand via-accent to-amber-400"
                     : "border border-dashed border-border"
                 }`}
               >
                 <DmAvatar photoPath={myDmPhotos[0]} name={senderName} sizeClass="size-9" textClass="text-[11px]" />
                 {!myDmStory && (
-                  <span className="absolute -bottom-0.5 -right-0.5 grid size-4 place-items-center rounded-full bg-[#2C6BED] text-white ring-2 ring-card">
+                  <span className="absolute -bottom-0.5 -right-0.5 grid size-4 place-items-center rounded-full bg-brand text-white ring-2 ring-card">
                     <Plus className="size-2.5" />
                   </span>
                 )}
@@ -892,7 +892,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                 }
                 className="flex flex-col items-center gap-1 shrink-0 group"
               >
-                <div className="rounded-full bg-gradient-to-tr from-[#2C6BED] via-sky-400 to-purple-500 p-[2px]">
+                <div className="rounded-full bg-gradient-to-tr from-brand via-accent to-amber-400 p-[2px]">
                   <div className="rounded-full bg-card p-[1px]">
                     <DmAvatar photoPath={st.photo} name={st.name} sizeClass="size-9" textClass="text-[11px]" />
                   </div>
@@ -929,12 +929,12 @@ export function PrivateInbox({ userId }: { userId: string }) {
                   value={handleInput}
                   onChange={(e) => setHandleInput(e.target.value)}
                   placeholder="@your_tag"
-                  className="flex-1 rounded-xl bg-muted/50 px-2.5 py-1.5 text-xs outline-none focus:ring-1 focus:ring-[#2C6BED]"
+                  className="flex-1 rounded-xl bg-muted/50 px-2.5 py-1.5 text-xs outline-none focus:ring-1 focus:ring-brand"
                 />
                 <button
                   type="submit"
                   disabled={savingHandle || !handleInput.trim()}
-                  className="rounded-xl bg-[#2C6BED] px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-50"
+                  className="rounded-xl bg-brand px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-50"
                 >
                   {savingHandle ? "..." : "Save"}
                 </button>
@@ -971,12 +971,12 @@ export function PrivateInbox({ userId }: { userId: string }) {
                   }}
                   placeholder="Enter exact @username"
                   autoFocus
-                  className="flex-1 rounded-xl bg-muted/50 px-3 py-1.5 text-xs outline-none focus:ring-1 focus:ring-[#2C6BED]"
+                  className="flex-1 rounded-xl bg-muted/50 px-3 py-1.5 text-xs outline-none focus:ring-1 focus:ring-brand"
                 />
                 <button
                   type="submit"
                   disabled={lookupBusy || !lookupHandle.trim()}
-                  className="rounded-xl bg-[#2C6BED] px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-50"
+                  className="rounded-xl bg-brand px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-50"
                 >
                   {lookupBusy ? "..." : "Chat"}
                 </button>
@@ -1155,7 +1155,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                                 : kind === "sticker"
                                   ? "bg-transparent p-0.5"
                                   : isMine
-                                    ? "rounded-[18px] rounded-br-[4px] bg-[#2C6BED] text-white shadow-xs"
+                                    ? "rounded-[18px] rounded-br-[4px] bg-brand text-white shadow-xs"
                                     : "rounded-[18px] rounded-bl-[4px] bg-muted/85 text-foreground"
                             }`}
                           >
@@ -1165,7 +1165,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                                 className={`mb-1.5 rounded-xl border-l-2 px-2.5 py-1 text-[11px] ${
                                   isMine
                                     ? "border-white/75 bg-black/15 text-white/90"
-                                    : "border-[#2C6BED] bg-background/60 text-muted-foreground"
+                                    : "border-brand bg-background/60 text-muted-foreground"
                                 }`}
                               >
                                 <p className="font-bold text-[10px]">{m.replyTo.senderName}</p>
@@ -1206,7 +1206,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                                 <button
                                   type="button"
                                   onClick={() => openViewOnce(m)}
-                                  className="inline-flex items-center gap-1.5 rounded-full bg-[#2C6BED]/15 px-2.5 py-1 text-xs font-bold text-[#2C6BED] hover:bg-[#2C6BED]/25 transition"
+                                  className="inline-flex items-center gap-1.5 rounded-full bg-brand/15 px-2.5 py-1 text-xs font-bold text-brand hover:bg-brand/25 transition"
                                 >
                                   <Flame className="size-3.5" /> View photo
                                 </button>
@@ -1335,8 +1335,8 @@ export function PrivateInbox({ userId }: { userId: string }) {
               {/* Reply Preview Bar */}
               {replyingTo && (
                 <div className="flex items-center justify-between gap-2 border-t border-border/50 bg-muted/30 px-4 py-1.5 text-xs">
-                  <div className="min-w-0 border-l-2 border-[#2C6BED] pl-2.5">
-                    <p className="text-[10px] font-bold text-[#2C6BED]">Replying to {replyingTo.senderName}</p>
+                  <div className="min-w-0 border-l-2 border-brand pl-2.5">
+                    <p className="text-[10px] font-bold text-brand">Replying to {replyingTo.senderName}</p>
                     <p className="truncate text-[11px] text-muted-foreground">{replyingTo.preview}</p>
                   </div>
                   <button
@@ -1360,7 +1360,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                           type="button"
                           onClick={() => setPickerTab(t)}
                           className={`rounded-full px-3 py-1 text-[11px] font-bold capitalize transition ${
-                            pickerTab === t ? "bg-[#2C6BED] text-white" : "text-muted-foreground hover:bg-muted"
+                            pickerTab === t ? "bg-brand text-white" : "text-muted-foreground hover:bg-muted"
                           }`}
                         >
                           {t === "gif" ? "GIF" : `${t}s`}
@@ -1398,7 +1398,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                           key={st.id}
                           type="button"
                           onClick={() => void sendMut.mutateAsync({ kind: "sticker", body: st.label, mediaUrl: st.url })}
-                          className="flex flex-col items-center gap-1 rounded-2xl border border-border/50 p-1.5 hover:border-[#2C6BED] transition"
+                          className="flex flex-col items-center gap-1 rounded-2xl border border-border/50 p-1.5 hover:border-brand transition"
                         >
                           <img src={st.url} alt={st.label} className="size-12 rounded-xl object-cover" />
                           <span className="text-[9px] font-semibold text-muted-foreground truncate w-full text-center">{st.label}</span>
@@ -1415,7 +1415,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                             key={g.url}
                             type="button"
                             onClick={() => void sendMut.mutateAsync({ kind: "gif", body: g.label, mediaUrl: g.url })}
-                            className="overflow-hidden rounded-xl border border-border/50 hover:border-[#2C6BED] transition"
+                            className="overflow-hidden rounded-xl border border-border/50 hover:border-brand transition"
                           >
                             <img src={g.url} alt={g.label} className="h-16 w-full object-cover" />
                           </button>
@@ -1427,7 +1427,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                           value={gifUrlInput}
                           onChange={(e) => setGifUrlInput(e.target.value)}
                           placeholder="Or paste GIF image URL..."
-                          className="flex-1 rounded-full border border-border bg-background px-3 py-1 text-[11px] outline-none focus:border-[#2C6BED]"
+                          className="flex-1 rounded-full border border-border bg-background px-3 py-1 text-[11px] outline-none focus:border-brand"
                         />
                         <button
                           type="button"
@@ -1436,7 +1436,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                             void sendMut.mutateAsync({ kind: "gif", body: "GIF", mediaUrl: gifUrlInput.trim() });
                             setGifUrlInput("");
                           }}
-                          className="rounded-full bg-[#2C6BED] px-3 py-1 text-[11px] font-bold text-white disabled:opacity-50"
+                          className="rounded-full bg-brand px-3 py-1 text-[11px] font-bold text-white disabled:opacity-50"
                         >
                           Send
                         </button>
@@ -1454,7 +1454,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                     onClick={() => photoInputRef.current?.click()}
                     className="inline-flex items-center gap-1.5 rounded-full bg-muted/70 px-3 py-1.5 text-xs font-semibold hover:bg-muted transition"
                   >
-                    <ImageIcon className="size-3.5 text-[#2C6BED]" /> Photo
+                    <ImageIcon className="size-3.5 text-brand" /> Photo
                   </button>
                   <button
                     type="button"
@@ -1515,7 +1515,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                     <button
                       type="button"
                       onClick={() => stopRecording(false)}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#2C6BED] px-3.5 py-1.5 text-xs font-bold text-white"
+                      className="inline-flex items-center gap-1 rounded-full bg-brand px-3.5 py-1.5 text-xs font-bold text-white"
                     >
                       <Square className="size-3 fill-current" /> Send
                     </button>
@@ -1534,7 +1534,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                     onClick={() => setAttachOpen((v) => !v)}
                     aria-label="Attach"
                     className={`grid size-9 shrink-0 place-items-center rounded-full transition ${
-                      attachOpen ? "bg-[#2C6BED]/15 text-[#2C6BED]" : "text-muted-foreground hover:bg-muted"
+                      attachOpen ? "bg-brand/15 text-brand" : "text-muted-foreground hover:bg-muted"
                     }`}
                   >
                     <Plus className="size-4" />
@@ -1563,7 +1563,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                       type="submit"
                       disabled={sendMut.isPending}
                       aria-label="Send message"
-                      className="grid size-9 shrink-0 place-items-center rounded-full bg-[#2C6BED] text-white hover:opacity-90 disabled:opacity-50 transition"
+                      className="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-white hover:opacity-90 disabled:opacity-50 transition"
                     >
                       <Send className="size-4" />
                     </button>
@@ -1573,7 +1573,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                       onClick={() => void startRecording()}
                       aria-label="Record voice message"
                       title="Voice message"
-                      className="grid size-9 shrink-0 place-items-center rounded-full bg-[#2C6BED] text-white hover:opacity-90 transition"
+                      className="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-white hover:opacity-90 transition"
                     >
                       <Mic className="size-4" />
                     </button>
@@ -1595,7 +1595,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
         >
           <div className="w-full max-w-sm rounded-3xl border border-border/70 bg-card p-5 shadow-2xl space-y-4">
             <div className="flex items-center gap-3">
-              <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#2C6BED]/15 text-[#2C6BED]">
+              <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand/15 text-brand">
                 <ShieldCheck className="size-5" />
               </div>
               <div>
@@ -1620,7 +1620,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
             <button
               type="button"
               onClick={dismissPrivacyNotice}
-              className="w-full rounded-2xl bg-[#2C6BED] py-2.5 text-xs font-bold text-white hover:opacity-90 transition"
+              className="w-full rounded-2xl bg-brand py-2.5 text-xs font-bold text-white hover:opacity-90 transition"
             >
               Got it
             </button>
@@ -1677,7 +1677,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                 </>
               ) : (
                 <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                  <div className="grid size-16 place-items-center rounded-full bg-[#2C6BED]/15 text-xl font-black text-[#2C6BED]">
+                  <div className="grid size-16 place-items-center rounded-full bg-brand/15 text-xl font-black text-brand">
                     {initials(profileModal.name)}
                   </div>
                   <span className="text-xs">No DM photos yet</span>
@@ -1698,7 +1698,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
               <div>
                 <h3 className="font-display text-base font-black text-foreground">{profileModal.name}</h3>
                 {profileModal.handle && (
-                  <p className="text-xs font-semibold text-[#2C6BED]">@{profileModal.handle}</p>
+                  <p className="text-xs font-semibold text-brand">@{profileModal.handle}</p>
                 )}
               </div>
 
@@ -1713,7 +1713,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                         type="button"
                         disabled={uploadingDmPhoto}
                         onClick={() => dmPhotoInputRef.current?.click()}
-                        className="inline-flex items-center gap-1 rounded-full bg-[#2C6BED] px-3 py-1 text-[11px] font-bold text-white disabled:opacity-50"
+                        className="inline-flex items-center gap-1 rounded-full bg-brand px-3 py-1 text-[11px] font-bold text-white disabled:opacity-50"
                       >
                         <Camera className="size-3" />
                         {uploadingDmPhoto ? "Adding..." : "Add photo"}
@@ -1820,7 +1820,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                 onClick={() => storyFileInputRef.current?.click()}
                 className="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-muted/30 text-xs font-semibold text-muted-foreground hover:bg-muted/50 transition"
               >
-                <Camera className="size-6 text-[#2C6BED]" />
+                <Camera className="size-6 text-brand" />
                 <span>Pick a photo (visible for 24h to your DM contacts)</span>
               </button>
             )}
@@ -1831,14 +1831,14 @@ export function PrivateInbox({ userId }: { userId: string }) {
               onChange={(e) => setStoryCaption(e.target.value)}
               placeholder="Add a caption (optional)..."
               maxLength={140}
-              className="w-full rounded-2xl border border-border/70 bg-background px-3.5 py-2 text-xs outline-none focus:border-[#2C6BED]"
+              className="w-full rounded-2xl border border-border/70 bg-background px-3.5 py-2 text-xs outline-none focus:border-brand"
             />
 
             <button
               type="button"
               disabled={!storyFile || postingStory}
               onClick={() => void handlePostStory()}
-              className="w-full rounded-2xl bg-[#2C6BED] py-2.5 text-xs font-bold text-white disabled:opacity-50"
+              className="w-full rounded-2xl bg-brand py-2.5 text-xs font-bold text-white disabled:opacity-50"
             >
               {postingStory ? "Sharing..." : "Post Story"}
             </button>
@@ -1929,7 +1929,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                 <button
                   type="submit"
                   disabled={!storyReplyText.trim()}
-                  className="grid size-9 place-items-center rounded-full bg-[#2C6BED] text-white disabled:opacity-50"
+                  className="grid size-9 place-items-center rounded-full bg-brand text-white disabled:opacity-50"
                 >
                   <Send className="size-4" />
                 </button>
