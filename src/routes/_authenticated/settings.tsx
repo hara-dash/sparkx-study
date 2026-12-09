@@ -48,7 +48,6 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Settings & Preferences — Study SparkX" },
@@ -81,7 +80,7 @@ export function SettingsPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, display_name, color, avatar_url, daily_target_hours, weekly_target_hours, hide_from_focus_room, is_private")
+        .select("id, display_name, color, avatar_url, daily_target_hours, weekly_target_hours, hide_from_focus_room, is_private, focus_layout")
         .eq("id", user!.id)
         .maybeSingle();
       if (error) throw error;
@@ -90,6 +89,8 @@ export function SettingsPage() {
   });
 
   const [name, setName] = useState("");
+  const [dmHandle, setDmHandle] = useState("");
+  const [savingHandle, setSavingHandle] = useState(false);
   const [dailyHours, setDailyHours] = useState(10);
   const [weeklyHours, setWeeklyHours] = useState(60);
   const [newEmail, setNewEmail] = useState("");
@@ -109,6 +110,8 @@ export function SettingsPage() {
       setName(profile.data.display_name ?? "");
       setDailyHours(profile.data.daily_target_hours ?? 10);
       setWeeklyHours(profile.data.weekly_target_hours ?? 60);
+      const fl = (profile.data as { focus_layout?: Record<string, unknown> | null }).focus_layout;
+      if (typeof fl?.dm_handle === "string") setDmHandle(fl.dm_handle);
     }
   }, [profile.data]);
 
@@ -298,6 +301,58 @@ export function SettingsPage() {
                   </div>
                   <p className="mt-1 text-[11px] text-ink/40">
                     Shown on leaderboards, circle chats, and community posts.
+                  </p>
+
+                  <label className="mt-4 text-xs font-bold text-ink/60 block">Private DM @Username Tag</label>
+                  <div className="mt-1 flex gap-2">
+                    <input
+                      value={dmHandle}
+                      onChange={(e) => setDmHandle(e.target.value)}
+                      placeholder="@your_tag"
+                      maxLength={22}
+                      className="flex-1 rounded-2xl border border-ink/10 bg-ink/5 px-4 py-2 text-sm font-bold text-ink outline-none focus:border-brand"
+                    />
+                    <Button
+                      size="sm"
+                      disabled={savingHandle || !dmHandle.trim()}
+                      onClick={async () => {
+                        setSavingHandle(true);
+                        try {
+                          const { data: sess } = await supabase.auth.getSession();
+                          const token = sess.session?.access_token;
+                          const res = await fetch("/api/dm-handle", {
+                            method: "POST",
+                            headers: {
+                              "Content-Type": "application/json",
+                              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                            },
+                            body: JSON.stringify({ handle: dmHandle.trim() }),
+                          });
+                          const json = (await res.json()) as { handle?: string; error?: string };
+                          if (!res.ok || !json.handle) {
+                            toast.error(json.error || "Could not save @username");
+                          } else {
+                            setDmHandle(json.handle);
+                            if (user?.id) {
+                              try {
+                                window.localStorage.setItem(`sparkx_my_dm_handle_${user.id}`, json.handle);
+                              } catch {}
+                            }
+                            toast.success(`DM tag saved as @${json.handle}`);
+                          }
+                        } catch {
+                          toast.error("Could not save @username");
+                        } finally {
+                          setSavingHandle(false);
+                        }
+                      }}
+                      className="rounded-2xl px-4 text-xs font-bold"
+                    >
+                      {savingHandle ? "..." : "Save"}
+                    </Button>
+                  </div>
+                  <p className="mt-1 text-[11px] text-ink/40">
+                    Only people who know your exact @username can start a private DM with you.
                   </p>
                 </div>
               </div>

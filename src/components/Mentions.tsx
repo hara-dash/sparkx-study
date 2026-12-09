@@ -138,7 +138,20 @@ export function PrivateInbox({ userId }: { userId: string }) {
   const [selectedPeerId, setSelectedPeerId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [showNewChat, setShowNewChat] = useState(false);
-  const [peopleSearch, setPeopleSearch] = useState("");
+  const [lookupHandle, setLookupHandle] = useState("");
+  const [lookupError, setLookupError] = useState<string | null>(null);
+  const [lookupBusy, setLookupBusy] = useState(false);
+  const [showHandleEditor, setShowHandleEditor] = useState(false);
+  const [handleInput, setHandleInput] = useState("");
+  const [savingHandle, setSavingHandle] = useState(false);
+  const [myHandle, setMyHandle] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      return window.localStorage.getItem(`sparkx_my_dm_handle_${userId}`);
+    } catch {
+      return null;
+    }
+  });
   const [draft, setDraft] = useState("");
   const [replyingTo, setReplyingTo] = useState<DmReplyRef | null>(null);
   const [activeMenuMsgId, setActiveMenuMsgId] = useState<string | null>(null);
@@ -190,22 +203,27 @@ export function PrivateInbox({ userId }: { userId: string }) {
   });
   void syncQuery;
 
-  const peopleQuery = useQuery({
-    queryKey: ["dm-people-search", peopleSearch],
-    enabled: showNewChat && peopleSearch.trim().length >= 1,
-    staleTime: 20_000,
+  const myHandleQuery = useQuery({
+    queryKey: ["my-dm-handle", userId],
     queryFn: async () => {
       const { data } = await supabase
-        .from("public_profiles")
-        .select("id, display_name")
-        .ilike("display_name", `%${peopleSearch.trim()}%`)
-        .limit(8);
-      return (data ?? []).filter(
-        (p): p is { id: string; display_name: string } =>
-          Boolean(p.id && p.display_name && p.id !== userId),
-      );
+        .from("profiles")
+        .select("focus_layout")
+        .eq("id", userId)
+        .maybeSingle();
+      const fl = data?.focus_layout as Record<string, unknown> | null;
+      const h = typeof fl?.dm_handle === "string" ? fl.dm_handle : null;
+      if (h) {
+        setMyHandle(h);
+        setHandleInput(h);
+        try {
+          window.localStorage.setItem(`sparkx_my_dm_handle_${userId}`, h);
+        } catch {}
+      }
+      return h;
     },
   });
+  void myHandleQuery;
 
   const filteredThreads = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -356,7 +374,85 @@ export function PrivateInbox({ userId }: { userId: string }) {
     }
     setSelectedPeerId(person.id);
     setShowNewChat(false);
-    setPeopleSearch("");
+    setLookupHandle("");
+    setLookupError(null);
+  };
+
+  const handleExactLookup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = lookupHandle.trim().replace(/^@+/, "").toLowerCase();
+    if (!clean) return;
+    setLookupBusy(true);
+    setLookupError(null);
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess.session?.access_token;
+      const res = await fetch(`/api/dm-handle?handle=${encodeURIComponent(clean)}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const json = (await res.json()) as {
+        found?: boolean;
+        self?: boolean;
+        error?: string;
+        user?: { id: string; handle: string; display_name: string };
+      };
+      if (!res.ok) {
+        setLookupError(json.error || "Could not find user");
+        return;
+      }
+      if (json.self) {
+        setLookupError("That's your own @username!");
+        return;
+      }
+      if (!json.found || !json.user) {
+        setLookupError(`No user found with @${clean}`);
+        return;
+      }
+      startChatWith({
+        id: json.user.id,
+        display_name: `${json.user.display_name} (@${json.user.handle})`,
+      });
+    } catch {
+      setLookupError("Could not look up @username right now");
+    } finally {
+      setLookupBusy(false);
+    }
+  };
+
+  const handleSaveMyHandle = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = handleInput.trim().replace(/^@+/, "").toLowerCase();
+    if (!clean) return;
+    setSavingHandle(true);
+    try {
+      const { data: sess } = await supabase.auth.getSession();
+      const token = sess.session?.access_token;
+      const res = await fetch("/api/dm-handle", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ handle: clean }),
+      });
+      const json = (await res.json()) as { success?: boolean; handle?: string; error?: string };
+      if (!res.ok || !json.handle) {
+        toast.error(json.error || "Could not save @username");
+        return;
+      }
+      setMyHandle(json.handle);
+      setHandleInput(json.handle);
+      try {
+        window.localStorage.setItem(`sparkx_my_dm_handle_${userId}`, json.handle);
+      } catch {}
+      setShowHandleEditor(false);
+      void qc.invalidateQueries({ queryKey: ["my-dm-handle", userId] });
+      toast.success(`Your tag is now @${json.handle}`);
+    } catch {
+      toast.error("Could not save @username");
+    } finally {
+      setSavingHandle(false);
+    }
   };
 
   const handleDownloadBackup = () => {
@@ -421,10 +517,20 @@ export function PrivateInbox({ userId }: { userId: string }) {
           }`}
         >
           {/* Signal Sidebar Header */}
-          <div className="flex items-center justify-between px-4 pt-4 pb-2.5">
-            <h2 className="font-display text-lg font-black tracking-tight text-foreground">
-              Chats
-            </h2>
+          <div className="flex items-center justify-between px-4 pt-4 pb-2.5 gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="font-display text-lg font-black tracking-tight text-foreground">
+                Chats
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowHandleEditor((v) => !v)}
+                className="truncate rounded-full bg-muted/80 hover:bg-muted px-2 py-0.5 text-[10px] font-bold text-[#2C6BED] transition"
+                title="Set or change your @username tag"
+              >
+                {myHandle ? `@${myHandle}` : "Set @tag"}
+              </button>
+            </div>
             <div className="relative flex items-center gap-1">
               <button
                 type="button"
@@ -497,45 +603,87 @@ export function PrivateInbox({ userId }: { userId: string }) {
             </div>
           </div>
 
-          {/* Inline New Chat Picker */}
-          {showNewChat && (
-            <div className="mx-3 mb-2 rounded-2xl border border-border/60 bg-card p-2.5 space-y-2 shadow-xs">
+          {/* Inline @username Tag Editor */}
+          {showHandleEditor && (
+            <form
+              onSubmit={(e) => void handleSaveMyHandle(e)}
+              className="mx-3 mb-2 rounded-2xl border border-border/60 bg-card p-2.5 space-y-2 shadow-xs"
+            >
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-muted-foreground">New message</span>
+                <span className="text-[11px] font-bold text-foreground">Your @username tag</span>
                 <button
                   type="button"
-                  onClick={() => setShowNewChat(false)}
+                  onClick={() => setShowHandleEditor(false)}
                   className="text-muted-foreground hover:text-foreground"
                 >
                   <X className="size-3.5" />
                 </button>
               </div>
-              <input
-                type="text"
-                value={peopleSearch}
-                onChange={(e) => setPeopleSearch(e.target.value)}
-                placeholder="Type a student's name..."
-                autoFocus
-                className="w-full rounded-xl bg-muted/50 px-3 py-1.5 text-xs outline-none focus:ring-1 focus:ring-brand/50"
-              />
-              {peopleQuery.data && peopleQuery.data.length > 0 && (
-                <div className="max-h-36 overflow-y-auto space-y-1">
-                  {peopleQuery.data.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => startChatWith(p)}
-                      className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-xs font-semibold hover:bg-muted transition"
-                    >
-                      <span className="grid size-6 place-items-center rounded-full bg-[#2C6BED]/15 text-[10px] font-black text-[#2C6BED]">
-                        {initials(p.display_name)}
-                      </span>
-                      <span className="truncate">{p.display_name}</span>
-                    </button>
-                  ))}
-                </div>
+              <p className="text-[10px] text-muted-foreground">
+                Share this tag with friends so only people who know it can message you.
+              </p>
+              <div className="flex gap-1.5">
+                <input
+                  type="text"
+                  value={handleInput}
+                  onChange={(e) => setHandleInput(e.target.value)}
+                  placeholder="@your_tag"
+                  className="flex-1 rounded-xl bg-muted/50 px-2.5 py-1.5 text-xs outline-none focus:ring-1 focus:ring-[#2C6BED]"
+                />
+                <button
+                  type="submit"
+                  disabled={savingHandle || !handleInput.trim()}
+                  className="rounded-xl bg-[#2C6BED] px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-50"
+                >
+                  {savingHandle ? "..." : "Save"}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Exact @username New Chat Lookup (No public user directory) */}
+          {showNewChat && (
+            <form
+              onSubmit={(e) => void handleExactLookup(e)}
+              className="mx-3 mb-2 rounded-2xl border border-border/60 bg-card p-2.5 space-y-2 shadow-xs"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-muted-foreground">Start chat by @username</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowNewChat(false);
+                    setLookupError(null);
+                  }}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
+              <div className="flex gap-1.5">
+                <input
+                  type="text"
+                  value={lookupHandle}
+                  onChange={(e) => {
+                    setLookupHandle(e.target.value);
+                    setLookupError(null);
+                  }}
+                  placeholder="Enter exact @username"
+                  autoFocus
+                  className="flex-1 rounded-xl bg-muted/50 px-3 py-1.5 text-xs outline-none focus:ring-1 focus:ring-[#2C6BED]"
+                />
+                <button
+                  type="submit"
+                  disabled={lookupBusy || !lookupHandle.trim()}
+                  className="rounded-xl bg-[#2C6BED] px-3 py-1.5 text-[11px] font-bold text-white disabled:opacity-50"
+                >
+                  {lookupBusy ? "..." : "Chat"}
+                </button>
+              </div>
+              {lookupError && (
+                <p className="text-[10px] font-medium text-destructive">{lookupError}</p>
               )}
-            </div>
+            </form>
           )}
 
           {/* Thread Rows */}
