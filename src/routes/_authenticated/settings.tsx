@@ -6,7 +6,21 @@ import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/AppShell";
 import { useUser, initials } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
-import { useConfig } from "@/lib/app-config";
+import {
+  useConfig,
+  useDesktopNavMode,
+  useMobileNavMode,
+  useStreakUiVersion,
+} from "@/lib/app-config";
+import { useTimerTheme, type TimerThemeId } from "@/lib/timer-themes";
+import {
+  applyUiPreset,
+  getStoredUiPreset,
+  setUserDesktopNavMode,
+  setUserMobileNavMode,
+  setUserStreakUiVersion,
+  setUserTimerTheme,
+} from "@/lib/ui-preferences";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Bubble } from "@/components/AppShell";
@@ -34,15 +48,10 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/settings")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Settings & Preferences — Study SparkX" },
       { name: "description", content: "Customize your profile, timer, notifications, and privacy." },
-      { property: "og:title", content: "Settings & Preferences — Study SparkX" },
-      { property: "og:description", content: "Customize your profile, timer, notifications, and privacy." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SettingsPage,
@@ -56,6 +65,11 @@ export function SettingsPage() {
   const navigate = useNavigate();
   const { dark, toggle: toggleDark } = useTheme();
   const { timer: timerConfig } = useConfig();
+  const desktopNavMode = useDesktopNavMode();
+  const mobileNavMode = useMobileNavMode();
+  const streakUiVersion = useStreakUiVersion();
+  const { activeThemeId, allThemes } = useTimerTheme();
+  const activePreset = getStoredUiPreset();
 
   const [tab, setTab] = useState<SettingsTab>("account");
 
@@ -459,6 +473,187 @@ export function SettingsPage() {
         ───────────────────────────────────────────────────────────── */}
         {tab === "appearance" && (
           <div className="space-y-4">
+            {/* App Style Presets (Minimalist vs Classic) */}
+            <div className="rounded-3xl bg-card p-6 shadow-sm ring-1 ring-border/60 space-y-5">
+              <div>
+                <p className="font-display font-black text-ink text-base">✨ App Design &amp; Presets</p>
+                <p className="mt-0.5 text-xs text-ink/55">
+                  Switch between the sleek Minimalist look or the Classic Study SparkX layout, or customize each part below.
+                </p>
+              </div>
+
+              {/* 1-Click Presets */}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    applyUiPreset("minimalist");
+                    toast.success("Switched to Minimalist preset");
+                  }}
+                  className={`rounded-2xl border p-4 text-left transition-all ${
+                    activePreset === "minimalist" && desktopNavMode === "topbar" && activeThemeId === "neon-eclipse"
+                      ? "border-brand bg-brand/10 ring-1 ring-brand/40"
+                      : "border-border/70 bg-background/60 hover:bg-muted/50"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black text-ink">✨ Minimalist (Modern)</span>
+                    {activePreset === "minimalist" && desktopNavMode === "topbar" && activeThemeId === "neon-eclipse" && (
+                      <span className="rounded-full bg-brand px-2 py-0.5 text-[9px] font-black text-white">Active</span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[11px] text-ink/60">
+                    Floating capsule navigation bar + Neon Eclipse sleek dark timer.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    applyUiPreset("classic");
+                    toast.success("Switched to Classic preset");
+                  }}
+                  className={`rounded-2xl border p-4 text-left transition-all ${
+                    activePreset === "classic" && desktopNavMode === "bottom_bar" && activeThemeId === "classic"
+                      ? "border-brand bg-brand/10 ring-1 ring-brand/40"
+                      : "border-border/70 bg-background/60 hover:bg-muted/50"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-black text-ink">🎯 Classic Study SparkX</span>
+                    {activePreset === "classic" && desktopNavMode === "bottom_bar" && activeThemeId === "classic" && (
+                      <span className="rounded-full bg-brand px-2 py-0.5 text-[9px] font-black text-white">Active</span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[11px] text-ink/60">
+                    Downside navigation bar + Classic OG pulse-ring timer.
+                  </p>
+                </button>
+              </div>
+
+              {/* Navigation Bar Style */}
+              <div className="border-t border-ink/5 pt-4 space-y-3">
+                <div>
+                  <p className="text-xs font-black text-ink">Navigation Bar Style</p>
+                  <p className="text-[11px] text-ink/55">Choose where navigation sits on desktop and mobile.</p>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-ink/50 mb-1.5">Desktop Navigation</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { id: "topbar", label: "Floating Bar" },
+                        { id: "bottom_bar", label: "Downside Bar" },
+                        { id: "classic_topbar", label: "Classic Topbar" },
+                        { id: "sidebar", label: "Left Sidebar" },
+                      ].map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setUserDesktopNavMode(opt.id as any);
+                            toast.success(`Desktop nav set to ${opt.label}`);
+                          }}
+                          className={`rounded-xl px-2.5 py-1.5 text-[11px] font-bold border transition ${
+                            desktopNavMode === opt.id
+                              ? "bg-brand text-cream border-brand"
+                              : "bg-background border-border text-ink/75 hover:bg-muted"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-ink/50 mb-1.5">Mobile Navigation</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { id: "floating_pill", label: "Floating Capsule" },
+                        { id: "bottom_bar", label: "Downside Bar" },
+                      ].map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setUserMobileNavMode(opt.id as any);
+                            toast.success(`Mobile nav set to ${opt.label}`);
+                          }}
+                          className={`rounded-xl px-2.5 py-1.5 text-[11px] font-bold border transition ${
+                            mobileNavMode === opt.id
+                              ? "bg-brand text-cream border-brand"
+                              : "bg-background border-border text-ink/75 hover:bg-muted"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Timer Face Selector */}
+              <div className="border-t border-ink/5 pt-4 space-y-2.5">
+                <div>
+                  <p className="text-xs font-black text-ink">⏱️ Focus Timer Design</p>
+                  <p className="text-[11px] text-ink/55">Pick any timer dial face regardless of your navigation style.</p>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {allThemes.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        setUserTimerTheme(t.id as TimerThemeId);
+                        toast.success(`Timer set to ${t.name}`);
+                      }}
+                      className={`rounded-2xl border p-3 text-left transition ${
+                        activeThemeId === t.id
+                          ? "border-brand bg-brand/10 ring-1 ring-brand/40"
+                          : "border-border/70 bg-background/60 hover:bg-muted/50"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-black text-ink">
+                          {t.icon} {t.shortName}
+                        </span>
+                        <span className="text-[10px] font-bold text-brand">{t.badge}</span>
+                      </div>
+                      <p className="mt-1 text-[10px] text-ink/55">{t.tagline}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Streak Card Style */}
+              <div className="border-t border-ink/5 pt-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-black text-ink">🔥 Streak Card Style</p>
+                  <p className="text-[11px] text-ink/55">Modern animated card or Classic streak badge.</p>
+                </div>
+                <div className="flex gap-1.5">
+                  {(["modern", "classic"] as const).map((ver) => (
+                    <button
+                      key={ver}
+                      type="button"
+                      onClick={() => {
+                        setUserStreakUiVersion(ver);
+                        toast.success(`Streak card set to ${ver}`);
+                      }}
+                      className={`rounded-xl px-3 py-1.5 text-[11px] font-bold capitalize border transition ${
+                        streakUiVersion === ver
+                          ? "bg-brand text-cream border-brand"
+                          : "bg-background border-border text-ink/75 hover:bg-muted"
+                      }`}
+                    >
+                      {ver}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
             {/* Theme switcher */}
             <div className="rounded-3xl bg-card p-6 shadow-sm ring-1 ring-border/60 space-y-4">
               <div className="flex items-center justify-between">

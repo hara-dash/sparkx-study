@@ -101,13 +101,29 @@ export function useTimerTheme() {
     return saved && saved in TIMER_THEMES ? saved : DEFAULT_THEME;
   });
 
-  // Keep localTheme in sync if server config updates (unless user previewed locally)
+  // Sync with UI preference broadcasts (e.g. Focus preset popup or Settings)
+  useEffect(() => {
+    const syncFromStorage = () => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY) as TimerThemeId | null;
+        if (saved && saved in TIMER_THEMES) {
+          setLocalTheme(saved);
+        }
+      } catch {}
+    };
+    window.addEventListener("sparkx-ui-prefs-changed", syncFromStorage);
+    return () => window.removeEventListener("sparkx-ui-prefs-changed", syncFromStorage);
+  }, []);
+
+  // Keep localTheme in sync with server config ONLY if user hasn't set a personal preference
   useEffect(() => {
     if (configQuery.data && configQuery.data in TIMER_THEMES) {
-      setLocalTheme(configQuery.data);
       try {
+        const userSaved = localStorage.getItem(STORAGE_KEY);
+        if (userSaved && userSaved in TIMER_THEMES) return;
         localStorage.setItem(STORAGE_KEY, configQuery.data);
       } catch {}
+      setLocalTheme(configQuery.data);
     }
   }, [configQuery.data]);
 

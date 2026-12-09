@@ -1,5 +1,12 @@
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  NAV_DESKTOP_KEY,
+  NAV_MOBILE_KEY,
+  STREAK_UI_KEY,
+  UI_PREFS_EVENT,
+} from "@/lib/ui-preferences";
 
 export const FLAGS = {
   sparkAi: "Spark AI chat",
@@ -247,19 +254,47 @@ export function useConfigKey<T>(key: string, fallback: T): T {
 
 export const useFlag = (k: FlagKey) => useConfig().flags[k];
 
-export type DesktopNavMode = "topbar" | "sidebar" | "classic_topbar";
+export type DesktopNavMode = "topbar" | "sidebar" | "classic_topbar" | "bottom_bar";
 export type MobileNavMode = "bottom_bar" | "slidebar_drawer" | "floating_pill";
 
+function useUiPrefsTick() {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const onChange = () => setTick((t) => t + 1);
+    window.addEventListener(UI_PREFS_EVENT, onChange);
+    return () => window.removeEventListener(UI_PREFS_EVENT, onChange);
+  }, []);
+}
+
 export function useDesktopNavMode(): DesktopNavMode {
+  useUiPrefsTick();
   const raw = useConfigRaw();
+  if (typeof window !== "undefined") {
+    try {
+      const local = window.localStorage.getItem(NAV_DESKTOP_KEY);
+      if (local === "sidebar" || local === "classic_topbar" || local === "bottom_bar" || local === "topbar") {
+        return local;
+      }
+    } catch {}
+  }
   const v = raw["nav_mode"];
   if (v === "sidebar") return "sidebar";
   if (v === "classic_topbar") return "classic_topbar";
+  if (v === "bottom_bar") return "bottom_bar";
   return "topbar";
 }
 
 export function useMobileNavMode(): MobileNavMode {
+  useUiPrefsTick();
   const raw = useConfigRaw();
+  if (typeof window !== "undefined") {
+    try {
+      const local = window.localStorage.getItem(NAV_MOBILE_KEY);
+      if (local === "slidebar_drawer" || local === "bottom_bar" || local === "floating_pill") {
+        return local;
+      }
+    } catch {}
+  }
   const v = raw["nav_mode_mobile"];
   if (v === "slidebar_drawer") return "slidebar_drawer";
   if (v === "bottom_bar") return "bottom_bar";
@@ -274,10 +309,11 @@ export function useNavMode(): "sidebar" | "topbar" {
 export type StreakUiVersion = "modern" | "classic";
 
 export function useStreakUiVersion(): StreakUiVersion {
+  useUiPrefsTick();
   const raw = useConfigRaw();
   if (typeof window !== "undefined") {
     try {
-      const local = window.localStorage.getItem("sparkx_streak_ui_version");
+      const local = window.localStorage.getItem(STREAK_UI_KEY);
       if (local === "classic" || local === "modern") return local;
     } catch {}
   }

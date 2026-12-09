@@ -37,6 +37,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { TimerDispatcher } from "@/components/timer-themes/TimerDispatcher";
+import { UiPresetPrompt } from "@/components/UiPresetPrompt";
 
 import { clock, formatDuration, useUser } from "@/lib/auth";
 import {
@@ -1276,6 +1277,7 @@ function FocusPage() {
       {/* Hidden elements for Picture-in-Picture Floating Mini-Timer */}
       <canvas ref={pipCanvasRef} width={512} height={288} className="hidden" aria-hidden="true" />
       <video ref={pipVideoRef} autoPlay playsInline muted className="hidden" aria-hidden="true" />
+      <UiPresetPrompt />
     </AppShell>
   );
 }

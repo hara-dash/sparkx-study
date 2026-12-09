@@ -771,8 +771,26 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
     <div className="min-h-dvh bg-background text-foreground flex flex-col">
       <Banner />
       {/* Desktop top nav bar (when topbar or classic_topbar mode) */}
-      {desktopNavMode !== "sidebar" && (
+      {desktopNavMode !== "sidebar" && desktopNavMode !== "bottom_bar" && (
         <TopNavBar action={action} isClassicTopbar={desktopNavMode === "classic_topbar"} />
+      )}
+      {/* Desktop slim utility bar (when downside bottom_bar mode is active) */}
+      {desktopNavMode === "bottom_bar" && (
+        <header className="sticky top-0 z-40 hidden w-full border-b border-border/60 bg-card/95 px-4 sm:px-6 md:flex backdrop-blur-xl">
+          <div className="mx-auto flex h-13 w-full max-w-6xl items-center justify-between gap-2">
+            <InAppBrandLogo />
+            <div className="flex shrink-0 items-center gap-1.5 lg:gap-2">
+              {action}
+              <ProPassPill />
+              <StreakChip />
+              <NotificationBell />
+              <ThemeToggle />
+              <div className="ml-0.5 border-l border-border/60 pl-2 shrink-0">
+                <TopNavUserAvatar />
+              </div>
+            </div>
+          </div>
+        </header>
       )}
       <div className={`flex-1 ${desktopNavMode !== "sidebar" ? "md:block" : "md:flex"}`}>
         <Onboarding />
@@ -787,62 +805,91 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
         {/* Desktop Sidebar: only in sidebar mode */}
         {desktopNavMode === "sidebar" && <Sidebar action={action} />}
         <div className={`mx-auto flex min-h-dvh w-full flex-col ${desktopNavMode !== "sidebar" ? "max-w-5xl px-0 md:px-6" : "max-w-3xl md:max-w-6xl md:px-6 lg:px-10"}`}>
-        {/* Mobile top floating control panel: responsive floating capsule with scroll tuck */}
-        <header
-          className={`pt-safe sticky top-2 z-40 px-2 sm:px-3 md:hidden transition-all duration-300 ease-out ${
-            mobileScrolled
-              ? "-translate-y-24 opacity-0 pointer-events-none scale-95"
-              : "translate-y-0 opacity-100 scale-100"
-          }`}
-        >
-          <div className="flex h-12 sm:h-13 items-center justify-between gap-1.5 sm:gap-2 rounded-full border border-border/80 bg-card/90 px-2.5 sm:px-3.5 shadow-md backdrop-blur-2xl ring-1 ring-border/40 transition-all">
-            <div className="flex items-center gap-1.5 min-w-0">
-              {/* Side menu trigger button */}
-              <button
-                type="button"
-                data-tour="menu-trigger"
-                onClick={() => setMobileDrawerOpen(true)}
-                aria-label="Open side navigation menu"
-                className="flex items-center gap-1 rounded-full bg-brand/10 hover:bg-brand/20 px-2 sm:px-2.5 py-1 text-brand font-black text-xs transition active:scale-90 shrink-0"
-                title="Open Side Menu"
-              >
-                <Menu className="size-3.5 sm:size-4" />
-                <span className="text-[11px] font-extrabold hidden xs:inline">Menu</span>
-              </button>
-
-              <InAppBrandLogo size="sm" compact />
-            </div>
-
-            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-              {action}
-              <StreakChip />
-              <NotificationBell />
-              <ThemeToggle />
-              <TopNavUserAvatar />
-            </div>
-          </div>
-        </header>
-
-        {/* Mobile Collapsed Floating Menu Button (Appears docked at top when scrolled down) */}
-        {mobileScrolled && (
-          <div className="fixed top-2.5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1.5 animate-in fade-in zoom-in-95 slide-in-from-top-2 duration-200 md:hidden max-w-[calc(100vw-1rem)] px-1">
-            <button
-              type="button"
-              onClick={() => setMobileDrawerOpen(true)}
-              aria-label="Open side navigation menu"
-              className="group flex items-center gap-1.5 rounded-full border border-brand/40 bg-card/95 px-3 py-1.5 shadow-xl shadow-brand/10 backdrop-blur-2xl ring-2 ring-brand/20 transition-all duration-200 hover:scale-105 active:scale-95 text-foreground cursor-pointer"
-            >
-              <div className="flex size-6 items-center justify-center rounded-full bg-brand/15 text-brand group-hover:bg-brand group-hover:text-white transition-colors shrink-0">
-                <Menu className="size-3.5" />
+        {/* Mobile top control bar: flat classic bar in bottom_bar mode, floating capsule otherwise */}
+        {mobileNavMode === "bottom_bar" ? (
+          <header className="pt-safe sticky top-0 z-40 border-b border-border/60 bg-card/95 px-3 py-2 md:hidden backdrop-blur-xl">
+            <div className="flex h-10 items-center justify-between gap-1.5">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <button
+                  type="button"
+                  data-tour="menu-trigger"
+                  onClick={() => setMobileDrawerOpen(true)}
+                  aria-label="Open side navigation menu"
+                  className="flex items-center justify-center rounded-xl bg-brand/10 hover:bg-brand/20 p-1.5 text-brand transition active:scale-90 shrink-0"
+                  title="Menu"
+                >
+                  <Menu className="size-4" />
+                </button>
+                <InAppBrandLogo size="sm" compact />
               </div>
-              <span className="font-display text-xs font-black tracking-tight text-foreground">
-                Menu
-              </span>
+              <div className="flex shrink-0 items-center gap-1">
+                {action}
+                <StreakChip />
+                <NotificationBell />
+                <ThemeToggle />
+                <TopNavUserAvatar />
+              </div>
+            </div>
+          </header>
+        ) : (
+          <>
+            <header
+              className={`pt-safe sticky top-2 z-40 px-2 sm:px-3 md:hidden transition-all duration-300 ease-out ${
+                mobileScrolled
+                  ? "-translate-y-24 opacity-0 pointer-events-none scale-95"
+                  : "translate-y-0 opacity-100 scale-100"
+              }`}
+            >
+              <div className="flex h-12 sm:h-13 items-center justify-between gap-1.5 sm:gap-2 rounded-full border border-border/80 bg-card/90 px-2.5 sm:px-3.5 shadow-md backdrop-blur-2xl ring-1 ring-border/40 transition-all">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  {/* Side menu trigger button */}
+                  <button
+                    type="button"
+                    data-tour="menu-trigger"
+                    onClick={() => setMobileDrawerOpen(true)}
+                    aria-label="Open side navigation menu"
+                    className="flex items-center gap-1 rounded-full bg-brand/10 hover:bg-brand/20 px-2 sm:px-2.5 py-1 text-brand font-black text-xs transition active:scale-90 shrink-0"
+                    title="Open Side Menu"
+                  >
+                    <Menu className="size-3.5 sm:size-4" />
+                    <span className="text-[11px] font-extrabold hidden xs:inline">Menu</span>
+                  </button>
+
+                  <InAppBrandLogo size="sm" compact />
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+                  {action}
+                  <StreakChip />
+                  <NotificationBell />
+                  <ThemeToggle />
+                  <TopNavUserAvatar />
+                </div>
+              </div>
+            </header>
+
+            {/* Mobile Collapsed Floating Menu Button (Appears docked at top when scrolled down) */}
+            {mobileScrolled && (
+              <div className="fixed top-2.5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1.5 animate-in fade-in zoom-in-95 slide-in-from-top-2 duration-200 md:hidden max-w-[calc(100vw-1rem)] px-1">
+                <button
+                  type="button"
+                  onClick={() => setMobileDrawerOpen(true)}
+                  aria-label="Open side navigation menu"
+                  className="group flex items-center gap-1.5 rounded-full border border-brand/40 bg-card/95 px-3 py-1.5 shadow-xl shadow-brand/10 backdrop-blur-2xl ring-2 ring-brand/20 transition-all duration-200 hover:scale-105 active:scale-95 text-foreground cursor-pointer"
+                >
+                  <div className="flex size-6 items-center justify-center rounded-full bg-brand/15 text-brand group-hover:bg-brand group-hover:text-white transition-colors shrink-0">
+                    <Menu className="size-3.5" />
+                  </div>
+                  <span className="font-display text-xs font-black tracking-tight text-foreground">
+                    Menu
+                  </span>
             </button>
             <StreakChip />
             <ThemeToggle />
             <TopNavUserAvatar />
           </div>
+        )}
+          </>
         )}
 
         <main className="flex-1 space-y-3 px-3 pb-24 md:space-y-6 md:px-0 md:pb-4 md:py-8">
@@ -926,6 +973,31 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
               </div>
             </aside>
           </>
+        )}
+
+        {/* Desktop downside bar (shown when classic/bottom_bar desktop mode is selected) */}
+        {desktopNavMode === "bottom_bar" && (
+          <nav className="sticky bottom-0 z-30 hidden w-full border-t border-border/60 bg-card/95 px-4 py-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur-xl md:flex items-center justify-center gap-2">
+            {tabs.map((tab) => (
+              <Link
+                key={tab.to}
+                to={tab.to as NonNullable<LinkProps["to"]>}
+                data-tour={`nav-${tab.to.replace(/^\//, "") || "home"}`}
+                className="flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold text-muted-foreground transition-all hover:bg-muted/70 hover:text-foreground"
+                activeProps={{
+                  className:
+                    "flex items-center gap-2 rounded-xl bg-brand/15 px-4 py-2 text-xs font-extrabold text-brand ring-1 ring-brand/30",
+                }}
+              >
+                {({ isActive }) => (
+                  <>
+                    <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} size="sm" />
+                    <span>{tab.label}</span>
+                  </>
+                )}
+              </Link>
+            ))}
+          </nav>
         )}
 
         {/* Mobile bottom nav (shown by default in bottom_bar mode) */}
