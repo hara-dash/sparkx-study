@@ -583,7 +583,7 @@ export function useUnreadDmCount(userId: string | undefined): number {
   useEffect(() => {
     if (!userId) return;
     const ch = supabase
-      .channel(`dm-unread-${userId}`)
+      .channel(`dm-unread-${userId}-${Math.random().toString(36).slice(2)}`)
       .on(
         "postgres_changes",
         {
