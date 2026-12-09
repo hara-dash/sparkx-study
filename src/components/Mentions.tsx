@@ -904,7 +904,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
               </button>
 
               {sidebarMenuOpen && (
-                <div className="absolute right-0 top-10 z-30 w-52 rounded-2xl border border-border/70 bg-card p-1.5 shadow-xl space-y-0.5">
+                <div className="absolute right-0 top-10 z-50 w-56 rounded-2xl border border-border bg-background/95 backdrop-blur-md p-1.5 shadow-2xl space-y-0.5">
                   <button
                     type="button"
                     onClick={() => {
@@ -1317,7 +1317,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                     <MoreVertical className="size-4" />
                   </button>
                   {chatMenuOpen && (
-                    <div className="absolute right-0 top-9 z-30 w-52 rounded-2xl border border-border/70 bg-card p-1.5 shadow-xl space-y-0.5">
+                    <div className="absolute right-0 top-10 z-50 w-56 rounded-2xl border border-border bg-background/95 backdrop-blur-md p-1.5 shadow-2xl space-y-0.5">
                       <button
                         type="button"
                         onClick={() => {
@@ -1449,7 +1449,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                             )}
 
                             {/* Body by Kind */}
-                            {m.deletedForEveryone ? (
+                            {m.deletedForEveryone && isOwner ? null : m.deletedForEveryone ? (
                               <span>🚫 This message was deleted</span>
                             ) : kind === "sticker" ? (
                               <img
@@ -1562,7 +1562,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
 
                         {/* Quick Action Menu */}
                         {menuOpen && (
-                          <div className="mt-1 z-20 rounded-2xl border border-border/70 bg-card p-2 shadow-xl space-y-1.5">
+                          <div className="mt-1 relative z-50 rounded-2xl border border-border bg-background/95 backdrop-blur-md p-2 shadow-2xl space-y-1.5">
                             <div className="flex items-center gap-1 border-b border-border/50 pb-1.5">
                               {QUICK_REACTIONS.map((emoji) => (
                                 <button
