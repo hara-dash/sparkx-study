@@ -59,7 +59,7 @@ type DmWireMessage = {
 type DmSignal =
   | { type: "dm_receipt"; msgIds: string[]; status: "delivered" | "read" }
   | { type: "dm_react"; msgId: string; emoji: string | null }
-  | { type: "dm_unsend"; msgId: string }
+  | { type: "dm_unsend"; msgId: string; silent?: boolean }
   | { type: "dm_view_once"; msgId: string };
 
 function emitDmUpdated() {
@@ -203,6 +203,9 @@ function applySignalToLocal(userId: string, peerId: string, sig: DmSignal) {
       return { ...m, reactions: nextReactions };
     } else if (sig.type === "dm_unsend" && m.id === sig.msgId) {
       changed = true;
+      if (sig.silent) {
+        return null;
+      }
       return {
         ...m,
         deletedForEveryone: true,
@@ -215,7 +218,7 @@ function applySignalToLocal(userId: string, peerId: string, sig: DmSignal) {
       return { ...m, viewedOnce: true, mediaUrl: undefined };
     }
     return m;
-  });
+  }).filter((m): m is LocalDmMessage => m !== null);
 
   if (changed) {
     map[peerId] = thread;
@@ -265,19 +268,22 @@ export async function deleteMessageForEveryone(
   userId: string,
   peerId: string,
   msgId: string,
+  silent = false,
 ) {
   const map = getLocalDmThreadsMap(userId);
   const thread = map[peerId];
   if (!thread) return;
 
-  thread.messages = thread.messages.map((m) =>
-    m.id === msgId
-      ? { ...m, deletedForEveryone: true, body: "", mediaUrl: undefined, reactions: undefined }
-      : m,
-  );
+  thread.messages = silent
+    ? thread.messages.filter((m) => m.id !== msgId)
+    : thread.messages.map((m) =>
+        m.id === msgId
+          ? { ...m, deletedForEveryone: true, body: "", mediaUrl: undefined, reactions: undefined }
+          : m,
+      );
   map[peerId] = thread;
   writeLocalDmThreadsMap(userId, map);
-  await relaySignal(userId, peerId, { type: "dm_unsend", msgId });
+  await relaySignal(userId, peerId, { type: "dm_unsend", msgId, silent });
 }
 
 export async function markViewOnceOpened(
@@ -583,7 +589,7 @@ export function useUnreadDmCount(userId: string | undefined): number {
   useEffect(() => {
     if (!userId) return;
     const ch = supabase
-      .channel(`dm-unread-${userId}-${Math.random().toString(36).slice(2)}`)
+      .channel(`dm-unread-${userId}`)
       .on(
         "postgres_changes",
         {

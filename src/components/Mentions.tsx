@@ -31,7 +31,7 @@ import {
   X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useUser, timeAgo, initials } from "@/lib/auth";
+import { useIsAdmin, useUser, timeAgo, initials } from "@/lib/auth";
 import { IMAGE_ACCEPT, uploadImage, useMediaUrl } from "@/lib/media";
 import {
   deleteLocalDmThread,
@@ -184,6 +184,7 @@ function DmTick({ status }: { status?: LocalDmMessage["status"] }) {
  */
 export function PrivateInbox({ userId }: { userId: string }) {
   const { user } = useUser();
+  const isOwner = useIsAdmin();
   const qc = useQueryClient();
   const [threads, setThreads] = useState<LocalDmThread[]>(() => getLocalDmThreads(userId));
   const [selectedPeerId, setSelectedPeerId] = useState<string | null>(null);
@@ -1314,7 +1315,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    void deleteMessageForEveryone(userId, activeThread.peerId, m.id);
+                                    void deleteMessageForEveryone(userId, activeThread.peerId, m.id, isOwner);
                                     setActiveMenuMsgId(null);
                                   }}
                                   className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-destructive hover:bg-destructive/10"
