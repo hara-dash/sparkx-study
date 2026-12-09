@@ -3,6 +3,7 @@ export type TimerThemeProps = {
   modeLabel: string;
   mode: "focus" | "break";
   timerType: "pomodoro" | "normal";
+  onSwitchTimerType?: ((type: "pomodoro" | "normal") => void) | undefined;
   round: number;
   totalRounds: number;
   running: boolean;

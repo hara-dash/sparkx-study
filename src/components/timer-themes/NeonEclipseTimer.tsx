@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { MagneticButton } from "@/components/ui/magnetic-button";
 import { ExternalLink, Play, Pause, Check } from "lucide-react";
 import { SubjectPickerModal } from "./SubjectPickerModal";
+import { TimerModeTogglePill } from "./TimerModeTogglePill";
 
 export function NeonEclipseTimer(props: TimerThemeProps) {
   const {
@@ -11,6 +12,7 @@ export function NeonEclipseTimer(props: TimerThemeProps) {
     modeLabel,
     mode,
     timerType,
+    onSwitchTimerType,
     round,
     totalRounds,
     running,
@@ -63,16 +65,13 @@ export function NeonEclipseTimer(props: TimerThemeProps) {
 
       {/* Top Header - Exact 1:1 match to OG */}
       <div className="relative flex items-center justify-between gap-1.5 sm:gap-2">
-        <div className="flex min-w-0 shrink items-center gap-1.5 sm:gap-2">
-          <span className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.14em] sm:tracking-[0.18em] text-accent whitespace-nowrap truncate">
-            {!isPomo ? "Stopwatch" : mode === "focus" ? "Focus session" : "Break"}
-          </span>
-          {isPomo && (
-            <span className="rounded-full bg-cream/10 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-cream/70 whitespace-nowrap shrink-0">
-              {round} of {totalRounds}
-            </span>
-          )}
-        </div>
+        <TimerModeTogglePill
+          timerType={timerType}
+          mode={mode}
+          round={round}
+          totalRounds={totalRounds}
+          onSwitchTimerType={onSwitchTimerType}
+        />
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           {alerts && (
             <button

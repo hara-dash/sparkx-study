@@ -233,6 +233,7 @@ export function CommunityFeed() {
           senderId: user.id,
           senderName: (user.user_metadata?.display_name as string | undefined) || "Community Student",
           recipientId: mention.id,
+          recipientName: mention.name,
           body: body.trim(),
         });
         return "private";
