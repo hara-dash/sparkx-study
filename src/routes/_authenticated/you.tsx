@@ -229,7 +229,6 @@ function CompleteProfileCard({
 }
 
 export const Route = createFileRoute("/_authenticated/you")({
-  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>): { settings?: boolean } =>
     search["settings"] === true || search["settings"] === "true" ? { settings: true } : {},
   head: () => ({
@@ -239,10 +238,6 @@ export const Route = createFileRoute("/_authenticated/you")({
         name: "description",
         content: "Your sparks, study streak, level, study targets and profile.",
       },
-      { property: "og:title", content: "Your profile, sparks & streak — Study SparkX" },
-      { property: "og:description", content: "Your sparks, study streak, level, study targets and profile." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: YouPage,
@@ -666,11 +661,6 @@ function YouPage() {
                   <span className="font-display text-xs font-black uppercase tracking-wider text-purple-500">
                     Spark Orbs Vault
                   </span>
-                  {isPremium && (
-                    <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded-full bg-amber-400/20 text-amber-500 border border-amber-400/30">
-                      2x
-                    </span>
-                  )}
                 </div>
                 <p className="font-display text-lg font-black text-foreground mt-0.5">
                   {isOwner ? "999,999" : orbBalance.toLocaleString()}{" "}

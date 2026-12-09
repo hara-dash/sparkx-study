@@ -1,5 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createClient } from "@supabase/supabase-js";
 import { resolveSupabaseUrl, resolveSupabasePublishableKey } from "@/integrations/supabase/client";
+
+function createAuthedClient(token: string) {
+  const url = resolveSupabaseUrl();
+  const key = resolveSupabasePublishableKey();
+  return createClient(url, key, {
+    global: {
+      headers: { Authorization: `Bearer ${token}` },
+      fetch: (input, init) => {
+        const h = new Headers(init?.headers);
+        h.set("apikey", key);
+        h.set("Authorization", `Bearer ${token}`);
+        return fetch(input, { ...init, headers: h });
+      },
+    },
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+  });
+}
 
 const jsonResponse = (status: number, data: unknown) =>
   new Response(JSON.stringify(data), {
@@ -52,6 +70,10 @@ async function handleGetUsers(request: Request) {
       return jsonResponse(403, { error: "Forbidden: Owner/Admin access required" });
     }
 
+    const authHeader = request.headers.get("authorization") || request.headers.get("Authorization") || "";
+    const token = authHeader.replace(/^bearer\s+/i, "").trim();
+    const adminScoped = token ? createAuthedClient(token) : supabaseAdmin;
+
     const emailMap: Record<string, string> = {};
 
     // 1. Try Supabase Auth Admin listUsers API (requires service_role key)
@@ -74,38 +96,42 @@ async function handleGetUsers(request: Request) {
       console.warn("[AdminUsers API] auth.admin.listUsers fallback:", e);
     }
 
-    // 2. Try admin_get_user_emails RPC if available
-    try {
-      const { data: rpcEmails, error: rpcErr } = await (supabaseAdmin.rpc as any)("admin_get_user_emails");
-      if (!rpcErr && Array.isArray(rpcEmails)) {
-        for (const item of rpcEmails) {
-          if (item?.user_id && item?.email && !emailMap[item.user_id]) {
-            emailMap[item.user_id] = item.email;
+    // 2. Try admin_get_user_emails RPC if available (via adminScoped so RLS/JWT works without service_role)
+    for (const client of [supabaseAdmin, adminScoped]) {
+      try {
+        const { data: rpcEmails, error: rpcErr } = await (client.rpc as any)("admin_get_user_emails");
+        if (!rpcErr && Array.isArray(rpcEmails)) {
+          for (const item of rpcEmails) {
+            if (item?.user_id && item?.email && !emailMap[item.user_id]) {
+              emailMap[item.user_id] = item.email;
+            }
           }
         }
+      } catch {
+        // RPC not yet configured
       }
-    } catch {
-      // RPC not yet configured
     }
 
     // 3. Fallback: Query profiles table focus_layout for any recorded emails
-    try {
-      const { data: profiles, error: profErr } = await (supabaseAdmin as any)
-        .from("profiles")
-        .select("id, focus_layout");
+    for (const client of [adminScoped, supabaseAdmin]) {
+      try {
+        const { data: profiles, error: profErr } = await (client as any)
+          .from("profiles")
+          .select("id, focus_layout");
 
-      if (!profErr && Array.isArray(profiles)) {
-        for (const p of profiles) {
-          if (!p?.id || emailMap[p.id]) continue;
-          const fl = p.focus_layout as Record<string, any> | null;
-          const email = fl?.account_email || fl?.email || fl?._email;
-          if (typeof email === "string" && email.includes("@")) {
-            emailMap[p.id] = email;
+        if (!profErr && Array.isArray(profiles)) {
+          for (const p of profiles) {
+            if (!p?.id || emailMap[p.id]) continue;
+            const fl = p.focus_layout as Record<string, any> | null;
+            const email = fl?.account_email || fl?.email || fl?._email;
+            if (typeof email === "string" && email.includes("@")) {
+              emailMap[p.id] = email;
+            }
           }
         }
+      } catch (e) {
+        console.warn("[AdminUsers API] profiles scan fallback error:", e);
       }
-    } catch (e) {
-      console.warn("[AdminUsers API] profiles scan fallback error:", e);
     }
 
     return jsonResponse(200, {
@@ -122,38 +148,44 @@ async function handleGetUsers(request: Request) {
 async function handleAdminAction(request: Request) {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const admin = await authenticateAdmin(request, supabaseAdmin);
-    if (!admin) {
-      return jsonResponse(403, { error: "Forbidden: Owner/Admin access required" });
-    }
 
     let body: any = {};
     try {
       body = await request.json();
     } catch {
-      // If no JSON body, default to get users
       return handleGetUsers(request);
     }
 
     const action = body.action || "get_users";
 
-    // Allow user to record their own email into profile layout
+    // Allow ANY authenticated student to record their own email into their profile
     if (action === "record_student_email") {
       const authHeader = request.headers.get("authorization") || request.headers.get("Authorization");
       const token = authHeader?.replace(/^bearer\s+/i, "").trim();
-      if (token) {
-        const { data: authData } = await supabaseAdmin.auth.getUser(token);
-        const callerId = authData?.user?.id;
-        const targetUserId = body.userId || body.user_id;
-        const targetEmail = body.email;
-        if (callerId && targetUserId === callerId && targetEmail && typeof targetEmail === "string") {
-          const { data: p } = await (supabaseAdmin as any).from("profiles").select("focus_layout").eq("id", callerId).maybeSingle();
-          const fl = (p?.focus_layout && typeof p.focus_layout === "object") ? { ...p.focus_layout } : {};
-          fl.account_email = targetEmail;
-          await (supabaseAdmin as any).from("profiles").update({ focus_layout: fl }).eq("id", callerId);
-          return jsonResponse(200, { success: true, email: targetEmail });
-        }
+      if (!token) return jsonResponse(401, { error: "Unauthorized" });
+
+      const userClient = createAuthedClient(token);
+      const { data: authData } = await userClient.auth.getUser(token);
+      const callerId = authData?.user?.id;
+      const verifiedEmail = authData?.user?.email || (typeof body.email === "string" ? body.email : "");
+      if (!callerId || !verifiedEmail) {
+        return jsonResponse(401, { error: "Unauthorized" });
       }
+
+      const { data: p } = await (userClient as any)
+        .from("profiles")
+        .select("focus_layout")
+        .eq("id", callerId)
+        .maybeSingle();
+      const fl = p?.focus_layout && typeof p.focus_layout === "object" ? { ...p.focus_layout } : {};
+      fl.account_email = verifiedEmail;
+      await (userClient as any).from("profiles").update({ focus_layout: fl }).eq("id", callerId);
+      return jsonResponse(200, { success: true, email: verifiedEmail });
+    }
+
+    const admin = await authenticateAdmin(request, supabaseAdmin);
+    if (!admin) {
+      return jsonResponse(403, { error: "Forbidden: Owner/Admin access required" });
     }
 
     if (action === "set_vip" || action === "revoke_vip") {
@@ -254,7 +286,6 @@ async function handleAdminAction(request: Request) {
 }
 
 export const Route = createFileRoute("/api/admin-users")({
-  staticData: { sitemap: false },
   server: {
     handlers: {
       OPTIONS: async () => {

@@ -32,7 +32,6 @@ declare global {
 const GOOGLE_CLIENT_ID = "23262588702-7lh3n9bh2k6oiam316uf24m7beujd6uo.apps.googleusercontent.com";
 
 export const Route = createFileRoute("/auth")({
-  staticData: { sitemap: false },
   head: () => ({
     links: [{ rel: "canonical", href: "https://sparkx-study.pages.dev/auth" }],
     meta: [
@@ -91,7 +90,14 @@ function AuthPage() {
 
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => {
+    if (typeof window === "undefined") return "";
+    try {
+      return window.localStorage.getItem("sparkx_last_login_email") || "";
+    } catch {
+      return "";
+    }
+  });
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [googleBusy, setGoogleBusy] = useState(false);
@@ -199,12 +205,12 @@ function AuthPage() {
         if (error) throw error;
         if (data.session) {
           sessionStorage.setItem("spark-welcome", "1");
-          toast.success("Welcome to Study SparkX!");
-          if (data.session.user?.id && data.session.user.email) {
-            void supabase.from("profiles").update({
-              focus_layout: { account_email: data.session.user.email }
-            }).eq("id", data.session.user.id);
+          if (data.session.user?.email) {
+            try {
+              window.localStorage.setItem("sparkx_last_login_email", data.session.user.email);
+            } catch {}
           }
+          toast.success("Welcome to Study SparkX!");
           enterApp();
         }
       } catch (err: any) {
@@ -321,6 +327,11 @@ function AuthPage() {
     }
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_IN" && session) {
+        if (session.user?.email) {
+          try {
+            window.localStorage.setItem("sparkx_last_login_email", session.user.email);
+          } catch {}
+        }
         sessionStorage.setItem("spark-welcome", "1");
         enterApp();
       }

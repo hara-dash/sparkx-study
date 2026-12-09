@@ -349,10 +349,10 @@ export function GamificationPanel({
 
         {/* ─── 7-Stage Interactive Level Progression Ladder ("Sprout, Seedling, Tree") ─── */}
         <div className="relative mt-5 pt-4 border-t border-white/10">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-cream/60 mb-2">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-cream/60 mb-2.5">
             Progression Ladder (7 Tiers)
           </p>
-          <div className="flex sm:grid sm:grid-cols-7 gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+          <div className="grid grid-cols-4 sm:grid-cols-7 gap-2 p-1">
             {LEVEL_PROGRESSION.map((lvlTier, idx) => {
               const isCurrent = levelInfo.level === idx + 1;
               const isUnlocked = currentSparks >= lvlTier.min;
@@ -361,16 +361,18 @@ export function GamificationPanel({
                 <div
                   key={lvlTier.name}
                   title={`${lvlTier.name} · ${lvlTier.min} sparks`}
-                  className={`min-w-[68px] sm:min-w-0 flex-1 shrink-0 rounded-2xl p-2 text-center transition-all ${
+                  className={`rounded-2xl p-2 text-center transition-all flex flex-col items-center justify-center ${
                     isCurrent
-                      ? "bg-brand/30 ring-2 ring-brand text-white shadow-md scale-105"
+                      ? "bg-brand/30 ring-2 ring-brand text-white shadow-md"
                       : isUnlocked
                       ? "bg-white/10 text-white hover:bg-white/15"
-                      : "bg-white/5 opacity-40"
+                      : "bg-white/5 opacity-45"
                   }`}
                 >
-                  <p className="text-xl sm:text-2xl leading-none select-none">{lvlTier.icon}</p>
-                  <p className="mt-1 text-[10px] font-black leading-tight truncate">
+                  <div className="size-9 sm:size-10 rounded-xl bg-white/10 flex items-center justify-center text-lg sm:text-xl leading-none select-none">
+                    {lvlTier.icon}
+                  </div>
+                  <p className="mt-1.5 w-full text-[10px] font-black leading-tight truncate">
                     {lvlTier.name}
                   </p>
                   <p className="text-[9px] font-semibold text-cream/70 tabular-nums">

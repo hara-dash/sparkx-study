@@ -9,6 +9,7 @@ import { useTheme } from "@/lib/theme";
 import { Brand, StudySparkIcon, BrandText } from "@/components/Brand";
 import { useBranding } from "@/lib/branding";
 import { useIsAdmin, useUser, initials } from "@/lib/auth";
+import { useUnreadDmCount } from "@/lib/dm";
 import { useMyStreak, useMyStats } from "@/lib/stats";
 import { NavIcon } from "@/components/NavIcon";
 import { NotificationBell } from "@/components/Notifications";
@@ -336,6 +337,8 @@ function TopNavBar({
   isClassicTopbar?: boolean;
 }) {
   const b = useBranding();
+  const { user } = useUser();
+  const unreadDmCount = useUnreadDmCount(user?.id);
   const tabs = useNav();
   const navTabs = tabs.filter((t) => t.to !== "/you");
   const [scrolled, setScrolled] = useState(false);
@@ -397,17 +400,23 @@ function TopNavBar({
                 to={tab.to as NonNullable<LinkProps["to"]>}
                 title={tab.label}
                 data-tour={`nav-${tab.to.replace(/^\//, "") || "home"}`}
-                className="flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs lg:px-3 lg:text-sm font-bold text-muted-foreground transition-all duration-150 hover:bg-muted/70 hover:text-foreground active:scale-95 shrink-0"
+                className="relative flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs lg:px-3 lg:text-sm font-bold text-muted-foreground transition-all duration-150 hover:bg-muted/70 hover:text-foreground active:scale-95 shrink-0"
                 activeProps={{
                   className:
-                    "flex items-center gap-1.5 rounded-full bg-brand/15 px-2.5 py-1.5 text-xs lg:px-3 lg:text-sm font-extrabold text-brand ring-1 ring-brand/30 shadow-xs active:scale-95 shrink-0",
+                    "relative flex items-center gap-1.5 rounded-full bg-brand/15 px-2.5 py-1.5 text-xs lg:px-3 lg:text-sm font-extrabold text-brand ring-1 ring-brand/30 shadow-xs active:scale-95 shrink-0",
                 }}
               >
                 {({ isActive }) => (
                   <>
                     <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} size="sm" />
                     <span className="hidden lg:inline">{tab.label}</span>
-                    {tab.to === "/feed" && (
+                    {tab.to === "/feed" && unreadDmCount > 0 && (
+                      <span
+                        title={`${unreadDmCount} unread DM${unreadDmCount > 1 ? "s" : ""}`}
+                        className="absolute -top-0.5 right-0.5 size-2.5 rounded-full bg-rose-500 ring-2 ring-card animate-pulse"
+                      />
+                    )}
+                    {tab.to === "/feed" && unreadDmCount === 0 && (
                       <span className="rounded bg-accent/40 px-1 py-0.2 text-[8px] sm:text-[9px] font-mono font-black text-ink">
                         NEW
                       </span>
@@ -534,6 +543,8 @@ function TopNavBar({
 }
 
 function Sidebar({ action }: { action?: ReactNode }) {
+  const { user } = useUser();
+  const unreadDmCount = useUnreadDmCount(user?.id);
   const tabs = useNav();
   const [collapsed, setCollapsed] = useState(false);
 
@@ -564,16 +575,19 @@ function Sidebar({ action }: { action?: ReactNode }) {
             to={tab.to as NonNullable<LinkProps["to"]>}
             aria-label={tab.label}
             title={collapsed ? tab.label : undefined}
-            className={`group flex items-center rounded-2xl py-2.5 text-sm font-extrabold text-ink/55 transition hover:bg-card active:scale-[0.98] ${collapsed ? "justify-center px-2" : "gap-3 px-3"}`}
+            className={`relative group flex items-center rounded-2xl py-2.5 text-sm font-extrabold text-ink/55 transition hover:bg-card active:scale-[0.98] ${collapsed ? "justify-center px-2" : "gap-3 px-3"}`}
             activeProps={{
               className:
-                `group flex items-center rounded-2xl bg-card py-2.5 text-sm font-extrabold text-brand ${collapsed ? "justify-center px-2" : "gap-3 px-3"}`,
+                `relative group flex items-center rounded-2xl bg-card py-2.5 text-sm font-extrabold text-brand ${collapsed ? "justify-center px-2" : "gap-3 px-3"}`,
             }}
           >
             {({ isActive }) => (
               <>
                 <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} />
                 {!collapsed && tab.label}
+                {tab.to === "/feed" && unreadDmCount > 0 && (
+                  <span className="ml-auto size-2.5 rounded-full bg-rose-500 animate-pulse" />
+                )}
               </>
             )}
           </Link>
@@ -730,6 +744,8 @@ function FloatingMiniTimer() {
 }
 
 export function AppShell({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  const { user } = useUser();
+  const unreadDmCount = useUnreadDmCount(user?.id);
   const tabs = useNav();
   const { maintenance } = useConfig();
   const isAdmin = useIsAdmin();
@@ -983,16 +999,19 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
                 key={tab.to}
                 to={tab.to as NonNullable<LinkProps["to"]>}
                 data-tour={`nav-${tab.to.replace(/^\//, "") || "home"}`}
-                className="flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold text-muted-foreground transition-all hover:bg-muted/70 hover:text-foreground"
+                className="relative flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold text-muted-foreground transition-all hover:bg-muted/70 hover:text-foreground"
                 activeProps={{
                   className:
-                    "flex items-center gap-2 rounded-xl bg-brand/15 px-4 py-2 text-xs font-extrabold text-brand ring-1 ring-brand/30",
+                    "relative flex items-center gap-2 rounded-xl bg-brand/15 px-4 py-2 text-xs font-extrabold text-brand ring-1 ring-brand/30",
                 }}
               >
                 {({ isActive }) => (
                   <>
                     <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} size="sm" />
                     <span>{tab.label}</span>
+                    {tab.to === "/feed" && unreadDmCount > 0 && (
+                      <span className="absolute top-1 right-1 size-2 rounded-full bg-rose-500 animate-pulse" />
+                    )}
                   </>
                 )}
               </Link>
@@ -1008,14 +1027,17 @@ export function AppShell({ children, action }: { children: ReactNode; action?: R
                 key={tab.to}
                 to={tab.to as NonNullable<LinkProps["to"]>}
                 data-tour={`nav-${tab.to.replace(/^\//, "") || "home"}`}
-                className="group flex min-w-12 sm:min-w-14 flex-col items-center gap-0.5 py-1 text-ink/40"
+                className="relative group flex min-w-12 sm:min-w-14 flex-col items-center gap-0.5 py-1 text-ink/40"
                 activeProps={{
-                  className: "group flex min-w-12 sm:min-w-14 flex-col items-center gap-0.5 py-1 text-brand",
+                  className: "relative group flex min-w-12 sm:min-w-14 flex-col items-center gap-0.5 py-1 text-brand",
                 }}
               >
                 {({ isActive }) => (
                   <>
                     <NavIcon name={tab.icon as ComponentProps<typeof NavIcon>["name"]} active={isActive} size="sm" />
+                    {tab.to === "/feed" && unreadDmCount > 0 && (
+                      <span className="absolute top-0.5 right-2.5 size-2 rounded-full bg-rose-500 animate-pulse" />
+                    )}
                     {tabs.length <= 5 && (
                       <span className={`text-[9px] sm:text-[10px] font-extrabold transition-colors ${isActive ? "text-brand" : "text-ink/50"}`}>
                         {tab.label}

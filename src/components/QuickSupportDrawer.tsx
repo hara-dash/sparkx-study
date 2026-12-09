@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   X,
   Crown,
@@ -130,6 +131,7 @@ export function openQuickSupport(_defaultCategoryId?: string) {
 export function QuickSupportDrawer() {
   const { user } = useUser();
   const isPremium = !!useIsPremium().data;
+  const qc = useQueryClient();
 
   const [open, setOpen] = useState(false);
   const [ctx, setCtx] = useState<LiveScreenContext>(() => captureLiveScreenContext());
@@ -238,14 +240,44 @@ export function QuickSupportDrawer() {
       userId: user?.id,
     });
 
+    const fullBody = `[TICKET #${generated.ticketId}] [${priorityTag}] [${updateTag}]\n${autoDescription}`;
+    let delivered = false;
+
     try {
-      await supabase.from("feedback").insert({
-        user_id: user?.id,
-        body: `[TICKET #${generated.ticketId}] [${priorityTag}] [${updateTag}]\n${autoDescription}`,
-        kind: isPremium ? "pro-support" : "bug-report",
-        page: ctx.path,
+      const { error: rpcErr } = await supabase.rpc("send_feedback", {
+        _kind: "bug",
+        _body: fullBody,
+        _anonymous: false,
+        _page: ctx.path,
       });
+      if (!rpcErr) delivered = true;
     } catch {}
+
+    if (!delivered) {
+      for (const fallbackKind of ["bug", "other"] as const) {
+        try {
+          const { error: insertErr } = await supabase.from("feedback").insert({
+            user_id: user?.id,
+            body: fullBody,
+            kind: fallbackKind,
+            anonymous: false,
+            page: ctx.path,
+            status: "new",
+          });
+          if (!insertErr) {
+            delivered = true;
+            break;
+          }
+        } catch {}
+      }
+    }
+
+    if (delivered) {
+      void qc.invalidateQueries({ queryKey: ["feedback-inbox"] });
+      void qc.invalidateQueries({ queryKey: ["my-feedback"] });
+    } else {
+      toast.error("Could not send report to server — saved locally. Please try again.");
+    }
 
     try {
       const existing = JSON.parse(localStorage.getItem("spark_support_tickets") || "[]");

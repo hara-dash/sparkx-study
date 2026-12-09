@@ -1,23 +1,21 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/AppShell";
 import { CommunityFeed } from "@/components/CommunityFeed";
+import { PrivateInbox } from "@/components/Mentions";
 import { FormulaSheetsDeck } from "@/components/materials/FormulaSheetsDeck";
 import { PremiumGate } from "@/components/PremiumGate";
 import { Button } from "@/components/ui/button";
-import { BookOpen, MessageSquare, Sparkles, Download, Search, Send, ArrowRight } from "lucide-react";
+import { useUser } from "@/lib/auth";
+import { useUnreadDmCount } from "@/lib/dm";
+import { BookOpen, MessageSquare, Lock, Sparkles, Download, Search, Send, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/feed")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Feed & Study Materials — Study SparkX" },
       { name: "description", content: "Community updates, study feeds, and preparation materials." },
-      { property: "og:title", content: "Feed & Study Materials — Study SparkX" },
-      { property: "og:description", content: "Community updates, study feeds, and preparation materials." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: FeedPage,
@@ -40,7 +38,22 @@ const STUDY_MATERIALS = [
 ];
 
 export function FeedPage() {
-  const [activeTab, setActiveTab] = useState<"feed" | "materials">("feed");
+  const { user } = useUser();
+  const unreadDmCount = useUnreadDmCount(user?.id);
+  const [activeTab, setActiveTab] = useState<"feed" | "dm" | "materials">(() => {
+    if (typeof window !== "undefined") {
+      const tabParam = new URLSearchParams(window.location.search).get("tab");
+      if (tabParam === "dm") return "dm";
+      if (tabParam === "materials") return "materials";
+    }
+    return "feed";
+  });
+
+  useEffect(() => {
+    const tabParam = new URLSearchParams(window.location.search).get("tab");
+    if (tabParam === "dm") setActiveTab("dm");
+    else if (tabParam === "materials") setActiveTab("materials");
+  }, []);
   const [cat, setCat] = useState<Cat>("All");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -62,11 +75,11 @@ export function FeedPage() {
     <AppShell>
       <div className="space-y-6">
         {/* Top Control Bar */}
-        <div className="flex items-center justify-between border-b border-border/80 pb-4">
+        <div className="flex items-center justify-between border-b border-border/80 pb-4 overflow-x-auto">
           <div className="flex items-center gap-2">
             <button
               onClick={() => setActiveTab("feed")}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition cursor-pointer ${
+              className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition cursor-pointer shrink-0 ${
                 activeTab === "feed"
                   ? "bg-ink text-white shadow-sm"
                   : "bg-muted/40 text-muted-foreground hover:text-foreground"
@@ -76,9 +89,25 @@ export function FeedPage() {
             </button>
 
             <button
+              onClick={() => setActiveTab("dm")}
+              className={`relative flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition cursor-pointer shrink-0 ${
+                activeTab === "dm"
+                  ? "bg-ink text-white shadow-sm"
+                  : "bg-muted/40 text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Lock className="size-4" /> DM
+              {unreadDmCount > 0 && (
+                <span className="inline-flex min-w-4 h-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-black text-white">
+                  {unreadDmCount > 9 ? "9+" : unreadDmCount}
+                </span>
+              )}
+            </button>
+
+            <button
               data-tour="feed-materials-tab"
               onClick={() => setActiveTab("materials")}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition cursor-pointer ${
+              className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition cursor-pointer shrink-0 ${
                 activeTab === "materials"
                   ? "bg-ink text-white shadow-sm"
                   : "bg-muted/40 text-muted-foreground hover:text-foreground"
@@ -93,6 +122,13 @@ export function FeedPage() {
         {activeTab === "feed" && (
           <div className="space-y-4">
             <CommunityFeed />
+          </div>
+        )}
+
+        {/* Tab 2: Direct Messages (DM) */}
+        {activeTab === "dm" && user && (
+          <div className="space-y-4">
+            <PrivateInbox userId={user.id} />
           </div>
         )}
 

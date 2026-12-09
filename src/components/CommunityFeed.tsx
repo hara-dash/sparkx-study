@@ -1,5 +1,6 @@
 import { dispatchMentions } from "@/lib/mentions";
-import { MentionSuggestions, PrivateInbox, type Mention } from "@/components/Mentions";
+import { MentionSuggestions, type Mention } from "@/components/Mentions";
+import { sendDirectMessage } from "@/lib/dm";
 import { FeedbackInbox } from "@/components/FeedbackInbox";
 import { useChatRulesAccepted, ChatRulesModal } from "@/components/CommunityModeration";
 import { ChatRulesBadge } from "@/components/ChatRulesDialog";
@@ -228,9 +229,12 @@ export function CommunityFeed() {
     mutationFn: async () => {
       if (!user || (!body.trim() && !image)) return "none";
       if (privateMsg && mention && body.includes(`@${mention.name}`)) {
-        if (!body.trim()) throw new Error("Write a message first");
-        const { error } = await supabase.from("private_messages").insert({ sender_id: user.id, recipient_id: mention.id, body: body.trim().slice(0, 2000) });
-        if (error) throw error;
+        await sendDirectMessage({
+          senderId: user.id,
+          senderName: (user.user_metadata?.display_name as string | undefined) || "Community Student",
+          recipientId: mention.id,
+          body: body.trim(),
+        });
         return "private";
       }
       const image_path = image ? await uploadImage(image, user.id, "posts") : null;
@@ -536,7 +540,7 @@ export function CommunityFeed() {
         />
       )}
       <FeedbackInbox />
-      {user && <PrivateInbox userId={user.id} />}
+      {/* Private messages now live in the dedicated DM tab */}
       <div className="lg:hidden">{controls}</div>
       {posts.isLoading && <p className="text-sm text-muted-foreground">Loading community…</p>}
       {posts.isError && (
