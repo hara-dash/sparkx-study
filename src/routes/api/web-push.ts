@@ -127,6 +127,7 @@ async function collectDevices(readerClient: any, targetUserId?: string): Promise
 }
 
 export const Route = createFileRoute("/api/web-push")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ request }) => {

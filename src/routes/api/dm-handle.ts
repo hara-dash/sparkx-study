@@ -58,6 +58,7 @@ function dmPhotosOf(fl: Record<string, any> | null | undefined): string[] {
 }
 
 export const Route = createFileRoute("/api/dm-handle")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ request }) => {

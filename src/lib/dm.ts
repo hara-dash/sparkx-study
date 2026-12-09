@@ -60,6 +60,13 @@ export interface DmThemePrefs {
   wallpaper: "doodles" | "solid";
 }
 
+type DmUnreadSubscription = {
+  channel: ReturnType<typeof supabase.channel>;
+  refs: number;
+};
+
+const dmUnreadSubscriptions = new Map<string, DmUnreadSubscription>();
+
 export const DM_ACCENT_OPTIONS = [
   { id: "violet", label: "Violet", hex: "#7C3AED" },
   { id: "indigo", label: "Indigo", hex: "#4F46E5" },
@@ -699,24 +706,37 @@ export function useUnreadDmCount(userId: string | undefined): number {
 
   useEffect(() => {
     if (!userId) return;
-    const ch = supabase
-      .channel(`dm-unread-${userId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "private_messages",
-          filter: `recipient_id=eq.${userId}`,
-        },
-        () => {
-          void qc.invalidateQueries({ queryKey: ["private-messages", userId] });
-          void qc.invalidateQueries({ queryKey: ["dm-unread-list", userId] });
-        },
-      )
-      .subscribe();
+    const active = dmUnreadSubscriptions.get(userId);
+    if (active) {
+      active.refs += 1;
+    } else {
+      const channel = supabase
+        .channel(`dm-unread-${userId}-${crypto.randomUUID()}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "private_messages",
+            filter: `recipient_id=eq.${userId}`,
+          },
+          () => {
+            void qc.invalidateQueries({ queryKey: ["private-messages", userId] });
+            void qc.invalidateQueries({ queryKey: ["dm-unread-list", userId] });
+          },
+        )
+        .subscribe();
+      dmUnreadSubscriptions.set(userId, { channel, refs: 1 });
+    }
+
     return () => {
-      void supabase.removeChannel(ch);
+      const current = dmUnreadSubscriptions.get(userId);
+      if (!current) return;
+      current.refs -= 1;
+      if (current.refs === 0) {
+        dmUnreadSubscriptions.delete(userId);
+        void supabase.removeChannel(current.channel);
+      }
     };
   }, [userId, qc]);
 
