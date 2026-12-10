@@ -1271,7 +1271,7 @@ export function PrivateInbox({ userId }: { userId: string }) {
           ) : (
             <>
               {/* Signal Chat Header */}
-              <div className="flex items-center justify-between gap-2 border-b border-border/50 px-4 py-2.5 bg-card/90 backdrop-blur-sm">
+              <div className="relative z-40 flex items-center justify-between gap-2 border-b border-border/50 px-4 py-2.5 bg-card/90 backdrop-blur-sm">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <button
                     type="button"
@@ -1910,13 +1910,82 @@ export function PrivateInbox({ userId }: { userId: string }) {
                     <Plus className="size-4" />
                   </button>
 
-                  <div className="flex flex-1 items-center rounded-full bg-muted/65 px-3.5 py-2 focus-within:bg-muted focus-within:ring-1 focus-within:ring-border">
-                    <input
-                      type="text"
-                      value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
-                      placeholder="Message"
-                      className="w-full bg-transparent text-xs sm:text-[13px] outline-none placeholder:text-muted-foreground/70"
+                  <div className="relative flex flex-1 items-center rounded-full bg-muted/65 px-3.5 py-2 focus-within:bg-muted focus-within:ring-1 focus-within:ring-border">
+                    {!draft && (
+                      <span className="pointer-events-none absolute left-3.5 text-xs sm:text-[13px] text-muted-foreground/70 select-none">
+                        Message
+                      </span>
+                    )}
+                    <div
+                      role="textbox"
+                      aria-label="Message"
+                      contentEditable
+                      suppressContentEditableWarning
+                      onInput={(e) => {
+                        const el = e.currentTarget;
+                        const imgs = Array.from(el.querySelectorAll("img"));
+                        if (imgs.length > 0) {
+                          for (const img of imgs) {
+                            const src = img.getAttribute("src") || "";
+                            img.remove();
+                            if (src.startsWith("http")) {
+                              void sendMut.mutateAsync({ kind: "gif", body: "GIF", mediaUrl: src });
+                            } else if (src.startsWith("data:") || src.startsWith("blob:")) {
+                              void (async () => {
+                                try {
+                                  const blob = await (await fetch(src)).blob();
+                                  const ext = blob.type.includes("gif") ? "gif" : "png";
+                                  const file = new File([blob], `keyboard_${Date.now()}.${ext}`, { type: blob.type || "image/gif" });
+                                  const path = await uploadImage(file, userId, "dm");
+                                  await sendMut.mutateAsync({
+                                    kind: ext === "gif" ? "gif" : "image",
+                                    body: ext === "gif" ? "GIF" : "",
+                                    mediaUrl: path,
+                                  });
+                                } catch {
+                                  toast.error("Failed to send keyboard media");
+                                }
+                              })();
+                            }
+                          }
+                        }
+                        setDraft(el.innerText.replace(/\n$/, ""));
+                      }}
+                      onPaste={(e) => {
+                        const files = Array.from(e.clipboardData?.files ?? []);
+                        const mediaFile = files.find((f) => f.type.startsWith("image/"));
+                        if (mediaFile) {
+                          e.preventDefault();
+                          void (async () => {
+                            try {
+                              const path = await uploadImage(mediaFile, userId, "dm");
+                              const isGif = mediaFile.type.includes("gif");
+                              await sendMut.mutateAsync({
+                                kind: isGif ? "gif" : "image",
+                                body: isGif ? "GIF" : "",
+                                mediaUrl: path,
+                              });
+                            } catch {
+                              toast.error("Failed to send pasted GIF/image");
+                            }
+                          })();
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.shiftKey) {
+                          e.preventDefault();
+                          if (draft.trim() && !sendMut.isPending) {
+                            e.currentTarget.innerText = "";
+                            void sendMut.mutateAsync(undefined);
+                          }
+                        }
+                      }}
+                      ref={(el) => {
+                        if (el && draft === "" && el.innerText.trim() !== "") {
+                          el.innerText = "";
+                        }
+                      }}
+                      className="w-full max-h-24 overflow-y-auto bg-transparent text-xs sm:text-[13px] outline-none whitespace-pre-wrap break-words"
                     />
                     <button
                       type="button"
