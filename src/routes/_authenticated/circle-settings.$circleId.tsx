@@ -5,7 +5,6 @@ import { ArrowLeft, ImagePlus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/AppShell";
-import { CircleInvite } from "@/components/CircleInvite";
 import { CircleMembership } from "@/components/CircleMembership";
 import { CircleAvatar } from "@/components/CircleAvatar";
 import { Button } from "@/components/ui/button";
@@ -14,7 +13,6 @@ import { withProfiles } from "@/lib/public-profiles";
 import { IMAGE_ACCEPT, uploadImage } from "@/lib/media";
 
 export const Route = createFileRoute("/_authenticated/circle-settings/$circleId")({
-  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Circle settings — Study Spark" },
@@ -147,7 +145,6 @@ function CircleSettings() {
       <h1 className="font-display text-2xl">Circle settings</h1>
 
       {canEdit && <>
-      <CircleInvite circleId={circleId} />
       <section className="space-y-3 rounded-3xl bg-card p-4">
         <h2 className="font-display text-base">Photo</h2>
         <div className="flex items-center gap-4">

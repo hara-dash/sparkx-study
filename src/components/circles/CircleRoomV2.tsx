@@ -718,6 +718,7 @@ function CircleMembersSection({
   isMember: boolean;
   canManage: boolean;
 }) {
+  const [showInvite, setShowInvite] = useState(false);
   const ids = members.map((m) => m.user_id);
   const today = useLeaderboard("today", ids);
   const secs = new Map((today.data ?? []).map((r) => [r.userId, r.seconds]));
@@ -735,6 +736,15 @@ function CircleMembersSection({
             {members.length}
           </span>
         </div>
+        {canManage && (
+          <button
+            type="button"
+            onClick={() => setShowInvite((v) => !v)}
+            className="rounded-full border border-border/70 bg-card px-3 py-1 text-[11px] font-semibold text-foreground hover:bg-muted transition"
+          >
+            {showInvite ? "Hide invite" : "Invite link / QR"}
+          </button>
+        )}
       </div>
 
       <div className="rounded-2xl border border-border/60 bg-card/70 divide-y divide-border/40 overflow-hidden">
@@ -776,7 +786,7 @@ function CircleMembersSection({
         })}
       </div>
 
-      {canManage && (
+      {canManage && showInvite && (
         <div className="rounded-2xl border border-border/60 bg-card/70 p-4">
           <CircleInvite circleId={circleId} />
         </div>
