@@ -207,12 +207,33 @@ export function getLocalDmThreads(userId: string | undefined): LocalDmThread[] {
   return Object.values(map).sort((a, b) => b.lastUpdated - a.lastUpdated);
 }
 
+function getDeletedDmIds(userId: string): Set<string> {
+  if (typeof window === "undefined") return new Set();
+  try {
+    const raw = localStorage.getItem(`sparkx_dm_deleted_${userId}`);
+    return new Set(raw ? (JSON.parse(raw) as string[]) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function addDeletedDmId(userId: string, msgId: string) {
+  if (typeof window === "undefined" || !msgId) return;
+  try {
+    const set = getDeletedDmIds(userId);
+    set.add(msgId);
+    const arr = Array.from(set).slice(-500);
+    localStorage.setItem(`sparkx_dm_deleted_${userId}`, JSON.stringify(arr));
+  } catch {}
+}
+
 export function saveLocalDmMessage(
   userId: string,
   peerId: string,
   peerName: string,
   msg: LocalDmMessage,
 ) {
+  if (getDeletedDmIds(userId).has(msg.id)) return;
   const map = getLocalDmThreadsMap(userId);
   const existing = map[peerId] ?? {
     peerId,
@@ -252,6 +273,7 @@ export function deleteLocalDmThread(userId: string, peerId: string) {
 }
 
 export function deleteMessageForMe(userId: string, peerId: string, msgId: string) {
+  addDeletedDmId(userId, msgId);
   const map = getLocalDmThreadsMap(userId);
   const thread = map[peerId];
   if (!thread) return;
@@ -284,6 +306,7 @@ function applySignalToLocal(userId: string, peerId: string, sig: DmSignal) {
     } else if (sig.type === "dm_unsend" && m.id === sig.msgId) {
       changed = true;
       if (sig.silent) {
+        addDeletedDmId(userId, sig.msgId);
         return null;
       }
       return {
@@ -350,6 +373,7 @@ export async function deleteMessageForEveryone(
   msgId: string,
   silent = false,
 ) {
+  if (silent) addDeletedDmId(userId, msgId);
   const map = getLocalDmThreadsMap(userId);
   const thread = map[peerId];
   if (!thread) return;
