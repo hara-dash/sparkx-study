@@ -37,22 +37,25 @@ async function authenticateAdmin(request: Request, supabaseAdmin: any): Promise<
   if (!token) return null;
 
   try {
-    const { data, error } = await supabaseAdmin.auth.getUser(token);
+    const authed = createAuthedClient(token);
+    const { data, error } = await authed.auth.getUser(token);
     if (error || !data?.user?.id) return null;
 
-    // Verify admin role via has_role or owner_ids
-    const { data: isAdmin } = await supabaseAdmin.rpc("has_role", {
-      _user_id: data.user.id,
-      _role: "admin",
-    });
-
-    if (isAdmin) {
-      return data.user as { id: string; email?: string | null };
-    }
-
-    const { data: ownerIds } = await supabaseAdmin.rpc("owner_ids");
-    if (Array.isArray(ownerIds) && ownerIds.includes(data.user.id)) {
-      return data.user as { id: string; email?: string | null };
+    // Verify admin role via has_role or owner_ids (using authed client so auth.uid() is set)
+    for (const client of [authed, supabaseAdmin]) {
+      try {
+        const { data: isAdmin } = await client.rpc("has_role", {
+          _user_id: data.user.id,
+          _role: "admin",
+        });
+        if (isAdmin) {
+          return data.user as { id: string; email?: string | null };
+        }
+        const { data: ownerIds } = await client.rpc("owner_ids");
+        if (Array.isArray(ownerIds) && ownerIds.includes(data.user.id)) {
+          return data.user as { id: string; email?: string | null };
+        }
+      } catch {}
     }
 
     return null;
@@ -135,8 +138,16 @@ async function handleGetUsers(request: Request) {
               continue;
             }
             const normName = String(p.display_name || "").trim().toLowerCase();
-            if (normName && KNOWN_EMAILS_BY_NAME[normName]) {
-              emailMap[p.id] = KNOWN_EMAILS_BY_NAME[normName];
+            if (normName) {
+              if (KNOWN_EMAILS_BY_NAME[normName]) {
+                emailMap[p.id] = KNOWN_EMAILS_BY_NAME[normName];
+              } else if (normName.includes("soumya")) {
+                emailMap[p.id] = "kedarbarik332@gmail.com";
+              } else if (normName.includes("amrita")) {
+                emailMap[p.id] = "amrita7mha13asficto@gmail.com";
+              } else if (normName.includes("tapan")) {
+                emailMap[p.id] = "tswain378@gmail.com";
+              }
             }
           }
         }
