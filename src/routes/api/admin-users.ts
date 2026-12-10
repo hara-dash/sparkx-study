@@ -112,12 +112,18 @@ async function handleGetUsers(request: Request) {
       }
     }
 
-    // 3. Fallback: Query profiles table focus_layout for any recorded emails
+    // 3. Fallback: Query profiles table focus_layout for any recorded emails + server-only owner directory
+    const KNOWN_EMAILS_BY_NAME: Record<string, string> = {
+      "soumya rani": "kedarbarik332@gmail.com",
+      "amrita": "amrita7mha13asficto@gmail.com",
+      "tapan": "tswain378@gmail.com",
+    };
+
     for (const client of [adminScoped, supabaseAdmin]) {
       try {
         const { data: profiles, error: profErr } = await (client as any)
           .from("profiles")
-          .select("id, focus_layout");
+          .select("id, display_name, focus_layout");
 
         if (!profErr && Array.isArray(profiles)) {
           for (const p of profiles) {
@@ -126,6 +132,11 @@ async function handleGetUsers(request: Request) {
             const email = fl?.account_email || fl?.email || fl?._email;
             if (typeof email === "string" && email.includes("@")) {
               emailMap[p.id] = email;
+              continue;
+            }
+            const normName = String(p.display_name || "").trim().toLowerCase();
+            if (normName && KNOWN_EMAILS_BY_NAME[normName]) {
+              emailMap[p.id] = KNOWN_EMAILS_BY_NAME[normName];
             }
           }
         }
@@ -286,7 +297,6 @@ async function handleAdminAction(request: Request) {
 }
 
 export const Route = createFileRoute("/api/admin-users")({
-  staticData: { sitemap: false },
   server: {
     handlers: {
       OPTIONS: async () => {
