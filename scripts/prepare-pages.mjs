@@ -45,6 +45,16 @@ if (fs.existsSync(publicMascotDir)) {
   console.log("Copied public/assets/mascot/ to dist/assets/mascot/");
 }
 
+const publicCirclesDir = path.resolve("public", "assets", "circles");
+const distCirclesDir = path.join(distDir, "assets", "circles");
+if (fs.existsSync(publicCirclesDir)) {
+  fs.mkdirSync(distCirclesDir, { recursive: true });
+  for (const file of fs.readdirSync(publicCirclesDir)) {
+    fs.copyFileSync(path.join(publicCirclesDir, file), path.join(distCirclesDir, file));
+  }
+  console.log("Copied public/assets/circles/ to dist/assets/circles/");
+}
+
 // Optimize dist/_routes.json so /assets/* uses a wildcard and /sitemap.xml is served directly as static CDN
 const routesPath = path.join(distDir, "_routes.json");
 if (fs.existsSync(routesPath)) {

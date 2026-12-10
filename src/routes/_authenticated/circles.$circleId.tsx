@@ -29,7 +29,6 @@ const TABS = [
 type Tab = (typeof TABS)[number]["id"];
 
 export const Route = createFileRoute("/_authenticated/circles/$circleId")({
-  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>): { tab?: Tab | undefined } => ({ tab: TABS.find((t) => t.id === s["tab"])?.id }),
   head: () => ({
     meta: [
@@ -43,6 +42,17 @@ export const Route = createFileRoute("/_authenticated/circles/$circleId")({
   }),
   component: CircleDetail,
 });
+
+const AI_CIRCLE_AVATARS = [
+  "/assets/circles/circle_emblem_1.jpg",
+  "/assets/circles/circle_emblem_2.jpg",
+];
+
+function getDefaultCircleAvatar(circleId: string) {
+  let hash = 0;
+  for (let i = 0; i < circleId.length; i++) hash = (hash * 31 + circleId.charCodeAt(i)) | 0;
+  return AI_CIRCLE_AVATARS[Math.abs(hash) % AI_CIRCLE_AVATARS.length];
+}
 
 const card = "rounded-3xl bg-card p-4";
 
@@ -101,14 +111,76 @@ function ClassicCircleDetail({ circleId }: { circleId: string }) {
   const isMember = members.some((m) => m.user_id === user?.id);
   const canManage = isMember || isAdmin || (!!user && circle.data?.owner_id === user.id);
   const go = (t: Tab) => void navigate({ search: { tab: t }, replace: true });
+  const [circleAvatar, setCircleAvatar] = useState<string>(() => {
+    if (typeof window === "undefined") return getDefaultCircleAvatar(circleId);
+    return localStorage.getItem(`sparkx_circle_avatar_${circleId}`) || getDefaultCircleAvatar(circleId);
+  });
+  const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
 
   return (
     <AppShell action={<Link to="/circles" className="rounded-full bg-cream px-4 py-2 text-xs font-extrabold text-ink/60">All circles</Link>}>
       <div className="social-page space-y-4">
-        <header className="flex items-center gap-3">
-          <CircleAvatar name={circle.data?.name ?? "··"} color={circle.data?.emoji} path={circle.data?.avatar_path} />
+        <header className="relative z-30 flex items-center gap-3">
+          <div className="relative shrink-0">
+            <img
+              src={circleAvatar}
+              alt={circle.data?.name ?? "Circle"}
+              className="size-12 sm:size-14 rounded-2xl object-cover border border-border/70 shadow-sm bg-muted"
+            />
+            {canManage && (
+              <button
+                type="button"
+                onClick={() => setAvatarMenuOpen((v) => !v)}
+                title="Change Circle photo"
+                className="absolute -bottom-1 -right-1 grid size-5 place-items-center rounded-full bg-brand text-white border-2 border-background shadow hover:scale-105 transition"
+              >
+                <Sparkles className="size-2.5" />
+              </button>
+            )}
+            {avatarMenuOpen && canManage && (
+              <div className="absolute left-0 top-14 z-50 w-48 rounded-2xl border border-border bg-background/95 backdrop-blur-md p-1.5 shadow-2xl space-y-1">
+                <label className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold hover:bg-muted transition">
+                  <span>📷 Set your own</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        const res = typeof reader.result === "string" ? reader.result : "";
+                        if (res) {
+                          setCircleAvatar(res);
+                          localStorage.setItem(`sparkx_circle_avatar_${circleId}`, res);
+                          setAvatarMenuOpen(false);
+                          toast.success("Circle photo updated");
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const idx = AI_CIRCLE_AVATARS.indexOf(circleAvatar);
+                    const next = AI_CIRCLE_AVATARS[(idx + 1) % AI_CIRCLE_AVATARS.length];
+                    setCircleAvatar(next);
+                    localStorage.setItem(`sparkx_circle_avatar_${circleId}`, next);
+                    setAvatarMenuOpen(false);
+                    toast.success("Remade Circle photo with AI");
+                  }}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold hover:bg-muted transition"
+                >
+                  <Sparkles className="size-3.5 text-brand" /> Remake with AI
+                </button>
+              </div>
+            )}
+          </div>
           <div className="min-w-0 flex-1">
-            <h1 className="break-words font-display text-2xl font-extrabold leading-tight sm:text-3xl">{circle.data?.name ?? "Circle"}</h1>
+            <h1 className="break-words font-display text-xl font-extrabold leading-tight sm:text-3xl">{circle.data?.name ?? "Circle"}</h1>
             <p className="text-xs font-bold text-muted-foreground">{members.length} member{members.length === 1 ? "" : "s"}</p>
           </div>
           {user && circle.data && !isMember && <CircleMembership circleId={circleId} name={circle.data.name} userId={user.id} joined={false} />}
@@ -120,11 +192,11 @@ function ClassicCircleDetail({ circleId }: { circleId: string }) {
           )}
         </header>
 
-        <nav role="tablist" aria-label="Circle pages" className="sticky top-0 z-20 -mx-4 flex gap-1 bg-cream/95 px-4 py-2 backdrop-blur md:static md:mx-0 md:px-0">
+        <nav role="tablist" aria-label="Circle pages" className="sticky top-0 z-20 -mx-4 flex gap-1 overflow-x-auto bg-cream/95 px-4 py-2 backdrop-blur md:static md:mx-0 md:px-0">
           {TABS.map(({ id, label, Icon }) => (
             <Button key={id} role="tab" aria-selected={tab === id} variant="ghost" onClick={() => go(id)}
-              className={`h-11 flex-1 gap-1.5 rounded-2xl text-xs font-extrabold sm:text-sm ${tab === id ? "bg-ink text-cream hover:bg-ink/90 hover:text-cream" : "text-muted-foreground"}`}>
-              <Icon className="size-4" /> {label}
+              className={`h-10 sm:h-11 flex-1 min-w-[74px] gap-1.5 rounded-2xl px-2.5 text-xs font-extrabold sm:text-sm ${tab === id ? "bg-ink text-cream hover:bg-ink/90 hover:text-cream" : "text-muted-foreground"}`}>
+              <Icon className="size-3.5 sm:size-4 shrink-0" /> <span className="truncate">{label}</span>
             </Button>
           ))}
         </nav>
@@ -371,6 +443,7 @@ function RankingTab({ memberIds, meId }: { memberIds: string[]; meId: string | u
 }
 
 function PeopleTab({ circleId, name, members, ownerId, userId, isMember, canManage }: { circleId: string; name: string; members: Member[]; ownerId: string | undefined; userId: string | undefined; isMember: boolean; canManage: boolean }) {
+  const [showInvite, setShowInvite] = useState(false);
   const ids = members.map((m) => m.user_id);
   const today = useLeaderboard("today", ids);
   const live = useCircleLive(ids);
@@ -379,19 +452,66 @@ function PeopleTab({ circleId, name, members, ownerId, userId, isMember, canMana
   const sorted = [...members].sort((a, b) => (secs.get(b.user_id) ?? 0) - (secs.get(a.user_id) ?? 0));
   return (
     <div className="space-y-3">
-      <ul className={`${card} divide-y divide-border`}>
-        {sorted.map((m) => (
-          <li key={m.user_id} className="flex items-center gap-3 py-2.5">
-            <Bubble label={m.profiles?.display_name} color={m.profiles?.color ?? "brand"} src={m.profiles?.avatar_url ?? undefined} size="sm" />
-            <p className="min-w-0 flex-1 truncate text-sm font-extrabold">
-              {m.profiles?.display_name ?? "Student"}{m.user_id === ownerId ? " 👑" : ""}{m.user_id === userId ? " (you)" : ""}
-            </p>
-            {liveIds.has(m.user_id) && <span className="flex items-center gap-1 text-[11px] font-extrabold text-brand"><span className="size-2 rounded-full bg-brand" /> live</span>}
-            <span className="text-xs font-bold tabular-nums text-ink/55">{formatDuration(secs.get(m.user_id) ?? 0)}</span>
-          </li>
-        ))}
+      <div className="flex items-center justify-between px-1">
+        <div className="flex items-center gap-2">
+          <Users className="size-4 text-muted-foreground" />
+          <h2 className="font-display text-sm font-bold text-foreground">Members</h2>
+          <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+            {members.length}
+          </span>
+        </div>
+        {canManage && (
+          <button
+            type="button"
+            onClick={() => setShowInvite((v) => !v)}
+            className="rounded-full border border-border/70 bg-card px-3 py-1 text-[11px] font-semibold text-foreground hover:bg-muted transition"
+          >
+            {showInvite ? "Hide invite" : "Invite link / QR"}
+          </button>
+        )}
+      </div>
+
+      <ul className="rounded-2xl border border-border/60 bg-card/80 divide-y divide-border/40 overflow-hidden">
+        {sorted.map((m) => {
+          const isTheOwner = m.user_id === ownerId;
+          const isMe = m.user_id === userId;
+          const isLive = liveIds.has(m.user_id);
+          return (
+            <li key={m.user_id} className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-muted/30 transition">
+              <div className="flex items-center gap-3 min-w-0">
+                <Bubble label={m.profiles?.display_name} color={m.profiles?.color ?? "brand"} src={m.profiles?.avatar_url ?? undefined} size="sm" />
+                <div className="min-w-0 flex items-center gap-1.5">
+                  <p className="truncate text-sm font-medium text-foreground">
+                    {m.profiles?.display_name ?? "Student"}
+                  </p>
+                  {isTheOwner && (
+                    <span className="rounded-full bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                      Owner
+                    </span>
+                  )}
+                  {isMe && (
+                    <span className="rounded-full bg-brand/10 px-1.5 py-0.5 text-[10px] font-bold text-brand">
+                      You
+                    </span>
+                  )}
+                  {isLive && (
+                    <span className="size-2 rounded-full bg-emerald-500 animate-pulse shrink-0" title="Studying live" />
+                  )}
+                </div>
+              </div>
+              <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+                {formatDuration(secs.get(m.user_id) ?? 0)}
+              </span>
+            </li>
+          );
+        })}
       </ul>
-      {canManage && <div className={card}><CircleInvite circleId={circleId} /></div>}
+
+      {canManage && showInvite && (
+        <div className="rounded-2xl border border-border/60 bg-card/80 p-4">
+          <CircleInvite circleId={circleId} />
+        </div>
+      )}
       {userId && isMember && <CircleMembership circleId={circleId} name={name} userId={userId} joined />}
     </div>
   );
