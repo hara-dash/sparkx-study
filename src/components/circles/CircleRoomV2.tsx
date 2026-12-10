@@ -45,6 +45,17 @@ import {
   Medal,
 } from "lucide-react";
 
+const AI_CIRCLE_AVATARS = [
+  "/assets/circles/circle_emblem_1.jpg",
+  "/assets/circles/circle_emblem_2.jpg",
+];
+
+function getDefaultCircleAvatar(circleId: string) {
+  let hash = 0;
+  for (let i = 0; i < circleId.length; i++) hash = (hash * 31 + circleId.charCodeAt(i)) | 0;
+  return AI_CIRCLE_AVATARS[Math.abs(hash) % AI_CIRCLE_AVATARS.length];
+}
+
 type Tab = "desks" | "chat" | "ranking" | "people";
 
 interface Member {
@@ -64,6 +75,11 @@ export function CircleRoomV2({ circleId }: { circleId: string }) {
   const qc = useQueryClient();
 
   const [tab, setTab] = useState<Tab>("desks");
+  const [circleAvatar, setCircleAvatar] = useState<string>(() => {
+    if (typeof window === "undefined") return getDefaultCircleAvatar(circleId);
+    return localStorage.getItem(`sparkx_circle_avatar_${circleId}`) || getDefaultCircleAvatar(circleId);
+  });
+  const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
 
   // Fetch Circle Metadata
@@ -182,13 +198,68 @@ export function CircleRoomV2({ circleId }: { circleId: string }) {
         </div>
 
         {/* Immersive Circle Header Card */}
-        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#12141F] via-[#0E1018] to-[#0A0C13] p-6 sm:p-7 text-white shadow-2xl">
+        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#12141F] via-[#0E1018] to-[#0A0C13] p-4 sm:p-7 text-white shadow-2xl">
           <div className="absolute -top-20 -right-20 size-72 rounded-full bg-brand/15 blur-3xl pointer-events-none" />
 
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="flex items-start gap-4">
-              <div className={`size-16 sm:size-20 rounded-3xl bg-gradient-to-br ${theme.glowClass} border-2 flex items-center justify-center text-3xl sm:text-4xl shadow-xl shrink-0`}>
-                {theme.icon}
+          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+            <div className="flex items-start gap-3 sm:gap-4">
+              <div className="relative shrink-0">
+                <img
+                  src={circleAvatar}
+                  alt={circle.data?.name || "Study Circle"}
+                  className="size-14 sm:size-20 rounded-2xl sm:rounded-3xl object-cover border-2 border-white/15 shadow-xl bg-black/30"
+                />
+                {canManage && (
+                  <button
+                    type="button"
+                    onClick={() => setAvatarMenuOpen((v) => !v)}
+                    title="Change Circle photo"
+                    className="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full bg-brand text-white border-2 border-[#0E1018] shadow-md hover:scale-105 transition"
+                  >
+                    <Sparkles className="size-3" />
+                  </button>
+                )}
+                {avatarMenuOpen && canManage && (
+                  <div className="absolute left-0 top-16 sm:top-22 z-50 w-48 rounded-2xl border border-white/15 bg-[#12141F]/95 backdrop-blur-md p-1.5 shadow-2xl space-y-1">
+                    <label className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-white hover:bg-white/10 transition">
+                      <span>📷 Set your own</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            const res = typeof reader.result === "string" ? reader.result : "";
+                            if (res) {
+                              setCircleAvatar(res);
+                              localStorage.setItem(`sparkx_circle_avatar_${circleId}`, res);
+                              setAvatarMenuOpen(false);
+                              toast.success("Circle photo updated");
+                            }
+                          };
+                          reader.readAsDataURL(file);
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const idx = AI_CIRCLE_AVATARS.indexOf(circleAvatar);
+                        const next = AI_CIRCLE_AVATARS[(idx + 1) % AI_CIRCLE_AVATARS.length];
+                        setCircleAvatar(next);
+                        localStorage.setItem(`sparkx_circle_avatar_${circleId}`, next);
+                        setAvatarMenuOpen(false);
+                        toast.success("Remade Circle photo with AI");
+                      }}
+                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-white hover:bg-white/10 transition"
+                    >
+                      <Sparkles className="size-3.5 text-brand" /> Remake with AI
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -265,7 +336,7 @@ export function CircleRoomV2({ circleId }: { circleId: string }) {
         </div>
 
         {/* 4 Interactive Modern Tabs */}
-        <div className="flex gap-2 rounded-2xl bg-card/80 p-1.5 border border-border/80 shadow-sm" role="tablist">
+        <div className="flex gap-1.5 sm:gap-2 overflow-x-auto rounded-2xl bg-card/80 p-1.5 border border-border/80 shadow-sm" role="tablist">
           {[
             { id: "desks", label: "Study Hall Desks", icon: LayoutGrid, count: activeMemberIds.size },
             { id: "chat", label: "Circle Lounge", icon: MessageCircle },
@@ -654,61 +725,59 @@ function CircleMembersSection({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="font-display font-black text-lg text-foreground flex items-center gap-2">
-            <Users className="size-5 text-brand" />
-            <span>Circle Members Roster</span>
+      <div className="flex items-center justify-between px-1">
+        <div className="flex items-center gap-2">
+          <Users className="size-4 text-muted-foreground" />
+          <h3 className="font-display font-bold text-sm text-foreground">
+            Members
           </h3>
-          <p className="text-xs text-muted-foreground">
-            {members.length} {members.length === 1 ? "student" : "students"} studying together in this circle.
-          </p>
+          <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">
+            {members.length}
+          </span>
         </div>
       </div>
 
-      <div className="rounded-3xl border border-border/80 bg-card divide-y divide-border/60 overflow-hidden shadow-sm">
+      <div className="rounded-2xl border border-border/60 bg-card/70 divide-y divide-border/40 overflow-hidden">
         {sorted.map((m) => {
           const isTheOwner = m.user_id === ownerId;
           const isMe = m.user_id === userId;
           const todaySecs = secs.get(m.user_id) ?? 0;
 
           return (
-            <div key={m.user_id} className="flex items-center justify-between p-4 hover:bg-muted/20 transition">
+            <div key={m.user_id} className="flex items-center justify-between gap-3 px-3.5 py-2.5 hover:bg-muted/30 transition">
               <div className="flex items-center gap-3 min-w-0">
                 <Bubble
                   label={m.profiles?.display_name}
                   color={m.profiles?.color ?? "brand"}
                   src={m.profiles?.avatar_url ?? undefined}
-                  size="md"
+                  size="sm"
                 />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="font-display font-bold text-sm text-foreground truncate">
-                      {m.profiles?.display_name || "Student"}
-                    </p>
-                    {isTheOwner && (
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30 px-2 py-0.2 text-[10px] font-black uppercase">
-                        <Crown className="size-2.5" /> Owner
-                      </span>
-                    )}
-                    {isMe && (
-                      <span className="rounded-full bg-brand/15 text-brand border border-brand/30 px-2 py-0.2 text-[10px] font-black uppercase">
-                        You
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-muted-foreground flex items-center gap-2 mt-0.5">
-                    <span>Focused today: <strong className="text-foreground">{formatDuration(todaySecs)}</strong></span>
+                <div className="min-w-0 flex items-center gap-2">
+                  <p className="font-medium text-sm text-foreground truncate">
+                    {m.profiles?.display_name || "Student"}
                   </p>
+                  {isTheOwner && (
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/10 text-amber-500 px-1.5 py-0.5 text-[10px] font-bold">
+                      <Crown className="size-2.5" /> Owner
+                    </span>
+                  )}
+                  {isMe && (
+                    <span className="rounded-full bg-brand/10 text-brand px-1.5 py-0.5 text-[10px] font-bold">
+                      You
+                    </span>
+                  )}
                 </div>
               </div>
+              <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                {formatDuration(todaySecs)}
+              </span>
             </div>
           );
         })}
       </div>
 
       {canManage && (
-        <div className="rounded-3xl border border-border/80 bg-card p-6 shadow-sm">
+        <div className="rounded-2xl border border-border/60 bg-card/70 p-4">
           <CircleInvite circleId={circleId} />
         </div>
       )}

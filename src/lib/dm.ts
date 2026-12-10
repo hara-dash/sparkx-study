@@ -60,13 +60,6 @@ export interface DmThemePrefs {
   wallpaper: "doodles" | "solid";
 }
 
-type DmUnreadSubscription = {
-  channel: ReturnType<typeof supabase.channel>;
-  refs: number;
-};
-
-const dmUnreadSubscriptions = new Map<string, DmUnreadSubscription>();
-
 export const DM_ACCENT_OPTIONS = [
   { id: "violet", label: "Violet", hex: "#7C3AED" },
   { id: "indigo", label: "Indigo", hex: "#4F46E5" },
@@ -600,19 +593,25 @@ export async function sendDirectMessage({
     ...(replyTo ? { replyTo } : {}),
   };
 
-  const serialized = `${DM_MSG_PREFIX}${JSON.stringify(wire)}`;
-  const { data: inserted, error } = await supabase
-    .from("private_messages")
-    .insert({
-      sender_id: senderId,
-      recipient_id: recipientId,
-      body: serialized,
-    })
-    .select("id, created_at")
-    .maybeSingle();
-  if (error) throw error;
-
   const isSelfChat = recipientId === senderId;
+  const serialized = `${DM_MSG_PREFIX}${JSON.stringify(wire)}`;
+  let insertedCreatedAt: string | undefined;
+  try {
+    const { data: inserted, error } = await supabase
+      .from("private_messages")
+      .insert({
+        sender_id: senderId,
+        recipient_id: recipientId,
+        body: serialized,
+      })
+      .select("id, created_at")
+      .maybeSingle();
+    if (error && !isSelfChat) throw error;
+    insertedCreatedAt = inserted?.created_at;
+  } catch (err) {
+    if (!isSelfChat) throw err;
+  }
+
   const localMsg: LocalDmMessage = {
     id: clientMsgId,
     senderId,
@@ -623,7 +622,7 @@ export async function sendDirectMessage({
     audioDurationSec,
     replyTo,
     status: isSelfChat ? "read" : "sent",
-    createdAt: inserted?.created_at || nowIso,
+    createdAt: insertedCreatedAt || nowIso,
   };
   saveLocalDmMessage(
     senderId,
@@ -706,37 +705,24 @@ export function useUnreadDmCount(userId: string | undefined): number {
 
   useEffect(() => {
     if (!userId) return;
-    const active = dmUnreadSubscriptions.get(userId);
-    if (active) {
-      active.refs += 1;
-    } else {
-      const channel = supabase
-        .channel(`dm-unread-${userId}-${crypto.randomUUID()}`)
-        .on(
-          "postgres_changes",
-          {
-            event: "INSERT",
-            schema: "public",
-            table: "private_messages",
-            filter: `recipient_id=eq.${userId}`,
-          },
-          () => {
-            void qc.invalidateQueries({ queryKey: ["private-messages", userId] });
-            void qc.invalidateQueries({ queryKey: ["dm-unread-list", userId] });
-          },
-        )
-        .subscribe();
-      dmUnreadSubscriptions.set(userId, { channel, refs: 1 });
-    }
-
+    const ch = supabase
+      .channel(`dm-unread-${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "private_messages",
+          filter: `recipient_id=eq.${userId}`,
+        },
+        () => {
+          void qc.invalidateQueries({ queryKey: ["private-messages", userId] });
+          void qc.invalidateQueries({ queryKey: ["dm-unread-list", userId] });
+        },
+      )
+      .subscribe();
     return () => {
-      const current = dmUnreadSubscriptions.get(userId);
-      if (!current) return;
-      current.refs -= 1;
-      if (current.refs === 0) {
-        dmUnreadSubscriptions.delete(userId);
-        void supabase.removeChannel(current.channel);
-      }
+      void supabase.removeChannel(ch);
     };
   }, [userId, qc]);
 
