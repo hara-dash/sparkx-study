@@ -60,7 +60,6 @@ export interface StoredActivationKey {
 }
 
 export const Route = createFileRoute("/premium")({
-  staticData: { sitemap: true },
   head: () => ({
     links: [{ rel: "canonical", href: "https://sparkx-study.pages.dev/premium" }],
     meta: [
@@ -69,13 +68,6 @@ export const Route = createFileRoute("/premium")({
         name: "description",
         content: "Get your official SparkX activation key with instant delivery. Early bird offer starting at ₹49 for the first 49 students.",
       },
-      { property: "og:title", content: "SparkX PRO — Official VIP Activation & Pricing" },
-      {
-        property: "og:description",
-        content: "Get your official SparkX activation key with instant delivery. Early bird offer starting at ₹49 for the first 49 students.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: PremiumPage,
@@ -665,42 +657,24 @@ function PremiumPage() {
               </p>
             </div>
 
-            {/* ── URGENT PSYCHOLOGICAL SCARCITY BANNER (HUMAN PSYCHOLOGY) ── */}
+            {/* ── CLEAN EARLY BIRD ACCESS BANNER ── */}
             <div className="relative mt-6 sm:mt-8">
               <img
                 src="/assets/mascot/mimo_sitting_sticker.png"
                 alt="Sitting Mimo"
                 className="pointer-events-none select-none absolute -top-11 right-4 sm:-top-14 sm:right-8 h-12 sm:h-16 w-auto z-10 drop-shadow-md"
               />
-              <div className="rounded-3xl p-1 bg-gradient-to-r from-rose-500 via-amber-500 to-brand shadow-xl shadow-brand/15 animate-pulse">
-              <div className="rounded-[22px] bg-card p-5 sm:p-6 text-center space-y-3">
-                <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-black text-brand uppercase tracking-wider">
-                  <Flame className="size-4 fill-brand text-brand animate-bounce" />
-                  <span>{commercialConfig.earlyBirdPromoBanner}</span>
+              <div className="rounded-3xl border border-brand/25 bg-gradient-to-br from-card via-card to-brand/5 p-5 sm:p-6 text-center space-y-2 shadow-sm">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-[11px] font-bold text-brand uppercase tracking-wider">
+                  <Sparkles className="size-3.5" />
+                  <span>Early Bird Launch Offer</span>
                 </div>
-
-                {/* Scarcity Progress Bar */}
-                <div className="max-w-md mx-auto space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-bold">
-                    <span className="text-muted-foreground">
-                      ⚡ Launch Keys Claimed: {commercialConfig.earlyBirdSpotsClaimed} / {commercialConfig.earlyBirdSpotsTotal}
-                    </span>
-                    <span className="text-brand font-black animate-pulse">
-                      Only {spotsLeft} Spots Left at ₹{earlyBirdPrice}!
-                    </span>
-                  </div>
-                  <div className="h-3 w-full rounded-full bg-muted overflow-hidden p-0.5">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-amber-400 via-brand to-rose-500 transition-all duration-500"
-                      style={{ width: `${spotsPct}%` }}
-                    />
-                  </div>
-                </div>
-
-                <p className="text-[11px] text-muted-foreground font-semibold">
-                  Once the first {commercialConfig.earlyBirdSpotsTotal} keys are claimed, prices automatically adjust back to the standard ₹{earlyBirdAnchor} tier.
+                <p className="text-sm sm:text-base font-bold text-foreground">
+                  Unlock SparkX PRO starting at ₹{earlyBirdPrice}
                 </p>
-              </div>
+                <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                  Instant activation on your account—no waiting, no ads, full access to mock exams, PYQs &amp; AI explanations.
+                </p>
               </div>
             </div>
 
@@ -1174,6 +1148,28 @@ function PremiumPage() {
                   {activating ? "Verifying & Unlocking..." : "Activate Offline Key →"}
                 </Button>
               </form>
+            </div>
+
+            {/* Customer Support */}
+            <div className="rounded-3xl border border-border/70 bg-card p-5 sm:p-6 max-w-2xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+              <div className="space-y-1">
+                <h3 className="font-display text-base font-bold text-foreground">
+                  Need help with payment or activation?
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  If your PRO access didn&apos;t unlock after paying, reach our support team directly and we&apos;ll fix it right away.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2 shrink-0">
+                <Button asChild size="sm" className="rounded-full font-bold">
+                  <Link to="/support">Contact Support</Link>
+                </Button>
+                <Button asChild size="sm" variant="outline" className="rounded-full font-semibold">
+                  <a href="mailto:studysparkx@yahoo.com?subject=SparkX%20PRO%20Activation%20Support">
+                    Email Us
+                  </a>
+                </Button>
+              </div>
             </div>
 
             {/* FAQ */}
