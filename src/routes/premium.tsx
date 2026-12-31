@@ -220,6 +220,7 @@ function PremiumPage() {
   const [deliveredKey, setDeliveredKey] = useState<string | null>(null);
   const [copiedDeliveredKey, setCopiedDeliveredKey] = useState(false);
   const [showFormulaVault, setShowFormulaVault] = useState(false);
+  const [premiumTab, setPremiumTab] = useState<"features" | "buy" | "support">("buy");
 
   const isPremiumQuery = useIsPremium();
   const isAdmin = useIsAdmin();
@@ -434,7 +435,34 @@ function PremiumPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-6 py-10 space-y-10 relative z-10">
+      <main className="mx-auto max-w-5xl px-4 sm:px-6 py-6 sm:py-10 space-y-8 relative z-10">
+        {/* 3-Button Upper Bar: Features | Buy | Support */}
+        <div className="mx-auto flex max-w-md items-center gap-1.5 rounded-2xl border border-border/70 bg-card/90 p-1.5 shadow-sm">
+          {(
+            [
+              { id: "features", label: "Features" },
+              { id: "buy", label: "Buy" },
+              { id: "support", label: "Support" },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => {
+                setPremiumTab(t.id);
+                const el = document.getElementById(`premium-sec-${t.id}`);
+                if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+              className={`flex-1 rounded-xl py-2 text-xs sm:text-sm font-bold transition ${
+                premiumTab === t.id
+                  ? "bg-brand text-white shadow-sm"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
         {/* Admin Testing Bar */}
         {isAdmin && (
           <div className="rounded-2xl bg-card text-card-foreground p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-md border border-brand/30">
@@ -658,7 +686,7 @@ function PremiumPage() {
             </div>
 
             {/* ── CLEAN EARLY BIRD ACCESS BANNER ── */}
-            <div className="relative mt-6 sm:mt-8">
+            <div id="premium-sec-buy" className="scroll-mt-24 relative mt-6 sm:mt-8">
               <img
                 src="/assets/mascot/mimo_sitting_sticker.png"
                 alt="Sitting Mimo"
@@ -679,7 +707,7 @@ function PremiumPage() {
             </div>
 
             {/* ── EXCLUSIVE PRO FUTURE FEATURES GUARANTEE ── */}
-            <div className="rounded-2xl border-2 border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-brand/5 to-amber-500/10 p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left shadow-sm">
+            <div id="premium-sec-features" className="scroll-mt-24 rounded-2xl border-2 border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-brand/5 to-amber-500/10 p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left shadow-sm">
               <div className="size-12 rounded-2xl bg-amber-500/20 text-amber-500 grid place-items-center shrink-0 text-xl font-bold">
                 👑
               </div>
@@ -1151,7 +1179,7 @@ function PremiumPage() {
             </div>
 
             {/* Customer Support */}
-            <div className="rounded-3xl border border-border/70 bg-card p-5 sm:p-6 max-w-2xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
+            <div id="premium-sec-support" className="scroll-mt-24 rounded-3xl border border-border/70 bg-card p-5 sm:p-6 max-w-2xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
               <div className="space-y-1">
                 <h3 className="font-display text-base font-bold text-foreground">
                   Need help with payment or activation?

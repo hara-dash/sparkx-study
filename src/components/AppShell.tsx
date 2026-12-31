@@ -214,9 +214,13 @@ function TopNavUserAvatar() {
   });
 
   const photo = useMediaUrl(profile.data?.avatar_url);
-  const resolved = profile.data?.avatar_url && /^(https?:|data:)/.test(profile.data.avatar_url)
-    ? profile.data.avatar_url
-    : photo.data;
+  const oauthAvatar =
+    (user?.user_metadata?.avatar_url as string | undefined) ||
+    (user?.user_metadata?.picture as string | undefined);
+  const resolved =
+    (profile.data?.avatar_url && /^(https?:|data:)/.test(profile.data.avatar_url)
+      ? profile.data.avatar_url
+      : photo.data) || oauthAvatar;
 
   const label = initials(profile.data?.display_name || user?.email);
 
