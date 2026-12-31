@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -73,11 +74,12 @@ export function RazorpayCheckoutButton({
             : new Date(Date.now() + selectedPlan.days * 86400000).toISOString();
 
         // 1. Save locally for instant client responsiveness
+        const tier = selectedPlan.id === "lifetime" ? "lifetime" : "premium";
         try {
           localStorage.setItem(
             `study_spark_premium_${user.id}`,
             JSON.stringify({
-              tier: selectedPlan.id === "lifetime" ? "lifetime" : "premium",
+              tier,
               expiresAt,
               paymentId: res.payment_id,
               orderId: res.order_id,
@@ -90,11 +92,43 @@ export function RazorpayCheckoutButton({
           localStorage.removeItem("study-spark-owner-preview-free");
         } catch {}
 
+        // 2. Persist directly to the authenticated user's Supabase profile (guarantees persistence across reloads & devices)
+        try {
+          const { data: prof } = await supabase
+            .from("profiles")
+            .select("focus_layout")
+            .eq("id", user.id)
+            .maybeSingle();
+          const curLayout =
+            prof?.focus_layout && typeof prof.focus_layout === "object"
+              ? (prof.focus_layout as Record<string, unknown>)
+              : {};
+          await supabase
+            .from("profiles")
+            .update({
+              focus_layout: {
+                ...curLayout,
+                premium_tier: tier,
+                premium_expires_at: expiresAt,
+                premium_payment_id: res.payment_id,
+                premium_order_id: res.order_id,
+                premium_plan: selectedPlan.id,
+                premium_redeemed_at: new Date().toISOString(),
+                vip_revoked_at: null,
+              },
+            })
+            .eq("id", user.id);
+        } catch (profErr) {
+          console.warn("[RazorpayCheckoutButton] Client profile sync warning:", profErr);
+        }
+
         toast.success(
-          `🎉 Payment Confirmed! Activation Key generated & applied (${selectedPlan.name}).`,
+          `🎉 Payment Confirmed! ${selectedPlan.name} is now active on your account.`,
         );
 
-        // 2. Refresh TanStack query cache so updated server profile is loaded immediately
+        // 3. Immediately update & refresh TanStack query cache
+        qc.setQueryData(["premium-status", user.id, false], true);
+        qc.setQueryData(["premium-status", user.id, true], true);
         void qc.invalidateQueries({ queryKey: ["premium-status"] });
         void qc.invalidateQueries({ queryKey: ["my-premium-status"] });
         void qc.invalidateQueries({ queryKey: ["profile"] });

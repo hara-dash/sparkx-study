@@ -134,8 +134,11 @@ export function useIsPremium() {
           const parsed = JSON.parse(local);
           localKeyId = parsed.keyId || null;
           localKeyHash = parsed.keyHash || null;
-          if (!profileTier && parsed.tier === "premium") {
-            profileTier = "premium";
+          if (
+            (!profileTier || profileTier === "free") &&
+            (parsed.tier === "premium" || parsed.tier === "lifetime")
+          ) {
+            profileTier = parsed.tier;
             profileExpiresAt = parsed.expiresAt || null;
           }
         }

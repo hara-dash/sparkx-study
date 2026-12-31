@@ -1,5 +1,24 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { createClient } from "@supabase/supabase-js";
+import { resolveSupabaseUrl, resolveSupabasePublishableKey } from "@/integrations/supabase/client";
 import crypto from "crypto";
+
+function createAuthedClient(token: string) {
+  const url = resolveSupabaseUrl();
+  const key = resolveSupabasePublishableKey();
+  return createClient(url, key, {
+    global: {
+      headers: { Authorization: `Bearer ${token}` },
+      fetch: (input, init) => {
+        const h = new Headers(init?.headers);
+        h.set("apikey", key);
+        h.set("Authorization", `Bearer ${token}`);
+        return fetch(input, { ...init, headers: h });
+      },
+    },
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+  });
+}
 
 const jsonResponse = (status: number, data: unknown) =>
   new Response(JSON.stringify(data), {
@@ -37,7 +56,6 @@ function getRazorpaySecret(): string {
 }
 
 export const Route = createFileRoute("/api/verify-payment")({
-  staticData: { sitemap: false },
   server: {
     handlers: {
       OPTIONS: async () => {
@@ -104,15 +122,21 @@ export const Route = createFileRoute("/api/verify-payment")({
           // Authenticate the caller session token if supplied
           const authHeader = request.headers.get("authorization") || request.headers.get("Authorization");
           let authenticatedUserId: string | null = null;
+          let callerToken: string | null = null;
 
           if (authHeader && authHeader.toLowerCase().startsWith("bearer ")) {
             const token = authHeader.replace(/^bearer\s+/i, "").trim();
             if (token) {
+              callerToken = token;
               try {
                 const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-                const { data: authData, error: authErr } = await supabaseAdmin.auth.getUser(token);
+                const authed = createAuthedClient(token);
+                const { data: authData, error: authErr } = await authed.auth.getUser(token);
                 if (!authErr && authData?.user?.id) {
                   authenticatedUserId = authData.user.id;
+                } else {
+                  const { data: fallbackAuth } = await supabaseAdmin.auth.getUser(token);
+                  if (fallbackAuth?.user?.id) authenticatedUserId = fallbackAuth.user.id;
                 }
               } catch (tokenErr) {
                 console.warn("[Razorpay] Token verification failed:", tokenErr);
@@ -364,42 +388,51 @@ export const Route = createFileRoute("/api/verify-payment")({
             console.warn("[Razorpay] Note: system_activation_keys registration warning:", keyStoreErr);
           }
 
-          // 3. Automatically upgrade user profile for verified caller
+          // 3. Automatically upgrade user profile for verified caller (try caller-authed client first so RLS passes without service_role)
           let profileUpdated = false;
           if (effectiveUserId) {
             try {
               const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+              const dbClient = callerToken ? createAuthedClient(callerToken) : supabaseAdmin;
 
-              const { data: prof } = await supabaseAdmin
-                .from("profiles")
-                .select("focus_layout")
-                .eq("id", effectiveUserId)
-                .maybeSingle();
+              for (const client of [dbClient, supabaseAdmin]) {
+                try {
+                  const { data: prof } = await client
+                    .from("profiles")
+                    .select("focus_layout")
+                    .eq("id", effectiveUserId)
+                    .maybeSingle();
 
-              const currentLayout =
-                prof?.focus_layout && typeof prof.focus_layout === "object"
-                  ? (prof.focus_layout as Record<string, unknown>)
-                  : {};
+                  const currentLayout =
+                    prof?.focus_layout && typeof prof.focus_layout === "object"
+                      ? (prof.focus_layout as Record<string, unknown>)
+                      : {};
 
-              await supabaseAdmin
-                .from("profiles")
-                .update({
-                  focus_layout: {
-                    ...currentLayout,
-                    premium_tier: isLifetime ? "lifetime" : "premium",
-                    premium_expires_at: expiresAt,
-                    premium_key_id: keyId,
-                    premium_key_hash: keyHash,
-                    premium_key_prefix: keyPrefix,
-                    premium_payment_id: razorpay_payment_id,
-                    premium_order_id: razorpay_order_id,
-                    premium_plan: plan_id || "early_bird",
-                    premium_redeemed_at: new Date().toISOString(),
-                  },
-                })
-                .eq("id", effectiveUserId);
+                  const { error: updErr } = await client
+                    .from("profiles")
+                    .update({
+                      focus_layout: {
+                        ...currentLayout,
+                        premium_tier: isLifetime ? "lifetime" : "premium",
+                        premium_expires_at: expiresAt,
+                        premium_key_id: keyId,
+                        premium_key_hash: keyHash,
+                        premium_key_prefix: keyPrefix,
+                        premium_payment_id: razorpay_payment_id,
+                        premium_order_id: razorpay_order_id,
+                        premium_plan: plan_id || "early_bird",
+                        premium_redeemed_at: new Date().toISOString(),
+                        vip_revoked_at: null,
+                      },
+                    })
+                    .eq("id", effectiveUserId);
 
-              profileUpdated = true;
+                  if (!updErr) {
+                    profileUpdated = true;
+                    break;
+                  }
+                } catch {}
+              }
 
               try {
                 const { triggerProUpgradeReferralMilestone } = await import("@/lib/referrals.server");
