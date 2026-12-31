@@ -707,7 +707,7 @@ function PremiumPage() {
             </div>
 
             {/* ── EXCLUSIVE PRO FUTURE FEATURES GUARANTEE ── */}
-            <div id="premium-sec-features" className="scroll-mt-24 rounded-2xl border-2 border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-brand/5 to-amber-500/10 p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left shadow-sm">
+            <div className="scroll-mt-24 rounded-2xl border-2 border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-brand/5 to-amber-500/10 p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left shadow-sm">
               <div className="size-12 rounded-2xl bg-amber-500/20 text-amber-500 grid place-items-center shrink-0 text-xl font-bold">
                 👑
               </div>
@@ -1067,7 +1067,7 @@ function PremiumPage() {
                   <span className="text-[11px] font-black uppercase tracking-widest text-brand px-3 py-1 rounded-full bg-brand/10 border border-brand/20">
                     👑 Unrivaled Price-to-Feature Ratio
                   </span>
-                  <h3 className="font-display text-xl sm:text-2xl font-black text-foreground">
+                  <h3 id="premium-sec-features" className="scroll-mt-24 font-display text-xl sm:text-2xl font-black text-foreground">
                     Why No One Can Beat SparkX PRO
                   </h3>
                   <p className="text-xs text-muted-foreground max-w-lg mx-auto">
