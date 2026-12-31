@@ -50,7 +50,7 @@ export function resolveSupabaseUrl(): string {
   return (
     import.meta.env['VITE_SUPABASE_URL'] ||
     process.env['SUPABASE_URL'] ||
-    "https://tbqeupaewcbfljivsugq.supabase.co"
+    "https://edllkmbgooycwbnptsip.supabase.co"
   );
 }
 
@@ -58,7 +58,7 @@ export function resolveSupabasePublishableKey(): string {
   return (
     import.meta.env['VITE_SUPABASE_PUBLISHABLE_KEY'] ||
     process.env['SUPABASE_PUBLISHABLE_KEY'] ||
-    "sb_publishable_waC6qsbm_8FKJIKpyKxqxw_aoWMbVtP"
+    "sb_publishable_MedRGh0tvDtB4B12LsIx4w_wd3QgtHH"
   );
 }
 
