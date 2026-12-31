@@ -436,23 +436,19 @@ function PremiumPage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 sm:px-6 py-6 sm:py-10 space-y-8 relative z-10">
-        {/* 3-Button Upper Bar: Features | Buy | Support */}
+        {/* 3-Button Upper Bar: Features | Join Us | Support */}
         <div className="mx-auto flex max-w-md items-center gap-1.5 rounded-2xl border border-border/70 bg-card/90 p-1.5 shadow-sm">
           {(
             [
               { id: "features", label: "Features" },
-              { id: "buy", label: "Buy" },
+              { id: "buy", label: "Join Us" },
               { id: "support", label: "Support" },
             ] as const
           ).map((t) => (
             <button
               key={t.id}
               type="button"
-              onClick={() => {
-                setPremiumTab(t.id);
-                const el = document.getElementById(`premium-sec-${t.id}`);
-                if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-              }}
+              onClick={() => setPremiumTab(t.id)}
               className={`flex-1 rounded-xl py-2 text-xs sm:text-sm font-bold transition ${
                 premiumTab === t.id
                   ? "bg-brand text-white shadow-sm"
@@ -685,6 +681,8 @@ function PremiumPage() {
               </p>
             </div>
 
+            {premiumTab === "buy" && (
+              <>
             {/* ── CLEAN EARLY BIRD ACCESS BANNER ── */}
             <div id="premium-sec-buy" className="scroll-mt-24 relative mt-6 sm:mt-8">
               <img
@@ -892,9 +890,12 @@ function PremiumPage() {
                 </span>
               </div>
             </div>
+              </>
+            )}
 
-            {/* ── FEATURE SHOWCASE SECTION (WHY RANKERS USE SPARKX) ── */}
-            <div className="space-y-6 pt-6">
+            {premiumTab === "features" && (
+            /* ── FEATURE SHOWCASE SECTION (BUILT FOR SERIOUS RANKERS) ── */
+            <div className="space-y-6 pt-2">
               <div className="text-center space-y-1">
                 <h2 className="font-display text-2xl sm:text-3xl font-black text-foreground">
                   Built for Serious Rankers
@@ -1129,7 +1130,10 @@ function PremiumPage() {
                 </div>
               </div>
             </div>
+            )}
 
+            {premiumTab === "buy" && (
+              <>
             {/* ── OFFLINE ACTIVATION KEY REDEMPTION (COLLAPSIBLE / ACCORDION) ── */}
             <div className="relative my-10 flex items-center justify-center">
               <div className="absolute inset-0 flex items-center">
@@ -1177,53 +1181,62 @@ function PremiumPage() {
                 </Button>
               </form>
             </div>
+              </>
+            )}
 
-            {/* Customer Support */}
-            <div id="premium-sec-support" className="scroll-mt-24 rounded-3xl border border-border/70 bg-card p-5 sm:p-6 max-w-2xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
-              <div className="space-y-1">
-                <h3 className="font-display text-base font-bold text-foreground">
-                  Need help with payment or activation?
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  If your PRO access didn&apos;t unlock after paying, reach our support team directly and we&apos;ll fix it right away.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2 shrink-0">
-                <Button asChild size="sm" className="rounded-full font-bold">
-                  <Link to="/support">Contact Support</Link>
-                </Button>
-                <Button asChild size="sm" variant="outline" className="rounded-full font-semibold">
-                  <a href="mailto:studysparkx@yahoo.com?subject=SparkX%20PRO%20Activation%20Support">
-                    Email Us
-                  </a>
-                </Button>
-              </div>
-            </div>
+            {premiumTab === "support" && (
+              <div className="space-y-6 max-w-2xl mx-auto">
+                {/* Modern Customer Support Card */}
+                <div className="rounded-3xl border border-border/70 bg-gradient-to-br from-card via-card to-brand/5 p-6 sm:p-8 shadow-sm space-y-5">
+                  <div className="space-y-1.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 px-3 py-1 text-[11px] font-bold text-brand">
+                      Priority Student Support
+                    </span>
+                    <h3 className="font-display text-xl sm:text-2xl font-black text-foreground">
+                      Need help with payment or activation?
+                    </h3>
+                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                      If your PRO access didn&apos;t unlock right after paying, or you need help with an activation key, reach us in one tap and we&apos;ll resolve it immediately.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Button asChild className="h-11 rounded-2xl font-bold">
+                      <Link to="/support">Open Support Center →</Link>
+                    </Button>
+                    <Button asChild variant="outline" className="h-11 rounded-2xl font-semibold">
+                      <a href="mailto:studysparkx@yahoo.com?subject=SparkX%20PRO%20Activation%20Support">
+                        Email studysparkx@yahoo.com
+                      </a>
+                    </Button>
+                  </div>
+                </div>
 
-            {/* FAQ */}
-            <div className="rounded-3xl bg-card p-6 sm:p-8 ring-1 ring-border/60 space-y-4 max-w-2xl mx-auto text-sm">
-              <h3 className="font-display text-xl font-bold text-foreground">Frequently Asked Questions</h3>
-              <div className="space-y-3">
-                <div>
-                  <p className="font-bold text-foreground">How do I receive my activation key after payment?</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Your key is generated automatically by our server the moment your payment completes. It will be displayed directly on your screen with a Copy Key and Download Receipt button, and your account is upgraded immediately!
-                  </p>
-                </div>
-                <div>
-                  <p className="font-bold text-foreground">Is the ₹{earlyBirdPrice} early bird price permanent?</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    The ₹{earlyBirdPrice} price is strictly reserved for the first {commercialConfig.earlyBirdSpotsTotal} students during our launch phase. Once all {commercialConfig.earlyBirdSpotsTotal} slots are taken, the pricing will return to the regular standard rate.
-                  </p>
-                </div>
-                <div>
-                  <p className="font-bold text-foreground">What does the PRO early access guarantee mean?</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    SparkX PRO members are permanently grandfathered into all upcoming advanced features — including new AI models, syllabus updates, and mock question banks — at no additional charge.
-                  </p>
+                {/* Clean FAQ */}
+                <div className="rounded-3xl border border-border/70 bg-card p-6 sm:p-8 space-y-4 text-sm">
+                  <h3 className="font-display text-lg font-bold text-foreground">Frequently Asked Questions</h3>
+                  <div className="divide-y divide-border/50 space-y-3">
+                    <div className="pt-1">
+                      <p className="font-semibold text-foreground">How do I receive my access after payment?</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Your account is upgraded automatically the moment Razorpay confirms your payment, and your activation key is also shown on screen.
+                      </p>
+                    </div>
+                    <div className="pt-3">
+                      <p className="font-semibold text-foreground">Is the ₹{earlyBirdPrice} early bird price permanent?</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Yes — early bird pricing is locked in for launch students before standard rates apply.
+                      </p>
+                    </div>
+                    <div className="pt-3">
+                      <p className="font-semibold text-foreground">What does the PRO early access guarantee mean?</p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        SparkX PRO members get all upcoming AI tools, syllabus updates, and mock question banks at no extra cost.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
           </>
         )}
 
